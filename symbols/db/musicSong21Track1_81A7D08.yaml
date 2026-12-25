@@ -1,0 +1,80 @@
+name: musicSong21Track1_81A7D08
+address: '0x081A7D08'
+kind: data
+status: confirmed
+summary: 'Proposed name: musicSong21Track1_81A7D08. Track 1 of 6 of song 0x21: an m4a command stream (waits,
+  notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Music track sequence data for one channel of a song,
+  with voice setup bytes followed by note and timing bytes.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81A854C lists byte_81A7D08 as one of its track pointers, next to byte_81A7FCF, byte_81A80F5
+    and byte_81A8207, so it is one track of a multi-track song.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A7D08|musicTrackSequence_81A7D08' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A854C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The data is about 711 bytes of paired bytes that look like instrument and volume settings (0xBC
+    to 0xC5) and note and duration codes, which matches sequencer data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81A7D08|musicTrackSequence_81A7D08)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81A7D08:: / .byte 0xBC, 0x0, 0xBB, 0x39, 0x81, 0xBD, 0x29,
+    0x81, 0xBE / .byte 0x4B, 0x81, 0xBF, 0x14, 0x81, 0xC0, 0x40, 0x81, 0xC2 / .byte 0x1C, 0x81, 0xC3,
+    0xE, 0x81, 0xC5, 0x0, 0x81, 0xC4 / .byte 0x7, 0x81, 0x81, 0xCD, 0x8, 0x28, 0x81, 0x81, 0xBD'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081A8554 in musicSongTrackTable_81A854C. It is the only pointer to
+    it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81A7D08
+  result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r1 replayed with every value traced back to the ROM byte it
+    came from: while song 0x21 plays, MPlayMain reads its commands here (slot 1 of the header at 0x081A854C
+    points here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r1 && python3 tools/confirm_data.py check --route
+    beastsp_r1 byte_81A7D08
+  result: 'confirmed by the rule for: track'
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_81A7D08 -> musicSong21Track1_81A7D08
+  where: bn6f 7127731e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_81A7D08

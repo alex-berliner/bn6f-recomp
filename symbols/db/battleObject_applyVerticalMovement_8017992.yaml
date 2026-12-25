@@ -4,44 +4,42 @@ kind: function
 previous_names:
 - sub_8017992
 status: confirmed
-summary: Ticks one battle object's per-frame motion toward its FuturePanel, updating panel reservations
-  when the FuturePanel changes.
-interface: (r5 = oBattleObject *) -> void ; side effects on oBattleObject_(FuturePanelX/Y, X, Y, Timer,
-  Timer2, Unk_0d) and on the underlying PanelData (reserve/release)
+summary: Ticks one battle object's per-frame motion toward its FuturePanel, updating panel reservations when the
+  FuturePanel changes.
+interface: (r5 = oBattleObject *) -> void ; side effects on oBattleObject_(FuturePanelX/Y, X, Y, Timer, Timer2,
+  Unk_0d) and on the underlying PanelData (reserve/release)
 details: "1. Converts the object's FuturePanelX/Y into target world (x, y) via `object_getCoordinatesForPanels`,\
-  \ saving the values in r2 (target x) and r4 (target y).\n2. Adds XVelocity into `oBattleObject_X` (16.16\
-  \ fixed) and calls `IsR2BetweenR0AndR1` with target x vs new x; if not between, does the same for Y\
-  \ using YVelocity and the saved r4.\n3. If the new (X, Y) lies between the previous and target coordinates\
-  \ on both axes, the object has reached its FuturePanel:\n   - Releases the FuturePanel reservation with\
-  \ `object_removePanelReserve`, looks up the target panel via `object_getPanelDataOffset`, reads its\
-  \ `Type`.\n   - Special-cases panels with Type==7: if the object's CollisionData.PrimaryElement != 2,\
-  \ increments `Timer2` (lets the panel keep affecting it).\n   - Otherwise decrements `Timer2`; if it\
-  \ stays > 0, the object tries to step one panel further in a direction read from r5 offsets 0x1c/0x1d\
-  \ (signed bytes, likely FuturePanel deltas); after gating by `battle_objectCheckPanelByAlliance_800E5AC`,\
-  \ writes that as the new FuturePanel and re-reserves via `object_reservePanel`.\n   - If the decrement\
-  \ reaches zero (or alliance check fails), copies FuturePanelXY into PanelXY, recomputes screen coordinates\
-  \ and collision via `object_setCoordinatesFromPanels` + `object_updateCollisionPanels`, writes Timer=0x14\
-  \ and Unk_0d=8, then returns.\n4. If the new X,Y is NOT between previous and target, the object is still\
-  \ in flight: recomputes panels from current world coords with `object_setPanelsFromCoordinates` and\
-  \ refreshes its collision panels, then returns.\n5. Captured-call exit values (0, 3, 0, 8) correspond\
-  \ to whatever the leaf `bl`'d last (e.g. `object_reservePanel` returns a status code), not a meaningful\
-  \ return; the function is effectively void from the caller's perspective.\n\nRead from the code, not\
-  \ shown by the recorded calls tested on 2026-12-25: updates happen when arrival or blocking panel conditions\
-  \ occur.\n"
+  \ saving the values in r2 (target x) and r4 (target y).\n2. Adds XVelocity into `oBattleObject_X` (16.16 fixed)\
+  \ and calls `IsR2BetweenR0AndR1` with target x vs new x; if not between, does the same for Y using YVelocity and\
+  \ the saved r4.\n3. If the new (X, Y) lies between the previous and target coordinates on both axes, the object\
+  \ has reached its FuturePanel:\n   - Releases the FuturePanel reservation with `object_removePanelReserve`, looks\
+  \ up the target panel via `object_getPanelDataOffset`, reads its `Type`.\n   - Special-cases panels with Type==7:\
+  \ if the object's CollisionData.PrimaryElement != 2, increments `Timer2` (lets the panel keep affecting it).\n\
+  \   - Otherwise decrements `Timer2`; if it stays > 0, the object tries to step one panel further in a direction\
+  \ read from r5 offsets 0x1c/0x1d (signed bytes, likely FuturePanel deltas); after gating by `battle_objectCheckPanelByAlliance_800E5AC`,\
+  \ writes that as the new FuturePanel and re-reserves via `object_reservePanel`.\n   - If the decrement reaches\
+  \ zero (or alliance check fails), copies FuturePanelXY into PanelXY, recomputes screen coordinates and collision\
+  \ via `object_setCoordinatesFromPanels` + `object_updateCollisionPanels`, writes Timer=0x14 and Unk_0d=8, then\
+  \ returns.\n4. If the new X,Y is NOT between previous and target, the object is still in flight: recomputes panels\
+  \ from current world coords with `object_setPanelsFromCoordinates` and refreshes its collision panels, then returns.\n\
+  5. Captured-call exit values (0, 3, 0, 8) correspond to whatever the leaf `bl`'d last (e.g. `object_reservePanel`\
+  \ returns a status code), not a meaningful return; the function is effectively void from the caller's perspective.\n\
+  \nRead from the code, not shown by the recorded calls tested on 2026-12-25: updates happen when arrival or blocking\
+  \ panel conditions occur.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrb r0, [r5,#oBattleObject_FuturePanelX]` / `FuturePanelY` at function head is the only
-    input and matches a per-object routine. - `bl object_getCoordinatesForPanels` then `add r0, r1 ->
-    str r0, [r5,#oBattleObject_X]` (symmetric Y branch) directly mutates oBattleObject_X/Y with XVelocity/YVelocity.
-    - `bl IsR2BetweenR0AndR1` + `tst r0, r0` together gate "arrived at FuturePanel". - `bl object_removePanelReserve`,
-    `bl object_getPanelDataOffset`, `ldrb r4, [r0,#oPanelData_Type]` + `cmp r4, #7` are textbook reservation/finalization
-    logic. - `ldrsh`-via-`ldrsb r2, [r5,#0x1c/#0x1d]` plus `add`/`strb` to FuturePanelX/Y then `bl object_reservePanel`
-    matches a "slide one further panel" branch. - Fall-through path uses `strh r0, [r5,#oBattleObject_PanelXY]`
-    (FuturePanelXY -> PanelXY), `bl object_setCoordinatesFromPanels`, `bl object_updateCollisionPanels`,
-    writes `mov r0, #0x14 ; strh r0, [r5,#oBattleObject_Timer]` and `mov r0, #8 ; strb r0, [r5,#oBattleObject_Unk_0d]`
-    then returns. - The "still moving" path calls `object_setPanelsFromCoordinates` followed by `object_updateCollisionPanels`
-    and returns — this is exactly what the contract says: writes panel/X/Y, sync collision, no return.'
+  detail: '- `ldrb r0, [r5,#oBattleObject_FuturePanelX]` / `FuturePanelY` at function head is the only input and
+    matches a per-object routine. - `bl object_getCoordinatesForPanels` then `add r0, r1 -> str r0, [r5,#oBattleObject_X]`
+    (symmetric Y branch) directly mutates oBattleObject_X/Y with XVelocity/YVelocity. - `bl IsR2BetweenR0AndR1`
+    + `tst r0, r0` together gate "arrived at FuturePanel". - `bl object_removePanelReserve`, `bl object_getPanelDataOffset`,
+    `ldrb r4, [r0,#oPanelData_Type]` + `cmp r4, #7` are textbook reservation/finalization logic. - `ldrsh`-via-`ldrsb
+    r2, [r5,#0x1c/#0x1d]` plus `add`/`strb` to FuturePanelX/Y then `bl object_reservePanel` matches a "slide one
+    further panel" branch. - Fall-through path uses `strh r0, [r5,#oBattleObject_PanelXY]` (FuturePanelXY -> PanelXY),
+    `bl object_setCoordinatesFromPanels`, `bl object_updateCollisionPanels`, writes `mov r0, #0x14 ; strh r0, [r5,#oBattleObject_Timer]`
+    and `mov r0, #8 ; strb r0, [r5,#oBattleObject_Unk_0d]` then returns. - The "still moving" path calls `object_setPanelsFromCoordinates`
+    followed by `object_updateCollisionPanels` and returns — this is exactly what the contract says: writes panel/X/Y,
+    sync collision, no return.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08017992
@@ -53,13 +51,13 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_applyVerticalMovement_8017992
-  result: 7 predictions held on every call that met their condition (21 different calls from 8 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (21 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 4; beastsp_r2b 1 5; beastsp_r4 4 8 16; beastsp_r5 1 6; beastsp_r6 1 6 19 23; scn_n_r11_ai3
     1 4; scn_pg_r9_1 4 8 12 20; scn_w4b_r11_erase 1 4
   predictions:
@@ -73,27 +71,24 @@ evidence:
     then: calls(object_removePanelReserve) >= 1
     round: 2
   - when: '1'
-    then: only(BattleObject(r5), FuturePanelX, FuturePanelY, FuturePanelXY, X, XCoord, X16, Y16, YCoord,
-      YFraction, Timer, Timer2, MoveSubState)
+    then: only(BattleObject(r5), FuturePanelX, FuturePanelY, FuturePanelXY, X, XCoord, X16, Y16, YCoord, YFraction,
+      Timer, Timer2, MoveSubState)
     round: 2
   - when: '1'
     then: any_arg(object_getCoordinatesForPanels, 0, BattleObject(r5).FuturePanelX) or any_arg(object_getCoordinatesForPanels,
       0, after(BattleObject(r5).FuturePanelX))
     round: 2
-  - when: calls(object_getCoordinatesForPanels) == 1 and unchanged(BattleObject(r5).FuturePanelXY) and
-      changed(BattleObject(r5).XCoord)
-    then: abs(signed(result(object_getCoordinatesForPanels, 0), 32) - signed(after(BattleObject(r5).XCoord),
-      32)) < abs(signed(result(object_getCoordinatesForPanels, 0), 32) - signed(BattleObject(r5).XCoord,
-      32))
+  - when: calls(object_getCoordinatesForPanels) == 1 and unchanged(BattleObject(r5).FuturePanelXY) and changed(BattleObject(r5).XCoord)
+    then: abs(signed(result(object_getCoordinatesForPanels, 0), 32) - signed(after(BattleObject(r5).XCoord), 32))
+      < abs(signed(result(object_getCoordinatesForPanels, 0), 32) - signed(BattleObject(r5).XCoord, 32))
     round: 2
   - when: calls(object_reservePanel) >= 1
     then: changed(BattleObject(r5).FuturePanelXY)
     round: 2
 open_questions:
-- 'Which chip/category this is associated with: the Y-velocity delta at r5+0x1c/0x1d (`ldrsb`) hints at
-  sliding/snake-arm, but a name confirming the chip wasn''t cross-referenced from here. Captured exit
-  r0 (0/3/0/8) varies by branch but isn''t documented; could be returned r0 of `object_reservePanel` (success
-  vs status).'
+- 'Which chip/category this is associated with: the Y-velocity delta at r5+0x1c/0x1d (`ldrsb`) hints at sliding/snake-arm,
+  but a name confirming the chip wasn''t cross-referenced from here. Captured exit r0 (0/3/0/8) varies by branch
+  but isn''t documented; could be returned r0 of `object_reservePanel` (success vs status).'
 sources:
 - discovery session 2026-10-14 batch 42 (outside model minimax/MiniMax-M3)
 changes:
@@ -106,8 +101,12 @@ changes:
   where: bn6f c4e8f87c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Ticks one battle object''s per-frame kinematic motion toward its FuturePanel, updating
-    panel reservation/state when arrival or blocking panel conditions occur.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Ticks one battle object''s per-frame kinematic motion toward its FuturePanel, updating panel reservation/state
+    when arrival or blocking panel conditions occur.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

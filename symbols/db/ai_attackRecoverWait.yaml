@@ -2,42 +2,39 @@ name: ai_attackRecoverWait
 address: '0x080EC1C4'
 kind: function
 status: confirmed
-summary: 'AI attack wind-down: delays ~20 frames, then resets the object''s animation and clears attack
-  references before leaving the attack state.'
-interface: (r7 = AI attack vars struct, r5 = battle object) -> r0 = 0 after cleanup; sets attack-state
-  fields
-details: 'First call: if oAIAttackVars_AttackElement is 0, stores 0x14 into StepTimer and sets AttackElement
-  = 4, turning that field into a state/phase marker. Each subsequent call decrements StepTimer; while
-  >= 0 it just returns. When the timer expires, it calls object_setAnimation(0) to return to the base
-  animation, stores 0 into oBattleObject_RelatedObject1Ptr (dropping the spawned attack object reference),
-  nulls oAIData_TempAttackObjectPtr, and calls object_exitAttackState to finish the attack routine.'
+summary: 'AI attack wind-down: delays ~20 frames, then resets the object''s animation and clears attack references
+  before leaving the attack state.'
+interface: (r7 = AI attack vars struct, r5 = battle object) -> r0 = 0 after cleanup; sets attack-state fields
+details: 'First call: if oAIAttackVars_AttackElement is 0, stores 0x14 into StepTimer and sets AttackElement = 4,
+  turning that field into a state/phase marker. Each subsequent call decrements StepTimer; while >= 0 it just returns.
+  When the timer expires, it calls object_setAnimation(0) to return to the base animation, stores 0 into oBattleObject_RelatedObject1Ptr
+  (dropping the spawned attack object reference), nulls oAIData_TempAttackObjectPtr, and calls object_exitAttackState
+  to finish the attack routine.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne guards a one-time init of StepTimer=0x14
-    and AttackElement=4; StepTimer is decremented with sub/bge so the cleanup only runs once the 20-frame
-    wait lapses; mov r0,#0; bl object_setAnimation restores the default animation after the attack; str
-    r0,[r5,#oBattleObject_RelatedObject1Ptr] and str into oAIData_TempAttackObjectPtr clear lingering
-    attack-object references; bl object_exitAttackState as the final action indicates leaving the AI attack
-    state
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne guards a one-time init of StepTimer=0x14 and AttackElement=4;
+    StepTimer is decremented with sub/bge so the cleanup only runs once the 20-frame wait lapses; mov r0,#0; bl
+    object_setAnimation restores the default animation after the attack; str r0,[r5,#oBattleObject_RelatedObject1Ptr]
+    and str into oAIData_TempAttackObjectPtr clear lingering attack-object references; bl object_exitAttackState
+    as the final action indicates leaving the AI attack state
   refs:
   - bn6f/asm/asm31.s:113124
   - 0x0800F2B6 object_setAnimation
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080EC1C4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackRecoverWait
-  result: 8 predictions held on every call that met their condition (11 different calls from 6 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: scn_c11_2 1; scn_c11_3 2 21; scn_c11_4 1 21; scn_dc_5 2 21; scn_w4b_r9_c113 1 2 21; scn_w4b_r9_c114
-    21
+  result: 8 predictions held on every call that met their condition (11 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: scn_c11_2 1; scn_c11_3 2 21; scn_c11_4 1 21; scn_dc_5 2 21; scn_w4b_r9_c113 1 2 21; scn_w4b_r9_c114 21
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).StepTimer) in [19, 20] and calls(object_exitAttackState) == 0
@@ -82,5 +79,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EC1C4

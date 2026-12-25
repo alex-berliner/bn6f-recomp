@@ -2,40 +2,38 @@ name: object_spawnChipObject
 address: '0x080E2D76'
 kind: function
 status: confirmed
-summary: Spawns battle object type 0x22 and initializes it with a panel position, element, parent object,
-  alliance, damage field and chip ID supplied by the caller.
-interface: (r0 = panel X, r1 = panel Y, r2 = element, r3 = unused/ignored, r5 = parent battle object ptr,
-  r6 = DamageAndStaminaDamageCounterDisabler value, r7 = ChipID) -> r0 = spawned battle object ptr (or
-  early-out if spawn fails); flags used by beq after spawn
-details: 'Calls object_spawnType4 with type 0x22, then stores the caller''s arguments into the new battle
-  object: PanelX, PanelY, Element, RelatedObject1Ptr, DamageAndStaminaDamageCounterDisabler and ChipID.
-  It reads Alliance from the parent object ([r5+oBattleObject_Alliance]) and copies it into the new object,
-  so the spawned entity inherits its parent''s team. The odd register shuffling (push {r0-r2,r5} then
-  pop into r1-r3,r5) is just preserving/reloading the caller''s args around the spawn call. r3 is never
-  consumed, suggesting the underlying type-4 spawner needs five args but this wrapper only uses four meaningful
-  ones plus r5-r7. Returns the spawned object pointer; a beq right after the spawn suggests a null check
-  path that skips all field stores.'
+summary: Spawns battle object type 0x22 and initializes it with a panel position, element, parent object, alliance,
+  damage field and chip ID supplied by the caller.
+interface: (r0 = panel X, r1 = panel Y, r2 = element, r3 = unused/ignored, r5 = parent battle object ptr, r6 = DamageAndStaminaDamageCounterDisabler
+  value, r7 = ChipID) -> r0 = spawned battle object ptr (or early-out if spawn fails); flags used by beq after spawn
+details: 'Calls object_spawnType4 with type 0x22, then stores the caller''s arguments into the new battle object:
+  PanelX, PanelY, Element, RelatedObject1Ptr, DamageAndStaminaDamageCounterDisabler and ChipID. It reads Alliance
+  from the parent object ([r5+oBattleObject_Alliance]) and copies it into the new object, so the spawned entity
+  inherits its parent''s team. The odd register shuffling (push {r0-r2,r5} then pop into r1-r3,r5) is just preserving/reloading
+  the caller''s args around the spawn call. r3 is never consumed, suggesting the underlying type-4 spawner needs
+  five args but this wrapper only uses four meaningful ones plus r5-r7. Returns the spawned object pointer; a beq
+  right after the spawn suggests a null check path that skips all field stores.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: bl object_spawnType4 with mov r0,#0x22 requests object type 0x22; strb r1/r2/r3 -> oBattleObject_PanelX/PanelY/Element
-    maps caller args r0-r2 onto spawn fields; ldr Alliance from [r5] and strb to new object copies the
-    parent's team; str r6/r7 -> DamageAndStaminaDamageCounterDisabler/ChipID carry damage and chip identity
-    into the object; beq over all stores after spawn implies a null-spawn early-out
+    maps caller args r0-r2 onto spawn fields; ldr Alliance from [r5] and strb to new object copies the parent's
+    team; str r6/r7 -> DamageAndStaminaDamageCounterDisabler/ChipID carry damage and chip identity into the object;
+    beq over all stores after spawn implies a null-spawn early-out
   refs:
   - bn6f/asm/asm31.s:93653
   - 0x080033AC object_spawnType4
   reproduce: python3 tools/asmcat.py 0x080E2D76
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_spawnChipObject
-  result: 6 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1; scn_c11_6 1; scn_c12_2 1; scn_pg_r9_1 1 2; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
@@ -43,15 +41,13 @@ evidence:
       0, 0x22)
     round: 1
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == (r0 & 255) and after(BattleObject(out(r0)).PanelY) ==
-      (r1 & 255)
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 255) and after(BattleObject(out(r0)).PanelY) == (r1 & 255)
     round: 1
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Element) == (r2 & 255)
     round: 1
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5 and after(BattleObject(out(r0)).Alliance)
-      == BattleObject(r5).Alliance
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5 and after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
     round: 1
   - when: out(r0) != 0
     then: after(u32(out(r0) + 0x2c)) == r6
@@ -62,8 +58,7 @@ evidence:
 open_questions:
 - No callers are known, so which chip/attack triggers this type-0x22 spawn is unknown
 - What r3 originally carries (fourth spawn parameter) and whether it is truly unused
-- The exact semantic of DamageAndStaminaDamageCounterDisabler value passed in r6 (raw damage vs. flag
-  bits)
+- The exact semantic of DamageAndStaminaDamageCounterDisabler value passed in r6 (raw damage vs. flag bits)
 sources:
 - wf investigate investigate-20261019-022109
 changes:
@@ -79,5 +74,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E2D76

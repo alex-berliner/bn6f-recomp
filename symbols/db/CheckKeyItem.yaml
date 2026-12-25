@@ -2,25 +2,25 @@ name: CheckKeyItem
 address: '0x0803CE28'
 kind: function
 status: confirmed
-summary: Returns the owned flag byte for a key item index from the toolkit key item table (the result
-  is that byte or 0), calling an integrity check routine and changing no memory.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 0 if the integrity
-  check on that entry fails.
+summary: Returns the owned flag byte for a key item index from the toolkit key item table (the result is that byte
+  or 0), calling an integrity check routine and changing no memory.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 0 if the integrity check
+  on that entry fails.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function first calls encryption_navicustMaybe_8006e50 with the key index. If that check
-    reports a mismatch (Z clear), it returns 0. Otherwise it reads the key items pointer from the toolkit
-    and loads the byte at that index.
+  detail: The function first calls encryption_navicustMaybe_8006e50 with the key index. If that check reports a
+    mismatch (Z clear), it returns 0. Otherwise it reads the key items pointer from the toolkit and loads the byte
+    at that index.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Callers include an overworld interaction check, a key item gate in the NPC trampoline, the coord
-    interaction update that drives a cutscene gated by a key item, the key item list builder and the key
-    item menu description. Together they show that it answers whether the player holds a given key item.
+  detail: Callers include an overworld interaction check, a key item gate in the NPC trampoline, the coord interaction
+    update that drives a cutscene gated by a key item, the key item list builder and the key item menu description.
+    Together they show that it answers whether the player holds a given key item.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CheckKeyItem' bn6f | grep -v '// symdb:'
@@ -28,22 +28,22 @@ evidence:
     and 8 more'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: buildKeyItemFlagsTable_8124384 snapshots ownership of key items 0x80 to 0x85 by calling this
-    function, which matches its role as the ownership lookup.
+  detail: buildKeyItemFlagsTable_8124384 snapshots ownership of key items 0x80 to 0x85 by calling this function,
+    which matches its role as the ownership lookup.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check CheckKeyItem
-  result: 5 predictions held on every call that met their condition (15 different calls from 13 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r1 33655; beastsp_r11 14389; beastsp_r2a 11375; beastsp_r2b 4609 44062; beastsp_r6 1080;
-    scn_hp_r11_falzar 4; scn_n_r11_ai3 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_bc
-    1; scn_w4m_cs_ug 1; scn_w4m_unl 1 2
+  result: 5 predictions held on every call that met their condition (15 different calls from 13 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r1 33655; beastsp_r11 14389; beastsp_r2a 11375; beastsp_r2b 4609 44062; beastsp_r6 1080; scn_hp_r11_falzar
+    4; scn_n_r11_ai3 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_bc 1; scn_w4m_cs_ug 1; scn_w4m_unl
+    1 2
   predictions:
   - when: out(r0) != 0
     then: out(r0) == u8(Toolkit.KeyItemsPtr + r0)
@@ -62,8 +62,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm03_1_1.c
 open_questions:
-- What the checksum failure path does to the game beyond returning 0 is not shown here. The meaning of
-  each key item index is also not in the context.
+- What the checksum failure path does to the game beyond returning 0 is not shown here. The meaning of each key
+  item index is also not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -72,8 +72,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns the owned flag byte for a key item index from the toolkit key item table, or
-    0 if the integrity check on that entry fails.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns the owned flag byte for a key item index from the toolkit key item table, or 0 if the integrity
+    check on that entry fails.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

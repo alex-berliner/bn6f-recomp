@@ -2,45 +2,45 @@ name: battleObject_tickTimerAndHighlightPanel_80E4FB6
 address: '0x080E4FB6'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickTimerAndHighlightPanel_80E4FB6. Decrements the object''s 16-bit
-  timer each tick, sets the object''s state to CUR_STATE_DESTROY when the timer reaches zero, and then
-  highlights the panels the object faces.'
+summary: 'Proposed name: battleObject_tickTimerAndHighlightPanel_80E4FB6. Decrements the object''s 16-bit timer
+  each tick, sets the object''s state to CUR_STATE_DESTROY when the timer reaches zero, and then highlights the
+  panels the object faces.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It decrements oBattleObject_Timer, and when the result is zero it writes CUR_STATE_DESTROY to
-    the state field. It then calls sub_80E4FE8 unconditionally.
+  detail: It decrements oBattleObject_Timer, and when the result is zero it writes CUR_STATE_DESTROY to the state
+    field. It then calls sub_80E4FE8 unconditionally.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80E4E84 calls it as an action handler, so it runs once per frame during the action. The
-    highlight call is made every tick, not only on timeout.
+  detail: sub_80E4E84 calls it as an action handler, so it runs once per frame during the action. The highlight
+    call is made every tick, not only on timeout.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4FB6|battleObject_tickTimerAndHighlightPanel_80E4FB6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The assembly does ''ldrh'' of oBattleObject_Timer, ''sub r0, #1'', ''strh'' back, then ''bne''
-    to loc_80E4FC4. Only when the result is zero does it store CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized,
+  detail: 'The assembly does ''ldrh'' of oBattleObject_Timer, ''sub r0, #1'', ''strh'' back, then ''bne'' to loc_80E4FC4.
+    Only when the result is zero does it store CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized,
     so the timer and destroy logic match the summary.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E4FB6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function always ends by calling battleObject_highlightFacingPanels_80E4FE8, which is the
-    per-tick highlight step described in the summary. That callee is only probable, so the highlight detail
-    rests on its own entry.
+  detail: The function always ends by calling battleObject_highlightFacingPanels_80E4FE8, which is the per-tick
+    highlight step described in the summary. That callee is only probable, so the highlight detail rests on its
+    own entry.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller battleObject_tickCurActionAndSprite_80E4E84 is a per-frame object tick, which fits
-    a function that counts down each frame.
+  detail: The caller battleObject_tickCurActionAndSprite_80E4E84 is a per-frame object tick, which fits a function
+    that counts down each frame.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickTimerAndHighlightPanel_80E4FB6
-  result: 4 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r4 1 2 45; beastsp_r9 1 2 45
   predictions:
   - when: BattleObject(r5).Timer > 0
@@ -81,5 +81,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E4FB6

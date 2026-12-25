@@ -2,28 +2,28 @@ name: battleObject_spawnPanelObjectAt_80E3CF2
 address: '0x080E3CF2'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnPanelObjectAt_80E3CF2. Spawns a type 0x30 child object on a
-  given panel, copying alliance and facing from the source object and linking it to a related object.'
+summary: 'Proposed name: battleObject_spawnPanelObjectAt_80E3CF2. Spawns a type 0x30 child object on a given panel,
+  copying alliance and facing from the source object and linking it to a related object.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp 2f612dbc4; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp 2f612dbc4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: git log -1 --format=%h -S'Next sub_80E3CF2(' -- cport/src/game
   result: 2f612dbc4
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function calls object_spawnType4 with type 0x30, and only if the result is non-null does
-    it write PanelX and PanelY, copy AllianceAndDirectionFlip from the source, store ExtraVars and the
-    related object pointer, and clear bit 0x10 of the header flags.
+  detail: The function calls object_spawnType4 with type 0x30, and only if the result is non-null does it write
+    PanelX and PanelY, copy AllianceAndDirectionFlip from the source, store ExtraVars and the related object pointer,
+    and clear bit 0x10 of the header flags.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Both callers are panel attack steps, ai_attackStepChooseFrontPanel and ai_stepPanelAttack. They
-    use this to place an attack object on a panel, which matches the spawn-on-panel behaviour.
+  detail: Both callers are panel attack steps, ai_attackStepChooseFrontPanel and ai_stepPanelAttack. They use this
+    to place an attack object on a panel, which matches the spawn-on-panel behaviour.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E3CF2|battleObject_spawnPanelObjectAt_80E3CF2'
@@ -31,13 +31,13 @@ evidence:
   result: '5 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnPanelObjectAt_80E3CF2
-  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_st2_r11_gn 1; scn_st_r11_gs 1; scn_vm_1 1; story8 1
   predictions:
   - when: '1'
@@ -48,24 +48,22 @@ evidence:
       5)).PanelY) in [1,2,3]
     round: 2
   - when: result(object_spawnType4, 5) != 0
-    then: after(BattleObject(result(object_spawnType4, 5)).Alliance) == BattleObject(r5).Alliance and
-      after(BattleObject(result(object_spawnType4, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    then: after(BattleObject(result(object_spawnType4, 5)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(result(object_spawnType4,
+      5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 2
   - when: result(object_spawnType4, 5) != 0
     then: after(BattleObject(result(object_spawnType4, 5)).RelatedObject1Ptr) != 0
     round: 2
   - when: result(object_spawnType4, 5) != 0
-    then: after(BattleObject(result(object_spawnType4, 5)).PanelX) in [r0 & 0xff, r1 & 0xff, r2 & 0xff]
-      and after(BattleObject(result(object_spawnType4, 5)).PanelY) in [r1 & 0xff, r2 & 0xff, r3 & 0xff]
+    then: after(BattleObject(result(object_spawnType4, 5)).PanelX) in [r0 & 0xff, r1 & 0xff, r2 & 0xff] and after(BattleObject(result(object_spawnType4,
+      5)).PanelY) in [r1 & 0xff, r2 & 0xff, r3 & 0xff]
     round: 2
   - when: result(object_spawnType4, 5) != 0
-    then: after(BattleObject(result(object_spawnType4, 5)).RelatedObject1Ptr) in [r0, r1, r2, r3, r4,
-      r5, r6, r7]
+    then: after(BattleObject(result(object_spawnType4, 5)).RelatedObject1Ptr) in [r0, r1, r2, r3, r4, r5, r6, r7]
     round: 2
 readable_c: cport/src/game/asm31_80E0F02.c
 open_questions:
-- The meaning of type 0x30 and of the r6 and r7 values returned from the spawn are not defined in this
-  context.
+- The meaning of type 0x30 and of the r6 and r7 values returned from the spawn are not defined in this context.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:
@@ -81,5 +79,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E3CF2

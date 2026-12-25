@@ -2,54 +2,54 @@ name: object_crackPanel
 address: '0x0800C938'
 kind: function
 status: confirmed
-summary: 'Damages the battle panel at the given x and y coordinates: a solid panel becomes cracked and
-  a cracked panel can break. Each change plays a sound, and the function returns 1 if the panel changed,
-  otherwise 0 with nothing changed; out-of-range coordinates return 0.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: a cracked panel breaks
-  only with nothing on it; the sound played is the panel crack sound.
+summary: 'Damages the battle panel at the given x and y coordinates: a solid panel becomes cracked and a cracked
+  panel can break. Each change plays a sound, and the function returns 1 if the panel changed, otherwise 0 with
+  nothing changed; out-of-range coordinates return 0.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: a cracked panel breaks only
+  with nothing on it; the sound played is the panel crack sound.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function looks up the panel with object_getPanelDataOffset and returns 0 if no panel is
-    found. It also returns 0 unless the solid flag 0x10 is set on the panel.
+  detail: The function looks up the panel with object_getPanelDataOffset and returns 0 if no panel is found. It
+    also returns 0 unless the solid flag 0x10 is set on the panel.
   refs:
   - cport/src/game/object.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the cracked flag 0x40 is not yet set, the code sets it, clears the 0x3F0F mask, adds 3 to
-    the flags, and stores type 3. It then calls PlaySoundEffect with 0x97 and returns 1.
+  detail: If the cracked flag 0x40 is not yet set, the code sets it, clears the 0x3F0F mask, adds 3 to the flags,
+    and stores type 3. It then calls PlaySoundEffect with 0x97 and returns 1.
   refs:
   - cport/src/game/object.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the cracked flag is already set, the code returns 0 when any occupied bits from 0x0F880080
-    are present. Otherwise it clears the 0x3F5F mask, adds 1, stores type 1 (broken), plays the same sound,
-    and returns 1. So the name covers the crack step, but the same function also breaks panels.
+  detail: If the cracked flag is already set, the code returns 0 when any occupied bits from 0x0F880080 are present.
+    Otherwise it clears the 0x3F5F mask, adds 1, stores type 1 (broken), plays the same sound, and returns 1. So
+    the name covers the crack step, but the same function also breaks panels.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Eight battle routines call this function. They include a projectile landing phase, a bomb flight
-    phase, a collision phase, and a destructor. Those callers use it when a battle object lands or dies
-    on a panel, which fits a crack or break effect from attacks.
+  detail: Eight battle routines call this function. They include a projectile landing phase, a bomb flight phase,
+    a collision phase, and a destructor. Those callers use it when a battle object lands or dies on a panel, which
+    fits a crack or break effect from attacks.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_crackPanel' bn6f | grep -v '// symdb:'
   result: '26 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_crackPanel
-  result: 8 predictions held on every call that met their condition (24 different calls from 15 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r2a 21; beastsp_r2b 1 4 32; beastsp_r5 2; beastsp_r6 1 3 8 16; beastsp_r9 3; scn_c11_7
-    5; scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_st2_r11_gn 1; scn_st_r11_gs
-    1 7; scn_w4b_bxa_dustf3 1; scn_w4b_r2_dust_b 2; scn_w4b_r9_c121 1 5 6 10
+  result: 8 predictions held on every call that met their condition (24 different calls from 15 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 21; beastsp_r2b 1 4 32; beastsp_r5 2; beastsp_r6 1 3 8 16; beastsp_r9 3; scn_c11_7 5; scn_n_r11_ai3
+    1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_st2_r11_gn 1; scn_st_r11_gs 1 7; scn_w4b_bxa_dustf3
+    1; scn_w4b_r2_dust_b 2; scn_w4b_r9_c121 1 5 6 10
   predictions:
   - when: '1'
     then: any_arg(object_getPanelDataOffset, 0, r0) and arg(object_getPanelDataOffset, 1) == r1
@@ -78,8 +78,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/object.c
 open_questions:
-- The meaning of the occupied bits in 0x0F880080 is not given in this context. It is not clear which object
-  states block a break.
+- The meaning of the occupied bits in 0x0F880080 is not given in this context. It is not clear which object states
+  block a break.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -88,9 +88,13 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Damages the battle panel at given x and y coordinates. A solid panel first becomes cracked.
-    A cracked panel with nothing on it then breaks. Each change plays the panel crack sound, and the function
-    returns 1 if the panel changed.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Damages the battle panel at given x and y coordinates. A solid panel first becomes cracked. A cracked panel
+    with nothing on it then breaks. Each change plays the panel crack sound, and the function returns 1 if the panel
+    changed.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

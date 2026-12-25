@@ -2,39 +2,37 @@ name: battle_timerWaitStep
 address: '0x080C3DC8'
 kind: function
 status: confirmed
-summary: Counts down a battle object's Timer each frame; once it expires, advances the object to CurAction
-  4 with a fresh phase.
+summary: Counts down a battle object's Timer each frame; once it expires, advances the object to CurAction 4 with
+  a fresh phase.
 interface: (r5 = battle object pointer, no args) -> r0 = destroyed; updates oBattleObject_Timer, oBattleObject_CurAction,
   oBattleObject_CurPhaseAndPhaseInitialized
-details: Reads the halfword Timer field at offset oBattleObject_Timer of the battle object in r5, decrements
-  it, and stores it back. The bge after the subtraction means the wait continues only while the new value
-  is >= 0; once the timer underflows below zero, it writes 4 to the byte CurAction and zeroes the halfword
-  CurPhaseAndPhaseInitialized, forcing the object's action/phase state machine to restart at action 4
-  on the next update. No arguments or return value; the object is reached only via r5, so callers must
-  set it up before jumping here. The exact meaning of action 4 depends on the per-object action table,
-  which is not shown.
+details: Reads the halfword Timer field at offset oBattleObject_Timer of the battle object in r5, decrements it,
+  and stores it back. The bge after the subtraction means the wait continues only while the new value is >= 0; once
+  the timer underflows below zero, it writes 4 to the byte CurAction and zeroes the halfword CurPhaseAndPhaseInitialized,
+  forcing the object's action/phase state machine to restart at action 4 on the next update. No arguments or return
+  value; the object is reached only via r5, so callers must set it up before jumping here. The exact meaning of
+  action 4 depends on the per-object action table, which is not shown.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrh/strh on r5,#oBattleObject_Timer with sub #1 implements a per-frame countdown (asm lines
-    2-4); bge locret keeps the routine waiting until the decremented timer goes negative (line 5); on
-    expiry, mov r0,#4; strb into oBattleObject_CurAction selects the next action state (lines 6-8); strh
-    #0 into oBattleObject_CurPhaseAndPhaseInitialized resets the phase machine alongside the action change
-    (lines 9-10)'
+  detail: 'ldrh/strh on r5,#oBattleObject_Timer with sub #1 implements a per-frame countdown (asm lines 2-4); bge
+    locret keeps the routine waiting until the decremented timer goes negative (line 5); on expiry, mov r0,#4; strb
+    into oBattleObject_CurAction selects the next action state (lines 6-8); strh #0 into oBattleObject_CurPhaseAndPhaseInitialized
+    resets the phase machine alongside the action change (lines 9-10)'
   refs:
   - bn6f/asm/asm31.s:26553
   reproduce: python3 tools/asmcat.py 0x080C3DC8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_timerWaitStep
-  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 51; scn_n_r11_ai4 1; scn_n_r11_ai5 51; scn_n_r11_aie 1 51
   predictions:
   - when: '1'
@@ -71,5 +69,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C3DC8

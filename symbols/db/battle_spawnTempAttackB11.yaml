@@ -3,22 +3,22 @@ address: '0x080FCF90'
 kind: function
 status: confirmed
 summary: Thin battle wrapper that spawns the subtype-5 temp attack object with fixed parameter 0xb11.
-interface: (r0 = source battle object / spawner context) -> r0 = pointer to the spawned attack object
-  (from callee); r4 = 0xb11 passed through to the spawner
+interface: (r0 = source battle object / spawner context) -> r0 = pointer to the spawned attack object (from callee);
+  r4 = 0xb11 passed through to the spawner
 details: Saves r0 in r7, loads the constant 0xb11 into r4, then tail-calls spawn_t1_0x5_tempAttackObject_80B8E30,
-  which creates a type-1/subtype-5 temp attack object linked to a related battle object, inheriting panel
-  XY and alliance/direction and setting header flag 0x14. The original r0 is forwarded unchanged, so the
-  caller's entity/context is what the new object is anchored to. The only thing this wrapper adds is the
-  fixed value 0xb11 in r4, which the callee presumably consumes as an attack/effect/graphic id. No other
-  work, no branch on results; r4 is dead after the call from this function's perspective. Callers clustered
-  at 0x80FC2xx-0x80FCBxx on the battlesweep route all use it to fire this one specific spawn.
+  which creates a type-1/subtype-5 temp attack object linked to a related battle object, inheriting panel XY and
+  alliance/direction and setting header flag 0x14. The original r0 is forwarded unchanged, so the caller's entity/context
+  is what the new object is anchored to. The only thing this wrapper adds is the fixed value 0xb11 in r4, which
+  the callee presumably consumes as an attack/effect/graphic id. No other work, no branch on results; r4 is dead
+  after the call from this function's perspective. Callers clustered at 0x80FC2xx-0x80FCBxx on the battlesweep route
+  all use it to fire this one specific spawn.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r4, dword_80FD008 // =0xb11 immediately before the call: sole contribution of the wrapper;
-    mov r7, r0 then bl spawn_t1_0x5_tempAttackObject_80B8E30: r0 forwarded verbatim as spawner input;
-    callee summary: spawns type-1 subtype-5 temp attack object, links to battle object, stores result
-    pointer; five callers in the 0x80FC2xx-0x80FCBxx battle block all route through this one spawn'
+  detail: 'ldr r4, dword_80FD008 // =0xb11 immediately before the call: sole contribution of the wrapper; mov r7,
+    r0 then bl spawn_t1_0x5_tempAttackObject_80B8E30: r0 forwarded verbatim as spawner input; callee summary: spawns
+    type-1 subtype-5 temp attack object, links to battle object, stores result pointer; five callers in the 0x80FC2xx-0x80FCBxx
+    battle block all route through this one spawn'
   refs:
   - bn6f/asm/asm31.s:146818
   - 0x080FC26A sub_80FC26A
@@ -26,17 +26,17 @@ evidence:
   - 0x080FC700 sub_80FC700
   - 0x080B8E30 spawn_t1_0x5_tempAttackObject_80B8E30
   reproduce: python3 tools/asmcat.py 0x080FCF90
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnTempAttackB11
-  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_anti_r9_1 1; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1; scn_w4b_r9_tier 1
   predictions:
   - when: '1'
@@ -46,8 +46,8 @@ evidence:
     then: arg(spawn_t1_0x5_tempAttackObject_80B8E30, 4) == 0xb11
     round: 2
   - when: '1'
-    then: arg(spawn_t1_0x5_tempAttackObject_80B8E30, 1) == r1 and arg(spawn_t1_0x5_tempAttackObject_80B8E30,
-      2) == r2 and arg(spawn_t1_0x5_tempAttackObject_80B8E30, 3) == r3
+    then: arg(spawn_t1_0x5_tempAttackObject_80B8E30, 1) == r1 and arg(spawn_t1_0x5_tempAttackObject_80B8E30, 2)
+      == r2 and arg(spawn_t1_0x5_tempAttackObject_80B8E30, 3) == r3
     round: 2
   - when: '1'
     then: out(r0) == result(spawn_t1_0x5_tempAttackObject_80B8E30, 0)
@@ -72,5 +72,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FCF90

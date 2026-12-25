@@ -2,27 +2,27 @@ name: battleObject_setPhaseInitStateAlt_80BB1BA
 address: '0x080BB1BA'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_setPhaseInitStateAlt_80BB1BA. Sets the battle object''s extra variable
-  at offset 0x18 to 1 and writes 0xC to its PhaseInitialized byte, returning 0xC in r0.'
+summary: 'Proposed name: battleObject_setPhaseInitStateAlt_80BB1BA. Sets the battle object''s extra variable at
+  offset 0x18 to 1 and writes 0xC to its PhaseInitialized byte, returning 0xC in r0.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB1BA(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Writes 1 to the ExtraVars word at offset 0x18 and 0xC to the PhaseInitialized byte, then returns
-    0xC with flags set. It has the same shape as sub_80BB19C with different values.
+  detail: Writes 1 to the ExtraVars word at offset 0x18 and 0xC to the PhaseInitialized byte, then returns 0xC with
+    flags set. It has the same shape as sub_80BB19C with different values.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Shares the caller ho_80BB170 with sub_80BB19C, so the two are probably alternate branches of
-    one phase handler.
+  detail: Shares the caller ho_80BB170 with sub_80BB19C, so the two are probably alternate branches of one phase
+    handler.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB1BA|battleObject_setPhaseInitStateAlt_80BB1BA'
@@ -30,32 +30,32 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The assembly is three instructions of work: a str of 1 to [r5, #oBattleObject_ExtraVars+0x18],
-    a strb of 0xC to [r5, #oBattleObject_PhaseInitialized], then return. The C matches this exactly.'
+  detail: 'The assembly is three instructions of work: a str of 1 to [r5, #oBattleObject_ExtraVars+0x18], a strb
+    of 0xC to [r5, #oBattleObject_PhaseInitialized], then return. The C matches this exactly.'
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB1BA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine has no callees and only one referrer, ho_80BB170, which passes the battle object
-    in r5. That fits a small helper that sets a phase state for the object.
+  detail: The routine has no callees and only one referrer, ho_80BB170, which passes the battle object in r5. That
+    fits a small helper that sets a phase state for the object.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The word alternate in the name and summary is interpretation. The code only sets a flag and
-    a phase byte, so it does not show what the value 0xC means in the game.
+  detail: The word alternate in the name and summary is interpretation. The code only sets a flag and a phase byte,
+    so it does not show what the value 0xC means in the game.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_setPhaseInitStateAlt_80BB1BA
-  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1; scn_w4b_r9_c114 2
   predictions:
   - when: '1'
@@ -93,5 +93,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BB1BA

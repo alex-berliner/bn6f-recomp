@@ -2,29 +2,28 @@ name: t4_0x29_80E342C
 address: '0x080E342C'
 kind: function
 status: confirmed
-summary: State dispatcher for a type 4 battle object. It starts a time freeze, runs the current action,
-  or ends a time freeze, depending on the object's current state.
+summary: State dispatcher for a type 4 battle object. It starts a time freeze, runs the current action, or ends
+  a time freeze, depending on the object's current state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads oBattleObject_CurState from r5 and uses it to index a word table at off_80E3440.
-    The table holds object_timefreezeBegin, object_execCurAction and object_timefreezeEnd, and the routine
-    calls the selected entry.
+  detail: The routine loads oBattleObject_CurState from r5 and uses it to index a word table at off_80E3440. The
+    table holds object_timefreezeBegin, object_execCurAction and object_timefreezeEnd, and the routine calls the
+    selected entry.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_80042A6, and it refers to this routine. The three callees are
-    a time freeze start, a generic action dispatch and a time freeze end, which together describe a time
-    freeze state machine.
+  detail: The only listed caller is sub_80042A6, and it refers to this routine. The three callees are a time freeze
+    start, a generic action dispatch and a time freeze end, which together describe a time freeze state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x29_80E342C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x29_80E342C
-  result: 3 predictions held on every call that met their condition (8 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2 3; scn_c12_2 3 218; scn_w4b_r9_c122 1 2 218
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -38,10 +37,9 @@ evidence:
     then: calls(object_timefreezeEnd) == 1 and calls(object_timefreezeBegin) == 0
     round: 1
 open_questions:
-- The 0x29 in the name is not explained. It may be an object type or action ID. The index is the raw CurState
-  byte with no scaling, so only state values that line up with the table offsets (0, 1, 2) make sense.
-  It is unclear whether CurState really takes values 0, 4 and 8 here, since a byte index of 1 would make
-  the word load unaligned.
+- The 0x29 in the name is not explained. It may be an object type or action ID. The index is the raw CurState byte
+  with no scaling, so only state values that line up with the table offsets (0, 1, 2) make sense. It is unclear
+  whether CurState really takes values 0, 4 and 8 here, since a byte index of 1 would make the word load unaligned.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -53,3 +51,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

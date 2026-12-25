@@ -2,23 +2,22 @@ name: musicSongHeader_81B9F10
 address: '0x081B9F10'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongHeader_81B9F10. Twelve-byte song header for one background music entry.
-  It holds a packed word (0x800001), a pointer to the voice group byte_815757C, and a pointer to the track
-  byte_81B9EC8.'
+summary: 'Proposed name: musicSongHeader_81B9F10. Twelve-byte song header for one background music entry. It holds
+  a packed word (0x800001), a pointer to the voice group byte_815757C, and a pointer to the track byte_81B9EC8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists dword_81B9F10 as one entry, followed by a 0x00120012 style word pair
-    and the next entry dword_81B9F44, so it is one record in the music table.
+  detail: sound_MusicTable lists dword_81B9F10 as one entry, followed by a 0x00120012 style word pair and the next
+    entry dword_81B9F44, so it is one record in the music table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B9F10|musicSongHeader_81B9F10' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81B9F10|musicSongHeader_81B9F10' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The three words are a packed header word followed by two pointers, one to byte_815757C and one
-    to byte_81B9EC8, which matches the layout of a song header that links a voice group and a track.
+  detail: The three words are a packed header word followed by two pointers, one to byte_815757C and one to byte_81B9EC8,
+    which matches the layout of a song header that links a voice group and a track.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81B9F10|musicSongHeader_81B9F10)::' bn6f/data/dat37.s
@@ -37,5 +36,9 @@ changes:
   what: rename dword_81B9F10 -> musicSongHeader_81B9F10
   where: bn6f b9fd34cc
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - dword_81B9F10

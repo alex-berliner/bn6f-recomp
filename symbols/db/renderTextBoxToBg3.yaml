@@ -2,52 +2,51 @@ name: renderTextBoxToBg3
 address: '0x08136BA0'
 kind: function
 status: confirmed
-summary: Renders a text-graphics string into VRAM tiles at 0x600B800 and copies the resulting 10x6 tile
-  block onto BG3 at map position (0x12, 0xD).
+summary: Renders a text-graphics string into VRAM tiles at 0x600B800 and copies the resulting 10x6 tile block onto
+  BG3 at map position (0x12, 0xD).
 interface: (r0 = text index/param passed to renderTextGfx) -> void
-details: 'The function forwards its argument (r0, moved to r1) to renderTextGfx_8045F8C along with the
-  text base eTextScript201D280, scratch buffer byte_201B200, a VRAM target of 0x600B800, size 0xA, palette/bank
-  3, and font table dword_86A5D60, so the string''s glyphs are drawn as 4bpp tiles into 0x600B800. It
-  then calls CopyBackgroundTiles with j=0x12, i=0x13, tile block 3, tile-id list byte_813565C, and extent
-  10x6, copying the freshly rendered tile region into the BG3 tilemap at that map position. The tile-id
-  list byte_813565C sits just before this function, suggesting the two are part of one text-display unit.
-  No return value is produced and registers r4-r7 are only scratch.
+details: 'The function forwards its argument (r0, moved to r1) to renderTextGfx_8045F8C along with the text base
+  eTextScript201D280, scratch buffer byte_201B200, a VRAM target of 0x600B800, size 0xA, palette/bank 3, and font
+  table dword_86A5D60, so the string''s glyphs are drawn as 4bpp tiles into 0x600B800. It then calls CopyBackgroundTiles
+  with j=0x12, i=0x13, tile block 3, tile-id list byte_813565C, and extent 10x6, copying the freshly rendered tile
+  region into the BG3 tilemap at that map position. The tile-id list byte_813565C sits just before this function,
+  suggesting the two are part of one text-display unit. No return value is produced and registers r4-r7 are only
+  scratch.
 
 
-  The summary before the check on recorded calls (2026-12-24): Renders a text-graphics string into VRAM
-  tiles at 0x600B800 and copies the resulting 10x6 tile block onto BG3 at map position (0xD, 0x12).
+  The summary before the check on recorded calls (2026-12-24): Renders a text-graphics string into VRAM tiles at
+  0x600B800 and copies the resulting 10x6 tile block onto BG3 at map position (0xD, 0x12).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl renderTextGfx_8045F8C with r0=eTextScript201D280, r3=0x600B800, r6=dword_86A5D60 — text glyphs
-    rendered to VRAM; bl CopyBackgroundTiles with tile_ids=byte_813565C, j_size=0xA, i_size=6, block 3
-    at (0x12,0x13) — blits rendered tiles to BG3 tilemap; caller sub_8136A0C runs on the recorded beastsp
-    route, so this draws a text message during that scene
+  detail: bl renderTextGfx_8045F8C with r0=eTextScript201D280, r3=0x600B800, r6=dword_86A5D60 — text glyphs rendered
+    to VRAM; bl CopyBackgroundTiles with tile_ids=byte_813565C, j_size=0xA, i_size=6, block 3 at (0x12,0x13) — blits
+    rendered tiles to BG3 tilemap; caller sub_8136A0C runs on the recorded beastsp route, so this draws a text message
+    during that scene
   refs:
   - bn6f/asm/asm36.s:14020
   - 0x08136A0C sub_8136A0C
   - 0x08045F8C renderTextGfx_8045F8C
   - 0x080018C2 CopyBackgroundTiles
   reproduce: python3 tools/asmcat.py 0x08136BA0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the proposal''s described behavior: it calls renderTextGfx_8045F8C with the documented
-    arguments (text base, scratch buffer, 0x600B800 VRAM target, size 0xA, bank 3, dword_86A5D60), then
-    CopyBackgroundTiles with j=0x12, i=0xD, tile block 3, byte_813565C, and extents 10x6. The proposed
-    name ''renderTextGfxToBg3'' is reasonable but the function renders a multi-line text block onto BG3,
-    so a clearer name reflecting the 10x6 box being drawn is preferable.; run wf investigate investigate-20261018-200615;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the proposal''s described behavior: it calls renderTextGfx_8045F8C with the documented arguments (text
+    base, scratch buffer, 0x600B800 VRAM target, size 0xA, bank 3, dword_86A5D60), then CopyBackgroundTiles with
+    j=0x12, i=0xD, tile block 3, byte_813565C, and extents 10x6. The proposed name ''renderTextGfxToBg3'' is reasonable
+    but the function renders a multi-line text block onto BG3, so a clearer name reflecting the 10x6 box being drawn
+    is preferable.; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised by
+    MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check renderTextBoxToBg3
-  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r6 1; beastsp_r8 1
   predictions:
   - when: '1'
@@ -66,21 +65,20 @@ evidence:
     then: arg(CopyBackgroundTiles, 4) == 10 and arg(CopyBackgroundTiles, 5) == 6
     round: 2
   - when: '1'
-    then: any_arg(renderTextGfx_8045F8C, 0, 0x600B800) or any_arg(renderTextGfx_8045F8C, 1, 0x600B800)
-      or any_arg(renderTextGfx_8045F8C, 2, 0x600B800) or any_arg(renderTextGfx_8045F8C, 3, 0x600B800)
+    then: any_arg(renderTextGfx_8045F8C, 0, 0x600B800) or any_arg(renderTextGfx_8045F8C, 1, 0x600B800) or any_arg(renderTextGfx_8045F8C,
+      2, 0x600B800) or any_arg(renderTextGfx_8045F8C, 3, 0x600B800)
     round: 2
 coverage:
 - beastsp
 open_questions:
-- what the string selected by eTextScript201D280 with the r0 index says (would pin down the exact on-screen
-  message)
+- what the string selected by eTextScript201D280 with the r0 index says (would pin down the exact on-screen message)
 - which scene in beastsp displays this BG3 text and what byte_201B200 scratch is for
 - the layout of the renderTextGfx parameter block (sizes 0xA/3, font table) to confirm parameter meanings
-- 'The code matches the proposal''s described behavior: it calls renderTextGfx_8045F8C with the documented
-  arguments (text base, scratch buffer, 0x600B800 VRAM target, size 0xA, bank 3, dword_86A5D60), then
-  CopyBackgroundTiles with j=0x12, i=0xD, tile block 3, byte_813565C, and extents 10x6. The proposed name
-  ''renderTextGfxToBg3'' is reasonable but the function renders a multi-line text block onto BG3, so a
-  clearer name reflecting the 10x6 box being drawn is preferable.'
+- 'The code matches the proposal''s described behavior: it calls renderTextGfx_8045F8C with the documented arguments
+  (text base, scratch buffer, 0x600B800 VRAM target, size 0xA, bank 3, dword_86A5D60), then CopyBackgroundTiles
+  with j=0x12, i=0xD, tile block 3, byte_813565C, and extents 10x6. The proposed name ''renderTextGfxToBg3'' is
+  reasonable but the function renders a multi-line text block onto BG3, so a clearer name reflecting the 10x6 box
+  being drawn is preferable.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -93,10 +91,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Renders a text-graphics string into VRAM tiles at 0x600B800 and copies the resulting
-    10x6 tile block onto BG3 at map position (0xD, 0x12).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Renders a text-graphics string into VRAM tiles at 0x600B800 and copies the resulting 10x6 tile block onto
+    BG3 at map position (0xD, 0x12).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8136BA0

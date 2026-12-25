@@ -2,63 +2,60 @@ name: aiAttack_setTargetPanelAndAttack_810DC00
 address: '0x0810DC00'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_setTargetPanelAndAttack_810DC00. Stores a target panel X and Y into
-  the AI attack vars, gets panel parameters through GetAllianceDependentPanelParamArgs, then sets attack
-  state 0xA and dispatches the attack handler.'
+summary: 'Proposed name: aiAttack_setTargetPanelAndAttack_810DC00. Stores a target panel X and Y into the AI attack
+  vars, gets panel parameters through GetAllianceDependentPanelParamArgs, then sets attack state 0xA and dispatches
+  the attack handler.'
 details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: aiAttack_setTargetPanelAndAttack_810DC00.
-  Stores a target panel X and Y into the AI attack vars, sets the difficulty tier to 1, loads a per-version
-  value and alliance-dependent panel parameters, then sets attack state 0xA and dispatches the attack
-  handler.
+  Stores a target panel X and Y into the AI attack vars, sets the difficulty tier to 1, loads a per-version value
+  and alliance-dependent panel parameters, then sets attack state 0xA and dispatches the attack handler.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: loads a per-version value;
-  which target panel X and Y are stored (only that they lie on the grid afterwards); that the panel parameters
-  are alliance-dependent beyond the helper being called.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: loads a per-version value; which target
+  panel X and Y are stored (only that they lie on the grid afterwards); that the panel parameters are alliance-dependent
+  beyond the helper being called.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It writes the target panel X and Y into the AI attack vars, sets the difficulty tier to 1, loads
-    a scratch value from a table indexed by the AI version, and reads panel parameters through GetAllianceDependentPanelParamArgs.
+  detail: It writes the target panel X and Y into the AI attack vars, sets the difficulty tier to 1, loads a scratch
+    value from a table indexed by the AI version, and reads panel parameters through GetAllianceDependentPanelParamArgs.
     It then calls object_setAttack0 with attack 0xA and dispatches to aiAttack_dispatchAttackHandler_8109804.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both sub_810D9C4 and ai_targetOrApproach call it right after choosing a panel, so it is the
-    shared step that commits a chosen panel to an attack.
+  detail: Both sub_810D9C4 and ai_targetOrApproach call it right after choosing a panel, so it is the shared step
+    that commits a chosen panel to an attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DC00|aiAttack_setTargetPanelAndAttack_810DC00'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first two stores write the panel X and Y bytes into the AI attack vars, which matches the
-    target panel setup in the summary.
+  detail: The first two stores write the panel X and Y bytes into the AI attack vars, which matches the target panel
+    setup in the summary.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810DC00' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The per-version value is read from byte_810DC34 using oAIData_Version_16 as the index and stored
-    in ScratchVar. The routine also sets AiDifficultyTier to a constant 1, which the summary does not
-    mention.
+  detail: The per-version value is read from byte_810DC34 using oAIData_Version_16 as the index and stored in ScratchVar.
+    The routine also sets AiDifficultyTier to a constant 1, which the summary does not mention.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: GetAllianceDependentPanelParamArgs is called with the alliance-dependent table, and its two
-    results are stored in AiAttackParam and PanelParamFlags2. This matches the summary's alliance tables
-    wording.
+  detail: GetAllianceDependentPanelParamArgs is called with the alliance-dependent table, and its two results are
+    stored in AiAttackParam and PanelParamFlags2. This matches the summary's alliance tables wording.
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_setAttack0 is called with 0xA and then the routine tail-jumps to aiAttack_dispatchAttackHandler_8109804,
-    which matches 'starts the attack handler'. The caller ai_targetOrApproach selects the target panel
-    before this runs.
+    which matches 'starts the attack handler'. The caller ai_targetOrApproach selects the target panel before this
+    runs.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_setTargetPanelAndAttack_810DC00
-  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; story6 1; story9 1
   predictions:
   - when: '1'
@@ -71,8 +68,7 @@ evidence:
     then: calls(aiAttack_dispatchAttackHandler_8109804) == 1
     round: 2
   - when: '1'
-    then: after(AIAttackVars(r7).TargetPanelX) in [1,2,3,4,5,6] and after(AIAttackVars(r7).TargetPanelY)
-      in [1,2,3]
+    then: after(AIAttackVars(r7).TargetPanelX) in [1,2,3,4,5,6] and after(AIAttackVars(r7).TargetPanelY) in [1,2,3]
     round: 2
 open_questions:
 - The meaning of attack 0xA and of the scratch table values is not given in the context.
@@ -97,11 +93,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_setTargetPanelAndAttack_810DC00. Stores a target panel X and
-    Y into the AI attack vars, sets the difficulty tier to 1, loads a per-version value and alliance-dependent
-    panel parameters, then sets attack state 0xA and dispatches the attack handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_setTargetPanelAndAttack_810DC00. Stores a target panel X and Y into the AI attack
+    vars, sets the difficulty tier to 1, loads a per-version value and alliance-dependent panel parameters, then
+    sets attack state 0xA and dispatches the attack handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_810DC00

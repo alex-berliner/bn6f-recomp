@@ -3,41 +3,39 @@ address: '0x0802F530'
 kind: function
 status: confirmed
 summary: Resets the start screen state block to zero and sets the toolkit's main jump-table index to 0.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: so the start screen
-  render step runs next.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: so the start screen render step
+  runs next.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'Three callers use it during screen setup: init_videoSystemsReset, logoScreen_finish_803D2A6,
-    and maybeResetStartScreen_803FBC2. This points to a start screen reset that runs when the video system
-    or screens are reset.'
+  detail: 'Three callers use it during screen setup: init_videoSystemsReset, logoScreen_finish_803D2A6, and maybeResetStartScreen_803FBC2.
+    This points to a start screen reset that runs when the video system or screens are reset.'
   refs:
   - cport/src/game/asm03_0_802F2C8.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'startScreen_init_802F530' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'startScreen_init_802F530' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls ZeroFillByWord on eStartScreen with size 0x20, which matches the start screen state
-    block size noted in the code.
+  detail: It calls ZeroFillByWord on eStartScreen with size 0x20, which matches the start screen state block size
+    noted in the code.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It writes 0 to the byte that the toolkit's main jump-table index pointer points to. The C comment
-    says this selects startscreen_render_802F544 as the next render step.
+  detail: It writes 0 to the byte that the toolkit's main jump-table index pointer points to. The C comment says
+    this selects startscreen_render_802F544 as the next render step.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check startScreen_init_802F530
-  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1; beastsp_r8 1; scn_st_r11_ed 1; title_mash_a 1
   predictions:
   - when: '1'
@@ -63,8 +61,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Resets the start screen state block to zero and sets the toolkit''s main jump-table index
-    to 0, so the start screen render step runs next.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Resets the start screen state block to zero and sets the toolkit''s main jump-table index to 0, so the
+    start screen render step runs next.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

@@ -2,66 +2,63 @@ name: object_applyDamage
 address: '0x0801162A'
 kind: function
 status: confirmed
-summary: 'Applies a hit to a battle object: calls basicHandleBattleObjectDamage_801156A and, if that returns
-  nonzero, spawns the hit effect from the three words at object + 0x34 and plays a sound. Returns the
-  damage result unchanged.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: that the sound played
-  is the bomb-hit sound.
+summary: 'Applies a hit to a battle object: calls basicHandleBattleObjectDamage_801156A and, if that returns nonzero,
+  spawns the hit effect from the three words at object + 0x34 and plays a sound. Returns the damage result unchanged.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: that the sound played is the
+  bomb-hit sound.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine calls basicHandleBattleObjectDamage_801156A first and returns early if the result
-    is zero. On a hit it reads three words at object + 0x34, calls spawn_t1_0x0_EffectObject with them,
-    and then calls PlaySoundEffect with SOUND_HIT_BOMB_1.
+  detail: The routine calls basicHandleBattleObjectDamage_801156A first and returns early if the result is zero.
+    On a hit it reads three words at object + 0x34, calls spawn_t1_0x0_EffectObject with them, and then calls PlaySoundEffect
+    with SOUND_HIT_BOMB_1.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are collision and projectile handlers such as battleObject_resolveCollisionHit,
-    object_stepAfterHit and battleObject_thrownProjectileHitHandler. These handlers all run a hit and
-    then need the effect and sound.
+  detail: Its callers are collision and projectile handlers such as battleObject_resolveCollisionHit, object_stepAfterHit
+    and battleObject_thrownProjectileHitHandler. These handlers all run a hit and then need the effect and sound.
   refs:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_applyDamage' bn6f | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly calls basicHandleBattleObjectDamage_801156A first and compares r0 with 0. On zero
-    it branches straight to the return, so nothing else happens. On nonzero it saves r0 and continues.
+  detail: The assembly calls basicHandleBattleObjectDamage_801156A first and compares r0 with 0. On zero it branches
+    straight to the return, so nothing else happens. On nonzero it saves r0 and continues.
   refs:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_applyDamage' bn6f | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: On a hit, the assembly adds 0x34 to r5, loads three words with ldmia into r1 to r3, sets r4
-    to 0 and calls spawn_t1_0x0_EffectObject. This is the effect spawn from the object's effect block.
-    The callee is described as spawning a type-4 object with effect type 0, which matches the r4 = 0 setup.
+  detail: On a hit, the assembly adds 0x34 to r5, loads three words with ldmia into r1 to r3, sets r4 to 0 and calls
+    spawn_t1_0x0_EffectObject. This is the effect spawn from the object's effect block. The callee is described
+    as spawning a type-4 object with effect type 0, which matches the r4 = 0 setup.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The function then calls PlaySoundEffect with SOUND_HIT_BOMB_1, restores the saved r0 and returns.
-    The return value is the damage result, which matches the claim that the result is returned unchanged.
+  detail: The function then calls PlaySoundEffect with SOUND_HIT_BOMB_1, restores the saved r0 and returns. The
+    return value is the damage result, which matches the claim that the result is returned unchanged.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-11'
   detail: Several battle object collision and hit handlers call this function, including battle_objectHitCollisionUpdate,
-    object_processCollision and battleObject_resolveCollisionHit. That fits a shared hit step used by
-    those handlers.
+    object_processCollision and battleObject_resolveCollisionHit. That fits a shared hit step used by those handlers.
   refs:
   - cport/src/game/asm00_2.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_applyDamage
-  result: 5 predictions held on every call that met their condition (11 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (11 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1; beastsp_r2b 1 64 848; beastsp_r3 1 61; beastsp_r4 7; beastsp_r6 1 599 862; scn_n_r11_ai3
     1
   predictions:
@@ -78,16 +75,15 @@ evidence:
     then: out(r0) == result(basicHandleBattleObjectDamage_801156A, 0)
     round: 1
   - when: result(basicHandleBattleObjectDamage_801156A, 0) != 0
-    then: calls(spawn_t1_0x0_EffectObject) >= 1 and arg(spawn_t1_0x0_EffectObject, 1) == u32(r5 + 0x34)
-      and arg(spawn_t1_0x0_EffectObject, 2) == u32(r5 + 0x38) and arg(spawn_t1_0x0_EffectObject, 3) ==
-      u32(r5 + 0x3c)
+    then: calls(spawn_t1_0x0_EffectObject) >= 1 and arg(spawn_t1_0x0_EffectObject, 1) == u32(r5 + 0x34) and arg(spawn_t1_0x0_EffectObject,
+      2) == u32(r5 + 0x38) and arg(spawn_t1_0x0_EffectObject, 3) == u32(r5 + 0x3c)
     round: 1
 readable_c: cport/src/game/asm00_2.c
 open_questions:
 - 'The name may be wrong: The function does not subtract HP itself. It hands the damage to basicHandleBattleObjectDamage_801156A
   and only adds the hit effect spawn and the sound when that call reports a hit.'
-- The meaning of the three words at object + 0x34 is not known from this context. It is also unclear why
-  the bomb-hit sound is used for every hit.
+- The meaning of the three words at object + 0x34 is not known from this context. It is also unclear why the bomb-hit
+  sound is used for every hit.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -104,9 +100,13 @@ changes:
   where: bn6f 8622f93e
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Applies a hit to a battle object. It calls basicHandleBattleObjectDamage_801156A, and
-    if that returns a nonzero result it spawns the hit effect from the three words at object + 0x34 and
-    plays the bomb-hit sound. It returns the damage result unchanged.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Applies a hit to a battle object. It calls basicHandleBattleObjectDamage_801156A, and if that returns a
+    nonzero result it spawns the hit effect from the three words at object + 0x34 and plays the bomb-hit sound.
+    It returns the damage result unchanged.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

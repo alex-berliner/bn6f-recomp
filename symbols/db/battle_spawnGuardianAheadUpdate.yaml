@@ -2,52 +2,51 @@ name: battle_spawnGuardianAheadUpdate
 address: '0x080E679C'
 kind: function
 status: confirmed
-summary: Per-frame update for a battle object that, once, checks the state of the panel directly in front
-  of it and, if the flag check passes, spawns its guardian (kind 0x7d), then waits 30 frames before ending
-  the action.
+summary: Per-frame update for a battle object that, once, checks the state of the panel directly in front of it
+  and, if the flag check passes, spawns its guardian (kind 0x7d), then waits 30 frames before ending the action.
 interface: (r0-r3 scratch, r5 = battle object ptr) -> void; sets oBattleObject_Timer/PhaseInitialized/CurAction
   on r5, return value unused
-details: On first run (PhaseInitialized == 0) it calls object_getFrontDirection to get +1/-1 facing, computes
-  the front panel (PanelX+dir, PanelY), and tests it with object_checkPanelParameters using must-set mask
-  0x10 (r2) and must-clear mask 0x0F880080 (r3, from dword_80E6808) — i.e. the panel must be in a specific
-  state (e.g. normal, not hole/broken). If the check passes it calls spawnGuardianObject, forwarding the
-  object's Element, Params, and Damage field plus Z16Save (added to the damage argument, likely lifetime/counter),
-  with r5 as the object to register. Either way it sets Timer=0x1E and PhaseInitialized=4, so subsequent
-  frames just decrement Timer; when it reaches 0 it sets CurAction=0xC and clears phase, handing control
-  back to the object's action dispatcher. Note the spawn is skipped silently on failure but the 30-frame
-  wait still runs, so the action ends without a guardian if the front panel is invalid.
+details: On first run (PhaseInitialized == 0) it calls object_getFrontDirection to get +1/-1 facing, computes the
+  front panel (PanelX+dir, PanelY), and tests it with object_checkPanelParameters using must-set mask 0x10 (r2)
+  and must-clear mask 0x0F880080 (r3, from dword_80E6808) — i.e. the panel must be in a specific state (e.g. normal,
+  not hole/broken). If the check passes it calls spawnGuardianObject, forwarding the object's Element, Params, and
+  Damage field plus Z16Save (added to the damage argument, likely lifetime/counter), with r5 as the object to register.
+  Either way it sets Timer=0x1E and PhaseInitialized=4, so subsequent frames just decrement Timer; when it reaches
+  0 it sets CurAction=0xC and clears phase, handing control back to the object's action dispatcher. Note the spawn
+  is skipped silently on failure but the 30-frame wait still runs, so the action ends without a guardian if the
+  front panel is invalid.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'ldrb PhaseInitialized + bne 80E67D4: classic first-run guard of a phased object update; object_getFrontDirection
-    + add to PanelX/PanelY then object_checkPanelParameters with masks 0x10 / dword_80E6808: tests the
-    panel the object faces; spawnGuardianObject call passes Element, Params, Damage+Z16Save from r5 —
-    matches that callee''s documented guardian-spawn signature; Timer=0x1E then countdown to 0 setting
-    CurAction=0xC and phase 0: 30-frame stall then action handoff'
+    + add to PanelX/PanelY then object_checkPanelParameters with masks 0x10 / dword_80E6808: tests the panel the
+    object faces; spawnGuardianObject call passes Element, Params, Damage+Z16Save from r5 — matches that callee''s
+    documented guardian-spawn signature; Timer=0x1E then countdown to 0 setting CurAction=0xC and phase 0: 30-frame
+    stall then action handoff'
   refs:
   - bn6f/asm/asm31.s:101376
   - 0x0800CC86 object_checkPanelParameters
   - 0x0800E2CA object_getFrontDirection
   - 0x080D4FA6 spawnGuardianObject
   reproduce: python3 tools/asmcat.py 0x080E679C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-05'
   detail: Guardian (0x97) spawns its statue (site 0x080E67C8) only when the panel ahead passes object_checkPanelParameters
     (set 0x10, clear 0xF880080); used from MegaMan's middle column (x = 2) it checks x = 3 and fails (chip_probe
-    entries, lr 0x080E67B9). scn_pa_r9_3 steps RIGHT twice before each Guardian (chip_use approach = 2)
-    and runs all 18 functions behind the site.
+    entries, lr 0x080E67B9). scn_pa_r9_3 steps RIGHT twice before each Guardian (chip_use approach = 2) and runs
+    all 18 functions behind the site.
   reproduce: tools/wf/.venv/bin/python tools/chip_probe.py entries scn_pa_r9_3 0x0800CC86
   result: 'scn_pa_r9_3: 18 new functions'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnGuardianAheadUpdate
-  result: 8 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2; scn_pa_r9_3 1 3 30 31
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -59,8 +58,7 @@ evidence:
       1) == BattleObject(r5).PanelY
     round: 1
   - when: BattleObject(r5).PhaseInitialized != 0
-    then: calls(object_spawnType1) == 0 and calls(object_spawnType3) == 0 and calls(object_spawnType4)
-      == 0
+    then: calls(object_spawnType1) == 0 and calls(object_spawnType3) == 0 and calls(object_spawnType4) == 0
     round: 1
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).Timer) in [29, 30]
@@ -95,12 +93,16 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle object that, once, spawns its guardian (kind 0x7d) on the
-    panel directly in front of it if that panel''s state passes a flag check, then waits 30 frames before
-    ending the action.; taken out as wrong against the assembly: spawns the guardian on the panel directly
-    in front (the spawned object''s position is not checked; only the panel check uses the front panel)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle object that, once, spawns its guardian (kind 0x7d) on the panel directly
+    in front of it if that panel''s state passes a flag check, then waits 30 frames before ending the action.; taken
+    out as wrong against the assembly: spawns the guardian on the panel directly in front (the spawned object''s
+    position is not checked; only the panel check uses the front panel)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E679C

@@ -2,23 +2,22 @@ name: musicSongHeader_81BB5E8
 address: '0x081BB5E8'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongHeader_81BB5E8. Song header record for the music entry at table index
-  0xB10 (0x162). Holds a 0x800001 word, a pointer to byte_8157AA4, and a pointer to the track data at
-  byte_81BB5BC.'
+summary: 'Proposed name: musicSongHeader_81BB5E8. Song header record for the music entry at table index 0xB10 (0x162).
+  Holds a 0x800001 word, a pointer to byte_8157AA4, and a pointer to the track data at byte_81BB5BC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: sound_MusicTable lists dword_81BB5E8 as the entry for 0xB10 (0x162), so it is one song's header
-    in the music table.
+  detail: sound_MusicTable lists dword_81BB5E8 as the entry for 0xB10 (0x162), so it is one song's header in the
+    music table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BB5E8|musicSongHeader_81BB5E8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BB5E8|musicSongHeader_81BB5E8' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The record has the same three-word shape as dword_81BB5B0 (0x800001 then two pointers), so it
-    is the same kind of record.
+  detail: The record has the same three-word shape as dword_81BB5B0 (0x800001 then two pointers), so it is the same
+    kind of record.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BB5E8|musicSongHeader_81BB5E8)::' bn6f/data/dat37.s
@@ -37,5 +36,9 @@ changes:
   what: rename dword_81BB5E8 -> musicSongHeader_81BB5E8
   where: bn6f b9fd34cc
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - dword_81BB5E8

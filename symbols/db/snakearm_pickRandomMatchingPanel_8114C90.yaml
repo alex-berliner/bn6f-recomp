@@ -4,46 +4,45 @@ kind: function
 status: confirmed
 summary: 'Proposed name: snakearm_pickRandomMatchingPanel_8114C90. Collects panels with battle_collectMatchingPanels,
   uses the RNG when there are matches, and returns a panel column and row.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the returned panel
-  is one from the list; if no panel matches, it returns the arm''s own panel; the arm (that r5 is a snake
-  arm).
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the returned panel is one from
+  the list; if no panel matches, it returns the arm''s own panel; the arm (that r5 is a snake arm).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battle_collectMatchingPanels to fill a list of matching panels. If the list is empty
-    it returns the object's own PanelX and PanelY. Otherwise it uses GetPositiveSignedRNG and a modulo
-    call to choose one entry from the list, then unpacks its row and column.
+  detail: It calls battle_collectMatchingPanels to fill a list of matching panels. If the list is empty it returns
+    the object's own PanelX and PanelY. Otherwise it uses GetPositiveSignedRNG and a modulo call to choose one entry
+    from the list, then unpacks its row and column.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller, snakearm_getPanelParamAndNext, passes its result on to the next snakearm routine.
-    This fits a function that supplies a panel coordinate pair.
+  detail: The only caller, snakearm_getPanelParamAndNext, passes its result on to the next snakearm routine. This
+    fits a function that supplies a panel coordinate pair.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8114C90|snakearm_pickRandomMatchingPanel_8114C90'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls battle_collectMatchingPanels and returns the object's own PanelX/PanelY when the result
-    is zero, which is the no-match fallback.
+  detail: It calls battle_collectMatchingPanels and returns the object's own PanelX/PanelY when the result is zero,
+    which is the no-match fallback.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8114C90' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It takes a random seed from GetPositiveSignedRNG and divides it by the match count with svc
-    6 (BIOS Div). The remainder in r1 is used as the list index, so the pick is uniform over the matches.
+  detail: It takes a random seed from GetPositiveSignedRNG and divides it by the match count with svc 6 (BIOS Div).
+    The remainder in r1 is used as the list index, so the pick is uniform over the matches.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The selected packed byte is split into column (low 3 bits, returned in r0) and row (high nibble,
-    returned in r1).
+  detail: The selected packed byte is split into column (low 3 bits, returned in r0) and row (high nibble, returned
+    in r1).
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearm_pickRandomMatchingPanel_8114C90
-  result: 3 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1
   predictions:
   - when: '1'
@@ -56,8 +55,8 @@ evidence:
     then: calls(GetPositiveSignedRNG) + calls(GetRNG) >= 1
     round: 1
 open_questions:
-- The caller's description talks about fetching a panel-effect parameter entry, which does not clearly
-  match a random panel pick, so the caller relationship is unclear. The panel status mask used by battle_collectMatchingPanels
+- The caller's description talks about fetching a panel-effect parameter entry, which does not clearly match a random
+  panel pick, so the caller relationship is unclear. The panel status mask used by battle_collectMatchingPanels
   is not visible here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
@@ -80,11 +79,14 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: snakearm_pickRandomMatchingPanel_8114C90. Returns the column and row of
-    a random panel from the list produced by battle_collectMatchingPanels. If no panel matches, it returns
-    the arm''s own panel.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: snakearm_pickRandomMatchingPanel_8114C90. Returns the column and row of a random panel from
+    the list produced by battle_collectMatchingPanels. If no panel matches, it returns the arm''s own panel.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8114C90

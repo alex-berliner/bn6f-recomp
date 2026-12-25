@@ -2,59 +2,57 @@ name: battleObject_initLaunchToTargetPanel_80DBF04
 address: '0x080DBF04'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initLaunchToTargetPanel_80DBF04. Starts a battle object by loading
-  its sprite, placing it, giving it an arc velocity toward a panel three ahead in its facing direction,
-  setting up its collision, and moving it to the update state.'
+summary: 'Proposed name: battleObject_initLaunchToTargetPanel_80DBF04. Starts a battle object by loading its sprite,
+  placing it, giving it an arc velocity toward a panel three ahead in its facing direction, setting up its collision,
+  and moving it to the update state.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0xb5_80DBEE6 runs sub_80DBF04 as the first state handler, before the normal frame tick and
-    the destroy handler, so it is the setup step of this object's state machine.
+  detail: t3_0xb5_80DBEE6 runs sub_80DBF04 as the first state handler, before the normal frame tick and the destroy
+    handler, so it is the setup step of this object's state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBF04|battleObject_initLaunchToTargetPanel_80DBF04'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads a sprite from a per-variant table indexed by Param1, computes a target position with
-    object_getCoordinatesForPanels, and sets X and Z velocities from the difference and a negated Z, which
-    reads as a launch arc. It then creates collision data, sets the hit effect, plays sound 0xC4, and
-    writes CUR_STATE_UPDATE.
+  detail: It loads a sprite from a per-variant table indexed by Param1, computes a target position with object_getCoordinatesForPanels,
+    and sets X and Z velocities from the difference and a negated Z, which reads as a launch arc. It then creates
+    collision data, sets the hit effect, plays sound 0xC4, and writes CUR_STATE_UPDATE.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The object is placed one step in front of its panel using object_getFrontDirection, which suggests
-    it is an attack projectile heading for a panel.
+  detail: The object is placed one step in front of its panel using object_getFrontDirection, which suggests it
+    is an attack projectile heading for a panel.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The readable C is only a wrapper around init_lobbed_object, so the assembly carries the evidence.
-    The routine sets flag bit 2, loads the sprite and animation from a table indexed by Param1, and then
-    calls sprite_noShadow, sprite_setFlip and object_setCoordinatesFromPanels.
+  detail: The readable C is only a wrapper around init_lobbed_object, so the assembly carries the evidence. The
+    routine sets flag bit 2, loads the sprite and animation from a table indexed by Param1, and then calls sprite_noShadow,
+    sprite_setFlip and object_setCoordinatesFromPanels.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBF04' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The target column is the facing direction times 3 plus PanelX, on the object's own PanelY row,
-    so the target is three panels ahead. The X and Z values are then turned into XVelocity and ZVelocity
-    by dividing the distance to the target and the height by 16.
+  detail: The target column is the facing direction times 3 plus PanelX, on the object's own PanelY row, so the
+    target is three panels ahead. The X and Z values are then turned into XVelocity and ZVelocity by dividing the
+    distance to the target and the height by 16.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Timer is set to 1, collision data is created and configured, sound 0xC4 plays, and CurState
-    is set to CUR_STATE_UPDATE. The caller dispatches this handler first for the state, which fits a launch
-    or init step.
+  detail: Timer is set to 1, collision data is created and configured, sound 0xC4 plays, and CurState is set to
+    CUR_STATE_UPDATE. The caller dispatches this handler first for the state, which fits a launch or init step.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initLaunchToTargetPanel_80DBF04
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2; scn_w4b_r9_c111 1 2
   predictions:
   - when: '1'
@@ -64,8 +62,7 @@ evidence:
     then: calls(object_setCoordinatesFromPanels) >= 1
     round: 2
   - when: calls(object_getFrontDirection) > 0
-    then: signed(after(BattleObject(r5).XVelocity), 32) * signed(result(object_getFrontDirection, 0),
-      32) > 0
+    then: signed(after(BattleObject(r5).XVelocity), 32) * signed(result(object_getFrontDirection, 0), 32) > 0
     round: 2
   - when: '1'
     then: signed(after(BattleObject(r5).ZVelocity), 32) < 0
@@ -81,8 +78,8 @@ evidence:
     then: after(BattleObject(r5).CurState) == 4
     round: 2
 open_questions:
-- Whether the object is a projectile or some other thrown or dropped object, and what the sound 0xC4 and
-  the sprite table byte_80DBEE0 contain, are not shown in the context.
+- Whether the object is a projectile or some other thrown or dropped object, and what the sound 0xC4 and the sprite
+  table byte_80DBEE0 contain, are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -107,5 +104,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DBF04

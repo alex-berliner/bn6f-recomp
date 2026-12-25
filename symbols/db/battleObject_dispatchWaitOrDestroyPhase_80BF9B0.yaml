@@ -2,27 +2,27 @@ name: battleObject_dispatchWaitOrDestroyPhase_80BF9B0
 address: '0x080BF9B0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchWaitOrDestroyPhase_80BF9B0. Runs the current phase handler
-  for a battle object, which is either the future panel wait or the timed self destroy.'
+summary: 'Proposed name: battleObject_dispatchWaitOrDestroyPhase_80BF9B0. Runs the current phase handler for a battle
+  object, which is either the future panel wait or the timed self destroy.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BF9B0(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code reads CurPhase from the object and calls the handler at that offset in the two-entry
-    table off_80BF9C4. The table holds battle_waitForFuturePanelPhase and object_updateTimedSelfDestroy.
+  detail: The code reads CurPhase from the object and calls the handler at that offset in the two-entry table off_80BF9C4.
+    The table holds battle_waitForFuturePanelPhase and object_updateTimedSelfDestroy.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from battle_objectDispatchAction, the same dispatcher as sub_80BF888, and its callees
-    are the future panel wait and the 30-frame countdown to destruction.
+  detail: It is called from battle_objectDispatchAction, the same dispatcher as sub_80BF888, and its callees are
+    the future panel wait and the 30-frame countdown to destruction.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF9B0|battleObject_dispatchWaitOrDestroyPhase_80BF9B0'
@@ -30,13 +30,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dispatchWaitOrDestroyPhase_80BF9B0
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 191 192; scn_w4b_r9_c111 1 2 191 192
   predictions:
   - when: '1'
@@ -66,5 +66,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BF9B0

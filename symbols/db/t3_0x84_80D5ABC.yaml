@@ -2,38 +2,37 @@ name: t3_0x84_80D5ABC
 address: '0x080D5ABC'
 kind: function
 status: confirmed
-summary: Per-frame state dispatcher for battle object type 0x84, a moving projectile that runs its init
-  or collision check by state, then steps its sprite.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: runs its destroy routine
-  by state.
+summary: Per-frame state dispatcher for battle object type 0x84, a moving projectile that runs its init or collision
+  check by state, then steps its sprite.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: runs its destroy routine by
+  state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The state table starts with battle_spawnMovingProjectile_80D5AE0 as the init routine. The next
-    entry is object_collisionUpdate, which handles the collision phase, followed by object_genericDestroy.
-    Sprite stepping always follows.
+  detail: The state table starts with battle_spawnMovingProjectile_80D5AE0 as the init routine. The next entry is
+    object_collisionUpdate, which handles the collision phase, followed by object_genericDestroy. Sprite stepping
+    always follows.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee battle_spawnMovingProjectile_80D5AE0 is described as seeding a horizontal velocity,
-    and object_collisionUpdate handles hit checks. Together they point to a projectile that moves and
-    can hit targets.
+  detail: The callee battle_spawnMovingProjectile_80D5AE0 is described as seeding a horizontal velocity, and object_collisionUpdate
+    handles hit checks. Together they point to a projectile that moves and can hit targets.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x84_80D5ABC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, which does not clearly relate
-    to projectiles. Its link is weak and does not confirm the object's identity.
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, which does not clearly relate to projectiles.
+    Its link is weak and does not confirm the object's identity.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x84_80D5ABC
-  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 14 54 80
   predictions:
   - when: '1'
@@ -55,8 +54,8 @@ evidence:
     then: BattleObject(r5).Index == 0x84
     round: 2
 open_questions:
-- It is not confirmed whether this projectile is the Doll Thunder or a different attack. The relationship
-  to the type 0x82 object spawned by spawnDollThunderObject_80D5890 is unknown.
+- It is not confirmed whether this projectile is the Doll Thunder or a different attack. The relationship to the
+  type 0x82 object spawned by spawnDollThunderObject_80D5890 is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -65,8 +64,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for battle object type 0x84, a moving projectile that runs
-    its init, collision check or destroy routine by state, then steps its sprite.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for battle object type 0x84, a moving projectile that runs its init, collision
+    check or destroy routine by state, then steps its sprite.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

@@ -2,57 +2,56 @@ name: sub_8100420
 address: '0x08100420'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_getTierValueWithFlagBonus_8100420. Returns a byte chosen by the r5 object''s
-  difficulty tier (values 20, 16, 14, 12), plus 60 when the object flags under mask 0xA000 are set.'
-details: 'Earlier reading by a model, judged not quite right: Reads a second difficulty tier table byte
-  and adds 0x3c to it when a flag bit in the object flags is set.
+summary: 'Proposed name: ai_getTierValueWithFlagBonus_8100420. Returns a byte chosen by the r5 object''s difficulty
+  tier (values 20, 16, 14, 12), plus 60 when the object flags under mask 0xA000 are set.'
+details: 'Earlier reading by a model, judged not quite right: Reads a second difficulty tier table byte and adds
+  0x3c to it when a flag bit in the object flags is set.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: table entries for any difficulty
-  tier not met in the 3 recorded calls; either flag in mask 0xA000 (each bit on its own).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: table entries for any difficulty tier
+  not met in the 3 recorded calls; either flag in mask 0xA000 (each bit on its own).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The body matches sub_81003EA: it calls sub_800FE28 with a different table pointer, tests the
-    object flag against 0xa000, and adds 0x3c when the bit is set.'
+  detail: 'The body matches sub_81003EA: it calls sub_800FE28 with a different table pointer, tests the object flag
+    against 0xa000, and adds 0x3c when the bit is set.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_81005A6 calls this function alongside sub_810040C, which suggests the two are paired table
-    reads that differ only in the table used.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100420|ai_readTierByteWithFlagOffsetB_8100420'
-    bn6f | grep -v '// symdb:'
+  detail: sub_81005A6 calls this function alongside sub_810040C, which suggests the two are paired table reads that
+    differ only in the table used.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100420|ai_readTierByteWithFlagOffsetB_8100420' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r0 is loaded with dword_8100440, whose word 0x0C0E1014 is the bytes 20, 16, 14, 12. sub_800FE28
-    returns the byte at the enemy AI difficulty tier for r5. After object_getFlag, `tst r0, r1` with r1
-    = 0xA000 guards `add r4, #0x3c`. The result is returned in r0. The only listed caller is ai_bossInitTargetedAttack_81005A6.'
+  detail: 'r0 is loaded with dword_8100440, whose word 0x0C0E1014 is the bytes 20, 16, 14, 12. sub_800FE28 returns
+    the byte at the enemy AI difficulty tier for r5. After object_getFlag, `tst r0, r1` with r1 = 0xA000 guards
+    `add r4, #0x3c`. The result is returned in r0. The only listed caller is ai_bossInitTargetedAttack_81005A6.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It passes dword_8100440 (0x0C0E1014, little-endian bytes 20, 16, 14, 12) to sub_800FE28, which
-    returns the byte at the difficulty tier for r5.
+  detail: It passes dword_8100440 (0x0C0E1014, little-endian bytes 20, 16, 14, 12) to sub_800FE28, which returns
+    the byte at the difficulty tier for r5.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100420' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It calls object_getFlag, tests the result against 0xA000 and adds 0x3C if any of those bits
-    is set.
+  detail: It calls object_getFlag, tests the result against 0xA000 and adds 0x3C if any of those bits is set.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8100420
-  result: 5 predictions held on every call that met their condition (3 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (3 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r6 1
   predictions:
   - when: '1'
@@ -64,8 +63,7 @@ evidence:
   - when: '1'
     then: calls(object_getFlag) >= 1
     round: 1
-  - when: calls(battle_getAiDifficultyTier_800FE36) > 0 and result(battle_getAiDifficultyTier_800FE36,
-      0) < 4
+  - when: calls(battle_getAiDifficultyTier_800FE36) > 0 and result(battle_getAiDifficultyTier_800FE36, 0) < 4
     then: out(r0) % 60 == (20 if result(battle_getAiDifficultyTier_800FE36, 0) == 0 else 16 if result(battle_getAiDifficultyTier_800FE36,
       0) == 1 else 14 if result(battle_getAiDifficultyTier_800FE36, 0) == 2 else 12)
     round: 1
@@ -73,8 +71,8 @@ evidence:
     then: out(r0) % 60 == result(sub_800FE28, 0)
     round: 1
 open_questions:
-- The context does not show which field the caller stores this value in, or what the flags 0x2000 and
-  0x8000 stand for.
+- The context does not show which field the caller stores this value in, or what the flags 0x2000 and 0x8000 stand
+  for.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -95,8 +93,12 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_getTierValueWithFlagBonus_8100420. Returns the r5 object''s difficulty-tier
-    byte from a table starting 20, 16, 14, 12, plus 60 if either object flag in mask 0xA000 is set.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_getTierValueWithFlagBonus_8100420. Returns the r5 object''s difficulty-tier byte from
+    a table starting 20, 16, 14, 12, plus 60 if either object flag in mask 0xA000 is set.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

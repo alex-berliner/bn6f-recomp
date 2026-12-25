@@ -2,8 +2,8 @@ name: battleObject_waitTimerThenAdvancePhase_80E7394
 address: '0x080E7394'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_waitTimerThenAdvancePhase_80E7394. Counts down the object timer
-  by one. When the timer goes below zero, it sets the phase field to 8 with the initialized flag clear.'
+summary: 'Proposed name: battleObject_waitTimerThenAdvancePhase_80E7394. Counts down the object timer by one. When
+  the timer goes below zero, it sets the phase field to 8 with the initialized flag clear.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,39 +11,39 @@ evidence:
     Otherwise it returns unchanged, which is a plain wait-then-advance step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80E72A4 refers to this function as one of its phase handlers alongside the other timer step,
-    so it is part of the same phased routine.
+  detail: sub_80E72A4 refers to this function as one of its phase handlers alongside the other timer step, so it
+    is part of the same phased routine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7394|battleObject_waitTimerThenAdvancePhase_80E7394'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads the 16-bit timer, subtracts 1, and stores it back. A signed branch (bge)
-    skips the phase write when the result is zero or more.
+  detail: The assembly loads the 16-bit timer, subtracts 1, and stores it back. A signed branch (bge) skips the
+    phase write when the result is zero or more.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7394' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When the timer goes negative, the code stores 8 into CurPhaseAndPhaseInitialized, which matches
-    moving to phase 8.
+  detail: When the timer goes negative, the code stores 8 into CurPhaseAndPhaseInitialized, which matches moving
+    to phase 8.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only caller in context is sub_80E72A4, which is a hypothesis, so it does not confirm the
-    caller's behaviour.
+  detail: The only caller in context is sub_80E72A4, which is a hypothesis, so it does not confirm the caller's
+    behaviour.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_waitTimerThenAdvancePhase_80E7394
-  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_w5b_r11_life 1 2 21 42
   predictions:
   - when: '1'
@@ -81,5 +81,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E7394

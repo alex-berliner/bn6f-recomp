@@ -2,41 +2,40 @@ name: e_scenarioEffectStateCountersAnySet
 address: '0x0814219C'
 kind: function
 status: confirmed
-summary: Reads the four state bytes at eScenarioEffectState+0x10..0x13 and returns their sum, which is
-  nonzero with the Z flag cleared when any of them is set.
-interface: () -> r0 = sum of bytes [0x10..0x13] of eScenarioEffectState2000780; Z set iff all four are
-  0
-details: 'Loads the four bytes at offset 0x10-0x13 of the scenario effect state struct (0x2000780), sums
-  them, and tests the sum against itself, so it acts as an ''any active'' predicate while also returning
-  the total in r0. It writes nothing and calls nothing. r4-r7 are saved but unused. The result is presumably
-  a boolean check for the caller''s branch logic.
+summary: Reads the four state bytes at eScenarioEffectState+0x10..0x13 and returns their sum, which is nonzero with
+  the Z flag cleared when any of them is set.
+interface: () -> r0 = sum of bytes [0x10..0x13] of eScenarioEffectState2000780; Z set iff all four are 0
+details: 'Loads the four bytes at offset 0x10-0x13 of the scenario effect state struct (0x2000780), sums them, and
+  tests the sum against itself, so it acts as an ''any active'' predicate while also returning the total in r0.
+  It writes nothing and calls nothing. r4-r7 are saved but unused. The result is presumably a boolean check for
+  the caller''s branch logic.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: else zero (every recorded
-  call had at least one of the bytes set).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: else zero (every recorded call had at
+  least one of the bytes set).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb/add chain over [r5,#0x10..0x13] with r5 = eScenarioEffectState2000780 sums the four bytes;
-    tst r0, r0 immediately before pop sets flags purely from the sum, i.e. a zero/nonzero predicate; no
-    stores and no callee calls: read-only query of the scenario effect state struct; executed on the beastsp
-    route, consistent with scenario-effect state being polled during scenario flow'
+  detail: 'ldrb/add chain over [r5,#0x10..0x13] with r5 = eScenarioEffectState2000780 sums the four bytes; tst r0,
+    r0 immediately before pop sets flags purely from the sum, i.e. a zero/nonzero predicate; no stores and no callee
+    calls: read-only query of the scenario effect state struct; executed on the beastsp route, consistent with scenario-effect
+    state being polled during scenario flow'
   refs:
   - bn6f/asm/asm37_1.s:908
   - 0x0808964C sub_808964C
   reproduce: python3 tools/asmcat.py 0x0814219C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check e_scenarioEffectStateCountersAnySet
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -54,8 +53,8 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- Caller sub_808964C is undocumented, so the game-meaning of the four bytes (e.g. per-character effect
-  flags vs counters) is unconfirmed
+- Caller sub_808964C is undocumented, so the game-meaning of the four bytes (e.g. per-character effect flags vs
+  counters) is unconfirmed
 - Whether the caller uses r0's value or only the Z flag is unknown
 sources:
 - wf investigate investigate-20261018-212108
@@ -69,10 +68,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns nonzero (Z flag cleared) if any of the four state bytes at eScenarioEffectState+0x10..0x13
-    is set, else zero.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns nonzero (Z flag cleared) if any of the four state bytes at eScenarioEffectState+0x10..0x13 is set,
+    else zero.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_814219C

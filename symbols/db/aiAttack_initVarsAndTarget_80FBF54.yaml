@@ -2,29 +2,29 @@ name: aiAttack_initVarsAndTarget_80FBF54
 address: '0x080FBF54'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_initVarsAndTarget_80FBF54. Sets up the AI attack variables (gets the
-  difficulty tier, sets the attack duration and timer cycles, finds the player object and stores it as
-  the target), then sets the object to attack state 14.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: for a ProtoMan attack;
-  versioned parameters; boost; scratch value.
+summary: 'Proposed name: aiAttack_initVarsAndTarget_80FBF54. Sets up the AI attack variables (gets the difficulty
+  tier, sets the attack duration and timer cycles, finds the player object and stores it as the target), then sets
+  the object to attack state 14.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: for a ProtoMan attack; versioned
+  parameters; boost; scratch value.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function stores the difficulty tier, clears InitFlag, loads versioned attack params, and
-    writes AttackDuration, AttackBoost2 and TimerOrCycles into the AI attack vars block. It then stores
-    a scratch pointer and the target found by battle_findPlayer on the opposite alliance.
+  detail: The function stores the difficulty tier, clears InitFlag, loads versioned attack params, and writes AttackDuration,
+    AttackBoost2 and TimerOrCycles into the AI attack vars block. It then stores a scratch pointer and the target
+    found by battle_findPlayer on the opposite alliance.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It ends by calling object_setAttack0 with value 0xE, which puts the object into an attack state.
-    This is a setup routine that runs once before the attack ticks.
+  detail: It ends by calling object_setAttack0 with value 0xE, which puts the object into an attack state. This
+    is a setup routine that runs once before the attack ticks.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both callers, sub_80FBA9A and sub_80FBBCA, are ProtoMan AI steps that call this routine after
-    a random roll gates the branch, which fits a one-time attack start.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBF54|aiAttack_initVarsAndTarget_80FBF54'
-    bn6f | grep -v '// symdb:'
+  detail: Both callers, sub_80FBA9A and sub_80FBBCA, are ProtoMan AI steps that call this routine after a random
+    roll gates the branch, which fits a one-time attack start.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBF54|aiAttack_initVarsAndTarget_80FBF54' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
@@ -34,29 +34,28 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It stores the results of sub_80FBDB8 (halfword), ai_getAttackBoost2 and ai_rollAttackTimerCycles
-    into the matching attack var fields, which fits the duration, boost and timer setup.
+  detail: It stores the results of sub_80FBDB8 (halfword), ai_getAttackBoost2 and ai_rollAttackTimerCycles into
+    the matching attack var fields, which fits the duration, boost and timer setup.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It computes r5 plus 0x64 into oAIAttackVars_ScratchVar, which the current summary does not mention
-    but does not contradict.
+  detail: It computes r5 plus 0x64 into oAIAttackVars_ScratchVar, which the current summary does not mention but
+    does not contradict.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It finds the opposing player with battle_findPlayer, using the alliance flipped by eor, stores
-    it in oAIAttackVars_TargetObjectPtr, and calls object_setAttack0 with 0xE. This matches the summary's
-    target object and state 14.
+  detail: It finds the opposing player with battle_findPlayer, using the alliance flipped by eor, stores it in oAIAttackVars_TargetObjectPtr,
+    and calls object_setAttack0 with 0xE. This matches the summary's target object and state 14.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The two callers sub_80FBA9A and sub_80FBBCA both call this routine, which fits its role as an
-    attack setup step.
+  detail: The two callers sub_80FBA9A and sub_80FBBCA both call this routine, which fits its role as an attack setup
+    step.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_initVarsAndTarget_80FBF54
-  result: 7 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_aib 2; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1 2
   predictions:
   - when: '1'
@@ -81,8 +80,7 @@ evidence:
     then: after(AIAttackVars(r7).TimerOrCycles) > 0
     round: 1
 open_questions:
-- The exact meaning of the scratch value at offset 0x64 from r5 and of attack state 0xE is not clear from
-  this context.
+- The exact meaning of the scratch value at offset 0x64 from r5 and of attack state 0xE is not clear from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -104,11 +102,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_initVarsAndTarget_80FBF54. Sets up the AI attack variables for
-    a ProtoMan attack: difficulty tier, versioned parameters, duration, boost, timer cycles, scratch value,
-    and target player object, then sets the object to attack state 14.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_initVarsAndTarget_80FBF54. Sets up the AI attack variables for a ProtoMan attack:
+    difficulty tier, versioned parameters, duration, boost, timer cycles, scratch value, and target player object,
+    then sets the object to attack state 14.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FBF54

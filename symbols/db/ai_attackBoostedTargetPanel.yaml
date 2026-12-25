@@ -2,46 +2,44 @@ name: ai_attackBoostedTargetPanel
 address: '0x081009E8'
 kind: function
 status: confirmed
-summary: Runs an AI attack through ai_attackTargetPanel with animation 7 in r0 and the caller's r1-r3
-  passed on, consuming one charge of the attack-boost counter and picking the hit element (4 while boosted
-  charges remain, 12 on the last or normal hit).
-interface: (r0-r3 = arguments passed straight to ai_attackTargetPanel, r5 = battle object, r7 = AI attack-vars
-  struct) -> r0 clobbered by callee; flags from the boost comparison.
+summary: Runs an AI attack through ai_attackTargetPanel with animation 7 in r0 and the caller's r1-r3 passed on,
+  consuming one charge of the attack-boost counter and picking the hit element (4 while boosted charges remain,
+  12 on the last or normal hit).
+interface: (r0-r3 = arguments passed straight to ai_attackTargetPanel, r5 = battle object, r7 = AI attack-vars struct)
+  -> r0 clobbered by callee; flags from the boost comparison.
 details: 'Stores animation 7 into oBattleObject_CurAnim of the object in r5, then tail-calls ai_attackTargetPanel
-  to dispatch the attack using the AI attack-vars struct (panel X/Y, flag, damage). After returning, it
-  decrements oAIAttackVars_AttackBoost2; if the counter is still positive it writes 4 to oAIAttackVars_HitElement,
-  otherwise 0xC (12). This suggests a multi-use boosted attack whose hit element differs between boosted
-  repeats and the final hit. The function is a leaf wrapper around the attack dispatcher plus element/boost
-  bookkeeping.
+  to dispatch the attack using the AI attack-vars struct (panel X/Y, flag, damage). After returning, it decrements
+  oAIAttackVars_AttackBoost2; if the counter is still positive it writes 4 to oAIAttackVars_HitElement, otherwise
+  0xC (12). This suggests a multi-use boosted attack whose hit element differs between boosted repeats and the final
+  hit. The function is a leaf wrapper around the attack dispatcher plus element/boost bookkeeping.
 
 
-  The summary before the check on recorded calls (2026-12-24): Runs an AI attack with animation 7, consuming
-  one charge of the attack-boost counter and picking the hit element (4 while boosted charges remain,
-  12 on the last/normal hit).
+  The summary before the check on recorded calls (2026-12-24): Runs an AI attack with animation 7, consuming one
+  charge of the attack-boost counter and picking the hit element (4 while boosted charges remain, 12 on the last/normal
+  hit).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: strb r0,#7,[r5,#oBattleObject_CurAnim] sets anim 7 before attacking; bl ai_attackTargetPanel
-    dispatches the panel attack from the attack-vars struct; ldrb/sub/strb on oAIAttackVars_AttackBoost2
-    decrements a boost charge counter; cmp r0,#0 / ble selects oAIAttackVars_HitElement = 4 (charges left)
-    vs 0xC (none)
+  detail: strb r0,#7,[r5,#oBattleObject_CurAnim] sets anim 7 before attacking; bl ai_attackTargetPanel dispatches
+    the panel attack from the attack-vars struct; ldrb/sub/strb on oAIAttackVars_AttackBoost2 decrements a boost
+    charge counter; cmp r0,#0 / ble selects oAIAttackVars_HitElement = 4 (charges left) vs 0xC (none)
   refs:
   - bn6f/asm/asm31.s:157951
   - 0x0810108E ai_attackTargetPanel
   reproduce: python3 tools/asmcat.py 0x081009E8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackBoostedTargetPanel
-  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 4; beastsp_r6 1 2 5 10
   predictions:
   - when: '1'
@@ -77,10 +75,14 @@ changes:
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Runs an AI attack with animation 7, consuming one charge of the attack-boost counter
-    and picking the hit element (4 while boosted charges remain, 12 on the last/normal hit).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Runs an AI attack with animation 7, consuming one charge of the attack-boost counter and picking the hit
+    element (4 while boosted charges remain, 12 on the last/normal hit).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_81009E8

@@ -2,28 +2,27 @@ name: battleObject_runDimmingRegionAttackPhase_80BFAD8
 address: '0x080BFAD8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runDimmingRegionAttackPhase_80BFAD8. Runs the current phase of a
-  battle object''s dimming-region attack by calling the handler selected by its CurPhase byte.'
+summary: 'Proposed name: battleObject_runDimmingRegionAttackPhase_80BFAD8. Runs the current phase of a battle object''s
+  dimming-region attack by calling the handler selected by its CurPhase byte.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BFAD8(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the byte at oBattleObject_CurPhase, indexes a three-entry pointer table, and calls the
-    chosen handler through mov lr, pc and bx r1. The table holds sub_80BFAF8, battle_dimmingRegionAttackPhaseTick
-    and battle_wait30FramesThenSetAction8.
+  detail: Loads the byte at oBattleObject_CurPhase, indexes a three-entry pointer table, and calls the chosen handler
+    through mov lr, pc and bx r1. The table holds sub_80BFAF8, battle_dimmingRegionAttackPhaseTick and battle_wait30FramesThenSetAction8.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectDispatchAction calls this function as one of its per-action handlers, so it is
-    the phase dispatcher for one action of the object.
+  detail: battle_objectDispatchAction calls this function as one of its per-action handlers, so it is the phase
+    dispatcher for one action of the object.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BFAD8|battleObject_runDimmingRegionAttackPhase_80BFAD8'
@@ -31,13 +30,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_runDimmingRegionAttackPhase_80BFAD8
-  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 41 42 72 73; scn_w4b_r9_c111 1 2 41 42 72 73
   predictions:
   - when: '1'
@@ -74,5 +73,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BFAD8

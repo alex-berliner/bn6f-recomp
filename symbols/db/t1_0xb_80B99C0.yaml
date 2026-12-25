@@ -2,38 +2,36 @@ name: t1_0xb_80B99C0
 address: '0x080B99C0'
 kind: function
 status: confirmed
-summary: Per-frame state dispatcher for battle object type 0xb. In state 0 it runs the setup handler,
-  which moves the object to state 4, and in state 4 it runs battle_divemanDispatchActionStep. It then
-  advances the sprite animation.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: runs the handler for
-  state 8.
+summary: Per-frame state dispatcher for battle object type 0xb. In state 0 it runs the setup handler, which moves
+  the object to state 4, and in state 4 it runs battle_divemanDispatchActionStep. It then advances the sprite animation.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: runs the handler for state 8.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry table with CurState and calls the selected handler. State
-    0 goes to sub_80B99E4, state 1 to battle_divemanDispatchActionStep, and state 2 to object_freeMemory.
-    It then always calls object_updateSpriteTimestop.
+  detail: The routine indexes a three-entry table with CurState and calls the selected handler. State 0 goes to
+    sub_80B99E4, state 1 to battle_divemanDispatchActionStep, and state 2 to object_freeMemory. It then always calls
+    object_updateSpriteTimestop.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8003C7A calls this routine, and it is one of three sibling dispatchers (t1_0xc_80B9C14 and
-    t1_0xd_80B9F44) with the same layout, so it is likely called once per battle object of its type.
+  detail: sub_8003C7A calls this routine, and it is one of three sibling dispatchers (t1_0xc_80B9C14 and t1_0xd_80B9F44)
+    with the same layout, so it is likely called once per battle object of its type.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0xb_80B99C0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The state 1 handler is named battle_divemanDispatchActionStep, which suggests this object type
-    is tied to DiveMan battle logic. That name is not verified here.
+  detail: The state 1 handler is named battle_divemanDispatchActionStep, which suggests this object type is tied
+    to DiveMan battle logic. That name is not verified here.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t1_0xb_80B99C0
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2 3 161
   predictions:
   - when: '1'
@@ -49,9 +47,8 @@ evidence:
     then: calls(battle_divemanDispatchActionStep) == 0 and after(BattleObject(r5).CurState) == 4
     round: 2
 open_questions:
-- What the states 0 and 1 handlers (sub_80B99E4 and the DiveMan step dispatcher) actually do in game.
-  Also, state 2 frees the object, yet the trailing sprite update still runs on it. It is unclear whether
-  that is safe or intended.
+- What the states 0 and 1 handlers (sub_80B99E4 and the DiveMan step dispatcher) actually do in game. Also, state
+  2 frees the object, yet the trailing sprite update still runs on it. It is unclear whether that is safe or intended.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -60,8 +57,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for battle object type 0xb. It runs the handler for the object''s
-    current state, then advances its sprite animation.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for battle object type 0xb. It runs the handler for the object''s current state,
+    then advances its sprite animation.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

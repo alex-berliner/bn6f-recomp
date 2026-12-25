@@ -2,15 +2,15 @@ name: object_execCurAction
 address: '0x080E344C'
 kind: function
 status: confirmed
-summary: 'Dispatches a battle object''s current action to its handler: dim screen (action 0), sub_80E3470
-  (action 8) or undim screen (action 12), with action 4 going to a different handler from these.'
-interface: (r5 = battle object) -> jumps to handler for [r5+oBattleObject_CurAction]; r0 = action index
-  on entry to handler
-details: 'Reads oBattleObject_CurAction from the battle object at r5 and uses it to index off_80E3460,
-  a 4-entry thumb handler table, then tail-calls the selected handler with lr set so it returns straight
-  to this function''s caller. Handlers: object_dimScreen, object_drawChipName, sub_80E3470 (unknown),
-  object_undimScreen. The object pointer is not passed in registers — handlers must also rely on r5 being
-  the current object. Effectively a per-object state machine step for screen-dim/chip-name overlay states.
+summary: 'Dispatches a battle object''s current action to its handler: dim screen (action 0), sub_80E3470 (action
+  8) or undim screen (action 12), with action 4 going to a different handler from these.'
+interface: (r5 = battle object) -> jumps to handler for [r5+oBattleObject_CurAction]; r0 = action index on entry
+  to handler
+details: 'Reads oBattleObject_CurAction from the battle object at r5 and uses it to index off_80E3460, a 4-entry
+  thumb handler table, then tail-calls the selected handler with lr set so it returns straight to this function''s
+  caller. Handlers: object_dimScreen, object_drawChipName, sub_80E3470 (unknown), object_undimScreen. The object
+  pointer is not passed in registers — handlers must also rely on r5 being the current object. Effectively a per-object
+  state machine step for screen-dim/chip-name overlay states.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: draw chip name.
@@ -19,24 +19,23 @@ details: 'Reads oBattleObject_CurAction from the battle object at r5 and uses it
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0]; bx r1 — jump table indexed by CurAction
-    (sub_80E344C); table off_80E3460 entries: object_dimScreen+1, object_drawChipName+1, sub_80E3470+1,
-    object_undimScreen+1; mov lr, pc; bx r1 with pop {pc} — tail-call dispatch, no result handling by
-    caller wrapper; no known callers, so r5-as-object convention inferred from callee prefix and struct
-    field'
+  detail: 'ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1, [r1,r0]; bx r1 — jump table indexed by CurAction (sub_80E344C);
+    table off_80E3460 entries: object_dimScreen+1, object_drawChipName+1, sub_80E3470+1, object_undimScreen+1; mov
+    lr, pc; bx r1 with pop {pc} — tail-call dispatch, no result handling by caller wrapper; no known callers, so
+    r5-as-object convention inferred from callee prefix and struct field'
   refs:
   - bn6f/asm/asm31.s:95318
   reproduce: python3 tools/asmcat.py 0x080E344C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_execCurAction
-  result: 5 predictions held on every call that met their condition (14 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (14 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2 18 78; scn_c12_2 18 19 78 79 199; scn_w4b_r9_c122 1 2 18 78 200
   predictions:
   - when: BattleObject(r5).CurAction == 0
@@ -74,10 +73,14 @@ changes:
   where: bn6f ce3b7e74
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches a battle object''s current action to its handler: dim screen, draw chip name,
-    sub_80E3470, or undim screen'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches a battle object''s current action to its handler: dim screen, draw chip name, sub_80E3470, or
+    undim screen'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E344C

@@ -2,8 +2,8 @@ name: ai_readTierValueWithFlagBonus_8100538
 address: '0x08100538'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_readTierValueWithFlagBonus_8100538. Returns a table byte from sub_800FE28
-  (all entries are 1 in this table), plus 60 when any of the object flag bits in 0xA000 are set.'
+summary: 'Proposed name: ai_readTierValueWithFlagBonus_8100538. Returns a table byte from sub_800FE28 (all entries
+  are 1 in this table), plus 60 when any of the object flag bits in 0xA000 are set.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -11,10 +11,10 @@ evidence:
     against 0xA000 and adds 0x3C to the value when the bits are set.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8100580, which is unnamed, so the game meaning of the flag bonus
-    is not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100538|ai_readTierValueWithFlagBonus_8100538'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_8100580, which is unnamed, so the game meaning of the flag bonus is not
+    confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100538|ai_readTierValueWithFlagBonus_8100538' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
@@ -23,23 +23,23 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls object_getFlag, tests the result against 0xA000 with tst, and adds 0x3C (60) to r4
-    when the test is nonzero, so any of those bits counts.
+  detail: It calls object_getFlag, tests the result against 0xA000 with tst, and adds 0x3C (60) to r4 when the test
+    is nonzero, so any of those bits counts.
 - method: caller-analysis
   date: '2026-12-15'
   detail: It returns r4. The table bytes are all 1, so the base value is 1 or 61.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_bossInitAttackVarsSlot4_8100580 is the probable caller, which fits a boss attack setup that
-    reads a tier value.
+  detail: ai_bossInitAttackVarsSlot4_8100580 is the probable caller, which fits a boss attack setup that reads a
+    tier value.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_readTierValueWithFlagBonus_8100538
-  result: 3 predictions held on every call that met their condition (3 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (3 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 2; beastsp_r2b 1; beastsp_r6 1
   predictions:
   - when: '1'
@@ -49,8 +49,7 @@ evidence:
     then: out(r0) == (61 if result(object_getFlag, 0) & 0xA000 else 1)
     round: 1
   - when: '1'
-    then: u8(arg(sub_800FE28, 0)) == 1 and u8(arg(sub_800FE28, 0) + 1) == 1 and u8(arg(sub_800FE28, 0)
-      + 2) == 1
+    then: u8(arg(sub_800FE28, 0)) == 1 and u8(arg(sub_800FE28, 0) + 1) == 1 and u8(arg(sub_800FE28, 0) + 2) == 1
     round: 1
 open_questions:
 - What the 0x3C bonus represents (possibly a frame count) and what sub_8100580 uses the value for.
@@ -78,5 +77,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8100538

@@ -3,35 +3,34 @@ address: '0x08005A00'
 kind: function
 status: confirmed
 summary: Launches one fixed cutscene (the script at 0x809b5ad) with parameter 0 on the current game state.
-interface: (nothing; caller's GameState in r5 is unused) -> r0 = result of StartCutscene; flags preserved
-  from callee
-details: 'A one-call thunk: it loads the hardcoded CutsceneScript pointer 0x809b5ad and calls StartCutscene
-  with param = 0, which wipes the Toolkit cutscene state, parks the secondary script slots on a dummy
-  script, and installs the cutscene text archive. The function ignores its GameState argument (r5) entirely
-  — StartCutscene operates on the global Toolkit. Since the recorded route that hits it is ''beastsp'',
-  the script constant is presumably the Beast-Out/cutscene specific to that route. There is no branching
-  or extra state handling beyond the single call.'
+interface: (nothing; caller's GameState in r5 is unused) -> r0 = result of StartCutscene; flags preserved from callee
+details: 'A one-call thunk: it loads the hardcoded CutsceneScript pointer 0x809b5ad and calls StartCutscene with
+  param = 0, which wipes the Toolkit cutscene state, parks the secondary script slots on a dummy script, and installs
+  the cutscene text archive. The function ignores its GameState argument (r5) entirely — StartCutscene operates
+  on the global Toolkit. Since the recorded route that hits it is ''beastsp'', the script constant is presumably
+  the Beast-Out/cutscene specific to that route. There is no branching or extra state handling beyond the single
+  call.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r0, off_8005A84 loads the single fixed CutsceneScript_809b5ad constant; mov r1, #0 then
-    bl StartCutscene — the entire body is one cutscene launch with param 0; comment annotates self: *
-    GameState but r5 is never read, showing the state arg is vestigial; only recorded execution route
-    is beastsp, tying the script constant to that game flow'
+  detail: 'ldr r0, off_8005A84 loads the single fixed CutsceneScript_809b5ad constant; mov r1, #0 then bl StartCutscene
+    — the entire body is one cutscene launch with param 0; comment annotates self: * GameState but r5 is never read,
+    showing the state arg is vestigial; only recorded execution route is beastsp, tying the script constant to that
+    game flow'
   refs:
   - bn6f/asm/asm00_1.s:5468
   - 0x08036E90 StartCutscene
   reproduce: python3 tools/asmcat.py 0x08005A00
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check startBeastSpCutscene
-  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1
   predictions:
   - when: '1'
@@ -46,8 +45,7 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- what CutsceneScript_809b5ad actually depicts (its text archive / script body) to confirm the beastsp
-  naming
+- what CutsceneScript_809b5ad actually depicts (its text archive / script body) to confirm the beastsp naming
 - which game event or trigger calls this wrapper (no callers captured)
 sources:
 - wf investigate investigate-20261018-200615
@@ -64,5 +62,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8005A00

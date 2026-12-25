@@ -2,60 +2,55 @@ name: battle_spawnChipAttackObjectKind20
 address: '0x080E2B5A'
 kind: function
 status: confirmed
-summary: 'Spawns a battle object (spawnType4, kind 0x20) and fills it with chip-attack context: panel
-  position, element, allied source object, damage and chip ID.'
-interface: (r0 = PanelX, r1 = PanelY, r2 = Element, r5 = source/related object, r6 = damage value, r7
-  = ChipID; r0=0x20 passed to spawn) -> r0 = new object ptr or 0 if spawn failed
-details: 'Stashes the three stack-passed args with push {r0-r2,r5}, calls object_spawnType4 with r0=0x20,
-  then pops the args shifted into r1-r3 so they can be written into the new object. Takes the returned
-  object from r5 (mov r0,r5 also sets flags for the beq null-check; on failure it returns 0 in r0). It
-  writes oBattleObject_PanelX/PanelY/Element from the args, stores the caller''s r5 as oBattleObject_RelatedObject1Ptr,
-  copies AllianceAndDirectionFlip from that related object (ldrh/strh pair), and stores r6 into DamageAndStaminaDamageCounterDisabler
-  and r7 into oBattleObject_ChipID. r6 and r7 are never set inside, so the caller must pass them in those
-  registers — a non-standard extended calling convention. Quirk: the type-4 initializer runs inside spawnType4
-  before these fields are written, so the object''s logic must read them only after this wrapper returns.'
+summary: 'Spawns a battle object (spawnType4, kind 0x20) and fills it with chip-attack context: panel position,
+  element, allied source object, damage and chip ID.'
+interface: (r0 = PanelX, r1 = PanelY, r2 = Element, r5 = source/related object, r6 = damage value, r7 = ChipID;
+  r0=0x20 passed to spawn) -> r0 = new object ptr or 0 if spawn failed
+details: 'Stashes the three stack-passed args with push {r0-r2,r5}, calls object_spawnType4 with r0=0x20, then pops
+  the args shifted into r1-r3 so they can be written into the new object. Takes the returned object from r5 (mov
+  r0,r5 also sets flags for the beq null-check; on failure it returns 0 in r0). It writes oBattleObject_PanelX/PanelY/Element
+  from the args, stores the caller''s r5 as oBattleObject_RelatedObject1Ptr, copies AllianceAndDirectionFlip from
+  that related object (ldrh/strh pair), and stores r6 into DamageAndStaminaDamageCounterDisabler and r7 into oBattleObject_ChipID.
+  r6 and r7 are never set inside, so the caller must pass them in those registers — a non-standard extended calling
+  convention. Quirk: the type-4 initializer runs inside spawnType4 before these fields are written, so the object''s
+  logic must read them only after this wrapper returns.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'push {r0-r2,r5} / pop {r1-r3,r5}: args saved across the spawn call and restored shifted, then
-    strb to oBattleObject_PanelX/PanelY/Element; mov r0,r5 followed by beq locret: new object pointer
-    taken from r5, null-checked to return 0; ldrh r1,[r5,#oBattleObject_AllianceAndDirectionFlip] / strh
-    into the new object: alliance copied from the related object; str r6,[DamageAndStaminaDamageCounterDisabler]
-    / str r7,[oBattleObject_ChipID] with r6/r7 never initialized locally: caller-supplied damage and chip
-    ID; bl object_spawnType4 with r0=0x20: only the kind constant is set by this wrapper, everything else
-    comes from the caller'
+  detail: 'push {r0-r2,r5} / pop {r1-r3,r5}: args saved across the spawn call and restored shifted, then strb to
+    oBattleObject_PanelX/PanelY/Element; mov r0,r5 followed by beq locret: new object pointer taken from r5, null-checked
+    to return 0; ldrh r1,[r5,#oBattleObject_AllianceAndDirectionFlip] / strh into the new object: alliance copied
+    from the related object; str r6,[DamageAndStaminaDamageCounterDisabler] / str r7,[oBattleObject_ChipID] with
+    r6/r7 never initialized locally: caller-supplied damage and chip ID; bl object_spawnType4 with r0=0x20: only
+    the kind constant is set by this wrapper, everything else comes from the caller'
   refs:
   - bn6f/asm/asm31.s:93342
   - 0x080033AC object_spawnType4
   reproduce: python3 tools/asmcat.py 0x080E2B5A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109; the run''s proposed name battle_spawnChipAttackObject
-    was contested; tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed,
-    minimax/MiniMax-M3 agreed)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109; the run''s proposed name battle_spawnChipAttackObject was contested; tools/investigate_land.py
+    dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3 agreed)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnChipAttackObjectKind20
-  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r6 1; scn_hp_r11_bass 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie
-    1
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_hp_r11_bass 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1
   predictions:
   - when: '1'
     then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0x20
     round: 1
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == (r0 & 255) and after(BattleObject(out(r0)).PanelY) ==
-      (r1 & 255)
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 255) and after(BattleObject(out(r0)).PanelY) == (r1 & 255)
     round: 1
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Element) == (r2 & 255)
     round: 1
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5 and after(BattleObject(out(r0)).Alliance)
-      == BattleObject(r5).Alliance
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5 and after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
     round: 1
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Damage) == (r6 & 0xFFFF)
@@ -65,8 +60,8 @@ evidence:
     round: 1
 open_questions:
 - What object kind 0x20 actually is and what its type-4 initializer does with the not-yet-written fields
-- Which in-game callers invoke this and what they pass in r5/r6/r7 (likely a chip-use handler setting
-  damage and chip ID)
+- Which in-game callers invoke this and what they pass in r5/r6/r7 (likely a chip-use handler setting damage and
+  chip ID)
 - Whether r0=0x20 is an object kind, HP/size, or another initializer parameter
 sources:
 - wf investigate investigate-20261019-022109
@@ -83,5 +78,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E2B5A

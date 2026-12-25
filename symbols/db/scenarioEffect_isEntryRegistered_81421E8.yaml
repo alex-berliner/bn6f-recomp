@@ -2,47 +2,47 @@ name: scenarioEffect_isEntryRegistered_81421E8
 address: '0x081421E8'
 kind: function
 status: confirmed
-summary: 'Proposed name: scenarioEffect_isEntryRegistered_81421E8. Scans the scenario effect state table
-  (4-byte stride, values from +0x18) and returns 1 if the target value is present, with the matching value
-  in r1, otherwise 0.'
+summary: 'Proposed name: scenarioEffect_isEntryRegistered_81421E8. Scans the scenario effect state table (4-byte
+  stride, values from +0x18) and returns 1 if the target value is present, with the matching value in r1, otherwise
+  0.'
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: up to a zero terminator.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It walks a list of words starting at offset 0x18 of the scenario effect state, stops at the
-    first zero entry, and returns 1 if any entry equals the argument in r0, otherwise 0.
+  detail: It walks a list of words starting at offset 0x18 of the scenario effect state, stops at the first zero
+    entry, and returns 1 if any entry equals the argument in r0, otherwise 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Two unnamed functions call it, so their purpose is not yet known and the search role is only
-    inferred from the code shape.
+  detail: Two unnamed functions call it, so their purpose is not yet known and the search role is only inferred
+    from the code shape.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81421E8|scenarioEffect_isEntryRegistered_81421E8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_1.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C find_effect_slot walks eScenarioEffectState2000780 in 4-byte steps, reads the value at
-    +0x18, stops at zero, and returns found = 1 on a match. The assembly loop matches this exactly, setting
-    r4 = 1 on a hit and returning it in r0.
+  detail: The C find_effect_slot walks eScenarioEffectState2000780 in 4-byte steps, reads the value at +0x18, stops
+    at zero, and returns found = 1 on a match. The assembly loop matches this exactly, setting r4 = 1 on a hit and
+    returning it in r0.
   refs:
   - cport/src/game/asm37_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81421E8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_1.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callers sub_8142A84 and sub_8142BB6 both scan tables for entries, which fits using this
-    as a membership test.
+  detail: The callers sub_8142A84 and sub_8142BB6 both scan tables for entries, which fits using this as a membership
+    test.
   refs:
   - cport/src/game/asm37_1.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check scenarioEffect_isEntryRegistered_81421E8
-  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r1 1 2 3 8 27 33; beastsp_r2b 1 2 13 33 94 113
   predictions:
   - when: r0 != 0 and u32(eScenarioEffectState2000780 + 0x18) == r0
@@ -57,17 +57,17 @@ evidence:
   - when: '1'
     then: stores() == 0
     round: 1
-  - when: r0 != 0 and u32(eScenarioEffectState2000780 + 0x18) != 0 and u32(eScenarioEffectState2000780
-      + 0x1C) == r0
+  - when: r0 != 0 and u32(eScenarioEffectState2000780 + 0x18) != 0 and u32(eScenarioEffectState2000780 + 0x1C) ==
+      r0
     then: out(r0) == 1 and out(r1) == r0
     round: 1
-  - when: r0 != 0 and u32(eScenarioEffectState2000780 + 0x18) != r0 and u32(eScenarioEffectState2000780
-      + 0x1C) == 0
+  - when: r0 != 0 and u32(eScenarioEffectState2000780 + 0x18) != r0 and u32(eScenarioEffectState2000780 + 0x1C)
+      == 0
     then: out(r0) == 0
     round: 1
 open_questions:
-- What kind of value is stored in the table (object id, effect id or similar) and what the two callers
-  do with the answer is still unknown.
+- What kind of value is stored in the table (object id, effect id or similar) and what the two callers do with the
+  answer is still unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -89,11 +89,15 @@ changes:
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: scenarioEffect_isEntryRegistered_81421E8. Scans the scenario effect state
-    table (4-byte stride, value at +0x18) up to a zero terminator and returns whether the target value
-    is present, with the matching value in r1.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: scenarioEffect_isEntryRegistered_81421E8. Scans the scenario effect state table (4-byte
+    stride, value at +0x18) up to a zero terminator and returns whether the target value is present, with the matching
+    value in r1.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_81421E8

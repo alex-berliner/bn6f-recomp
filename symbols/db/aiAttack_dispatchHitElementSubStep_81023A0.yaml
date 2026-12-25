@@ -2,26 +2,25 @@ name: aiAttack_dispatchHitElementSubStep_81023A0
 address: '0x081023A0'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchHitElementSubStep_81023A0. Runs the attack sub-step selected
-  by the current HitElement value, using a three-entry jump table.'
+summary: 'Proposed name: aiAttack_dispatchHitElementSubStep_81023A0. Runs the attack sub-step selected by the current
+  HitElement value, using a three-entry jump table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the byte at oAIAttackVars_HitElement, loads the matching entry from a three-word table,
-    and calls it with a blx-style call. The table targets are the wind-up step, the sweep step and the
-    wait step.
+  detail: Reads the byte at oAIAttackVars_HitElement, loads the matching entry from a three-word table, and calls
+    it with a blx-style call. The table targets are the wind-up step, the sweep step and the wait step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_810179C, is the attack routine that drives these steps, so this function
-    is the per-tick dispatcher for the attack state machine.
+  detail: Its only caller, sub_810179C, is the attack routine that drives these steps, so this function is the per-tick
+    dispatcher for the attack state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81023A0|aiAttack_dispatchHitElementSubStep_81023A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It loads the table at off_81023B4, reads HitElement with ldrb from oAIAttackVars_HitElement,
-    and calls the chosen entry with mov lr, pc and bx r1. The HitElement value is used directly as a byte
-    offset into the word table.
+  detail: It loads the table at off_81023B4, reads HitElement with ldrb from oAIAttackVars_HitElement, and calls
+    the chosen entry with mov lr, pc and bx r1. The HitElement value is used directly as a byte offset into the
+    word table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81023A0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -30,15 +29,15 @@ evidence:
     These are the wind-up, panel sweep and wait sub-steps named in the callee summaries.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementSubStep_81023A0
-  result: 4 predictions held on every call that met their condition (17 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r11 1 13 62; beastsp_r4 1 19 170; beastsp_r9 13 104; scn_hp_r11_bass 1 13 62; scn_l_r11_f13_2
-    1 19 110; scn_r4_boss1 1 19 110
+  result: 4 predictions held on every call that met their condition (17 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 13 62; beastsp_r4 1 19 170; beastsp_r9 13 104; scn_hp_r11_bass 1 13 62; scn_l_r11_f13_2 1
+    19 110; scn_r4_boss1 1 19 110
   predictions:
   - when: '1'
     then: AIAttackVars(r7).HitElement in [0, 4, 8]
@@ -78,5 +77,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_81023A0

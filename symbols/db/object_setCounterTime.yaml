@@ -2,45 +2,43 @@ name: object_setCounterTime
 address: '0x0800E9DC'
 kind: function
 status: confirmed
-summary: Writes the counter time in r0 into the CounterTimer of the collision data of the battle object
-  in r5. For a player actor (ActorType 2) it consults GetBattleEffects and writes nothing when bit 3 of
-  the mask is clear.
-details: 'The summary before the check on recorded calls (2026-12-24): Writes a counter time value into
-  the collision data of the battle object in r5, unless the object is AI type 2 and the battle effects
-  mask lacks bit 3.
+summary: Writes the counter time in r0 into the CounterTimer of the collision data of the battle object in r5. For
+  a player actor (ActorType 2) it consults GetBattleEffects and writes nothing when bit 3 of the mask is clear.
+details: 'The summary before the check on recorded calls (2026-12-24): Writes a counter time value into the collision
+  data of the battle object in r5, unless the object is AI type 2 and the battle effects mask lacks bit 3.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: a player actor (ActorType
-  2) still gets the value written when the battle effects mask has bit 3 set.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: a player actor (ActorType 2) still gets
+  the value written when the battle effects mask has bit 3 set.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads the AI data pointer from the battle object, reads the AI type byte, and for type 2
-    calls GetBattleEffects and tests bit 3. If the bit is clear it returns without writing. Otherwise
-    it stores r0 as a byte at offset 0xD of the collision data.
+  detail: It loads the AI data pointer from the battle object, reads the AI type byte, and for type 2 calls GetBattleEffects
+    and tests bit 3. If the bit is clear it returns without writing. Otherwise it stores r0 as a byte at offset
+    0xD of the collision data.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_setDefaultCounterTime calls it with the default value 0x10, so the stored value is a
-    frame count for a counter window. The attack handlers ai_stepRowAttackSweep and ai_stepAttackWindup
-    also set counter windows through it, which fits a timed counter.
+  detail: object_setDefaultCounterTime calls it with the default value 0x10, so the stored value is a frame count
+    for a counter window. The attack handlers ai_stepRowAttackSweep and ai_stepAttackWindup also set counter windows
+    through it, which fits a timed counter.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setCounterTime' bn6f | grep -v '// symdb:'
-  result: '101 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s,
-    and 1 more'
+  result: '101 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s, and
+    1 more'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_setCounterTime
-  result: 4 predictions held on every call that met their condition (12 different calls from 7 routes
-    or scenarios); the set passes for 3 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 7 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: beastsp_r6 3; scn_n_r11_ai3 1 3; scn_st_r11_gs 1 2; scn_vm_1 1; scn_w4b_bxa_dustf3 1 2; scn_w4b_r9_c122
     1 3; story8 1 2
   predictions:
@@ -58,8 +56,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/object.c
 open_questions:
-- The exact meaning of the byte at collision offset 0xD and what the game does when the counter runs out
-  are not in the context.
+- The exact meaning of the byte at collision offset 0xD and what the game does when the counter runs out are not
+  in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -68,8 +66,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Writes a counter time value into the collision data of the battle object in r5, unless
-    the object is AI type 2 and the battle effects mask lacks bit 3.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Writes a counter time value into the collision data of the battle object in r5, unless the object is AI
+    type 2 and the battle effects mask lacks bit 3.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

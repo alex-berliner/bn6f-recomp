@@ -2,54 +2,53 @@ name: aiAttack_spawnFrontHitOnFrame_810A4D0
 address: '0x0810A4D0'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_spawnFrontHitOnFrame_810A4D0. Depending on the sprite''s animation frame
-  parameters, spawns an object for the attack using the object''s facing direction, plays sound 0xAF,
-  and starts the attack''s step timer and hit element.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: on the panel in front
-  of the object (spawn position); a set animation frame bit (which bit).
+summary: 'Proposed name: aiAttack_spawnFrontHitOnFrame_810A4D0. Depending on the sprite''s animation frame parameters,
+  spawns an object for the attack using the object''s facing direction, plays sound 0xAF, and starts the attack''s
+  step timer and hit element.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: on the panel in front of the
+  object (spawn position); a set animation frame bit (which bit).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_810A4D0(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_aiAttackVars_dispatch_810A3AC selects this as one of seven AI attack-vars handlers, so
-    it is a per-state attack step.
+  detail: battle_aiAttackVars_dispatch_810A3AC selects this as one of seven AI attack-vars handlers, so it is a
+    per-state attack step.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A4D0|aiAttack_spawnFrontHitOnFrame_810A4D0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810A4D0|aiAttack_spawnFrontHitOnFrame_810A4D0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It returns early unless bit 0x80 of the sprite frame parameters is set, then computes the front
-    panel from object_getFrontDirection plus PanelX and calls sub_80CE7EE with damage and attack param,
-    which reads as spawning the hit.
+  detail: It returns early unless bit 0x80 of the sprite frame parameters is set, then computes the front panel
+    from object_getFrontDirection plus PanelX and calls sub_80CE7EE with damage and attack param, which reads as
+    spawning the hit.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It plays sound 0xAF, clears ExtraVars+8, sets CurAnim to 5, and loads AttackDuration into StepTimer
-    and 0x14 into HitElement, which is the setup for the attack's timed step.
+  detail: It plays sound 0xAF, clears ExtraVars+8, sets CurAnim to 5, and loads AttackDuration into StepTimer and
+    0x14 into HitElement, which is the setup for the attack's timed step.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_spawnFrontHitOnFrame_810A4D0
-  result: 8 predictions held on every call that met their condition (11 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 16; beastsp_r2a 1 31; beastsp_r2b 1 31; beastsp_r6 1 16 32; scn_battles1_virus3
-    1 31
+  result: 8 predictions held on every call that met their condition (11 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 16; beastsp_r2a 1 31; beastsp_r2b 1 31; beastsp_r6 1 16 32; scn_battles1_virus3 1 31
   predictions:
   - when: calls(PlaySoundEffect) > 0
     then: arg(PlaySoundEffect, 0) == 0xAF
@@ -91,11 +90,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_spawnFrontHitOnFrame_810A4D0. On a set animation frame bit, spawns
-    the attack hit on the panel in front of the object, plays sound 0xAF, and starts the attack''s timers
-    and hit element.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_spawnFrontHitOnFrame_810A4D0. On a set animation frame bit, spawns the attack hit
+    on the panel in front of the object, plays sound 0xAF, and starts the attack''s timers and hit element.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_810A4D0

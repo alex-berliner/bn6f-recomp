@@ -2,19 +2,19 @@ name: pet_resetCurNaviStatByte0A_8131674
 address: '0x08131674'
 kind: function
 status: confirmed
-summary: 'Proposed name: pet_resetCurNaviStatByte0A_8131674. Sets byte offset 0x0A of the current PET
-  navi''s stat block to 6.'
+summary: 'Proposed name: pet_resetCurNaviStatByte0A_8131674. Sets byte offset 0x0A of the current PET navi''s stat
+  block to 6.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls GetCurPETNavi, then SetNaviStats203CCE0Byte with offset 0x0A and value 6.
-    It writes one fixed default-like byte and does nothing else.
+  detail: The function calls GetCurPETNavi, then SetNaviStats203CCE0Byte with offset 0x0A and value 6. It writes
+    one fixed default-like byte and does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: pet_applyStatModsToCurNavi re-initializes the current navi's stat block and then applies overrides.
-    This function is one of two similar fixed-value writes, so it is likely part of that reset.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131674|pet_resetCurNaviStatByte0A_8131674'
-    bn6f | grep -v '// symdb:'
+  detail: pet_applyStatModsToCurNavi re-initializes the current navi's stat block and then applies overrides. This
+    function is one of two similar fixed-value writes, so it is likely part of that reset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8131674|pet_resetCurNaviStatByte0A_8131674' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
@@ -24,26 +24,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller pet_applyStatModsToCurNavi re-initializes the same stat block at 203CCE0 before applying
-    overrides. That supports the 'reset' wording in the name, but the function itself only writes a fixed
-    value.
+  detail: The caller pet_applyStatModsToCurNavi re-initializes the same stat block at 203CCE0 before applying overrides.
+    That supports the 'reset' wording in the name, but the function itself only writes a fixed value.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check pet_resetCurNaviStatByte0A_8131674
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_random.a 0 1 2 3
   predictions:
   - when: '1'
     then: after(u8(eNaviStats203CCE0 + result(GetCurPETNavi, 0) * 0x64 + 0xA)) == 6
     round: 2
   - when: '1'
-    then: calls(SetNaviStats203CCE0Byte) == 1 and arg(SetNaviStats203CCE0Byte, 0) == result(GetCurPETNavi,
-      0)
+    then: calls(SetNaviStats203CCE0Byte) == 1 and arg(SetNaviStats203CCE0Byte, 0) == result(GetCurPETNavi, 0)
     round: 2
   - when: '1'
     then: arg(SetNaviStats203CCE0Byte, 1) == 0xA and arg(SetNaviStats203CCE0Byte, 2) == 6
@@ -77,5 +75,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8131674

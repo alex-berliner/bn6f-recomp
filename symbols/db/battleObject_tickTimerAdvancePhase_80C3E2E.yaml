@@ -2,21 +2,21 @@ name: battleObject_tickTimerAdvancePhase_80C3E2E
 address: '0x080C3E2E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickTimerAdvancePhase_80C3E2E. Counts down a battle object''s phase
-  timer and, when it runs out, switches its animation and moves it to the next phase with a fresh timer.'
+summary: 'Proposed name: battleObject_tickTimerAdvancePhase_80C3E2E. Counts down a battle object''s phase timer
+  and, when it runs out, switches its animation and moves it to the next phase with a fresh timer.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C3E2E(' -- cport/src/game
   result: 5b46f4fa0
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_callPhaseHandler dispatches the per-phase handler of the object in r5 by its CurPhase,
-    so this function is one of those phase handlers and drives the phase timer.
+  detail: battle_callPhaseHandler dispatches the per-phase handler of the object in r5 by its CurPhase, so this
+    function is one of those phase handlers and drives the phase timer.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3E2E|battleObject_tickTimerAdvancePhase_80C3E2E'
@@ -24,24 +24,23 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function decrements the Timer field, and when the result goes negative it sets CurAnim to
-    9, reloads Timer with 0x78, and writes phase 8 into CurPhaseAndPhaseInitialized.
+  detail: The function decrements the Timer field, and when the result goes negative it sets CurAnim to 9, reloads
+    Timer with 0x78, and writes phase 8 into CurPhaseAndPhaseInitialized.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickTimerAdvancePhase_80C3E2E
-  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: scn_c11_5 1 31; scn_n_r11_ai3 31; scn_n_r11_ai4 1; scn_n_r11_aie 1 31
   predictions:
   - when: BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase,
-      BattleObject(r5).CurAnim)
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase, BattleObject(r5).CurAnim)
     round: 2
   - when: BattleObject(r5).Timer == 0
     then: changed(BattleObject(r5).CurAnim)
@@ -70,5 +69,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C3E2E

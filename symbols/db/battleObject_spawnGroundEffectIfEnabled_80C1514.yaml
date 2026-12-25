@@ -2,32 +2,31 @@ name: battleObject_spawnGroundEffectIfEnabled_80C1514
 address: '0x080C1514'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnGroundEffectIfEnabled_80C1514. Spawns a ground effect (a type
-  1 effect object with zero height) at the object''s X and Y position, mirrored to match the way it faces.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: If the enable flag
-  is set.
+summary: 'Proposed name: battleObject_spawnGroundEffectIfEnabled_80C1514. Spawns a ground effect (a type 1 effect
+  object with zero height) at the object''s X and Y position, mirrored to match the way it faces.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: If the enable flag is set.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1514(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function returns early when r0 is zero. Otherwise it computes Alliance XOR DirectionFlip
-    as the flip value, shifts it into the parameter word, and calls spawn_t1_0x0_EffectObject with the
-    object's X and Y and Z set to 0.
+  detail: The function returns early when r0 is zero. Otherwise it computes Alliance XOR DirectionFlip as the flip
+    value, shifts it into the parameter word, and calls spawn_t1_0x0_EffectObject with the object's X and Y and
+    Z set to 0.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Both callers are object-ending or defeat-related routines (battle_linkedDefeatCountdownStep
-    and battle_updateFallIntoHole), which fits an optional effect spawn when an object is removed or sinks.
+  detail: Both callers are object-ending or defeat-related routines (battle_linkedDefeatCountdownStep and battle_updateFallIntoHole),
+    which fits an optional effect spawn when an object is removed or sinks.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1514|battleObject_spawnGroundEffectIfEnabled_80C1514'
@@ -35,21 +34,21 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnGroundEffectIfEnabled_80C1514
-  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2; scn_st2_r11_ed 1 2; scn_st_r11_ed 1 2
   predictions:
   - when: '1'
     then: calls(spawn_t1_0x0_EffectObject) <= 1
     round: 2
   - when: calls(spawn_t1_0x0_EffectObject) == 1
-    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject,
-      2) == BattleObject(r5).YCoord
+    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject, 2) ==
+      BattleObject(r5).YCoord
     round: 2
   - when: calls(spawn_t1_0x0_EffectObject) == 1
     then: ((arg(spawn_t1_0x0_EffectObject, 4) >> 8) & 1) == ((BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip)
@@ -73,10 +72,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnGroundEffectIfEnabled_80C1514. If the enable flag is
-    set, spawns the ground effect at the object''s X and Y position, mirrored to match the way it faces.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnGroundEffectIfEnabled_80C1514. If the enable flag is set, spawns the ground
+    effect at the object''s X and Y position, mirrored to match the way it faces.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C1514

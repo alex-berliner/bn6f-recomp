@@ -2,38 +2,36 @@ name: object_aiAttackWindupTick
 address: '0x080FA9E0'
 kind: function
 status: confirmed
-summary: 'Per-frame AI state handler: on entry, when AttackElement is 0, sets it to 4, sets CurAnim to
-  0 and loads the step timer from the attack duration; then counts the timer down and leaves the attack
-  state when it runs out.'
+summary: 'Per-frame AI state handler: on entry, when AttackElement is 0, sets it to 4, sets CurAnim to 0 and loads
+  the step timer from the attack duration; then counts the timer down and leaves the attack state when it runs out.'
 interface: (r7 = battle object AI attack vars, r5 = battle object) -> void; sets oAIAttackVars_AttackElement=4,
   oBattleObject_CurAnim=0, oAIAttackVars_StepTimer=AttackDuration on first call
-details: 'This is a state-machine tick for an enemy''s attack sequence. On the first invocation the element
-  field (oAIAttackVars_AttackElement) is still 0, so it initializes the attack: writes element 4, resets
-  the object''s current animation (CurAnim = 0), and loads StepTimer with the attack''s configured AttackDuration.
-  On subsequent frames it decrements StepTimer and, once it reaches zero, calls object_exitAttackState
-  to leave the attack state. The windup gives the player time to see the enemy commit before the actual
-  attack element takes effect.'
+details: 'This is a state-machine tick for an enemy''s attack sequence. On the first invocation the element field
+  (oAIAttackVars_AttackElement) is still 0, so it initializes the attack: writes element 4, resets the object''s
+  current animation (CurAnim = 0), and loads StepTimer with the attack''s configured AttackDuration. On subsequent
+  frames it decrements StepTimer and, once it reaches zero, calls object_exitAttackState to leave the attack state.
+  The windup gives the player time to see the enemy commit before the actual attack element takes effect.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb/tst on oAIAttackVars_AttackElement with bne makes the zero case an one-time init path
-    (sub_80FA9E0 start); init path writes element #4, strb #0 to oBattleObject_CurAnim, copies AttackDuration
-    into StepTimer; main path decrements oAIAttackVars_StepTimer and bl object_exitAttackState when it
-    hits zero; callee object_exitAttackState confirms this is one state within the AI attack state machine'
+  detail: 'ldrb/tst on oAIAttackVars_AttackElement with bne makes the zero case an one-time init path (sub_80FA9E0
+    start); init path writes element #4, strb #0 to oBattleObject_CurAnim, copies AttackDuration into StepTimer;
+    main path decrements oAIAttackVars_StepTimer and bl object_exitAttackState when it hits zero; callee object_exitAttackState
+    confirms this is one state within the AI attack state machine'
   refs:
   - bn6f/asm/asm31.s:144264
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080FA9E0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_aiAttackWindupTick
-  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 3 41 42 82
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -68,12 +66,15 @@ changes:
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame handler for the AI''s pre-attack windup state: arms the attack (element 4)
-    on entry, then counts the attack timer down before leaving the attack state.; taken out as wrong against
-    the assembly: pre-attack windup (the purpose of the wait; the passing ai_attackStepDurationIdleExit
-    reads it as a timed idle)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame handler for the AI''s pre-attack windup state: arms the attack (element 4) on entry, then counts
+    the attack timer down before leaving the attack state.; taken out as wrong against the assembly: pre-attack
+    windup (the purpose of the wait; the passing ai_attackStepDurationIdleExit reads it as a timed idle)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FA9E0

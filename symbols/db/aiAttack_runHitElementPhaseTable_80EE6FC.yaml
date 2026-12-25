@@ -2,9 +2,9 @@ name: aiAttack_runHitElementPhaseTable_80EE6FC
 address: '0x080EE6FC'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_runHitElementPhaseTable_80EE6FC. Dispatches the AI attack phase by reading
-  the attack''s HitElement byte, using it as a byte offset into a three-entry handler table, and calling
-  the selected handler.'
+summary: 'Proposed name: aiAttack_runHitElementPhaseTable_80EE6FC. Dispatches the AI attack phase by reading the
+  attack''s HitElement byte, using it as a byte offset into a three-entry handler table, and calling the selected
+  handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,42 +12,41 @@ evidence:
     and calls the chosen handler.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is nullsub_105, the same empty stub that calls sub_80EE634. This suggests
-    the two dispatchers belong to the same attack state group.
+  detail: Its only listed caller is nullsub_105, the same empty stub that calls sub_80EE634. This suggests the two
+    dispatchers belong to the same attack state group.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE6FC|aiAttack_runHitElementPhaseTable_80EE6FC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads HitElement with ldrb from the AI attack vars (r7), loads the handler address
-    from off_80EE710 indexed by that byte, and calls it with blx-style bx after setting lr. This is a
-    table dispatch by hit element.
+  detail: The assembly loads HitElement with ldrb from the AI attack vars (r7), loads the handler address from off_80EE710
+    indexed by that byte, and calls it with blx-style bx after setting lr. This is a table dispatch by hit element.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE6FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table holds sub_80EE71C at offset 0, sub_80EE748 at offset 4 and sub_80EE7A0 at offset 8.
-    These are the three handlers the summary lists, so the three-entry table description is correct.
+  detail: The table holds sub_80EE71C at offset 0, sub_80EE748 at offset 4 and sub_80EE7A0 at offset 8. These are
+    the three handlers the summary lists, so the three-entry table description is correct.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The readable C reaches the same result: it reads HitElement, looks up the handler address,
-    and calls it with the offset in r0 and the handler in r1. The caller chain adds no contradiction,
-    though nullsub_105 as the only caller is weakly supported.'
+  detail: 'The readable C reaches the same result: it reads HitElement, looks up the handler address, and calls
+    it with the offset in r0 and the handler in r1. The caller chain adds no contradiction, though nullsub_105 as
+    the only caller is weakly supported.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_runHitElementPhaseTable_80EE6FC
-  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 3 12 13
   predictions:
   - when: '1'
@@ -63,8 +62,8 @@ evidence:
     then: calls(aiAttack_tickRecoverAndExitState_80EE7A0) == (AIAttackVars(r7).HitElement == 8)
     round: 2
 open_questions:
-- The three handlers (sub_80EE71C, sub_80EE748, sub_80EE7A0) have no descriptions in the context, so the
-  phase they represent is unknown.
+- The three handlers (sub_80EE71C, sub_80EE748, sub_80EE7A0) have no descriptions in the context, so the phase they
+  represent is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -89,5 +88,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE6FC

@@ -2,45 +2,44 @@ name: CutsceneCameraCmd_set_camera_pos
 address: '0x08037030'
 kind: function
 status: confirmed
-summary: 'Cutscene camera command that sets the camera position: it reads three signed 16-bit values from
-  the script, writes the first, shifted left by 12 bits, into Camera.X, and leaves the camera''s Y and
-  Z as multiples of 0x1000.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: that Y and Z receive
-  the second and third script values shifted left by 12.
+summary: 'Cutscene camera command that sets the camera position: it reads three signed 16-bit values from the script,
+  writes the first, shifted left by 12 bits, into Camera.X, and leaves the camera''s Y and Z as multiples of 0x1000.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: that Y and Z receive the second
+  and third script values shifted left by 12.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads operands at script offsets 1, 3 and 5 through ReadCutsceneCameraScriptSignedHalfword,
-    shifts each value left by 12, and stores them at oCamera_X, oCamera_Y and oCamera_Z of the camera
-    pointer from the toolkit.
+  detail: It reads operands at script offsets 1, 3 and 5 through ReadCutsceneCameraScriptSignedHalfword, shifts
+    each value left by 12, and stores them at oCamera_X, oCamera_Y and oCamera_Z of the camera pointer from the
+    toolkit.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It returns r0 = 1 and adds 7 to the script pointer. One opcode byte plus three half-word operands
-    makes 7 bytes, which matches the command layout in the header comment.
+  detail: It returns r0 = 1 and adds 7 to the script pointer. One opcode byte plus three half-word operands makes
+    7 bytes, which matches the command layout in the header comment.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: RunCutsceneCameraCommand dispatches to this handler from the camera script, which fits a handler
-    for one camera script opcode.
+  detail: RunCutsceneCameraCommand dispatches to this handler from the camera script, which fits a handler for one
+    camera script opcode.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_set_camera_pos' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_set_camera_pos' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check CutsceneCameraCmd_set_camera_pos
-  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_r4_boss1 1; scn_w4b_bxa_dustf3 1; scn_w4m_cs_ug 1; title_mash_a 1
   predictions:
   - when: '1'
@@ -53,16 +52,16 @@ evidence:
     then: after(Camera.X) % 4096 == 0 and after(Camera.Y) % 4096 == 0 and after(Camera.Z) % 4096 == 0
     round: 2
   - when: '1'
-    then: abs(signed(after(Camera.X), 32)) <= 0x8000000 and abs(signed(after(Camera.Y), 32)) <= 0x8000000
-      and abs(signed(after(Camera.Z), 32)) <= 0x8000000
+    then: abs(signed(after(Camera.X), 32)) <= 0x8000000 and abs(signed(after(Camera.Y), 32)) <= 0x8000000 and abs(signed(after(Camera.Z),
+      32)) <= 0x8000000
     round: 2
   - when: '1'
     then: unchanged(Camera.Mode, Camera.ScrollX, Camera.MinY)
     round: 2
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- The units of the coordinates are only implied by the 12-bit shift (the readable C calls it 20.12 fixed
-  point). The camera struct itself is not described here.
+- The units of the coordinates are only implied by the 12-bit shift (the readable C calls it 20.12 fixed point).
+  The camera struct itself is not described here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -71,8 +70,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Cutscene camera command that sets the camera position. It reads three signed 16-bit coordinates
-    (X, Y, Z) from the script, shifts each one left by 12 bits, and writes them into the camera struct.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Cutscene camera command that sets the camera position. It reads three signed 16-bit coordinates (X, Y,
+    Z) from the script, shifts each one left by 12 bits, and writes them into the camera struct.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

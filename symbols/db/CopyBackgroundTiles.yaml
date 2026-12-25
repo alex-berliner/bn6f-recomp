@@ -2,27 +2,26 @@ name: CopyBackgroundTiles
 address: '0x080018C2'
 kind: function
 status: confirmed
-summary: Copies tile ids into one 32 by 32 background tile block by calling iCopyBackgroundTiles with
-  its arguments passed through, and keeps r6 and r7 safe across that call.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the whole rectangle
-  of tile ids is copied (only the first tile and an upper bound on bytes changed were checked).
+summary: Copies tile ids into one 32 by 32 background tile block by calling iCopyBackgroundTiles with its arguments
+  passed through, and keeps r6 and r7 safe across that call.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the whole rectangle of tile
+  ids is copied (only the first tile and an upper bound on bytes changed were checked).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function is a thin wrapper. It saves lr, loads the address of iCopyBackgroundTiles plus
-    1, calls it through bx, and then restores r6, r7 and lr before returning. The comment in the code
-    says the arguments are passed on in r0 to r5 and r10.
+  detail: The function is a thin wrapper. It saves lr, loads the address of iCopyBackgroundTiles plus 1, calls it
+    through bx, and then restores r6, r7 and lr before returning. The comment in the code says the arguments are
+    passed on in r0 to r5 and r10.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees list describes iCopyBackgroundTiles as copying a rectangle of tile ids into one
-    32 by 32 background tile map block for battlefield panel graphics. Callers include the HP box draw
-    (chatbox_drawHPNumber_801C906), the chip name and damage draw, and the preset tile block draw. These
-    all write text or panel tiles into the battle background, so the wrapper is used for battle HUD and
-    panel drawing.
+  detail: The callees list describes iCopyBackgroundTiles as copying a rectangle of tile ids into one 32 by 32 background
+    tile map block for battlefield panel graphics. Callers include the HP box draw (chatbox_drawHPNumber_801C906),
+    the chip name and damage draw, and the preset tile block draw. These all write text or panel tiles into the
+    battle background, so the wrapper is used for battle HUD and panel drawing.
   refs:
   - cport/src/game/asm00_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CopyBackgroundTiles' bn6f | grep -v '// symdb:'
@@ -30,19 +29,19 @@ evidence:
     and 11 more'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: bg_scrollToProjectedPos and eBgCounterDrawStep also call it, which shows that it is also used
-    when the background scrolls or when a counter is drawn, not only for battle panels.
+  detail: bg_scrollToProjectedPos and eBgCounterDrawStep also call it, which shows that it is also used when the
+    background scrolls or when a counter is drawn, not only for battle panels.
   refs:
   - cport/src/game/asm00_0.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check CopyBackgroundTiles
-  result: 8 predictions held on every call that met their condition (10 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (10 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 339620; scn_c11_2 95225; scn_c11_4 77843; scn_n_r11_ai3 1; scn_st2_r11_ed 9337; scn_w4b_bxa_dustf3
     1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1; scn_w5b_r11_life 7086
   predictions:
@@ -72,8 +71,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm00_0.c
 open_questions:
-- The exact meaning of each argument (j, i, block index and tile id table) comes from the tool notes.
-  The game-level purpose of each caller is only partly known from its summary.
+- The exact meaning of each argument (j, i, block index and tile id table) comes from the tool notes. The game-level
+  purpose of each caller is only partly known from its summary.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -82,8 +81,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Copies a rectangle of tile ids into one 32 by 32 background tile block by calling the
-    game routine iCopyBackgroundTiles, and keeps r6 and r7 safe across that call.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Copies a rectangle of tile ids into one 32 by 32 background tile block by calling the game routine iCopyBackgroundTiles,
+    and keeps r6 and r7 safe across that call.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

@@ -2,17 +2,17 @@ name: ow_freeMapObjectAndClearFlags_80A96FC
 address: '0x080A96FC'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_freeMapObjectAndClearFlags_80A96FC. Frees the overworld map object and clears
-  event flags.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: which event flags
-  are cleared (that they are related to the object); re-enables the PET.
+summary: 'Proposed name: ow_freeMapObjectAndClearFlags_80A96FC. Frees the overworld map object and clears event
+  flags.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: which event flags are cleared
+  (that they are related to the object); re-enables the PET.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm29.c
   reproduce: git log -1 --format=%h -S'Next sub_80A96FC(' -- cport/src/game
@@ -23,25 +23,25 @@ evidence:
     is the last of them. Its job is to finish that object's life cycle.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A96FC|ow_freeMapObjectAndClearFlags_80A96FC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A96FC|ow_freeMapObjectAndClearFlags_80A96FC' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls FreeOverworldMapObject once, then calls ClearEventFlagFromImmediate three
-    times for EVENT_BE8, EVENT_PET_DISABLED and EVENT_1739. The readable C comment states that clearing
-    these flags re-enables the PET.
+  detail: The function calls FreeOverworldMapObject once, then calls ClearEventFlagFromImmediate three times for
+    EVENT_BE8, EVENT_PET_DISABLED and EVENT_1739. The readable C comment states that clearing these flags re-enables
+    the PET.
   refs:
   - cport/src/game/asm29.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_freeMapObjectAndClearFlags_80A96FC
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -71,10 +71,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ow_freeMapObjectAndClearFlags_80A96FC. Frees the overworld map object
-    and clears its related event flags, which also re-enables the PET.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ow_freeMapObjectAndClearFlags_80A96FC. Frees the overworld map object and clears its related
+    event flags, which also re-enables the PET.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A96FC

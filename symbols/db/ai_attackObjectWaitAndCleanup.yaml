@@ -2,53 +2,51 @@ name: ai_attackObjectWaitAndCleanup
 address: '0x080EDC78'
 kind: function
 status: confirmed
-summary: AI attack step that, on first entry, increments the animation number of the temporary attack
-  object and starts a 10-frame wait, then on expiry clears a flag, resets the animation, detaches the
-  attack object and exits the attack state.
+summary: AI attack step that, on first entry, increments the animation number of the temporary attack object and
+  starts a 10-frame wait, then on expiry clears a flag, resets the animation, detaches the attack object and exits
+  the attack state.
 interface: (r5 = battle object ptr, r7 = AI attack vars ptr, implicit) -> r0 = 0; no meaningful return
-details: 'Uses r7 as an AI attack-vars struct: when AttackElement is 0 (first run) it loads the object''s
-  AIData, takes TempAttackObjectPtr, increments that object''s byte at 0x10 (a use/charge counter), sets
-  StepTimer to 10 and AttackElement to 4 so the setup runs only once. Every call then decrements StepTimer
-  while non-negative and returns. Once the timer goes negative, it clears ObjectFlags1 bit 0x400000 (bit
-  22) on the battle object via object_clearFlag, plays animation 0 via object_setAnimation, nulls oBattleObject_RelatedObject1Ptr
-  and oAIData_TempAttackObjectPtr, and calls object_exitAttackState. The trailing words (PanelOffsetListsPointerTable,
-  0x45A00) are unrelated data, not referenced by this routine.
+details: 'Uses r7 as an AI attack-vars struct: when AttackElement is 0 (first run) it loads the object''s AIData,
+  takes TempAttackObjectPtr, increments that object''s byte at 0x10 (a use/charge counter), sets StepTimer to 10
+  and AttackElement to 4 so the setup runs only once. Every call then decrements StepTimer while non-negative and
+  returns. Once the timer goes negative, it clears ObjectFlags1 bit 0x400000 (bit 22) on the battle object via object_clearFlag,
+  plays animation 0 via object_setAnimation, nulls oBattleObject_RelatedObject1Ptr and oAIData_TempAttackObjectPtr,
+  and calls object_exitAttackState. The trailing words (PanelOffsetListsPointerTable, 0x45A00) are unrelated data,
+  not referenced by this routine.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the cleared flag is the attack''s
-  active flag.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the cleared flag is the attack''s active
+  flag.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb/tst on oAIAttackVars_AttackElement gates one-time setup; sets StepTimer=0xA and AttackElement=4
-    (asm loc before loc_80EDC92); StepTimer countdown with 'sub r0,#1; bge locret' implements the frame
-    delay; object_clearFlag with r0=1<<22, then object_setAnimation(0) on cleanup path; r0=0 stored to
-    oBattleObject_RelatedObject1Ptr and AIData TempAttackObjectPtr before object_exitAttackState; callee
-    summaries (object_setAnimation, object_exitAttackState, object_clearFlag) match a battle attack-object
-    teardown
+  detail: ldrb/tst on oAIAttackVars_AttackElement gates one-time setup; sets StepTimer=0xA and AttackElement=4 (asm
+    loc before loc_80EDC92); StepTimer countdown with 'sub r0,#1; bge locret' implements the frame delay; object_clearFlag
+    with r0=1<<22, then object_setAnimation(0) on cleanup path; r0=0 stored to oBattleObject_RelatedObject1Ptr and
+    AIData TempAttackObjectPtr before object_exitAttackState; callee summaries (object_setAnimation, object_exitAttackState,
+    object_clearFlag) match a battle attack-object teardown
   refs:
   - bn6f/asm/asm31.s:116689
   - 0x0801A15C object_clearFlag
   - 0x0800F2B6 object_setAnimation
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080EDC78
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-235109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-235109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackObjectWaitAndCleanup
-  result: 7 predictions held on every call that met their condition (14 different calls from 4 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (14 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_bl_tom 11 12 22; scn_bo_r9_1 1 2 3 11; scn_c11_2 1 2 11; scn_c11_7 1 2 3 11
   predictions:
-  - when: AIAttackVars(r7).AttackElement == 0 and AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr
-      != 0
+  - when: AIAttackVars(r7).AttackElement == 0 and AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr != 0
     then: after(BattleObject(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr).CurAnim) == BattleObject(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr).CurAnim
       + 1
     round: 2
@@ -74,8 +72,8 @@ evidence:
     round: 2
 open_questions:
 - meaning of AttackElement value 4 and of the temp attack object's byte 0x10 counter
-- which attack/element this handler belongs to (no known caller; the adjacent PanelOffsetListsPointerTable
-  may belong to a sibling handler)
+- which attack/element this handler belongs to (no known caller; the adjacent PanelOffsetListsPointerTable may belong
+  to a sibling handler)
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -88,11 +86,15 @@ changes:
   where: bn6f dae34366
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step that, on first entry, bumps a counter on the spawned temp attack object
-    and starts a 10-frame wait, then on expiry clears the attack''s active flag, resets the animation,
-    detaches the attack object and exits the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step that, on first entry, bumps a counter on the spawned temp attack object and starts a 10-frame
+    wait, then on expiry clears the attack''s active flag, resets the animation, detaches the attack object and
+    exits the attack state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EDC78

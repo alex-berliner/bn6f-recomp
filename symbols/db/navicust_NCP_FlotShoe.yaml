@@ -2,13 +2,13 @@ name: navicust_NCP_FlotShoe
 address: '0x0813C8E8'
 kind: function
 status: confirmed
-summary: While this NaviCust program is active, it sets the float shoes flag to 1 in the selected navi's
-  NaviStats, so that navi gets the float shoes effect.
+summary: While this NaviCust program is active, it sets the float shoes flag to 1 in the selected navi's NaviStats,
+  so that navi gets the float shoes effect.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function passes the named constant oNaviStats_FloatShoes as the offset and 1 as the value
-    to SetCurPETNaviStatsByte. This is a plain on flag for the float shoes stat.
+  detail: The function passes the named constant oNaviStats_FloatShoes as the offset and 1 as the value to SetCurPETNaviStatsByte.
+    This is a plain on flag for the float shoes stat.
 - method: caller-analysis
   date: '2026-12-09'
   detail: It is called by applyNavicustPrograms_813C684 like the other handlers, and also by navicust_NCP_BodyPack,
@@ -17,12 +17,12 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_NCP_FlotShoe
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_nc_2 1 2; scn_nc_3 1 2
   predictions:
   - when: '1'
@@ -38,8 +38,8 @@ evidence:
     then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x1B)) == 1
     round: 1
 open_questions:
-- The exact in-game behaviour of float shoes, such as whether it affects movement over holes or lava,
-  is not in the context.
+- The exact in-game behaviour of float shoes, such as whether it affects movement over holes or lava, is not in
+  the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -51,3 +51,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

@@ -2,21 +2,21 @@ name: battleObject_stepXVelocityOrDestroy_80CE7C4
 address: '0x080CE7C4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_stepXVelocityOrDestroy_80CE7C4. Moves a battle object along its
-  X velocity while it stands on a valid panel, otherwise clears its collision and marks it for destruction.'
+summary: 'Proposed name: battleObject_stepXVelocityOrDestroy_80CE7C4. Moves a battle object along its X velocity
+  while it stands on a valid panel, otherwise clears its collision and marks it for destruction.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80CE7C4(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_destroyStep_80CE782 is a battle object destruction step that tears down collision data,
-    so this routine fits as the per-frame movement or teardown path it uses.
+  detail: object_destroyStep_80CE782 is a battle object destruction step that tears down collision data, so this
+    routine fits as the per-frame movement or teardown path it uses.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE7C4|battleObject_stepXVelocityOrDestroy_80CE7C4'
@@ -25,18 +25,17 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine checks object_isCurrentPanelValid. If the panel is invalid, it calls object_clearCollisionRegion,
-    sets the destroy state and action 2. Otherwise it adds XVelocity to X and refreshes panel and collision
-    data.
+    sets the destroy state and action 2. Otherwise it adds XVelocity to X and refreshes panel and collision data.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_stepXVelocityOrDestroy_80CE7C4
-  result: 3 predictions held on every call that met their condition (12 different calls from 4 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (12 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1 34; beastsp_r2a 1 32; beastsp_r2b 1 2 43 44; beastsp_r6 1 2 22 44
   predictions:
   - when: calls(object_isCurrentPanelValid) == 1 and result(object_isCurrentPanelValid, 0) != 0
@@ -50,8 +49,8 @@ evidence:
     round: 1
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact call site in object_destroyStep_80CE782 is not shown, so the broader phase that calls this
-  routine is unconfirmed.
+- The exact call site in object_destroyStep_80CE782 is not shown, so the broader phase that calls this routine is
+  unconfirmed.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -67,5 +66,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CE7C4

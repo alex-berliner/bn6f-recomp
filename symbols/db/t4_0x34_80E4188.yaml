@@ -2,34 +2,33 @@ name: t4_0x34_80E4188
 address: '0x080E4188'
 kind: function
 status: confirmed
-summary: State dispatcher for time-freeze battle object type 0x34. By CurState it calls object_timefreezeBegin
-  (0), battleObject_dispatchTimeFreezeAction_80E41A8 (4) or object_timefreezeEnd (8).
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: second time-freeze
-  type using the same begin and end handlers as the 0x33 type but a different middle handler (the comparison
-  with 0x33).
+summary: State dispatcher for time-freeze battle object type 0x34. By CurState it calls object_timefreezeBegin (0),
+  battleObject_dispatchTimeFreezeAction_80E41A8 (4) or object_timefreezeEnd (8).
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: second time-freeze type using
+  the same begin and end handlers as the 0x33 type but a different middle handler (the comparison with 0x33).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The code is the same as t4_0x33_80E40EC: it reads CurState from R5 and calls the handler at
-    that index from a three-entry table. Entries 0 and 2 are object_timefreezeBegin and object_timefreezeEnd,
-    and entry 1 is sub_80E41A8.'
+  detail: 'The code is the same as t4_0x33_80E40EC: it reads CurState from R5 and calls the handler at that index
+    from a three-entry table. Entries 0 and 2 are object_timefreezeBegin and object_timefreezeEnd, and entry 1 is
+    sub_80E41A8.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, the same caller as the 0x33 dispatcher, which suggests the
-    two types are handled in the same place.
+  detail: sub_80042A6 refers to this routine, the same caller as the 0x33 dispatcher, which suggests the two types
+    are handled in the same place.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x34_80E4188' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x34_80E4188
-  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 3 491; scn_dc_5 1 2 491; scn_x_r11_2 3
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -37,8 +36,8 @@ evidence:
       == 0
     round: 2
   - when: BattleObject(r5).CurState == 4
-    then: calls(battleObject_dispatchTimeFreezeAction_80E41A8) == 1 and calls(object_timefreezeBegin)
-      == 0 and calls(object_timefreezeEnd) == 0
+    then: calls(battleObject_dispatchTimeFreezeAction_80E41A8) == 1 and calls(object_timefreezeBegin) == 0 and calls(object_timefreezeEnd)
+      == 0
     round: 2
   - when: BattleObject(r5).CurState == 8
     then: calls(object_timefreezeEnd) == 1 and calls(object_timefreezeBegin) == 0 and calls(battleObject_dispatchTimeFreezeAction_80E41A8)
@@ -48,8 +47,8 @@ evidence:
     then: BattleObject(r5).Index == 0x34
     round: 2
 open_questions:
-- The middle handler sub_80E41A8 is not described here, so it is not known how this type differs from
-  the 0x33 type during the freeze.
+- The middle handler sub_80E41A8 is not described here, so it is not known how this type differs from the 0x33 type
+  during the freeze.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -58,8 +57,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State dispatcher for a second time-freeze battle object type, using the same begin and
-    end handlers as the 0x33 type but a different middle handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State dispatcher for a second time-freeze battle object type, using the same begin and end handlers as
+    the 0x33 type but a different middle handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

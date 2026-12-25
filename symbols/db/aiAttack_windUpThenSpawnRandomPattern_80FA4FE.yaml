@@ -2,68 +2,66 @@ name: aiAttack_windUpThenSpawnRandomPattern_80FA4FE
 address: '0x080FA4FE'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_windUpThenSpawnRandomPattern_80FA4FE. After a short wind-up timer, spawns
-  a random panel pattern of attacks, plays sound 0x14C, sets or spawns a collision region, and advances
-  the attack step.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the collision region
-  is the "charge" one.
+summary: 'Proposed name: aiAttack_windUpThenSpawnRandomPattern_80FA4FE. After a short wind-up timer, spawns a random
+  panel pattern of attacks, plays sound 0x14C, sets or spawns a collision region, and advances the attack step.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the collision region is the
+  "charge" one.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first pass sets the counter time to 0x12, clears AiAttackParam and sets a 30 frame StepTimer.
-    Later, when the timer runs out, it calls ai_spawnRandomPatternAttacks and stores the returned target
-    panel coordinates.
+  detail: The first pass sets the counter time to 0x12, clears AiAttackParam and sets a 30 frame StepTimer. Later,
+    when the timer runs out, it calls ai_spawnRandomPatternAttacks and stores the returned target panel coordinates.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: After spawning it calls PlaySoundEffect and sub_80FAB2C, then sets HitElement to 12, which moves
-    the attack on to its next step.
+  detail: After spawning it calls PlaySoundEffect and sub_80FAB2C, then sets HitElement to 12, which moves the attack
+    on to its next step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_80FA41E, and ai_spawnRandomPatternAttacks is a callee whose description
-    matches spawning the pattern attacks.
+  detail: It is called from sub_80FA41E, and ai_spawnRandomPatternAttacks is a callee whose description matches
+    spawning the pattern attacks.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA4FE|aiAttack_windUpThenSpawnRandomPattern_80FA4FE'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'On the first call the C sets AttackElement, calls object_setCounterTime(18, attacker) to open
-    the counter window, clears AiAttackParam and loads a wait timer. The assembly matches this with mov
-    r0, #0x12 and mov r0, #0x1e (30 frames).'
+  detail: 'On the first call the C sets AttackElement, calls object_setCounterTime(18, attacker) to open the counter
+    window, clears AiAttackParam and loads a wait timer. The assembly matches this with mov r0, #0x12 and mov r0,
+    #0x1e (30 frames).'
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA4FE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Later calls count the StepTimer down and return while it is above zero. When it reaches zero,
-    the C calls ai_spawnRandomPatternAttacks and stores the returned panel coordinates. This matches the
-    'wind up then spawn' part of the meaning.
+  detail: Later calls count the StepTimer down and return while it is above zero. When it reaches zero, the C calls
+    ai_spawnRandomPatternAttacks and stores the returned panel coordinates. This matches the 'wind up then spawn'
+    part of the meaning.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The assembly builds 0x14C with mov r0, #0x4d and add r0, #0xff before calling PlaySoundEffect.
-    The C passes the same value, so the sound effect is played when the pattern spawns.'
+  detail: 'The assembly builds 0x14C with mov r0, #0x4d and add r0, #0xff before calling PlaySoundEffect. The C
+    passes the same value, so the sound effect is played when the pattern spawns.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: sub_80FAB2C is called right after the sound and the attack spawns. Its callee description says
-    it spawns the collision region that marks the charge area, which fits the 'spawn' part of the meaning.
-    The step is then set to 0x0C (AI_ATTACK_STEP_INTRO).
+  detail: sub_80FAB2C is called right after the sound and the attack spawns. Its callee description says it spawns
+    the collision region that marks the charge area, which fits the 'spawn' part of the meaning. The step is then
+    set to 0x0C (AI_ATTACK_STEP_INTRO).
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_windUpThenSpawnRandomPattern_80FA4FE
-  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 31 32 62
   predictions:
   - when: AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer < 0x8000
@@ -111,11 +109,14 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_windUpThenSpawnRandomPattern_80FA4FE. After a short wind-up timer,
-    spawns a random panel pattern of attacks, plays sound 0x14C, starts the charge collision region, and
-    advances the attack step.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_windUpThenSpawnRandomPattern_80FA4FE. After a short wind-up timer, spawns a random
+    panel pattern of attacks, plays sound 0x14C, starts the charge collision region, and advances the attack step.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FA4FE

@@ -2,17 +2,16 @@ name: ai_circusmanGetAttackParams
 address: '0x080FEAD8'
 kind: function
 status: confirmed
-summary: Returns two difficulty-scaled attack parameter values, read from a per-difficulty byte table
-  by AI difficulty tier.
-interface: () -> r0 = table[difficulty] of byte_80FEAF4[0..3], r1 = table[difficulty] of byte_80FEAF4[4..7];
-  flags from sub_800FE28's last call
-details: 'The function calls sub_800FE28 twice with pointers into byte_80FEAF4 (base and base+4) and returns
-  the two results in r0/r1. byte_80FEAF4 holds two 4-entry tables {1,3,3,3} and {0x10,0xC,8,8}, matching
-  the game''s four difficulty tiers; sub_800FE28 evidently selects an entry from such a table by the current
-  difficulty. The sole caller ai_circusmanInitAttackState uses these as attack parameters when launching
-  attack id 0xC — the second value (0x10/0xC/8/8) shrinks at higher difficulty, consistent with an interval
-  or timer. The first value (1/3/3/3) grows with difficulty, e.g. a count or amount. Both values are plain
-  bytes read straight out of ROM data.
+summary: Returns two difficulty-scaled attack parameter values, read from a per-difficulty byte table by AI difficulty
+  tier.
+interface: () -> r0 = table[difficulty] of byte_80FEAF4[0..3], r1 = table[difficulty] of byte_80FEAF4[4..7]; flags
+  from sub_800FE28's last call
+details: 'The function calls sub_800FE28 twice with pointers into byte_80FEAF4 (base and base+4) and returns the
+  two results in r0/r1. byte_80FEAF4 holds two 4-entry tables {1,3,3,3} and {0x10,0xC,8,8}, matching the game''s
+  four difficulty tiers; sub_800FE28 evidently selects an entry from such a table by the current difficulty. The
+  sole caller ai_circusmanInitAttackState uses these as attack parameters when launching attack id 0xC — the second
+  value (0x10/0xC/8/8) shrinks at higher difficulty, consistent with an interval or timer. The first value (1/3/3/3)
+  grows with difficulty, e.g. a count or amount. Both values are plain bytes read straight out of ROM data.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: for CircusMan''s attack setup.
@@ -21,35 +20,32 @@ details: 'The function calls sub_800FE28 twice with pointers into byte_80FEAF4 (
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'body: two bl sub_800FE28 calls with off_80FEAF0 and off_80FEAF0+4, results returned in r0/r1;
-    byte_80FEAF4: two 4-byte groups (1,3,3,3 / 0x10,0xC,8,8) sized to the four difficulty tiers; caller
-    ai_circusmanInitAttackState ''fills attack parameters from helpers ... launches attack id 0xC'' immediately
-    consumes the pair; second table monotonically decreases with difficulty (0x10,0xC,8,8), typical of
-    a difficulty-scaled delay'
+  detail: 'body: two bl sub_800FE28 calls with off_80FEAF0 and off_80FEAF0+4, results returned in r0/r1; byte_80FEAF4:
+    two 4-byte groups (1,3,3,3 / 0x10,0xC,8,8) sized to the four difficulty tiers; caller ai_circusmanInitAttackState
+    ''fills attack parameters from helpers ... launches attack id 0xC'' immediately consumes the pair; second table
+    monotonically decreases with difficulty (0x10,0xC,8,8), typical of a difficulty-scaled delay'
   refs:
   - bn6f/asm/asm31.s:150378
   - 0x080FEB9E ai_circusmanInitAttackState
   - 0x0800FE28 sub_800FE28
   reproduce: python3 tools/asmcat.py 0x080FEAD8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_circusmanGetAttackParams
-  result: 6 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r4 2; scn_n_r11_aie 1 2
   predictions:
   - when: '1'
-    then: out(r0) in [u8(byte_80FEAF4), u8(byte_80FEAF4 + 1), u8(byte_80FEAF4 + 2), u8(byte_80FEAF4 +
-      3)]
+    then: out(r0) in [u8(byte_80FEAF4), u8(byte_80FEAF4 + 1), u8(byte_80FEAF4 + 2), u8(byte_80FEAF4 + 3)]
     round: 1
   - when: '1'
-    then: out(r1) in [u8(byte_80FEAF4 + 4), u8(byte_80FEAF4 + 5), u8(byte_80FEAF4 + 6), u8(byte_80FEAF4
-      + 7)]
+    then: out(r1) in [u8(byte_80FEAF4 + 4), u8(byte_80FEAF4 + 5), u8(byte_80FEAF4 + 6), u8(byte_80FEAF4 + 7)]
     round: 1
   - when: '1'
     then: calls(sub_800FE28) == 2
@@ -68,8 +64,7 @@ coverage:
 - battlesweep
 open_questions:
 - exact behavior of sub_800FE28 (presumably table[difficulty], unverified)
-- which attack fields the caller stores r0/r1 into (count vs timer roles are inferred from value trends
-  only)
+- which attack fields the caller stores r0/r1 into (count vs timer roles are inferred from value trends only)
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -82,10 +77,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns two difficulty-scaled attack parameter values for CircusMan''s attack setup,
-    read from a per-difficulty byte table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns two difficulty-scaled attack parameter values for CircusMan''s attack setup, read from a per-difficulty
+    byte table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FEAD8

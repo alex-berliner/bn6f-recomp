@@ -2,23 +2,20 @@ name: battle_spawnOwnedObject54
 address: '0x080C4038'
 kind: function
 status: confirmed
-summary: Spawns auxiliary battle object 0x54 tethered to the owner object in r5, giving it the owner's
-  position and alliance, stashing the four caller parameters r0-r3 in its ExtraVars, and returns the new
-  object.
-interface: (r0 = param D (also passed as spawn params), r1-r3 = params A-C (also passed as spawn x/y/z),
-  r5 = owner BattleObject) -> r0 = new object ptr or NULL; flags set by mov r0,r5
+summary: Spawns auxiliary battle object 0x54 tethered to the owner object in r5, giving it the owner's position
+  and alliance, stashing the four caller parameters r0-r3 in its ExtraVars, and returns the new object.
+interface: (r0 = param D (also passed as spawn params), r1-r3 = params A-C (also passed as spawn x/y/z), r5 = owner
+  BattleObject) -> r0 = new object ptr or NULL; flags set by mov r0,r5
 details: 'Calls object_spawnType1 with id 0x54, forwarding r1-r3 as x/y/z and the original r0 as the stack-passed
-  params argument. If spawning fails it returns 0. On success the four entry arguments are stored to the
-  new object''s ExtraVars (+0xC, +8, +4, +0 in reverse order), the object''s X, Y, Z and AllianceAndDirectionFlip
-  are overwritten with the owner''s values from entry r5, and RelatedObject1Ptr is set to the owner, linking
-  child to owner. ObjectHeader_Flags gets 0x14 (bits 0x4 and 0x10) ORed in, and ExtraVars+0x10 and +0x14
-  (two timers/counters) are cleared. The owner pointer is a hidden fifth argument in r5, not part of the
-  C-level argument list.
+  params argument. If spawning fails it returns 0. On success the four entry arguments are stored to the new object''s
+  ExtraVars (+0xC, +8, +4, +0 in reverse order), the object''s X, Y, Z and AllianceAndDirectionFlip are overwritten
+  with the owner''s values from entry r5, and RelatedObject1Ptr is set to the owner, linking child to owner. ObjectHeader_Flags
+  gets 0x14 (bits 0x4 and 0x10) ORed in, and ExtraVars+0x10 and +0x14 (two timers/counters) are cleared. The owner
+  pointer is a hidden fifth argument in r5, not part of the C-level argument list.
 
 
-  The summary before the check on recorded calls (2026-12-24): Spawns auxiliary battle object 0x54 tethered
-  to a given owner object, inheriting the owner''s position/alliance and stashing four caller parameters
-  in its ExtraVars.
+  The summary before the check on recorded calls (2026-12-24): Spawns auxiliary battle object 0x54 tethered to a
+  given owner object, inheriting the owner''s position/alliance and stashing four caller parameters in its ExtraVars.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: or NULL if none could be spawned.
@@ -27,13 +24,12 @@ details: 'Calls object_spawnType1 with id 0x54, forwarding r1-r3 as x/y/z and th
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'mov r0,#0x54; bl object_spawnType1 — spawns type-1 object id 0x54, forwarding r1-r3 and the
-    stacked original r0 as spawn args; pop {r1-r4} then str r1/r2/r3/r4 to ExtraVars+0xC/+8/+4/+0 — the
-    four entry args are cached on the new object; ldr from [r5,#X/Y/Z/AllianceAndDirectionFlip]; str to
-    [r0,...] and str r5,[r0,#RelatedObject1Ptr] — new object copies position/alliance from and links back
-    to the entry-r5 owner; ldrb flags; orr #0x14; strb, plus zeroing ExtraVars+0x10 and +0x14; callers
-    ai_attackChargeStep and battle_objectVanishFromField both act on a battle object, consistent with
-    r5 being that object as owner'
+  detail: 'mov r0,#0x54; bl object_spawnType1 — spawns type-1 object id 0x54, forwarding r1-r3 and the stacked original
+    r0 as spawn args; pop {r1-r4} then str r1/r2/r3/r4 to ExtraVars+0xC/+8/+4/+0 — the four entry args are cached
+    on the new object; ldr from [r5,#X/Y/Z/AllianceAndDirectionFlip]; str to [r0,...] and str r5,[r0,#RelatedObject1Ptr]
+    — new object copies position/alliance from and links back to the entry-r5 owner; ldrb flags; orr #0x14; strb,
+    plus zeroing ExtraVars+0x10 and +0x14; callers ai_attackChargeStep and battle_objectVanishFromField both act
+    on a battle object, consistent with r5 being that object as owner'
   refs:
   - bn6f/asm/asm31.s:26262
   - 0x081103A0 ai_attackChargeStep
@@ -41,17 +37,17 @@ evidence:
   - 0x080D795C battle_objectVanishFromField
   - 0x08003320 object_spawnType1
   reproduce: python3 tools/asmcat.py 0x080C4038
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnOwnedObject54
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_vm_1 1; story8 1
   predictions:
   - when: '1'
@@ -108,10 +104,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns auxiliary battle object 0x54 tethered to a given owner object, inheriting the
-    owner''s position/alliance and stashing four caller parameters in its ExtraVars.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns auxiliary battle object 0x54 tethered to a given owner object, inheriting the owner''s position/alliance
+    and stashing four caller parameters in its ExtraVars.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C4038

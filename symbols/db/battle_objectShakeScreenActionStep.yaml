@@ -2,38 +2,36 @@ name: battle_objectShakeScreenActionStep
 address: '0x080B9ABA'
 kind: function
 status: confirmed
-summary: Battle-object action step that plays a 30-frame camera shake, then advances the object to action
-  0xC
+summary: Battle-object action step that plays a 30-frame camera shake, then advances the object to action 0xC
 interface: (r0 unused on entry, r5 = battle object) -> r0 clobbered; no return value, mutates object phase/anim/timer/action
-details: This is a per-frame state handler for a battle object. On phase 0 it stores phase 4 and anim
-  4 into the object, loads the timer with 0x1E (30 frames), and calls camera_initShakeEffect (r0=0, r1=duration=30)
-  to start a screen shake. On subsequent frames it decrements oBattleObject_Timer; once it hits zero it
-  sets oBattleObject_CurAction to 0xC and clears oBattleObject_CurPhaseAndPhaseInitialized, so the object's
-  action machine moves to the next action. The shake trigger reuses the timer value as the shake duration.
+details: This is a per-frame state handler for a battle object. On phase 0 it stores phase 4 and anim 4 into the
+  object, loads the timer with 0x1E (30 frames), and calls camera_initShakeEffect (r0=0, r1=duration=30) to start
+  a screen shake. On subsequent frames it decrements oBattleObject_Timer; once it hits zero it sets oBattleObject_CurAction
+  to 0xC and clears oBattleObject_CurPhaseAndPhaseInitialized, so the object's action machine moves to the next
+  action. The shake trigger reuses the timer value as the shake duration.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'phase 0 branch writes CurPhase=4, CurAnim=4, Timer=0x1E then bl camera_initShakeEffect_80302a8
-    with r1=timer; non-zero phase branch decrements oBattleObject_Timer and loops until it reaches 0;
-    on timer expiry writes CurAction=0xC and zeroes CurPhaseAndPhaseInitialized to advance the action
-    state machine; callee is known: camera_initShakeEffect_80302a8 stores magnitude/duration into the
-    camera struct; no known callers; r5-based battle object field offsets match the object struct used
-    elsewhere'
+  detail: 'phase 0 branch writes CurPhase=4, CurAnim=4, Timer=0x1E then bl camera_initShakeEffect_80302a8 with r1=timer;
+    non-zero phase branch decrements oBattleObject_Timer and loops until it reaches 0; on timer expiry writes CurAction=0xC
+    and zeroes CurPhaseAndPhaseInitialized to advance the action state machine; callee is known: camera_initShakeEffect_80302a8
+    stores magnitude/duration into the camera struct; no known callers; r5-based battle object field offsets match
+    the object struct used elsewhere'
   refs:
   - bn6f/asm/asm31.s:3394
   - 0x080302A8 camera_initShakeEffect_80302a8
   reproduce: python3 tools/asmcat.py 0x080B9ABA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectShakeScreenActionStep
-  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2 3 31
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -76,5 +74,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B9ABA

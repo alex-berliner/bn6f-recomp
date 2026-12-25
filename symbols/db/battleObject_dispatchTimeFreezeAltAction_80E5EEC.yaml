@@ -2,61 +2,59 @@ name: battleObject_dispatchTimeFreezeAltAction_80E5EEC
 address: '0x080E5EEC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchTimeFreezeAltAction_80E5EEC. Runs the current step of a
-  second dimming sequence by calling the handler for the object''s CurAction from a four-entry table:
-  dim screen, draw chip name, front panel wait check, undim screen.'
+summary: 'Proposed name: battleObject_dispatchTimeFreezeAltAction_80E5EEC. Runs the current step of a second dimming
+  sequence by calling the handler for the object''s CurAction from a four-entry table: dim screen, draw chip name,
+  front panel wait check, undim screen.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, t4_0x4b_80E5ECC, is described as a state dispatcher for a second time-freeze
-    style action that uses the same begin, middle, end pattern as the 0x4a variant.
+  detail: Its only caller, t4_0x4b_80E5ECC, is described as a state dispatcher for a second time-freeze style action
+    that uses the same begin, middle, end pattern as the 0x4a variant.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5EEC|battleObject_dispatchTimeFreezeAltAction_80E5EEC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: 'The code is the same shape as sub_80E5E20: it indexes a four-entry table by oBattleObject_CurAction
-    and calls the handler. The only difference is the third entry, battle_phaseCheckFrontPanelWait60 instead
-    of ai_waitAndCheckFrontPanelPhase.'
+  detail: 'The code is the same shape as sub_80E5E20: it indexes a four-entry table by oBattleObject_CurAction and
+    calls the handler. The only difference is the third entry, battle_phaseCheckFrontPanelWait60 instead of ai_waitAndCheckFrontPanelPhase.'
 - method: caller-analysis
   date: '2026-12-11'
   detail: The shared callees object_dimScreen, object_drawChipName and object_undimScreen match the time-freeze
     begin and end steps described for the 0x4a dispatcher.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The assembly is the same table dispatch as sub_80E5E20: it reads CurAction from r5, indexes
-    the table at off_80E5F00, and calls the entry through bx r1 with lr set to the return address.'
+  detail: 'The assembly is the same table dispatch as sub_80E5E20: it reads CurAction from r5, indexes the table
+    at off_80E5F00, and calls the entry through bx r1 with lr set to the return address.'
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5EEC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only difference from sub_80E5E20 is the third table entry, battle_phaseCheckFrontPanelWait60
-    instead of ai_waitAndCheckFrontPanelPhase. The summary's note about a different middle handler is
-    correct, and the front panel wait is the same kind of step.
+  detail: The only difference from sub_80E5E20 is the third table entry, battle_phaseCheckFrontPanelWait60 instead
+    of ai_waitAndCheckFrontPanelPhase. The summary's note about a different middle handler is correct, and the front
+    panel wait is the same kind of step.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller t4_0x4b_80E5ECC is described as a state dispatcher using the same begin, middle and
-    end pattern as the 0x4a variant, which supports the dispatcher role.
+  detail: The caller t4_0x4b_80E5ECC is described as a state dispatcher using the same begin, middle and end pattern
+    as the 0x4a variant, which supports the dispatcher role.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dispatchTimeFreezeAltAction_80E5EEC
-  result: 5 predictions held on every call that met their condition (20 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (20 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_3 1 2 18 19 78 138 139; scn_c11_4 1 2 18 78 79; scn_w4b_r9_c114 1 2 18 19 78 79 138 139
   predictions:
   - when: BattleObject(r5).CurAction == 0
-    then: calls(object_dimScreen) == 1 and calls(object_drawChipName) == 0 and calls(object_undimScreen)
-      == 0
+    then: calls(object_dimScreen) == 1 and calls(object_drawChipName) == 0 and calls(object_undimScreen) == 0
     round: 2
   - when: BattleObject(r5).CurAction == 4
     then: calls(object_drawChipName) == 1 and calls(battle_phaseCheckFrontPanelWait60) == 0 and calls(object_dimScreen)
@@ -69,12 +67,12 @@ evidence:
     then: calls(object_undimScreen) == 1 and calls(object_dimScreen) == 0
     round: 2
   - when: '1'
-    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(battle_phaseCheckFrontPanelWait60)
-      + calls(object_undimScreen) == 1
+    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(battle_phaseCheckFrontPanelWait60) + calls(object_undimScreen)
+      == 1
     round: 2
 open_questions:
-- The exact purpose of the difference in the middle handler is not known. It may select a different wait
-  condition for this variant.
+- The exact purpose of the difference in the middle handler is not known. It may select a different wait condition
+  for this variant.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -99,5 +97,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E5EEC

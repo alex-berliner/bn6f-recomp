@@ -4,33 +4,33 @@ kind: function
 status: confirmed
 summary: Battle-object state handler that plays anim 2 for 4 frames and then flags the object for destruction.
 interface: (r5 = battle object) -> r0 = clobbered (return value unused by handler)
-details: On first invocation (PhaseInitialized == 0) it sets CurAnim = 2, Timer = 4, and marks the phase
-  initialized, so the object shows animation state 2 for exactly 4 frames. Each subsequent call decrements
-  Timer; while Timer > 0 the handler returns and does nothing else. When the countdown reaches 0 it clears
-  bit 1 of oObjectHeader_Flags and writes CUR_STATE_DESTROY to oBattleObject_CurStateActionPhaseAndPhaseInitialized,
-  making the engine despawn the object. The function takes its object in r5, so it is a state-action callback
-  dispatched by the battle object loop rather than a normal callee with r0 args.
+details: On first invocation (PhaseInitialized == 0) it sets CurAnim = 2, Timer = 4, and marks the phase initialized,
+  so the object shows animation state 2 for exactly 4 frames. Each subsequent call decrements Timer; while Timer
+  > 0 the handler returns and does nothing else. When the countdown reaches 0 it clears bit 1 of oObjectHeader_Flags
+  and writes CUR_STATE_DESTROY to oBattleObject_CurStateActionPhaseAndPhaseInitialized, making the engine despawn
+  the object. The function takes its object in r5, so it is a state-action callback dispatched by the battle object
+  loop rather than a normal callee with r0 args.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'asm: first-call branch sets CurAnim=2, Timer=4, PhaseInitialized=4 (loc at 0x080BE39A-80BE3AD);
-    asm: Timer is decremented and ''bgt locret'' skips destruction while still counting; asm: on Timer
-    expiry, ''bic r0,#2'' clears bit 1 of oObjectHeader_Flags and CUR_STATE_DESTROY is stored to CurStateActionPhaseAndPhaseInitialized;
-    struct fields oBattleObject_PhaseInitialized/CurAnim/Timer/oObjectHeader_Flags show this is a standard
-    battle-object state handler'
+  detail: 'asm: first-call branch sets CurAnim=2, Timer=4, PhaseInitialized=4 (loc at 0x080BE39A-80BE3AD); asm:
+    Timer is decremented and ''bgt locret'' skips destruction while still counting; asm: on Timer expiry, ''bic
+    r0,#2'' clears bit 1 of oObjectHeader_Flags and CUR_STATE_DESTROY is stored to CurStateActionPhaseAndPhaseInitialized;
+    struct fields oBattleObject_PhaseInitialized/CurAnim/Timer/oObjectHeader_Flags show this is a standard battle-object
+    state handler'
   refs:
   - bn6f/asm/asm31.s:13708
   reproduce: python3 tools/asmcat.py 0x080BE39A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectDelay4ThenDestroy
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_co_r11_own 1 2 3 4
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -63,5 +63,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BE39A

@@ -2,69 +2,66 @@ name: battleObject_spawnAllianceLinkedEffect_80E887C
 address: '0x080E887C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnAllianceLinkedEffect_80E887C. Spawns a type-4 battle object
-  with id 0x72 from the caller''s r1 to r4 arguments, links it to the parent object in r5 through RelatedObject1Ptr,
-  copies the parent''s AllianceAndDirectionFlip halfword to it, and returns the new object in r0.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: or 0 if no object
-  was spawned.
+summary: 'Proposed name: battleObject_spawnAllianceLinkedEffect_80E887C. Spawns a type-4 battle object with id 0x72
+  from the caller''s r1 to r4 arguments, links it to the parent object in r5 through RelatedObject1Ptr, copies the
+  parent''s AllianceAndDirectionFlip halfword to it, and returns the new object in r0.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: or 0 if no object was spawned.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls object_spawnType4 with type 0x72, stores r5 into the new object's RelatedObject1Ptr, and
-    copies AllianceAndDirectionFlip from r5 to the new object. Returns early if the spawn fails (beq).
+  detail: Calls object_spawnType4 with type 0x72, stores r5 into the new object's RelatedObject1Ptr, and copies
+    AllianceAndDirectionFlip from r5 to the new object. Returns early if the spawn fails (beq).
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_aiWoodChargeAttack and ai_attackCountdownTick are both AI attack per-frame routines,
-    so this is a helper that attaches an attack-related effect to the attacking object.
+  detail: battle_aiWoodChargeAttack and ai_attackCountdownTick are both AI attack per-frame routines, so this is
+    a helper that attaches an attack-related effect to the attacking object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E887C|battleObject_spawnAllianceLinkedEffect_80E887C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Calls object_spawnType4 with r0 = 0x72 and passes the caller's r1 to r4 through, so the spawned
-    object is type 0x72 with caller-supplied parameters.
+  detail: Calls object_spawnType4 with r0 = 0x72 and passes the caller's r1 to r4 through, so the spawned object
+    is type 0x72 with caller-supplied parameters.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E887C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Only when the spawn result is nonzero (beq skips the link), stores the parent pointer from r5
-    into the new object's RelatedObject1Ptr and copies the parent's AllianceAndDirectionFlip halfword
-    into the child.
+  detail: Only when the spawn result is nonzero (beq skips the link), stores the parent pointer from r5 into the
+    new object's RelatedObject1Ptr and copies the parent's AllianceAndDirectionFlip halfword into the child.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The new object is left in r5 by the spawner and moved to r0, while the parent is restored to
-    r5 by pop. This matches the C wrapper, which returns the child in R0 and gives back the parent in
-    R5.
+  detail: The new object is left in r5 by the spawner and moved to r0, while the parent is restored to r5 by pop.
+    This matches the C wrapper, which returns the child in R0 and gives back the parent in R5.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Both callers listed in the context (battle_aiWoodChargeAttack and ai_attackCountdownTick) are
-    attack routines that would use this to create a linked effect, which fits the name.
+  detail: Both callers listed in the context (battle_aiWoodChargeAttack and ai_attackCountdownTick) are attack routines
+    that would use this to create a linked effect, which fits the name.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnAllianceLinkedEffect_80E887C
-  result: 5 predictions held on every call that met their condition (3 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (3 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_nv_r2_dust2 1 2
   predictions:
   - when: '1'
     then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0x72
     round: 1
   - when: '1'
-    then: arg(object_spawnType4, 1) == r1 and arg(object_spawnType4, 2) == r2 and arg(object_spawnType4,
-      3) == r3 and arg(object_spawnType4, 4) == r4
+    then: arg(object_spawnType4, 1) == r1 and arg(object_spawnType4, 2) == r2 and arg(object_spawnType4, 3) == r3
+      and arg(object_spawnType4, 4) == r4
     round: 1
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
@@ -99,12 +96,16 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnAllianceLinkedEffect_80E887C. Spawns a type-4 battle
-    object with id 0x72 from the caller''s r1 to r4 arguments, links it to the parent object in r5 through
-    RelatedObject1Ptr, copies the parent''s AllianceAndDirectionFlip halfword to it, and returns the new
-    object in r0 or 0 if no object was spawned.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnAllianceLinkedEffect_80E887C. Spawns a type-4 battle object with id 0x72
+    from the caller''s r1 to r4 arguments, links it to the parent object in r5 through RelatedObject1Ptr, copies
+    the parent''s AllianceAndDirectionFlip halfword to it, and returns the new object in r0 or 0 if no object was
+    spawned.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E887C

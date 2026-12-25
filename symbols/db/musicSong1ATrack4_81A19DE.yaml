@@ -1,0 +1,61 @@
+name: musicSong1ATrack4_81A19DE
+address: '0x081A19DE'
+kind: data
+status: probable
+summary: 'Proposed name: musicSong1ATrack4_81A19DE. Track 4 of 6 of song 0x1A: an m4a command stream (waits,
+  notes, voice, volume, pan).'
+details: 'Earlier reading by a model, not checked: Short sequenced music track data, fourth entry in the
+  track pointer table for one song.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81A1D68 places byte_81A19DE between byte_81A18D1 and byte_81A1B11, in the same run of
+    track pointers.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81A19DE|musicSongTrackFour_81A19DE' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81A1D68; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The block is only about 17 bytes and starts with the same kind of command bytes (0xBC, 0xBE,
+    0xBF, 0xBD), which fits a short music track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81A19DE|musicSongTrackFour_81A19DE)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81A19DE:: / .byte 0xBC, 0x0, 0x98, 0xBE, 0x44, 0x8C, 0xBF,
+    0x40, 0x8C / .byte 0xBD, 0x0, 0x8C, 0xF3, 0x2C, 0x64, 0x9C, 0x98 / byte_81A19EF:: / .byte 0xD9, 0x26,
+    0x5C, 0xE6, 0x31, 0x50, 0x92, 0xD4, 0x26'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081A1D7C in soundMusicTrackHeader_81A1D68. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81A19DE
+  result: explained by the music walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_81A19DE -> musicSong1ATrack4_81A19DE
+  where: bn6f 7127731e
+  tool: tools/rename_symbol.py
+open_questions:
+- Why this track is much shorter than its neighbours is not shown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_81A19DE

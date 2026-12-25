@@ -3,54 +3,53 @@ address: '0x08002668'
 kind: function
 status: confirmed
 summary: Copies two 32-byte blocks of fixed ROM data into RAM buffers.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: The entry at call_8002676
-  copies only the second block.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: The entry at call_8002676 copies
+  only the second block.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The first block is copied from dword_86A5500 into chatboxTileRowScratchBuf, and the function
-    then falls through into loc_8002678. That part copies from byte_80025CC into byte_3001730. Both copies
-    are 0x20 bytes.
+  detail: The first block is copied from dword_86A5500 into chatboxTileRowScratchBuf, and the function then falls
+    through into loc_8002678. That part copies from byte_80025CC into byte_3001730. Both copies are 0x20 bytes.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A label at call_8002676 starts a second entry point. It pushes lr and goes straight to the second
-    copy, so the comment copy both or copy one variants matches the code.
+  detail: A label at call_8002676 starts a second entry point. It pushes lr and goes straight to the second copy,
+    so the comment copy both or copy one variants matches the code.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'Four callers reset or set up a scene: the overworld reset, map entry, battle start and the
-    credits overworld. This suggests the copies refill RAM buffers during scene setup. The buffer name
-    points to chat box tile data, but that is only a hint from the name.'
+  detail: 'Four callers reset or set up a scene: the overworld reset, map entry, battle start and the credits overworld.
+    This suggests the copies refill RAM buffers during scene setup. The buffer name points to chat box tile data,
+    but that is only a hint from the name.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'copy_8002668' bn6f | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The entry point loads dword_86A5500 and chatboxTileRowScratchBuf, sets r2 to 0x20, and calls
-    CopyByEightWords for the first copy.
+  detail: The entry point loads dword_86A5500 and chatboxTileRowScratchBuf, sets r2 to 0x20, and calls CopyByEightWords
+    for the first copy.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'copy_8002668' bn6f | grep -v '// symdb:'
   result: '7 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: After that first copy the code branches to loc_8002678, which copies byte_80025CC to byte_3001730
-    with size 0x20 and then returns.
+  detail: After that first copy the code branches to loc_8002678, which copies byte_80025CC to byte_3001730 with
+    size 0x20 and then returns.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The label call_8002676 pushes lr and falls into loc_8002678 without the first copy, so it copies
-    only the second block.
+  detail: The label call_8002676 pushes lr and falls into loc_8002678 without the first copy, so it copies only
+    the second block.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The size argument to CopyByEightWords is documented as bytes, and both copies pass 0x20, so
-    each block is 32 bytes.
+  detail: The size argument to CopyByEightWords is documented as bytes, and both copies pass 0x20, so each block
+    is 32 bytes.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check copy_8002668
-  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
   predictions:
   - when: '1'
@@ -71,8 +70,8 @@ evidence:
     then: stores() <= 64
     round: 2
 open_questions:
-- What the source data at dword_86A5500 and byte_80025CC holds, and whether the destination buffers are
-  really used for the chat box, is not confirmed by the context.
+- What the source data at dword_86A5500 and byte_80025CC holds, and whether the destination buffers are really used
+  for the chat box, is not confirmed by the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -89,8 +88,12 @@ changes:
   where: bn6f 8622f93e
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Copies two 32-byte blocks of fixed data into RAM buffers. The entry at call_8002676 copies
-    only the second block.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Copies two 32-byte blocks of fixed data into RAM buffers. The entry at call_8002676 copies only the second
+    block.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

@@ -4,47 +4,43 @@ kind: function
 previous_names:
 - sub_80CE5F0
 status: confirmed
-summary: 'Per-frame update of a battle object: removes its previous collision data, checks whether the
-  battle is over, handles collision effects and re-presents its collision data while not finished. When
-  the object is finished it instead clears its collision region and marks its state DESTROY (8), sometimes
-  spawning a destroy effect.'
+summary: 'Per-frame update of a battle object: removes its previous collision data, checks whether the battle is
+  over, handles collision effects and re-presents its collision data while not finished. When the object is finished
+  it instead clears its collision region and marks its state DESTROY (8), sometimes spawning a destroy effect.'
 interface: (r5 = battle object) -> void ; clobbers r0/r1/r4/r5/r6/r7/r10 via the callees
-details: "Entry contract has r5 holding the BattleObject pointer (per struct).\n  Steps in order:\n  1.\
-  \ Calls object_removeCollisionData to drop the collision record for this object (r4/r5/r7/r10 are callee-saved).\n\
-  \  2. Calls object_spawnCollisionEffect.\n  3. Calls battle_isBattleOver; if battle is over, branches\
-  \ to loc_80CE620 to spawn a destroy effect (see below).\n  4. Calls battle_isTimeStop; if time-stopped,\
-  \ branches to loc_80CE61A which calls object_presentCollisionData and returns (`pop {pc}`).\n  5. Otherwise\
-  \ loads r5->CollisionDataPtr->FlagsFromCollision and tests it. If non-zero, branches to loc_80CE62C\
-  \ (skip spawn-effect).\n  6. Else loads r5->CurAction into r0 and uses it to index the small jump table\
-  \ at 0x80CE644, which dispatches to sub_80CE64C (action 0) or sub_80CE690 (action 1) via `bx r1`. The\
-  \ table only lists two entries, so CurAction must be 0 or 1 here.\n  loc_80CE620 (battle-over path)\
-  \ reads three words from r5+0x34 (X, Y, Z), sets r4=0x14, and calls spawn_t1_0x0_EffectObject which\
-  \ spawns a type-4 battle object with effect type 0 using r4=0x14 (likely a particle/burst ID) at the\
-  \ object's coords.\n  loc_80CE62C is the common cleanup tail: reads r5->ObjectHeader.Flags, clears bit\
-  \ 1 (OBJECT_FLAG_VISIBLE), calls object_clearCollisionRegion to remove it from any collision region,\
-  \ sets r5->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY (0x08), and returns via `pop {pc}`.\n\
-  \  All returns are `pop {pc}` (tail-pop), matching a void function with no caller restore needed beyond\
-  \ r5/r8/r10 (the only preserved-in/out regs).\n\nThe summary before the check on recorded calls (2026-12-25):\
-  \ Tear down the current battle object: clear its collision flags/region, optionally spawn a 0x34-byte-aligned\
-  \ \"destroy\" effect from its coords, and mark its state as DESTROY.\n\nRead from the code, not shown\
-  \ by the recorded calls tested on 2026-12-25: runs its current action.\n"
+details: "Entry contract has r5 holding the BattleObject pointer (per struct).\n  Steps in order:\n  1. Calls object_removeCollisionData\
+  \ to drop the collision record for this object (r4/r5/r7/r10 are callee-saved).\n  2. Calls object_spawnCollisionEffect.\n\
+  \  3. Calls battle_isBattleOver; if battle is over, branches to loc_80CE620 to spawn a destroy effect (see below).\n\
+  \  4. Calls battle_isTimeStop; if time-stopped, branches to loc_80CE61A which calls object_presentCollisionData\
+  \ and returns (`pop {pc}`).\n  5. Otherwise loads r5->CollisionDataPtr->FlagsFromCollision and tests it. If non-zero,\
+  \ branches to loc_80CE62C (skip spawn-effect).\n  6. Else loads r5->CurAction into r0 and uses it to index the\
+  \ small jump table at 0x80CE644, which dispatches to sub_80CE64C (action 0) or sub_80CE690 (action 1) via `bx\
+  \ r1`. The table only lists two entries, so CurAction must be 0 or 1 here.\n  loc_80CE620 (battle-over path) reads\
+  \ three words from r5+0x34 (X, Y, Z), sets r4=0x14, and calls spawn_t1_0x0_EffectObject which spawns a type-4\
+  \ battle object with effect type 0 using r4=0x14 (likely a particle/burst ID) at the object's coords.\n  loc_80CE62C\
+  \ is the common cleanup tail: reads r5->ObjectHeader.Flags, clears bit 1 (OBJECT_FLAG_VISIBLE), calls object_clearCollisionRegion\
+  \ to remove it from any collision region, sets r5->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY\
+  \ (0x08), and returns via `pop {pc}`.\n  All returns are `pop {pc}` (tail-pop), matching a void function with\
+  \ no caller restore needed beyond r5/r8/r10 (the only preserved-in/out regs).\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Tear down the current battle object: clear its collision flags/region, optionally\
+  \ spawn a 0x34-byte-aligned \"destroy\" effect from its coords, and mark its state as DESTROY.\n\nRead from the\
+  \ code, not shown by the recorded calls tested on 2026-12-25: runs its current action.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `bl object_removeCollisionData` first instruction after `push {lr}`. - `bl object_spawnCollisionEffect`
     immediately follows (per callees'' contracts). - `bl battle_isBattleOver` + `tst r0,r0` + `bne loc_80CE620`
-    — only branches into destroy-effect path when battle is over. - `bl battle_isTimeStop` + `bne loc_80CE61A`
-    — when time is stopped, control falls into `bl object_presentCollisionData` then `pop {pc}`. - `ldr
-    r1, off_80CE640` then `ldrb r0,[r5,#oBattleObject_CurAction]` then `ldr r1,[r1,r0]; bx r1` — direct
-    dispatch on CurAction via the 2-entry jump table at off_80CE644 (`sub_80CE64C+1`, `sub_80CE690+1`).
-    - `ldr r0,[r5,#oBattleObject_CollisionDataPtr]` then `ldr r0,[r0,#oCollisionData_FlagsFromCollision]`
-    (offset 0x70) then `tst r0,r0` + `bne loc_80CE62C` — when no per-frame collision flags, take the per-action
-    dispatch; otherwise skip to cleanup. - loc_80CE620 reads `r5+0x34` three times via `ldmia r0!,{r1-r3}`
-    which matches BattleObject X/Y/Z block (loc=0x34..0x3f) and forwards them to `spawn_t1_0x0_EffectObject`
-    with r4=0x14. - Cleanup tail uses `ldrb r0,[r5,#oObjectHeader_Flags]; mov r1,#2; bic r0,r1; strb r0,[r5,#oObjectHeader_Flags]`
-    (clears OBJECT_FLAG_VISIBLE), then `bl object_clearCollisionRegion`, then writes `CUR_STATE_DESTROY
-    (0x08)` into CurStateActionPhaseAndPhaseInitialized. - Captured-call exit r0 = 0x02038790 (collision
-    region table base EWRAM) confirms object_clearCollisionRegion ran.'
+    — only branches into destroy-effect path when battle is over. - `bl battle_isTimeStop` + `bne loc_80CE61A` —
+    when time is stopped, control falls into `bl object_presentCollisionData` then `pop {pc}`. - `ldr r1, off_80CE640`
+    then `ldrb r0,[r5,#oBattleObject_CurAction]` then `ldr r1,[r1,r0]; bx r1` — direct dispatch on CurAction via
+    the 2-entry jump table at off_80CE644 (`sub_80CE64C+1`, `sub_80CE690+1`). - `ldr r0,[r5,#oBattleObject_CollisionDataPtr]`
+    then `ldr r0,[r0,#oCollisionData_FlagsFromCollision]` (offset 0x70) then `tst r0,r0` + `bne loc_80CE62C` — when
+    no per-frame collision flags, take the per-action dispatch; otherwise skip to cleanup. - loc_80CE620 reads `r5+0x34`
+    three times via `ldmia r0!,{r1-r3}` which matches BattleObject X/Y/Z block (loc=0x34..0x3f) and forwards them
+    to `spawn_t1_0x0_EffectObject` with r4=0x14. - Cleanup tail uses `ldrb r0,[r5,#oObjectHeader_Flags]; mov r1,#2;
+    bic r0,r1; strb r0,[r5,#oObjectHeader_Flags]` (clears OBJECT_FLAG_VISIBLE), then `bl object_clearCollisionRegion`,
+    then writes `CUR_STATE_DESTROY (0x08)` into CurStateActionPhaseAndPhaseInitialized. - Captured-call exit r0
+    = 0x02038790 (collision region table base EWRAM) confirms object_clearCollisionRegion ran.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080CE5F0
@@ -60,15 +56,15 @@ evidence:
   result: battlesweep, beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_finishAndDespawn_80CE5F0
-  result: 6 predictions held on every call that met their condition (20 different calls from 7 routes
-    or scenarios); the set passes for 2 of 24 other functions
-  calls: beastsp_r1 1 20 76 91 92; beastsp_r2b 1 14 287; scn_n_r11_ai18 1 27 37; scn_n_r4_ai18 27 37;
-    scn_st_r11_ed 1 20 84; scn_st_r11_gs 1 20; scn_w4p_cs5 1 20
+  result: 6 predictions held on every call that met their condition (20 different calls from 7 routes or scenarios);
+    the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1 20 76 91 92; beastsp_r2b 1 14 287; scn_n_r11_ai18 1 27 37; scn_n_r4_ai18 27 37; scn_st_r11_ed
+    1 20 84; scn_st_r11_gs 1 20; scn_w4p_cs5 1 20
   predictions:
   - when: '1'
     then: calls(object_removeCollisionData) == 1
@@ -89,14 +85,13 @@ evidence:
     then: after(BattleObject(r5).CurState) == 8
     round: 2
 open_questions:
-- What `sub_80CE64C` (CurAction==0) and `sub_80CE690` (CurAction==1) do exactly; they're presumably the
-  per-action "finish" hooks (visual/sound + despawn prep), but without disassembly of them we can't name
-  them.
-- Whether loc_80CE620's spawn effect is meant only for "battle just ended" cleanup or a generic death
-  VFX. The captured calls show both 0x2038790 (some EWRAM) and 0x2038838 as r0 on exit, suggesting two
-  distinct collision-region buffers targeted depending on path.
-- Whether the CurAction dispatch should fall through to cleanup (loc_80CE62C) after running — `bx r1`
-  doesn't tail back here, so we assume the callees either return or never return.
+- What `sub_80CE64C` (CurAction==0) and `sub_80CE690` (CurAction==1) do exactly; they're presumably the per-action
+  "finish" hooks (visual/sound + despawn prep), but without disassembly of them we can't name them.
+- Whether loc_80CE620's spawn effect is meant only for "battle just ended" cleanup or a generic death VFX. The captured
+  calls show both 0x2038790 (some EWRAM) and 0x2038838 as r0 on exit, suggesting two distinct collision-region buffers
+  targeted depending on path.
+- Whether the CurAction dispatch should fall through to cleanup (loc_80CE62C) after running — `bx r1` doesn't tail
+  back here, so we assume the callees either return or never return.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -109,8 +104,12 @@ changes:
   where: bn6f 57a30947
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Tear down the current battle object: clear its collision flags/region, optionally spawn
-    a 0x34-byte-aligned "destroy" effect from its coords, and mark its state as DESTROY.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Tear down the current battle object: clear its collision flags/region, optionally spawn a 0x34-byte-aligned
+    "destroy" effect from its coords, and mark its state as DESTROY.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

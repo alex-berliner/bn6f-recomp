@@ -4,31 +4,28 @@ kind: function
 previous_names:
 - sub_81345D4
 status: confirmed
-summary: Run the battle-object action/state-update step for the shield-or-status-effect helper with hard-coded
-  parameters (0x5a/0x20/0x20/0x12) and return its u8 result.
-interface: (r5/r10 = toolkit/aux; no caller-supplied arg registers meaningful here) -> r0 = u8 result
-  from battleObject_updateShieldOrStatusEffect_813468C
-details: "Thin shim that loads r4 with byte_81331F4 (off_81346F4), r6 with 0, sets r0..r3 to\n  (0x5a,\
-  \ 0x20, 0x20, 0x12), then tail-calls `battleObject_updateShieldOrStatusEffect_813468C`.\n  All saved\
-  \ regs (r4-r7, lr) are preserved; the bl returns the same u8 captured in r0 in the\n  snap_battles1_*.bin\
-  \ traces (0x50/0x40/0x11/0x62/0x52/0x42…). Callee r4,r5,r10 arrive via\n  the caller convention (matching\
-  \ this function's r5/r10 `in` contract and the callee's r4/r5/r10\n  contract); r4 is overwritten here\
-  \ with `byte_81331F4` and r6 with 0 before the tail-call. No\n  r3 broadcast or memory writes happen\
-  \ here – they all sit in the callee.\ndetails: |\n  - Entry prologue preserves r4-r7,lr on stack.\n\
-  \  - Hard-coded constants 0x5a/0x20/0x20/0x12 are dispatched into r0..r3 for the callee.\n  - `byte_81331F4`\
-  \ (via off_81346F4) and 0 are dispatcher state into r4 and r6.\n  - Tail `pop {r4-r7,pc}` returns directly;\
-  \ r0 propagates the callee's u8.\n"
+summary: Run the battle-object action/state-update step for the shield-or-status-effect helper with hard-coded parameters
+  (0x5a/0x20/0x20/0x12) and return its u8 result.
+interface: (r5/r10 = toolkit/aux; no caller-supplied arg registers meaningful here) -> r0 = u8 result from battleObject_updateShieldOrStatusEffect_813468C
+details: "Thin shim that loads r4 with byte_81331F4 (off_81346F4), r6 with 0, sets r0..r3 to\n  (0x5a, 0x20, 0x20,\
+  \ 0x12), then tail-calls `battleObject_updateShieldOrStatusEffect_813468C`.\n  All saved regs (r4-r7, lr) are\
+  \ preserved; the bl returns the same u8 captured in r0 in the\n  snap_battles1_*.bin traces (0x50/0x40/0x11/0x62/0x52/0x42…).\
+  \ Callee r4,r5,r10 arrive via\n  the caller convention (matching this function's r5/r10 `in` contract and the\
+  \ callee's r4/r5/r10\n  contract); r4 is overwritten here with `byte_81331F4` and r6 with 0 before the tail-call.\
+  \ No\n  r3 broadcast or memory writes happen here – they all sit in the callee.\ndetails: |\n  - Entry prologue\
+  \ preserves r4-r7,lr on stack.\n  - Hard-coded constants 0x5a/0x20/0x20/0x12 are dispatched into r0..r3 for the\
+  \ callee.\n  - `byte_81331F4` (via off_81346F4) and 0 are dispatcher state into r4 and r6.\n  - Tail `pop {r4-r7,pc}`\
+  \ returns directly; r0 propagates the callee's u8.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `mov r0,#0x5a; mov r1,#0x20; mov r2,#0x20; mov r3,#0x12` hard-codes the four args to the
-    callee. - `ldr r4,off_81346F4` then `bl battleObject_updateShieldOrStatusEffect_813468C` shows r4
-    is a known BattleObject-style state word used by that callee (its `in` contract lists r4). - `pop
-    {r4-r7,pc}` and the absence of any further instruction mean r0/flags at exit are entirely the callee''s
-    output; the captured r0 values (0x50/0x40/0x11/0x62/0x52/0x42) match a single shared underlying call.
-    - All four callers (sub_81333A0, sub_8133A68, sub_8133B18, sub_8133B74) sit in the 0x08133xxx battle-AI
-    region, consistent with `battleObject_updateShieldOrStatusEffect_813468C` being the AIData shield/status
-    effect updater.'
+  detail: '- `mov r0,#0x5a; mov r1,#0x20; mov r2,#0x20; mov r3,#0x12` hard-codes the four args to the callee. -
+    `ldr r4,off_81346F4` then `bl battleObject_updateShieldOrStatusEffect_813468C` shows r4 is a known BattleObject-style
+    state word used by that callee (its `in` contract lists r4). - `pop {r4-r7,pc}` and the absence of any further
+    instruction mean r0/flags at exit are entirely the callee''s output; the captured r0 values (0x50/0x40/0x11/0x62/0x52/0x42)
+    match a single shared underlying call. - All four callers (sub_81333A0, sub_8133A68, sub_8133B18, sub_8133B74)
+    sit in the 0x08133xxx battle-AI region, consistent with `battleObject_updateShieldOrStatusEffect_813468C` being
+    the AIData shield/status effect updater.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x081345D4
@@ -44,12 +41,12 @@ evidence:
   result: battles1, battles2, beastsp, maps, menus3, story4, story6, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_runActionShieldOrStatusEffect_81345D4
-  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; story8 1
   predictions:
   - when: '1'
@@ -67,8 +64,8 @@ evidence:
     then: out(r0) == (result(battleObject_updateShieldOrStatusEffect_813468C, 0) & 0xff)
     round: 1
 open_questions:
-- Exact semantic of the hard-coded constants (0x5a/0x20/0x20/0x12) and what state byte they index into
-  the AIData struct; resolving AIData field meanings at the offsets read by 813468C would settle the role.
+- Exact semantic of the hard-coded constants (0x5a/0x20/0x20/0x12) and what state byte they index into the AIData
+  struct; resolving AIData field meanings at the offsets read by 813468C would settle the role.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -84,6 +81,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 stamp:
   rom: rom:69fdbc36dae42b41
   range: 0x081345D4-0x081345E8

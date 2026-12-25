@@ -2,36 +2,36 @@ name: aiAttack_castAttackOnTimerStep_80F1558
 address: '0x080F1558'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_castAttackOnTimerStep_80F1558. Counts an attack step timer down and,
-  when it expires, casts the attack by spawning its attack object, spawns an effect and plays a sound.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: Arms an attack object;
-  that the sound is the hit sound.
+summary: 'Proposed name: aiAttack_castAttackOnTimerStep_80F1558. Counts an attack step timer down and, when it expires,
+  casts the attack by spawning its attack object, spawns an effect and plays a sound.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: Arms an attack object; that
+  the sound is the hit sound.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp 5927848f; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp 5927848f; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_80F1558(' -- cport/src/game
   result: 5927848f
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ai_dispatchAttackStep_80F153C is the AI attack step dispatcher that jumps to a start-attack
-    or wait-for-attack-end handler, so this function is one of those phase handlers.
+  detail: ai_dispatchAttackStep_80F153C is the AI attack step dispatcher that jumps to a start-attack or wait-for-attack-end
+    handler, so this function is one of those phase handlers.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1558|aiAttack_castAttackOnTimerStep_80F1558'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1558|aiAttack_castAttackOnTimerStep_80F1558' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first tick it sets AttackElement to 4, sets the animation to 0x13 and loads the step
-    timer with 8. On later ticks it counts the timer down, and when it expires it sets animation 0x14,
-    spawns a type-3 attack object at the panel position with the damage value, and spawns a type-0 effect
-    object at the object position with the facing in bits 8 and up.
+  detail: On the first tick it sets AttackElement to 4, sets the animation to 0x13 and loads the step timer with
+    8. On later ticks it counts the timer down, and when it expires it sets animation 0x14, spawns a type-3 attack
+    object at the panel position with the damage value, and spawns a type-0 effect object at the object position
+    with the facing in bits 8 and up.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
@@ -41,17 +41,16 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_castAttackOnTimerStep_80F1558
-  result: 4 predictions held on every call that met their condition (11 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (11 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 9 10 18; beastsp_r2b 1 2 3 9 18
   predictions:
   - when: AIAttackVars(r7).StepTimer > 1
-    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(PlaySoundEffect)
-      == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(PlaySoundEffect) == 0
     round: 1
   - when: AIAttackVars(r7).StepTimer == 1
     then: calls(spawn_t1_0x0_EffectObject) >= 1
@@ -78,10 +77,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_castAttackOnTimerStep_80F1558. Arms an attack object, counts
-    its timer down, then casts the attack, spawns its effect and plays the hit sound when the timer expires'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_castAttackOnTimerStep_80F1558. Arms an attack object, counts its timer down, then
+    casts the attack, spawns its effect and plays the hit sound when the timer expires'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F1558

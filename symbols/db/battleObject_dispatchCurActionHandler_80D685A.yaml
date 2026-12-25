@@ -2,51 +2,50 @@ name: battleObject_dispatchCurActionHandler_80D685A
 address: '0x080D685A'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchCurActionHandler_80D685A. Calls the handler for the battle
-  object''s current action. It reads the action byte, loads the matching code address from a two-entry
-  table, and calls it.'
+summary: 'Proposed name: battleObject_dispatchCurActionHandler_80D685A. Calls the handler for the battle object''s
+  current action. It reads the action byte, loads the matching code address from a two-entry table, and calls it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code loads the object's CurAction byte, uses it as an offset into a two-entry word table,
-    and branches to the selected handler with a call-return pattern.
+  detail: The code loads the object's CurAction byte, uses it as an offset into a two-entry word table, and branches
+    to the selected handler with a call-return pattern.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_80D6810 and from the state handler t3_0x8a_80D67EC. Its two targets are
-    battle_objectWaitTimerThenAct4, a timed wait that then sets the action, and object_fallIntoHoleDestroy,
-    a destroy routine, which fits a per-action dispatcher.
+  detail: It is called from sub_80D6810 and from the state handler t3_0x8a_80D67EC. Its two targets are battle_objectWaitTimerThenAct4,
+    a timed wait that then sets the action, and object_fallIntoHoleDestroy, a destroy routine, which fits a per-action
+    dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D685A|battleObject_dispatchCurActionHandler_80D685A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads CurAction from the object in r5, uses it as a byte offset into off_80D686C,
-    and calls the code address with bx r1 after setting lr, which is a dispatch through a jump table.
+  detail: The assembly loads CurAction from the object in r5, uses it as a byte offset into off_80D686C, and calls
+    the code address with bx r1 after setting lr, which is a dispatch through a jump table.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D685A' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The table has two entries, battle_objectWaitTimerThenAct4 at offset 0 and object_fallIntoHoleDestroy
-    at offset 4. The C divides the offset by 4 to get the same entry, so the C and assembly agree.
+  detail: The table has two entries, battle_objectWaitTimerThenAct4 at offset 0 and object_fallIntoHoleDestroy at
+    offset 4. The C divides the offset by 4 to get the same entry, so the C and assembly agree.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller t3_0x8a_80D67EC runs this as one of its per-frame state routines, which fits a dispatcher
-    for the current action.
+  detail: The caller t3_0x8a_80D67EC runs this as one of its per-frame state routines, which fits a dispatcher for
+    the current action.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dispatchCurActionHandler_80D685A
-  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_5 1 2 98 110
   predictions:
   - when: BattleObject(r5).CurAction == 0
@@ -84,5 +83,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D685A

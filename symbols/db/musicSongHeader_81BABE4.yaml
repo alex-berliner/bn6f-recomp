@@ -2,9 +2,8 @@ name: musicSongHeader_81BABE4
 address: '0x081BABE4'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongHeader_81BABE4. Song header for one background music track, listed in
-  the music table. Holds a 0x800001 value and two pointers, one to byte_8157858 and one to the track data
-  at byte_81BAAB0.'
+summary: 'Proposed name: musicSongHeader_81BABE4. Song header for one background music track, listed in the music
+  table. Holds a 0x800001 value and two pointers, one to byte_8157858 and one to the track data at byte_81BAAB0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
@@ -12,13 +11,13 @@ evidence:
     so it is a per-song header in the music table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BABE4|musicSongHeader_81BABE4' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BABE4|musicSongHeader_81BABE4' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The 12 bytes are a 0x800001 word followed by two pointers. The second pointer targets byte_81BAAB0,
-    which is the long track byte stream, so this is the header that ties a song to its data.
+  detail: The 12 bytes are a 0x800001 word followed by two pointers. The second pointer targets byte_81BAAB0, which
+    is the long track byte stream, so this is the header that ties a song to its data.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BABE4|musicSongHeader_81BABE4)::' bn6f/data/dat37.s
@@ -37,5 +36,9 @@ changes:
   what: rename dword_81BABE4 -> musicSongHeader_81BABE4
   where: bn6f b9fd34cc
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - dword_81BABE4

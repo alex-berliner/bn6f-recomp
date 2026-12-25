@@ -2,58 +2,57 @@ name: sub_80FBD68
 address: '0x080FBD68'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_getProtoManInitAttackTierByte_80FBD68. Calls sub_800FE28 with the byte table
-  20, 16, 14, 12 (dword_80FBD78) and returns in r0 the byte picked by the AI difficulty tier of the object
-  in r5.'
-details: 'Earlier reading by a model, judged not quite right: Reads a second difficulty-scaled value for
-  a ProtoMan attack from a different fixed table entry during attack setup.
+summary: 'Proposed name: ai_getProtoManInitAttackTierByte_80FBD68. Calls sub_800FE28 with the byte table 20, 16,
+  14, 12 (dword_80FBD78) and returns in r0 the byte picked by the AI difficulty tier of the object in r5.'
+details: 'Earlier reading by a model, judged not quite right: Reads a second difficulty-scaled value for a ProtoMan
+  attack from a different fixed table entry during attack setup.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: the proposed name''s claim
-  that the byte is for ProtoMan''s attack initialization.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: the proposed name''s claim that the
+  byte is for ProtoMan''s attack initialization.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is the same four-instruction wrapper as its siblings. It loads a different fixed
-    data word (dword_80FBD78, value 0xC0E1014) and tail-calls sub_800FE28.
+  detail: The function is the same four-instruction wrapper as its siblings. It loads a different fixed data word
+    (dword_80FBD78, value 0xC0E1014) and tail-calls sub_800FE28.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_protoManInitAttack calls it during ProtoMan attack setup, alongside the other table lookups,
-    and the callee is the difficulty tier table lookup.
+  detail: ai_protoManInitAttack calls it during ProtoMan attack setup, alongside the other table lookups, and the
+    callee is the difficulty tier table lookup.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBD68|ai_protoManReadDifficultyParamB_80FBD68'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =dword_80FBD78; bl sub_800FE28; pop {pc}. The word 0x0C0E1014 is the little-endian bytes
-    0x14, 0x10, 0x0E, 0x0C. sub_800FE28 gets the difficulty tier for r5 and returns the table byte at
-    that tier. The only listed caller is ai_protoManInitAttack.
+  detail: ldr r0, =dword_80FBD78; bl sub_800FE28; pop {pc}. The word 0x0C0E1014 is the little-endian bytes 0x14,
+    0x10, 0x0E, 0x0C. sub_800FE28 gets the difficulty tier for r5 and returns the table byte at that tier. The only
+    listed caller is ai_protoManInitAttack.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the address of dword_80FBD78 (0x0C0E1014, bytes 20, 16, 14, 12) into r0,
-    calls sub_800FE28 and returns its result.
+  detail: The assembly loads the address of dword_80FBD78 (0x0C0E1014, bytes 20, 16, 14, 12) into r0, calls sub_800FE28
+    and returns its result.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FBD68' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only caller is ai_protoManInitAttack, which supports the ProtoMan init attack part of the
-    name. The code does not show what the byte is used for.
+  detail: The only caller is ai_protoManInitAttack, which supports the ProtoMan init attack part of the name. The
+    code does not show what the byte is used for.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80FBD68
-  result: 5 predictions held on every call that met their condition (3 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (3 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_pa_r9_2 1; scn_w4b_r9_c122 1; scn_w4b_r9_tier 1
   predictions:
   - when: '1'
@@ -97,3 +96,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

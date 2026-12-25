@@ -2,57 +2,56 @@ name: sub_80F85FC
 address: '0x080F85FC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_getAiTierByte80F860C_80F85FC. Returns in r0 the byte from the table at
-  dword_80F860C (60, 50, 30, 16) that sub_800FE28 picks by the enemy AI difficulty tier of r5.'
-details: 'Earlier reading by a model, judged not quite right: Reads one enemy AI difficulty tier byte
-  from a fixed table at 0x101E323C for the enemy AI handler.'
+summary: 'Proposed name: battle_getAiTierByte80F860C_80F85FC. Returns in r0 the byte from the table at dword_80F860C
+  (60, 50, 30, 16) that sub_800FE28 picks by the enemy AI difficulty tier of r5.'
+details: 'Earlier reading by a model, judged not quite right: Reads one enemy AI difficulty tier byte from a fixed
+  table at 0x101E323C for the enemy AI handler.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_aiEnemyAiActionHandler_80F8448 chooses an attack script and target from HP ratios and
-    difficulty, and this function is called from it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F85FC|ai_lookupEnemyDifficultyTier_80F85FC'
-    bn6f | grep -v '// symdb:'
+  detail: battle_aiEnemyAiActionHandler_80F8448 chooses an attack script and target from HP ratios and difficulty,
+    and this function is called from it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F85FC|ai_lookupEnemyDifficultyTier_80F85FC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a pointer to a fixed table word 0x101E323C and passes it to sub_800FE28,
-    which is the difficulty tier table byte lookup.
+  detail: The function loads a pointer to a fixed table word 0x101E323C and passes it to sub_800FE28, which is the
+    difficulty tier table byte lookup.
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldr r0, =dword_80F860C; bl sub_800FE28; pop {pc}. r5 is passed through and r0 is returned. dword_80F860C
-    is .word 0x101E323C, which is bytes 0x3C, 0x32, 0x1E, 0x10 in memory order. 0x101E323C is the table's
-    contents, not its address. The callee sub_800FE28 is described as returning the table byte at the
-    enemy AI difficulty tier for r5.
+    is .word 0x101E323C, which is bytes 0x3C, 0x32, 0x1E, 0x10 in memory order. 0x101E323C is the table's contents,
+    not its address. The callee sub_800FE28 is described as returning the table byte at the enemy AI difficulty
+    tier for r5.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads r0 with the address of dword_80F860C, calls sub_800FE28 and returns. The
-    word 0x101E323C is the bytes 60, 50, 30, 16.
+  detail: The assembly loads r0 with the address of dword_80F860C, calls sub_800FE28 and returns. The word 0x101E323C
+    is the bytes 60, 50, 30, 16.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F85FC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_800FE28 (probable) returns the table byte at the difficulty tier for r5. The only listed
-    caller is the enemy AI handler, but the context does not show what it does with the byte.
+  detail: sub_800FE28 (probable) returns the table byte at the difficulty tier for r5. The only listed caller is
+    the enemy AI handler, but the context does not show what it does with the byte.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80F85FC
-  result: 6 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2
   predictions:
   - when: '1'
-    then: calls(sub_800FE28) == 1 and arg(sub_800FE28, 0) == 0x80F860C and out(r0) == result(sub_800FE28,
-      0)
+    then: calls(sub_800FE28) == 1 and arg(sub_800FE28, 0) == 0x80F860C and out(r0) == result(sub_800FE28, 0)
     round: 1
   - when: '1'
     then: out(r0) in [60, 50, 30, 16]
@@ -95,3 +94,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

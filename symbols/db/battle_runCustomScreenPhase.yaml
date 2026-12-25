@@ -2,15 +2,15 @@ name: battle_runCustomScreenPhase
 address: '0x080E0730'
 kind: function
 status: confirmed
-summary: Dispatches a battle phase handler based on the object's CurAction (dim screen, draw chip name,
-  spawn objects, undim).
+summary: Dispatches a battle phase handler based on the object's CurAction (dim screen, draw chip name, spawn objects,
+  undim).
 interface: (r5 = battle object) -> returns from the dispatched handler; flags from handler
 details: 'Reads oBattleObject_CurAction from the object in r5 and indexes a 4-entry branch table at off_80E0744,
   then tail-calls (mov lr, pc; bx r1) the selected handler. The table covers the four steps of the custom-screen
   transition: object_dimScreen (0), object_drawChipName (1), battle_spawnTypeFObjectsAhead (2), and object_undimScreen
-  (3). This is the open/close sequence of the custom screen in battle: fade in, show the chip name, spawn
-  pre-placed objects, fade back. Each step presumably advances CurAction to the next one, making this
-  a small per-frame state machine.
+  (3). This is the open/close sequence of the custom screen in battle: fade in, show the chip name, spawn pre-placed
+  objects, fade back. Each step presumably advances CurAction to the next one, making this a small per-frame state
+  machine.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: custom-screen.
@@ -19,29 +19,29 @@ details: 'Reads oBattleObject_CurAction from the object in r5 and indexes a 4-en
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1,[r1,r0]; bx r1 — table dispatch on CurAction;
-    branch table off_80E0744 = dimScreen, drawChipName, spawnTypeFObjectsAhead, undimScreen; mov lr,pc;
-    bx r1; pop {pc} — tail-call so the handler can return directly to this routine's caller
+  detail: ldrb r0, [r5,#oBattleObject_CurAction]; ldr r1,[r1,r0]; bx r1 — table dispatch on CurAction; branch table
+    off_80E0744 = dimScreen, drawChipName, spawnTypeFObjectsAhead, undimScreen; mov lr,pc; bx r1; pop {pc} — tail-call
+    so the handler can return directly to this routine's caller
   refs:
   - bn6f/asm/asm31.s:87224
   reproduce: python3 tools/asmcat.py 0x080E0730
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_runCustomScreenPhase
-  result: 5 predictions held on every call that met their condition (21 different calls from 6 routes
-    or scenarios); the set passes for 4 of 24 other functions
-  calls: beastsp_r1 1 18 78 139; menus2 18 78; menus3 1 18 78; scn_nc_3 1 18 78 139; scn_nc_4 1 18 78
-    139; story2 1 18 78 139
+  result: 5 predictions held on every call that met their condition (21 different calls from 6 routes or scenarios);
+    the set passes for 4 of 24 other functions
+  calls: beastsp_r1 1 18 78 139; menus2 18 78; menus3 1 18 78; scn_nc_3 1 18 78 139; scn_nc_4 1 18 78 139; story2
+    1 18 78 139
   predictions:
   - when: '1'
-    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(battle_spawnTypeFObjectsAhead)
-      + calls(object_undimScreen) <= 1
+    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(battle_spawnTypeFObjectsAhead) + calls(object_undimScreen)
+      <= 1
     round: 2
   - when: '1'
     then: calls(object_dimScreen) == (BattleObject(r5).CurAction == 0)
@@ -61,8 +61,7 @@ coverage:
 - menus3
 - story2
 open_questions:
-- exact semantics of each CurAction index beyond the handler names (e.g. which index opens vs closes the
-  screen)
+- exact semantics of each CurAction index beyond the handler names (e.g. which index opens vs closes the screen)
 - which battle object/state owns r5 and where this is scheduled from
 sources:
 - wf investigate investigate-20261018-222121
@@ -76,10 +75,14 @@ changes:
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches the battle custom-screen phase handler based on the object''s CurAction (dim
-    screen, draw chip name, spawn objects, undim).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches the battle custom-screen phase handler based on the object''s CurAction (dim screen, draw chip
+    name, spawn objects, undim).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E0730

@@ -4,41 +4,39 @@ kind: function
 previous_names:
 - sub_801BCF4
 status: confirmed
-summary: 'Battle-object per-frame animation dispatcher: applies pause/timestop/stop-sprite-update flags,
-  syncs CurAnim into the sprite slot, loads frame data, and ticks sprite_update.'
-interface: '(r5 = BattleObject*) -> void ; side effects: reads/writes object header flags and sprite slot;
-  calls sprite_setAnimation / sprite_loadAnimationData / sprite_update.'
-details: "Early-out when battle_isPaused returns non-zero (bne locret). Otherwise reads the object header\
-  \ flags byte at oObjectHeader_Flags (r5+0):\n  - bit 0 OBJECT_FLAG_ACTIVE must be set (tst r0,#1; beq\
-  \ locret).\n  - bit 3 OBJECT_FLAG_STOP_SPRITE_UPDATE set => early-out (no sprite work this frame).\n\
-  \  - bit 4 OBJECT_FLAG_PAUSE_UPDATE unset, so call battle_isTimeStop; if time-stop is active, early-out\
-  \ too. (If bit 4 is set, fall through past the timestop check.)\nThen if the object has no CollisionDataPtr\
-  \ (oBattleObject_CollisionDataPtr at r5+0x54 == 0), or if PreventAnim (r5+0x18) is 0, allow anim sync.\
-  \ Otherwise early-out.\nCompare CurAnim (r5+0x10) with CurAnimCopy (r5+0x11); if they differ:\n  - bl\
-  \ sprite_setAnimation with the new anim index in r0 (its contract is in=['r0','r5'] so r0 already carries\
-  \ CurAnim).\n  - bl sprite_loadAnimationData to pull frame data for the object's sprite block.\n  -\
-  \ Write CurAnim into CurAnimCopy to mark them in sync.\nFinally bl sprite_update unconditionally (it\
-  \ uses oBattleObject header + (header byte 2 & 0xF0) to pick the sprite struct).\npush {lr} / pop {pc}\
-  \ style; only r5 is preserved across the call. Called from playerObject_main_80EA460 as the shared post-state\
-  \ hook for the player's battle object.\n"
+summary: 'Battle-object per-frame animation dispatcher: applies pause/timestop/stop-sprite-update flags, syncs CurAnim
+  into the sprite slot, loads frame data, and ticks sprite_update.'
+interface: '(r5 = BattleObject*) -> void ; side effects: reads/writes object header flags and sprite slot; calls
+  sprite_setAnimation / sprite_loadAnimationData / sprite_update.'
+details: "Early-out when battle_isPaused returns non-zero (bne locret). Otherwise reads the object header flags\
+  \ byte at oObjectHeader_Flags (r5+0):\n  - bit 0 OBJECT_FLAG_ACTIVE must be set (tst r0,#1; beq locret).\n  -\
+  \ bit 3 OBJECT_FLAG_STOP_SPRITE_UPDATE set => early-out (no sprite work this frame).\n  - bit 4 OBJECT_FLAG_PAUSE_UPDATE\
+  \ unset, so call battle_isTimeStop; if time-stop is active, early-out too. (If bit 4 is set, fall through past\
+  \ the timestop check.)\nThen if the object has no CollisionDataPtr (oBattleObject_CollisionDataPtr at r5+0x54\
+  \ == 0), or if PreventAnim (r5+0x18) is 0, allow anim sync. Otherwise early-out.\nCompare CurAnim (r5+0x10) with\
+  \ CurAnimCopy (r5+0x11); if they differ:\n  - bl sprite_setAnimation with the new anim index in r0 (its contract\
+  \ is in=['r0','r5'] so r0 already carries CurAnim).\n  - bl sprite_loadAnimationData to pull frame data for the\
+  \ object's sprite block.\n  - Write CurAnim into CurAnimCopy to mark them in sync.\nFinally bl sprite_update unconditionally\
+  \ (it uses oBattleObject header + (header byte 2 & 0xF0) to pick the sprite struct).\npush {lr} / pop {pc} style;\
+  \ only r5 is preserved across the call. Called from playerObject_main_80EA460 as the shared post-state hook for\
+  \ the player's battle object.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- Entry contract in=[''r5'',''r10'',''lr''] with only r5 preserved: this is the standard battleObject_
-    helper shape (object in r5, toolkit in r10). - `bl battle_isPaused` followed by `bne locret_801BD3A`
-    shows a battle-paused early-out; battle_isPaused contract confirms it reads the BattlePaused flag.
-    - `ldrb r0,[r5,#oObjectHeader_Flags]; tst r0,#1; beq locret` shows OBJECT_FLAG_ACTIVE gate. - `tst
-    r0,#8; bne locret` matches OBJECT_FLAG_STOP_SPRITE_UPDATE (bit 3) defined in ObjectHeader.inc. - `tst
-    r0,#0x10; bne loc_801BD16` matches OBJECT_FLAG_PAUSE_UPDATE (bit 4): if set, skip the timestop check
-    and proceed; otherwise `bl battle_isTimeStop; bne locret` enforces timestop freeze. - `ldr r0,[r5,#oBattleObject_CollisionDataPtr];
-    tst r0,r0; beq loc_801BD22` reads oBattleObject_CollisionDataPtr (offset 0x54 in BattleObject.inc)
-    and skips the PreventAnim check when no collision data exists. - `ldrb r0,[r5,#oBattleObject_PreventAnim];
-    tst r0,r0; bne locret` gates animation updates on PreventAnim (0x18) being zero. - CurAnim/CurAnimCopy
-    pair at offsets 0x10/0x11 matches the BattleObject.inc union; equality-check `cmp r0,r1; beq loc_801BD36`
-    then `strb r0,[r5,#oBattleObject_CurAnimCopy]` re-syncs the shadow only after a real change. - The
-    two sprite callees (sprite_setAnimation, sprite_loadAnimationData, sprite_update) all take r5 as the
-    object pointer per their contracts. - Caller playerObject_main_80EA460 description says it runs "the
-    shared post-state hook" after CurState dispatch, consistent with this function being that hook.'
+    helper shape (object in r5, toolkit in r10). - `bl battle_isPaused` followed by `bne locret_801BD3A` shows a
+    battle-paused early-out; battle_isPaused contract confirms it reads the BattlePaused flag. - `ldrb r0,[r5,#oObjectHeader_Flags];
+    tst r0,#1; beq locret` shows OBJECT_FLAG_ACTIVE gate. - `tst r0,#8; bne locret` matches OBJECT_FLAG_STOP_SPRITE_UPDATE
+    (bit 3) defined in ObjectHeader.inc. - `tst r0,#0x10; bne loc_801BD16` matches OBJECT_FLAG_PAUSE_UPDATE (bit
+    4): if set, skip the timestop check and proceed; otherwise `bl battle_isTimeStop; bne locret` enforces timestop
+    freeze. - `ldr r0,[r5,#oBattleObject_CollisionDataPtr]; tst r0,r0; beq loc_801BD22` reads oBattleObject_CollisionDataPtr
+    (offset 0x54 in BattleObject.inc) and skips the PreventAnim check when no collision data exists. - `ldrb r0,[r5,#oBattleObject_PreventAnim];
+    tst r0,r0; bne locret` gates animation updates on PreventAnim (0x18) being zero. - CurAnim/CurAnimCopy pair
+    at offsets 0x10/0x11 matches the BattleObject.inc union; equality-check `cmp r0,r1; beq loc_801BD36` then `strb
+    r0,[r5,#oBattleObject_CurAnimCopy]` re-syncs the shadow only after a real change. - The two sprite callees (sprite_setAnimation,
+    sprite_loadAnimationData, sprite_update) all take r5 as the object pointer per their contracts. - Caller playerObject_main_80EA460
+    description says it runs "the shared post-state hook" after CurState dispatch, consistent with this function
+    being that hook.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0801BCF4
@@ -50,22 +48,22 @@ evidence:
     '
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_animationAndSpriteUpdate_801BCF4
-  result: 9 predictions held on every call that met their condition (12 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 133134; beastsp_r6 899; scn_n_r11_ai3 334; scn_st_r11_gs 408; scn_w4b_bxa_dustf3
-    353; scn_w4b_r9_c111 542; scn_w4b_r9_c122 1 331 596; scn_w4m_cs_ug 1 24; story8 389
+  result: 9 predictions held on every call that met their condition (12 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 133134; beastsp_r6 899; scn_n_r11_ai3 334; scn_st_r11_gs 408; scn_w4b_bxa_dustf3 353; scn_w4b_r9_c111
+    542; scn_w4b_r9_c122 1 331 596; scn_w4m_cs_ug 1 24; story8 389
   predictions:
   - when: '1'
     then: calls(sprite_update) <= 1
     round: 2
   - when: BattleObject(r5).CurAnim != BattleObject(r5).CurAnimCopy
-    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) == BattleObject(r5).CurAnim
-      and after(BattleObject(r5).CurAnimCopy) == BattleObject(r5).CurAnim
+    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) == BattleObject(r5).CurAnim and after(BattleObject(r5).CurAnimCopy)
+      == BattleObject(r5).CurAnim
     round: 2
   - when: BattleObject(r5).CurAnim == BattleObject(r5).CurAnimCopy
     then: calls(sprite_setAnimation) == 0
@@ -90,10 +88,10 @@ evidence:
     then: calls(sprite_update) == 0
     round: 2
 open_questions:
-- 'Exact semantics of the asymmetry where OBJECT_FLAG_PAUSE_UPDATE set causes the timestop check to be
-  skipped are inferred from the branch pattern (bne around the bl battle_isTimeStop); the header flag
-  comment "pause update" suggests the opposite, so the flag''s real role (update-during-timestop?) may
-  differ from the comment. Without more callers it is hard to settle which reading is canonical.
+- 'Exact semantics of the asymmetry where OBJECT_FLAG_PAUSE_UPDATE set causes the timestop check to be skipped are
+  inferred from the branch pattern (bne around the bl battle_isTimeStop); the header flag comment "pause update"
+  suggests the opposite, so the flag''s real role (update-during-timestop?) may differ from the comment. Without
+  more callers it is hard to settle which reading is canonical.
 
   === sub_801BCF4 ==='
 sources:
@@ -111,6 +109,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 stamp:
   rom: rom:4f366f319d08cbfc
   range: 0x0801BCF4-0x0801BD3C

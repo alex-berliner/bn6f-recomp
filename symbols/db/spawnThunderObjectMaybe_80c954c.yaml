@@ -4,10 +4,10 @@ kind: function
 status: confirmed
 summary: Spawns a type-0x2A battle object and initialises its panel position, element, damage, alliance/direction
   (copied from a source object) and related-object pointer.
-interface: "void * spawnBattleObjectType2A_80c954c(\n    u32 panelX,        // r0 -> r1 after pop\n  \
-  \  u32 panelY,        // r1 -> r2 after pop\n    u32 element,       // r2 -> r3 after pop\n    u32 sourceObject,\
-  \  // r5 -> r5 after pop (alliance/direction source)\n    u32 damage,        // r6\n    u32 relatedObject\
-  \  // r7\n);\n// returns r0 = spawned object pointer (0 on failure), flags from \"adds r0, r5, #0\"\n"
+interface: "void * spawnBattleObjectType2A_80c954c(\n    u32 panelX,        // r0 -> r1 after pop\n    u32 panelY,\
+  \        // r1 -> r2 after pop\n    u32 element,       // r2 -> r3 after pop\n    u32 sourceObject,  // r5 ->\
+  \ r5 after pop (alliance/direction source)\n    u32 damage,        // r6\n    u32 relatedObject  // r7\n);\n//\
+  \ returns r0 = spawned object pointer (0 on failure), flags from \"adds r0, r5, #0\"\n"
 details: 'Spawns a battle object of type 0x2A via object_spawnType3. On success, writes
 
   panelX (oBattleObject_PanelX), panelY (oBattleObject_PanelY), element
@@ -29,8 +29,7 @@ details: 'Spawns a battle object of type 0x2A via object_spawnType3. On success,
   should be inherited.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -46,8 +45,8 @@ evidence:
   reproduce: './wf capture --function spawnThunderObjectMaybe_80c954c
 
     ./wf verify --function spawnThunderObjectMaybe_80c954c --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-223927-verify-1)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261011-223927-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -68,39 +67,36 @@ evidence:
   reproduce: grep -l '^080c954c ' tools/traces/coverage/*.prof
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story8 (first executed at game frame 19369; null deterministic): return:0:
-    oam@19371 x118, palette@19371 x118, vram_bg@19371 x118, vram_obj@19371 x118, display_io@19370 x828,
-    sound_io@19370 x483, screen@44 x59; return:1: oam@19371 x118, palette@19371 x118, vram_bg@19371 x118,
-    vram_obj@19371 x118, display_io@19370 x828, sound_io@19370 x483, screen@44 x59; skip: oam@19371 x118,
-    palette@19371 x118, vram_bg@19371 x118, vram_obj@19371 x118, display_io@19370 x924, sound_io@19370
-    x499, screen@44 x59. Screenshots: Baseline shows a bright attack flash on the enemy''s panel and a
-    cloud effect in later frames; all three patched runs (return:0, return:1, skip) drop the flash and
-    cloud, leaving the bare enemy, with the diff marking that area. Verdict probable: The attack object
-    placed on a panel disappears when the spawn is skipped or forced to fail, which fits a spawn of a
-    battle object at a panel. Any spawn routine would produce the same loss, so it does not single out
-    this meaning.'
+  detail: 'interventions on story8 (first executed at game frame 19369; null deterministic): return:0: oam@19371
+    x118, palette@19371 x118, vram_bg@19371 x118, vram_obj@19371 x118, display_io@19370 x828, sound_io@19370 x483,
+    screen@44 x59; return:1: oam@19371 x118, palette@19371 x118, vram_bg@19371 x118, vram_obj@19371 x118, display_io@19370
+    x828, sound_io@19370 x483, screen@44 x59; skip: oam@19371 x118, palette@19371 x118, vram_bg@19371 x118, vram_obj@19371
+    x118, display_io@19370 x924, sound_io@19370 x499, screen@44 x59. Screenshots: Baseline shows a bright attack
+    flash on the enemy''s panel and a cloud effect in later frames; all three patched runs (return:0, return:1,
+    skip) drop the flash and cloud, leaving the bare enemy, with the diff marking that area. Verdict probable: The
+    attack object placed on a panel disappears when the spawn is skipped or forced to fail, which fits a spawn of
+    a battle object at a panel. Any spawn routine would produce the same loss, so it does not single out this meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
-  reproduce: ./wf intervene --function spawnThunderObjectMaybe_80c954c --intervention skip --route story8
-    --frames 120
-  result: 'skip: oam@19371 x118, palette@19371 x118, vram_bg@19371 x118, vram_obj@19371 x118, display_io@19370
-    x924, sound_io@19370 x499, screen@44 x59'
+  reproduce: ./wf intervene --function spawnThunderObjectMaybe_80c954c --intervention skip --route story8 --frames
+    120
+  result: 'skip: oam@19371 x118, palette@19371 x118, vram_bg@19371 x118, vram_obj@19371 x118, display_io@19370 x924,
+    sound_io@19370 x499, screen@44 x59'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check spawnThunderObjectMaybe_80c954c
-  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_st2_r11_gn 1; scn_st_r11_ed 1; scn_st_r11_gs 1; story8 1
   predictions:
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Index) == 0x2A
     round: 1
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
-      (r1 & 0xFF)
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) == (r1 & 0xFF)
     round: 1
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
@@ -132,6 +128,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:
 - battles2
@@ -140,15 +140,15 @@ open_questions:
 - What battle object type 0x2A actually is (thunder is a hypothesis from the current name).
 - What callers do with the returned alliance/direction in r3.
 - What "related" object the r7 pointer refers to (parent, target, hit victim?).
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-223927
 - recomp 963ede1
 - tools/runtime_judge.py (intervene-pilot-20261215-151505; judged by Claude Haiku from the screenshots)
 signature:
-  c: void spawnThunderObjectMaybe_80c954c(u32 ctx0, u32 ctx1, u32 ctx2, u32 ctx3, u32 ctx4, T1BattleObject
-    *self, u32 damageAndStamina, BattleObject *relatedObject)
+  c: void spawnThunderObjectMaybe_80c954c(u32 ctx0, u32 ctx1, u32 ctx2, u32 ctx3, u32 ctx4, T1BattleObject *self,
+    u32 damageAndStamina, BattleObject *relatedObject)
   params:
   - reg: r0
     type: u32
@@ -194,10 +194,10 @@ signature:
   - 'r5: captures: 2 calls, struct eT1BattleObject0'
   - 'r6: captures: 2 calls, int 0x140028, 0x148028'
   - 'r7: captures: 2 calls, int 0x0'
-  - 'model minimax/MiniMax-M3: All upper-bound registers used: r0-r4 are spawn context, r5 is source,
-    r6 stored as damage/stamina counter, r7 stored as related-object pointer.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: All upper-bound registers used: r0-r4 are spawn context, r5 is source, r6 stored
+    as damage/stamina counter, r7 stored as related-object pointer.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:6bee68ce347a72bc

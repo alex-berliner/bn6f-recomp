@@ -2,50 +2,47 @@ name: ai_shakeGroundSpawnHitInFront_8106690
 address: '0x08106690'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_shakeGroundSpawnHitInFront_8106690. Spawns a type 0x81 object on the panel
-  in front of the attacker, linked to the attacking object, with the attack''s damage value.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: that the hit is a
-  ground hit.
+summary: 'Proposed name: ai_shakeGroundSpawnHitInFront_8106690. Spawns a type 0x81 object on the panel in front
+  of the attacker, linked to the attacking object, with the attack''s damage value.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: that the hit is a ground hit.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_shakeGroundAttackTick is a periodic shake attack that marks the attack as landing, so the
-    spawned hit is the landing effect of that attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106690|ai_shakeGroundSpawnHitInFront_8106690'
-    bn6f | grep -v '// symdb:'
+  detail: ai_shakeGroundAttackTick is a periodic shake attack that marks the attack as landing, so the spawned hit
+    is the landing effect of that attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106690|ai_shakeGroundSpawnHitInFront_8106690' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It adds the front direction (from object_getFrontDirection) to the source object's PanelX to
-    pick the panel one step ahead, then calls battle_spawnObject81LinkedToSource with flag words and the
-    Damage value.
+  detail: It adds the front direction (from object_getFrontDirection) to the source object's PanelX to pick the
+    panel one step ahead, then calls battle_spawnObject81LinkedToSource with flag words and the Damage value.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly calls object_getFrontDirection and adds the result to the attacker's PanelX, so
-    the column is one step in front of the attacker. PanelY is used unchanged.
+  detail: The assembly calls object_getFrontDirection and adds the result to the attacker's PanelX, so the column
+    is one step in front of the attacker. PanelY is used unchanged.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106690' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It then packs InitFlag, a 0x0B byte, AttackBoost2 and a 1 byte into r4 and passes Damage in
-    r6, then calls battle_spawnObject81LinkedToSource with the attacker in r5. The neighbour description
-    says that callee spawns an 0x81 object at the given panel, copies the source alliance, and stores
-    the damage word and source link.
+  detail: It then packs InitFlag, a 0x0B byte, AttackBoost2 and a 1 byte into r4 and passes Damage in r6, then calls
+    battle_spawnObject81LinkedToSource with the attacker in r5. The neighbour description says that callee spawns
+    an 0x81 object at the given panel, copies the source alliance, and stores the damage word and source link.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller ai_shakeGroundAttackTick is a periodic ground shake attack, which fits a ground hit
-    spawned in front of the attacker.
+  detail: The caller ai_shakeGroundAttackTick is a periodic ground shake attack, which fits a ground hit spawned
+    in front of the attacker.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_shakeGroundSpawnHitInFront_8106690
-  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
@@ -84,11 +81,14 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_shakeGroundSpawnHitInFront_8106690. Spawns a ground hit object (type
-    0x81) on the panel in front of the attacker, linked to the attacking object, with the attack''s damage
-    value.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_shakeGroundSpawnHitInFront_8106690. Spawns a ground hit object (type 0x81) on the panel
+    in front of the attacker, linked to the attacking object, with the attack''s damage value.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8106690

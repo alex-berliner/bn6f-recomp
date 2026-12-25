@@ -2,11 +2,10 @@ name: sub_811A6B4
 address: '0x0811A6B4'
 kind: function
 status: confirmed
-summary: 'Proposed name: submenu_renderTextByIndex_811A6B4. Loads byte r1 of the table at dword_811A6C4
-  (0x1B, 0x1C for indices 0 and 1) into r0 and calls sub_811A718 with that byte and the unchanged index
-  in r1.'
-interface: "u8 sub_811A6B4(int index /* r1 */, void *ctx /* r10 */);\n  // returns new value via r10/r11\
-  \ (e.g. next-state pointer or hw write);\n  // clobbers r0,r1-r4,r12,lr and N,Z,C,V.\n"
+summary: 'Proposed name: submenu_renderTextByIndex_811A6B4. Loads byte r1 of the table at dword_811A6C4 (0x1B, 0x1C
+  for indices 0 and 1) into r0 and calls sub_811A718 with that byte and the unchanged index in r1.'
+interface: "u8 sub_811A6B4(int index /* r1 */, void *ctx /* r10 */);\n  // returns new value via r10/r11 (e.g. next-state\
+  \ pointer or hw write);\n  // clobbers r0,r1-r4,r12,lr and N,Z,C,V.\n"
 details: 'Loads an 8-bit selector byte from a 2-word table anchored at dword_811A6C4
 
   (currently constant 0x1C1B, both as a 16-bit seed and likely the table head).
@@ -24,18 +23,17 @@ details: 'Loads an 8-bit selector byte from a 2-word table anchored at dword_811
   tile-animation tick for the current animation slot.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
-  Earlier reading by a model, judged not quite right: Looks up a tile animation entry in a small table
-  indexed by r1 and dispatches it to the tile-animation handler.
+  Earlier reading by a model, judged not quite right: Looks up a tile animation entry in a small table indexed by
+  r1 and dispatches it to the tile-animation handler.
 
-  Earlier reading by a model, judged not quite right: Reads the byte at index r1 of the table at dword_811A6C4
-  (0x1B, 0x1C) and calls sub_811A718 with that byte in r0 and r1 unchanged.
+  Earlier reading by a model, judged not quite right: Reads the byte at index r1 of the table at dword_811A6C4 (0x1B,
+  0x1C) and calls sub_811A718 with that byte in r0 and r1 unchanged.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: renderTextByIndex (proposed
-  name); the table bytes 0x00 for indices 2 and 3.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: renderTextByIndex (proposed name); the
+  table bytes 0x00 for indices 2 and 3.
 
   '
 evidence:
@@ -53,8 +51,8 @@ evidence:
   reproduce: './wf capture --function sub_811A6B4
 
     ./wf verify --function sub_811A6B4 --snapshots build-snapshots'
-  result: 'captured calls: 4 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-205827-verify-3)'
+  result: 'captured calls: 4 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261011-205827-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -75,70 +73,69 @@ evidence:
   reproduce: grep -l '^0811a6b4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads a byte from the table at dword_811A6C4 indexed by r1, passes it to sub_811A718 and returns
-    the r10 and r11 results from that call.
+  detail: Loads a byte from the table at dword_811A6C4 indexed by r1, passes it to sub_811A718 and returns the r10
+    and r11 results from that call.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_811A640 calls this function as one of its submenu action handlers, the same pattern as the
-    sibling wrappers sub_811A6A0 and sub_811A6C8.
+  detail: sub_811A640 calls this function as one of its submenu action handlers, the same pattern as the sibling
+    wrappers sub_811A6A0 and sub_811A6C8.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6B4|chapterBlurb_showEntryB_811A6B4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6B4|chapterBlurb_showEntryB_811A6B4' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 9790; null deterministic): return:0:
-    vram_bg@9792 x118, vram_obj@9792 x118, display_io@9792 x24, sound_io@9792 x4, screen@66 x59; return:1:
-    vram_bg@9792 x118, vram_obj@9792 x118, display_io@9792 x24, sound_io@9792 x4, screen@66 x59; skip:
-    vram_bg@9792 x118, vram_obj@9792 x118, display_io@9792 x984, sound_io@9792 x164, screen@66 x59. Screenshots:
-    Baseline shows the NETWORK compare menu with the CompLibr and CompRecr items; in the patched runs
-    the menu item labels and positions differ (for example CompBattl and Compare, or a shifted label),
-    while the navigator text matches. Verdict hypothesis: The changed items are Network menu labels, which
-    a chapter-blurb entry lookup does not explain, and no tile animation is visible in the screens.'
+  detail: 'interventions on menus3 (first executed at game frame 9790; null deterministic): return:0: vram_bg@9792
+    x118, vram_obj@9792 x118, display_io@9792 x24, sound_io@9792 x4, screen@66 x59; return:1: vram_bg@9792 x118,
+    vram_obj@9792 x118, display_io@9792 x24, sound_io@9792 x4, screen@66 x59; skip: vram_bg@9792 x118, vram_obj@9792
+    x118, display_io@9792 x984, sound_io@9792 x164, screen@66 x59. Screenshots: Baseline shows the NETWORK compare
+    menu with the CompLibr and CompRecr items; in the patched runs the menu item labels and positions differ (for
+    example CompBattl and Compare, or a shifted label), while the navigator text matches. Verdict hypothesis: The
+    changed items are Network menu labels, which a chapter-blurb entry lookup does not explain, and no tile animation
+    is visible in the screens.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_811A6B4 --intervention skip --route menus3 --frames 120
-  result: 'skip: vram_bg@9792 x118, vram_obj@9792 x118, display_io@9792 x984, sound_io@9792 x164, screen@66
-    x59'
+  result: 'skip: vram_bg@9792 x118, vram_obj@9792 x118, display_io@9792 x984, sound_io@9792 x164, screen@66 x59'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r4, =dword_811A6C4; ldrb r0, [r4,r1]; bl sub_811A718. r1 is not written before the call.
-    The table word is 0x1C1B, so its first two bytes are 0x1B and 0x1C. submenu_dispatchInputAction_811A640
-    refers to this function.
+  detail: ldr r4, =dword_811A6C4; ldrb r0, [r4,r1]; bl sub_811A718. r1 is not written before the call. The table
+    word is 0x1C1B, so its first two bytes are 0x1B and 0x1C. submenu_dispatchInputAction_811A640 refers to this
+    function.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r4, =dword_811A6C4; ldrb r0, [r4,r1]; bl sub_811A718. r1 is not changed before the call.
-    The word 0x1C1B is stored little-endian, so the bytes are 0x1B, 0x1C, 0x00, 0x00. The entry for sub_811A718
-    says it sets up a destination and layout and dispatches renderTextGfx_8045F8C.
+  detail: ldr r4, =dword_811A6C4; ldrb r0, [r4,r1]; bl sub_811A718. r1 is not changed before the call. The word
+    0x1C1B is stored little-endian, so the bytes are 0x1B, 0x1C, 0x00, 0x00. The entry for sub_811A718 says it sets
+    up a destination and layout and dispatches renderTextGfx_8045F8C.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly does ldrb r0, [r4,r1] with r4 = dword_811A6C4, then bl sub_811A718, then returns.
-    r1 is not changed before the call and there is no bounds check.
+  detail: The assembly does ldrb r0, [r4,r1] with r4 = dword_811A6C4, then bl sub_811A718, then returns. r1 is not
+    changed before the call and there is no bounds check.
   refs:
   - cport/src/game/asm32_8119438.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A6B4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The word 0x1C1B gives bytes 0x1B, 0x1C, 0x00, 0x00. submenu_dispatchInputAction_811A640 refers
-    to this function, and sub_811A718 (probable) is described as drawing text.
+  detail: The word 0x1C1B gives bytes 0x1B, 0x1C, 0x00, 0x00. submenu_dispatchInputAction_811A640 refers to this
+    function, and sub_811A718 (probable) is described as drawing text.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_811A6B4
-  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: menus3 1 2
   predictions:
   - when: '1'
@@ -186,11 +183,15 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: submenu_renderTextByIndex_811A6B4. Loads byte r1 of the table at dword_811A6C4
-    (0x1B, 0x1C, 0x00, 0x00) into r0 and calls sub_811A718 with that byte and the unchanged index in r1.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: submenu_renderTextByIndex_811A6B4. Loads byte r1 of the table at dword_811A6C4 (0x1B, 0x1C,
+    0x00, 0x00) into r0 and calls sub_811A718 with that byte and the unchanged index in r1.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - menus3
@@ -217,8 +218,8 @@ signature:
   - 'contract (lifter, refined): may read r1; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r1'
   - 'r1: captures: 4 calls, int 0x0, 0x1'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:d290302c522dea5d

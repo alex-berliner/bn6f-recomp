@@ -2,56 +2,52 @@ name: battle_checkKeyComboBuffer
 address: '0x08012956'
 kind: function
 status: confirmed
-summary: Sliding 3-frame key-history buffer that reports whether both buttons of mask 0x22 have been pressed
-  within the window.
-interface: '(r0 = state struct: +0 done flag, +1 slot idx, +2 frame timer, +4/+6/+8 key history halfwords;
-  r1 = current key input) -> r0 = 1 if both keys seen within 3 frames, else 0'
-details: 'Each frame while the done flag (+0) is clear, it stores r1 (raw key input) into a rotating slot
-  at +4 + 2*index (index cycles 0-2 via +1) and increments the frame counter at +2; after 12 frames it
-  sets the done flag and returns 0. It then ORs the three history halfwords and ANDs with 0x22 — if both
-  bits (B and Left on GBA key mapping) appear in any of the last 3 frames, it sets the done flag and returns
-  1. This detects a quick two-button input combo (e.g. both keys tapped within ~3 frames) rather than
-  an exact sequence. The timeout path also latches the flag, so the caller presumably reinitializes or
-  abandons the struct afterwards.
+summary: Sliding 3-frame key-history buffer that reports whether both buttons of mask 0x22 have been pressed within
+  the window.
+interface: '(r0 = state struct: +0 done flag, +1 slot idx, +2 frame timer, +4/+6/+8 key history halfwords; r1 =
+  current key input) -> r0 = 1 if both keys seen within 3 frames, else 0'
+details: 'Each frame while the done flag (+0) is clear, it stores r1 (raw key input) into a rotating slot at +4
+  + 2*index (index cycles 0-2 via +1) and increments the frame counter at +2; after 12 frames it sets the done flag
+  and returns 0. It then ORs the three history halfwords and ANDs with 0x22 — if both bits (B and Left on GBA key
+  mapping) appear in any of the last 3 frames, it sets the done flag and returns 1. This detects a quick two-button
+  input combo (e.g. both keys tapped within ~3 frames) rather than an exact sequence. The timeout path also latches
+  the flag, so the caller presumably reinitializes or abandons the struct afterwards.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: used by the charge-attack
-  step.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: used by the charge-attack step.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'strh r1,[r0,r2] with r2 = 2*idx+4 stores input into one of three halfword history slots (loc_801296C);
-    ldrh from +4/+6/+8, orr all, and with 0x22, cmp #0x22 — match sets flag and returns 1; counter at
-    +2 capped at 0xC sets flag but returns 0 (timeout path at 8012974); index at +1 wraps modulo 3 (cmp
-    #3, blt), confirming a 3-entry circular buffer; sole caller battle_chargeAttackStep passes per-frame
-    input, consistent with detecting a button combo during charge'
+    ldrh from +4/+6/+8, orr all, and with 0x22, cmp #0x22 — match sets flag and returns 1; counter at +2 capped
+    at 0xC sets flag but returns 0 (timeout path at 8012974); index at +1 wraps modulo 3 (cmp #3, blt), confirming
+    a 3-entry circular buffer; sole caller battle_chargeAttackStep passes per-frame input, consistent with detecting
+    a button combo during charge'
   refs:
   - bn6f/asm/asm00_2.s:8824
   - 0x080EFF28 battle_chargeAttackStep
   reproduce: python3 tools/asmcat.py 0x08012956
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Only caller with a key input is battle_chargeAttackStep (Z Saver), passing oAIData_JoypadPressed:
-    mask 0x22 = B | LEFT pressed within the last 3 frames, window 12 frames from the first call after
-    AttackVars+0x30 is cleared (sub_801299C). The bcc ''callers'' in battleConvertPanelIfFormMatches are
-    decode noise of data words.'
+  detail: 'Only caller with a key input is battle_chargeAttackStep (Z Saver), passing oAIData_JoypadPressed: mask
+    0x22 = B | LEFT pressed within the last 3 frames, window 12 frames from the first call after AttackVars+0x30
+    is cleared (sub_801299C). The bcc ''callers'' in battleConvertPanelIfFormMatches are decode noise of data words.'
   refs:
   - bn6f/asm/asm00_2.s:9108
   - docs/reviews/chip-inputs.md
-  reproduce: python3 tools/chip_inputs.py --readers | grep -w battle_checkKeyComboBuffer; sed -n '9108,9147p'
-    bn6f/asm/asm00_2.s
+  reproduce: python3 tools/chip_inputs.py --readers | grep -w battle_checkKeyComboBuffer; sed -n '9108,9147p' bn6f/asm/asm00_2.s
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_checkKeyComboBuffer
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_7 1 2 3 6
   predictions:
   - when: '1'
@@ -67,10 +63,10 @@ evidence:
     then: after(u8(r0 + 1)) < 3
     round: 1
 open_questions:
-- exact meaning of mask 0x22 in the game's key mapping (B+Left vs custom remap) and what the charge-attack
-  step does when this returns 1
-- who initializes/clears the 9-byte state struct and whether the done flag distinguishes match from timeout
-  for the caller
+- exact meaning of mask 0x22 in the game's key mapping (B+Left vs custom remap) and what the charge-attack step
+  does when this returns 1
+- who initializes/clears the 9-byte state struct and whether the done flag distinguishes match from timeout for
+  the caller
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -83,10 +79,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sliding 3-frame key-history buffer that reports when two specific buttons (mask 0x22)
-    have both been pressed within the window, used by the charge-attack step.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sliding 3-frame key-history buffer that reports when two specific buttons (mask 0x22) have both been pressed
+    within the window, used by the charge-attack step.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8012956

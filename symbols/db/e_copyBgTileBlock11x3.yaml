@@ -2,30 +2,30 @@ name: e_copyBgTileBlock11x3
 address: '0x08131570'
 kind: function
 status: confirmed
-summary: Copies a fixed 8x8 block of tile IDs from ROM into BG tile block 0 at tile position (0x11, 3),
-  redrawing part of the background.
+summary: Copies a fixed 8x8 block of tile IDs from ROM into BG tile block 0 at tile position (0x11, 3), redrawing
+  part of the background.
 interface: () -> void; no return value, no flag guarantees
-details: 'The function is a parameterless wrapper: it loads constants j=0x11, i=3, tileBlock32x32=0, j_size=8,
-  i_size=8, and points r3 at byte_8130884, then calls CopyBackgroundTiles. That copies an 8x8 grid of
-  tile IDs from the byte_8130884 table into the 32x32 tile block 0 at tile coordinates (i=3, j=0x11),
-  stamping a prebuilt 64-tile image onto the background layer. It touches no game object state; all behavior
-  is fixed by the constants and the byte_8130884 tile table. All known callers are update routines of
-  the e-link match object (including e_linkMatchObjectUpdate), so it is the object''s way of refreshing/drawing
-  this background region when its state machine reaches the right state.
+details: 'The function is a parameterless wrapper: it loads constants j=0x11, i=3, tileBlock32x32=0, j_size=8, i_size=8,
+  and points r3 at byte_8130884, then calls CopyBackgroundTiles. That copies an 8x8 grid of tile IDs from the byte_8130884
+  table into the 32x32 tile block 0 at tile coordinates (i=3, j=0x11), stamping a prebuilt 64-tile image onto the
+  background layer. It touches no game object state; all behavior is fixed by the constants and the byte_8130884
+  tile table. All known callers are update routines of the e-link match object (including e_linkMatchObjectUpdate),
+  so it is the object''s way of refreshing/drawing this background region when its state machine reaches the right
+  state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: used by the eLink match object''s
-  update paths.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: used by the eLink match object''s update
+  paths.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'sub_8131570 body: mov r0,#0x11, mov r1,#3, mov r2,#0, ldr r3,=byte_8130884, movs 8/8 into r4/r5
-    before bl CopyBackgroundTiles; CopyBackgroundTiles signature (j, i, tileBlock32x32, tileIds, j_size,
-    i_size) matches the loaded register set exactly; All six callers are e-link match object handlers,
-    incl. e_linkMatchObjectUpdate, indicating state-triggered background redraw; No other memory is touched:
-    pure push/constant-load/bl/pop wrapper, 12 instructions'
+  detail: 'sub_8131570 body: mov r0,#0x11, mov r1,#3, mov r2,#0, ldr r3,=byte_8130884, movs 8/8 into r4/r5 before
+    bl CopyBackgroundTiles; CopyBackgroundTiles signature (j, i, tileBlock32x32, tileIds, j_size, i_size) matches
+    the loaded register set exactly; All six callers are e-link match object handlers, incl. e_linkMatchObjectUpdate,
+    indicating state-triggered background redraw; No other memory is touched: pure push/constant-load/bl/pop wrapper,
+    12 instructions'
   refs:
   - bn6f/asm/asm36.s:2782
   - 0x08130A04 e_linkMatchObjectUpdate
@@ -33,21 +33,21 @@ evidence:
   - 0x08130BC8 sub_8130BC8
   - 0x080018C2 CopyBackgroundTiles
   reproduce: python3 tools/asmcat.py 0x08131570
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check e_copyBgTileBlock11x3
-  result: 4 predictions held on every call that met their condition (9 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (9 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_random.a 0 1 2 3 4 5 6 7; link_random.b 0
   predictions:
   - when: '1'
-    then: calls(CopyBackgroundTiles) == 1 and arg(CopyBackgroundTiles, 4) == 8 and arg(CopyBackgroundTiles,
-      5) == 8
+    then: calls(CopyBackgroundTiles) == 1 and arg(CopyBackgroundTiles, 4) == 8 and arg(CopyBackgroundTiles, 5) ==
+      8
     round: 1
   - when: '1'
     then: arg(CopyBackgroundTiles, 2) == 0
@@ -59,8 +59,8 @@ evidence:
     then: arg(CopyBackgroundTiles, 3) >= 0x08000000 and arg(CopyBackgroundTiles, 3) < 0x0A000000
     round: 1
 open_questions:
-- What image byte_8130884 depicts (icon, panel, message plate) — would need the tile data dumped or a
-  screenshot at that BG position
+- What image byte_8130884 depicts (icon, panel, message plate) — would need the tile data dumped or a screenshot
+  at that BG position
 - Why this exact (0x11, 3) position — which screen region it corresponds to in the link-match UI
 - Whether callers invoke it on entering or leaving a state (draw vs. undraw)
 sources:
@@ -75,10 +75,14 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Copies a fixed 8x8 tile block of tile IDs into BG tile block 0 at tile position (0x11,
-    3), used by the eLink match object''s update paths to redraw part of the background.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Copies a fixed 8x8 tile block of tile IDs into BG tile block 0 at tile position (0x11, 3), used by the
+    eLink match object''s update paths to redraw part of the background.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8131570

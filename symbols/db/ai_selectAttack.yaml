@@ -2,59 +2,58 @@ name: ai_selectAttack
 address: '0x08115598'
 kind: function
 status: confirmed
-summary: 'AI decision step for a battle enemy: it can set attack 0xB after picking a random object in
-  a row, or set attack 0xA with a chosen target panel.'
-interface: (r4 = battle object/AIData, r5 = battle object, r6 = AI state, r7 = AI attack-vars block, preloaded
-  by caller) -> r0 = 0 or 1 status; writes oAIAttackVars target/param fields, oBattleObject_ExtraVars+4/+8,
-  oBattleObject_CurAnim
-details: 'Runs with registers r4-r7 already holding the object/AI context, so it is a fragment of a larger
-  AI routine dispatched from a table. It first tests object flag bits 0xA000 via object_getFlag; if clear,
-  it checks whether any actor with nonzero param shares the enemy''s PanelY row (mask from FindBattleActorsWithNonzeroParam_ReturnCountAndSum)
+summary: 'AI decision step for a battle enemy: it can set attack 0xB after picking a random object in a row, or
+  set attack 0xA with a chosen target panel.'
+interface: (r4 = battle object/AIData, r5 = battle object, r6 = AI state, r7 = AI attack-vars block, preloaded by
+  caller) -> r0 = 0 or 1 status; writes oAIAttackVars target/param fields, oBattleObject_ExtraVars+4/+8, oBattleObject_CurAnim
+details: 'Runs with registers r4-r7 already holding the object/AI context, so it is a fragment of a larger AI routine
+  dispatched from a table. It first tests object flag bits 0xA000 via object_getFlag; if clear, it checks whether
+  any actor with nonzero param shares the enemy''s PanelY row (mask from FindBattleActorsWithNonzeroParam_ReturnCountAndSum)
   and, via battle_pickRandomRowObjectFields, picks a random object there, loading per-version attack parameters
-  from byte_8115556/byte_8115550/byte_8115538 indexed by oAIData_Version_16, then object_setAttack0(0xB)
-  and marks ExtraVars+8 = 1<<PanelY. Otherwise it clears oAIAttackVars_AttackSucceeded, optionally clears
-  a halfword at object+0x6C and sets oAIState_ScriptId=4 when flag 0x8000 is also set, then calls sub_81156AC
-  or sub_8115668 to obtain target panel X/Y, stores them in TargetPanelX/Y, sets ExtraVars+4 = PanelY^targetY,
-  fetches alliance-dependent panel params via GetAllianceDependentPanelParamArgs into AiAttackParam/PanelParamFlags2,
-  and calls object_setAttack0(0xA) followed by the tail dispatcher sub_8109804, finally setting CurAnim=1.
+  from byte_8115556/byte_8115550/byte_8115538 indexed by oAIData_Version_16, then object_setAttack0(0xB) and marks
+  ExtraVars+8 = 1<<PanelY. Otherwise it clears oAIAttackVars_AttackSucceeded, optionally clears a halfword at object+0x6C
+  and sets oAIState_ScriptId=4 when flag 0x8000 is also set, then calls sub_81156AC or sub_8115668 to obtain target
+  panel X/Y, stores them in TargetPanelX/Y, sets ExtraVars+4 = PanelY^targetY, fetches alliance-dependent panel
+  params via GetAllianceDependentPanelParamArgs into AiAttackParam/PanelParamFlags2, and calls object_setAttack0(0xA)
+  followed by the tail dispatcher sub_8109804, finally setting CurAnim=1.
 
 
-  The summary before the check on recorded calls (2026-12-24): AI decision step for a boss-type battle
-  enemy: either launches a row-targeted attack (id 0xB) on a random object in the player''s row, or sets
-  up a panel-targeted attack (id 0xA) after choosing a target panel.
+  The summary before the check on recorded calls (2026-12-24): AI decision step for a boss-type battle enemy: either
+  launches a row-targeted attack (id 0xB) on a random object in the player''s row, or sets up a panel-targeted attack
+  (id 0xA) after choosing a target panel.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: boss-type; the row attack
-  is aimed at the picked object.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: boss-type; the row attack is aimed at
+  the picked object.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: tst r0,#0xA000 after object_getFlag gates the two attack paths (loc_81155EC fallthrough); FindBattleActorsWithNonzeroParam
-    + tst 1<<oBattleObject_PanelY checks player-row occupancy before battle_pickRandomRowObjectFields_810971A;
-    byte_8115556/byte_8115550/byte_8115538 indexed by oAIData_Version_16 fill oAIAttackVars_AttackBoost2/AttackDuration/ScratchVar;
-    object_setAttack0 with 0xB on one path and 0xA on the other, the latter followed by tail-call sub_8109804
-    dispatcher; sub_81156AC/sub_8115668 return target X/Y stored into oAIAttackVars_TargetPanelX/TargetPanelY
+    + tst 1<<oBattleObject_PanelY checks player-row occupancy before battle_pickRandomRowObjectFields_810971A; byte_8115556/byte_8115550/byte_8115538
+    indexed by oAIData_Version_16 fill oAIAttackVars_AttackBoost2/AttackDuration/ScratchVar; object_setAttack0 with
+    0xB on one path and 0xA on the other, the latter followed by tail-call sub_8109804 dispatcher; sub_81156AC/sub_8115668
+    return target X/Y stored into oAIAttackVars_TargetPanelX/TargetPanelY
   refs:
   - bn6f/asm/asm32.s:14595
   - 0x081096FA GetAllianceDependentPanelParamArgs
   - 0x0810971A battle_pickRandomRowObjectFields_810971A
   - 0x0801A166 object_getFlag
   reproduce: python3 tools/asmcat.py 0x08115598
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_selectAttack
-  result: 6 predictions held on every call that met their condition (20 different calls from 6 routes
-    or scenarios); the set passes for 2 of 24 other functions
-  calls: beastsp_r1 1 2 7 8; beastsp_r2a 1 3; beastsp_r2b 1 4 5 6 60 73; beastsp_r6 1 2 17; beastsp_r9
-    1 3; scn_st_r11_ke 1 2 17
+  result: 6 predictions held on every call that met their condition (20 different calls from 6 routes or scenarios);
+    the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1 2 7 8; beastsp_r2a 1 3; beastsp_r2b 1 4 5 6 60 73; beastsp_r6 1 2 17; beastsp_r9 1 3; scn_st_r11_ke
+    1 2 17
   predictions:
   - when: calls(object_setAttack0) > 0
     then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) in [10, 11]
@@ -66,8 +65,8 @@ evidence:
     then: calls(GetPositiveSignedRNG) + calls(GetRNG) >= 1
     round: 2
   - when: any_arg(object_setAttack0, 0, 10)
-    then: after(AIAttackVars(r7).TargetPanelX) in [1, 2, 3, 4, 5, 6] and after(AIAttackVars(r7).TargetPanelY)
-      in [1, 2, 3]
+    then: after(AIAttackVars(r7).TargetPanelX) in [1, 2, 3, 4, 5, 6] and after(AIAttackVars(r7).TargetPanelY) in
+      [1, 2, 3]
     round: 2
   - when: any_arg(object_setAttack0, 0, 10)
     then: calls(GetAllianceDependentPanelParamArgs) >= 1
@@ -79,8 +78,8 @@ coverage:
 - battlesweep
 - beastsp
 open_questions:
-- which boss/enemy this AI belongs to (route names battlesweep/beastsp suggest a Beast-form boss but the
-  code doesn't name it)
+- which boss/enemy this AI belongs to (route names battlesweep/beastsp suggest a Beast-form boss but the code doesn't
+  name it)
 - what sub_81156AC and sub_8115668 compute for the target panel
 - meaning of the 0xA000/0x8000 object flags and the halfword at object+0x6C
 sources:
@@ -95,11 +94,15 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI decision step for a boss-type battle enemy: either launches a row-targeted attack
-    (id 0xB) on a random object in the player''s row, or sets up a panel-targeted attack (id 0xA) after
-    choosing a target panel.; taken out as wrong against the assembly: in the player''s row'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI decision step for a boss-type battle enemy: either launches a row-targeted attack (id 0xB) on a random
+    object in the player''s row, or sets up a panel-targeted attack (id 0xA) after choosing a target panel.; taken
+    out as wrong against the assembly: in the player''s row'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8115598

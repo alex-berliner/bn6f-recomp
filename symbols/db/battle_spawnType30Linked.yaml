@@ -2,15 +2,15 @@ name: battle_spawnType30Linked
 address: '0x080E2712'
 kind: function
 status: confirmed
-summary: 'Spawns battle object type 0x1E and ties it to the caller: copies the caller''s alliance into
-  it and stores the caller-supplied related-object pointer.'
-interface: (r0..r2 = spawn params passed to object_spawnType4, r3 = related object ptr, r5 = source object)
-  -> r0 = spawned object ptr or 0
-details: Thin wrapper over object_spawnType4 with hardcoded type id 0x1E. After the spawn call, if it
-  returned non-null, it copies oBattleObject_Alliance from the object passed in r5 (the caller's own battle
-  object) into the new object, and writes r3 into the new object's oBattleObject_RelatedObject1Ptr field.
-  This makes the new object an ally/dependent of whatever spawned it, e.g. an effect or minion that fights
-  on the same side. The bytes after locret are a data table, not code.
+summary: 'Spawns battle object type 0x1E and ties it to the caller: copies the caller''s alliance into it and stores
+  the caller-supplied related-object pointer.'
+interface: (r0..r2 = spawn params passed to object_spawnType4, r3 = related object ptr, r5 = source object) -> r0
+  = spawned object ptr or 0
+details: Thin wrapper over object_spawnType4 with hardcoded type id 0x1E. After the spawn call, if it returned non-null,
+  it copies oBattleObject_Alliance from the object passed in r5 (the caller's own battle object) into the new object,
+  and writes r3 into the new object's oBattleObject_RelatedObject1Ptr field. This makes the new object an ally/dependent
+  of whatever spawned it, e.g. an effect or minion that fights on the same side. The bytes after locret are a data
+  table, not code.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -22,17 +22,17 @@ evidence:
   - 0x080E2528 sub_80E2528
   - 0x080033AC object_spawnType4
   reproduce: python3 tools/asmcat.py 0x080E2712
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnType30Linked
-  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1; scn_c12_2 1; scn_n_r4_ai18 1; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
@@ -68,5 +68,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E2712

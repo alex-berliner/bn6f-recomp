@@ -2,38 +2,36 @@ name: ai_attackEndDelay
 address: '0x080EE274'
 kind: function
 status: confirmed
-summary: 'AI attack-state wind-down: starts a wait of about 5 frames and counts it down without exiting;
-  when it exits the attack state, it clears the attack-object references.'
-interface: (r0 = unused scratch, r7 = battle object AI vars, r5 = battle object) -> r0 = clobbered; no
-  meaningful return
+summary: 'AI attack-state wind-down: starts a wait of about 5 frames and counts it down without exiting; when it
+  exits the attack state, it clears the attack-object references.'
+interface: (r0 = unused scratch, r7 = battle object AI vars, r5 = battle object) -> r0 = clobbered; no meaningful
+  return
 details: If oAIAttackVars_AttackElement is 0, it first sets the element to 4 and a 5-frame timer in oAIAttackVars_StepTimer.
-  It then decrements StepTimer each call; while the result is still >= 0 it returns, delaying the attack
-  teardown. Once the timer lapses, it nulls oBattleObject_RelatedObject1Ptr and the oAIData_TempAttackObjectPtr
-  field of oBattleObject_AIDataPtr, then calls object_exitAttackState to leave the attacking state. The
-  trailing word 0x1906 is presumably data for the adjacent table, not this routine. This reads like the
-  end-of-attack linger phase of an enemy AI attack script.
+  It then decrements StepTimer each call; while the result is still >= 0 it returns, delaying the attack teardown.
+  Once the timer lapses, it nulls oBattleObject_RelatedObject1Ptr and the oAIData_TempAttackObjectPtr field of oBattleObject_AIDataPtr,
+  then calls object_exitAttackState to leave the attacking state. The trailing word 0x1906 is presumably data for
+  the adjacent table, not this routine. This reads like the end-of-attack linger phase of an enemy AI attack script.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: sets AttackElement=4 and StepTimer=5 only when element was 0 (loc setup at top); decrements
-    oAIAttackVars_StepTimer and loops via bge locret_80EE298 until it goes negative; stores 0 to [r5,#oBattleObject_RelatedObject1Ptr]
-    and [r1,#oAIData_TempAttackObjectPtr] on timer expiry; tail call object_exitAttackState matches ending
-    the AI attack state; no callers known, but field layout matches the AI attack-handler family writing
-    oAIAttackVars_*
+  detail: sets AttackElement=4 and StepTimer=5 only when element was 0 (loc setup at top); decrements oAIAttackVars_StepTimer
+    and loops via bge locret_80EE298 until it goes negative; stores 0 to [r5,#oBattleObject_RelatedObject1Ptr] and
+    [r1,#oAIData_TempAttackObjectPtr] on timer expiry; tail call object_exitAttackState matches ending the AI attack
+    state; no callers known, but field layout matches the AI attack-handler family writing oAIAttackVars_*
   refs:
   - bn6f/asm/asm31.s:118434
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080EE274
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackEndDelay
-  result: 4 predictions held on every call that met their condition (10 different calls from 6 routes
-    or scenarios); the set passes for 3 of 24 other functions
+  result: 4 predictions held on every call that met their condition (10 different calls from 6 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: beastsp_r4 6; beastsp_r6 1 2 6; scn_dc_5 2 6; scn_nc_3 1 6; scn_nc_4 6; scn_w4b_bxa_tengu 6
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -64,11 +62,15 @@ changes:
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-state wind-down: waits 5 frames, then clears the attack-object references and
-    exits the attack state.; taken out as wrong against the assembly: exits when the wait runs out (the
-    timer == 1 branch was never tested)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-state wind-down: waits 5 frames, then clears the attack-object references and exits the attack
+    state.; taken out as wrong against the assembly: exits when the wait runs out (the timer == 1 branch was never
+    tested)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE274

@@ -4,35 +4,33 @@ kind: function
 status: confirmed
 summary: Marks a battle object's current-animation copy field as invalid (0xFF) so its animation is re-copied
 interface: (r0 = battle object ptr, may be NULL) -> r0 = untouched; flags set by tst
-details: Tests r0 and, only if non-null, writes 0xFF to byte field oBattleObject_CurAnimCopy (offset 0x4A
-  of the battle object struct). 0xFF acts as a sentinel animation id meaning 'none/needs refresh', so
-  downstream animation-copy code re-syncs the object's sprite animation on the next update. Does not touch
-  any other field and returns via mov pc, lr without altering registers. Safe to call with a NULL object
-  pointer.
+details: Tests r0 and, only if non-null, writes 0xFF to byte field oBattleObject_CurAnimCopy (offset 0x4A of the
+  battle object struct). 0xFF acts as a sentinel animation id meaning 'none/needs refresh', so downstream animation-copy
+  code re-syncs the object's sprite animation on the next update. Does not touch any other field and returns via
+  mov pc, lr without altering registers. Safe to call with a NULL object pointer.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'tst r0, r0 / beq locret_80C46BE: NULL pointer is silently ignored; mov r1, #0xff / strb r1,
-    [r0,#oBattleObject_CurAnimCopy]: only action is storing sentinel 0xFF into the animation-copy byte;
-    field name oBattleObject_CurAnimCopy ties r0 to the battle object struct; callers 0x08107E66, 0x08108688,
-    0x081089A6 are battle-side object routines, matching the battle-object struct; 5-instruction leaf
-    with no callees: pure field setter'
+  detail: 'tst r0, r0 / beq locret_80C46BE: NULL pointer is silently ignored; mov r1, #0xff / strb r1, [r0,#oBattleObject_CurAnimCopy]:
+    only action is storing sentinel 0xFF into the animation-copy byte; field name oBattleObject_CurAnimCopy ties
+    r0 to the battle object struct; callers 0x08107E66, 0x08108688, 0x081089A6 are battle-side object routines,
+    matching the battle-object struct; 5-instruction leaf with no callees: pure field setter'
   refs:
   - bn6f/asm/asm31.s:27122
   - 0x08107E66 sub_8107E66
   - 0x08108688 sub_8108688
   - 0x081089A6 sub_81089A6
   reproduce: python3 tools/asmcat.py 0x080C46B6
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectInvalidateAnimCopy
-  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1; beastsp_r2b 1; scn_n_r11_ai18 1; scn_n_r4_ai18 1; scn_w4m_cs_ug 1
   predictions:
   - when: r0 != 0
@@ -50,8 +48,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Exact semantics of 0xFF in oBattleObject_CurAnimCopy (i.e. what the animation-copy consumer does when
-  it sees 0xFF) would confirm the 're-copy next frame' interpretation
+- Exact semantics of 0xFF in oBattleObject_CurAnimCopy (i.e. what the animation-copy consumer does when it sees
+  0xFF) would confirm the 're-copy next frame' interpretation
 - Whether callers pass a specific object type or any battle object
 sources:
 - wf investigate investigate-20261018-212108
@@ -68,5 +66,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C46B6

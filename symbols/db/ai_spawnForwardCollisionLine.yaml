@@ -2,45 +2,44 @@ name: ai_spawnForwardCollisionLine
 address: '0x080F99CA'
 kind: function
 status: confirmed
-summary: Spawns three collision regions in a line 1-3 panels ahead of an enemy, passing the attack's damage
-  to the spawner.
+summary: Spawns three collision regions in a line 1-3 panels ahead of an enemy, passing the attack's damage to the
+  spawner.
 interface: (r5 = battle object, r7 = oAIAttackVars) -> r0 = ?; clobbers r4-r7 (saved/restored)
-details: 'Loops r4 = 1..3; each iteration computes frontDirection * r4 + the actor''s PanelX to place
-  a collision region progressively farther in front (PanelY fixed). It passes oAIAttackVars_HitElementFlags
-  as one arg, 0 as another, reads oAIAttackVars_Damage into r6, and uses the constants 0x400FF01 (flags/type
-  for object_spawnCollisionRegion) and 3 (likely region lifetime or size). The damage comes from a shared
-  AI attack-variable struct, so the caller sets up Damage and InitFlag before invoking this. The register-argument
-  convention (r4-r7) matches the spawnCollisionRegion callee rather than this routine''s own signature.
+details: 'Loops r4 = 1..3; each iteration computes frontDirection * r4 + the actor''s PanelX to place a collision
+  region progressively farther in front (PanelY fixed). It passes oAIAttackVars_HitElementFlags as one arg, 0 as
+  another, reads oAIAttackVars_Damage into r6, and uses the constants 0x400FF01 (flags/type for object_spawnCollisionRegion)
+  and 3 (likely region lifetime or size). The damage comes from a shared AI attack-variable struct, so the caller
+  sets up Damage and InitFlag before invoking this. The register-argument convention (r4-r7) matches the spawnCollisionRegion
+  callee rather than this routine''s own signature.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: the attack''s damage on each
-  region (only the first spawn''s damage argument was checked).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: the attack''s damage on each region
+  (only the first spawn''s damage argument was checked).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'loop: mov r4,#1 ... add r4,#1; cmp r4,#3; ble loc_80F99CE - three placements at increasing
-    offsets; mul r0,r4 on object_getFrontDirection result plus ldrb PanelX gives x = panelX + dir*1..3;
-    ldr r6,[r7,#oAIAttackVars_Damage] feeds the spawned region''s damage; dword_80F99F4 = 0x400FF01 and
-    dword_80F99F8 = 3 are the spawn parameter constants; callee object_spawnCollisionRegion confirms a
-    battle collision region is created each iteration'
+  detail: 'loop: mov r4,#1 ... add r4,#1; cmp r4,#3; ble loc_80F99CE - three placements at increasing offsets; mul
+    r0,r4 on object_getFrontDirection result plus ldrb PanelX gives x = panelX + dir*1..3; ldr r6,[r7,#oAIAttackVars_Damage]
+    feeds the spawned region''s damage; dword_80F99F4 = 0x400FF01 and dword_80F99F8 = 3 are the spawn parameter
+    constants; callee object_spawnCollisionRegion confirms a battle collision region is created each iteration'
   refs:
   - bn6f/asm/asm31.s:139937
   - 0x080F94D8 sub_80F94D8
   - 0x0800E2CA object_getFrontDirection
   - 0x080C536A object_spawnCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080F99CA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_spawnForwardCollisionLine
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2; scn_n_r11_ai8 1 2
   predictions:
   - when: '1'
@@ -85,10 +84,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns three collision-region panels in a line 1-3 panels ahead of an enemy, dealing
-    the attack''s damage on each.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns three collision-region panels in a line 1-3 panels ahead of an enemy, dealing the attack''s damage
+    on each.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F99CA

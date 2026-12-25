@@ -2,18 +2,18 @@ name: aiAttack_countdownThenAdvanceHit_810298C
 address: '0x0810298C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_countdownThenAdvanceHit_810298C. On its first call it loads StepTimer
-  from ScratchVar and sets AttackElement to 4. Each call then decrements StepTimer. When the timer was
-  already 0 before a tick, it sets HitElement to 4 and clears AttackElement.'
+summary: 'Proposed name: aiAttack_countdownThenAdvanceHit_810298C. On its first call it loads StepTimer from ScratchVar
+  and sets AttackElement to 4. Each call then decrements StepTimer. When the timer was already 0 before a tick,
+  it sets HitElement to 4 and clears AttackElement.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it copies ScratchVar into StepTimer and sets AttackElement to 4. Each call decrements
-    StepTimer, and when the result goes negative it writes 4 to HitElement.
+  detail: On first entry it copies ScratchVar into StepTimer and sets AttackElement to 4. Each call decrements StepTimer,
+    and when the result goes negative it writes 4 to HitElement.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is entry 1 in the jump table dispatched by sub_8102962, so it is one of the hit step handlers
-    for the same attack.
+  detail: It is entry 1 in the jump table dispatched by sub_8102962, so it is one of the hit step handlers for the
+    same attack.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810298C|aiAttack_countdownThenAdvanceHit_810298C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -27,19 +27,19 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After sub r0,#1, the bge check fails only when the old timer value was 0, since the result is
-    then -1 and N is set. The C tests timerBefore == 0 for the same case, so the timeout fires on the
-    tick after the timer reaches zero.
+  detail: After sub r0,#1, the bge check fails only when the old timer value was 0, since the result is then -1
+    and N is set. The C tests timerBefore == 0 for the same case, so the timeout fires on the tick after the timer
+    reaches zero.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_countdownThenAdvanceHit_810298C
-  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_hp_r11_bass 3 4
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).ScratchVar > 0
@@ -58,8 +58,7 @@ evidence:
     then: after(AIAttackVars(r7).AttackElement) == 0
     round: 1
 open_questions:
-- What ScratchVar holds for this attack and why hit element 4 is chosen after the wait are not shown in
-  the context.
+- What ScratchVar holds for this attack and why hit element 4 is chosen after the wait are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -84,5 +83,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_810298C

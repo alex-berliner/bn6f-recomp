@@ -2,37 +2,35 @@ name: ai_judgeManAttackHitElementDispatch
 address: '0x080FFF08'
 kind: function
 status: confirmed
-summary: Dispatches a JudgeMan AI attack handler selected by the element of the hit stored in the attack-vars
-  struct
-interface: (r7 = ptr to AI attack vars struct) -> tail-calls off_80FFF1C[oAIAttackVars_HitElement] with
-  return going to this function's caller
-details: Reads oAIAttackVars_HitElement from the AI attack-vars struct in r7 and uses it as an index into
-  the two-entry table off_80FFF1C. Sets lr = pc so the selected handler (entry 0 = ai_judgeManChargeAttack,
-  entry 1 = sub_80FFF84) returns directly to sub_80FFF08's caller, i.e. this is a small dispatch thunk.
-  Only elements 0 and 1 are valid; any other index reads past the table. The two handlers presumably implement
-  the attack's differing on-hit/on-element behavior (e.g. normal vs. wood/fire reaction for JudgeMan's
-  attack).
+summary: Dispatches a JudgeMan AI attack handler selected by the element of the hit stored in the attack-vars struct
+interface: (r7 = ptr to AI attack vars struct) -> tail-calls off_80FFF1C[oAIAttackVars_HitElement] with return going
+  to this function's caller
+details: Reads oAIAttackVars_HitElement from the AI attack-vars struct in r7 and uses it as an index into the two-entry
+  table off_80FFF1C. Sets lr = pc so the selected handler (entry 0 = ai_judgeManChargeAttack, entry 1 = sub_80FFF84)
+  returns directly to sub_80FFF08's caller, i.e. this is a small dispatch thunk. Only elements 0 and 1 are valid;
+  any other index reads past the table. The two handlers presumably implement the attack's differing on-hit/on-element
+  behavior (e.g. normal vs. wood/fire reaction for JudgeMan's attack).
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0, [r7,#oAIAttackVars_HitElement] loads the element index from the attack-vars struct;
-    ldr r1, [r1,r0] with r1 = off_80FFF1C selects one of exactly two handlers; table contents: ai_judgeManChargeAttack+1
-    and sub_80FFF84+1 (thumb pointers) bound it to the JudgeMan attack code; mov lr, pc; bx r1 makes it
-    a tail-call dispatch, not a normal call'
+  detail: 'ldrb r0, [r7,#oAIAttackVars_HitElement] loads the element index from the attack-vars struct; ldr r1,
+    [r1,r0] with r1 = off_80FFF1C selects one of exactly two handlers; table contents: ai_judgeManChargeAttack+1
+    and sub_80FFF84+1 (thumb pointers) bound it to the JudgeMan attack code; mov lr, pc; bx r1 makes it a tail-call
+    dispatch, not a normal call'
   refs:
   - bn6f/asm/asm31.s:156531
   reproduce: python3 tools/asmcat.py 0x080FFF08
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_judgeManAttackHitElementDispatch
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r3 1 2 20 21; beastsp_r4 1 2 20 21
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -62,5 +60,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FFF08

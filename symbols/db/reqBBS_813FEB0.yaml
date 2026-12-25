@@ -2,37 +2,37 @@ name: reqBBS_813FEB0
 address: '0x0813FEB0'
 kind: function
 status: confirmed
-summary: 'Draws background layers: a fixed 23x16 panel and a 30x20 tilemap with CopyBackgroundTiles, then
-  a 30x20 pass through sub_3005EBA with value 0.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: of the Request BBS
-  screen; from the menu''s graphics table.
+summary: 'Draws background layers: a fixed 23x16 panel and a 30x20 tilemap with CopyBackgroundTiles, then a 30x20
+  pass through sub_3005EBA with value 0.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: of the Request BBS screen; from
+  the menu''s graphics table.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls CopyBackgroundTiles twice and call_sub_3005EBA once. The first call copies
-    a 0x17 by 0x10 block at (5, 3) into tile block 2 using tileIds_813EF4C. The second copies a 0x1e by
-    0x14 block from the table read at menu+0x28 then +0x28 into tile block 1.
+  detail: The function calls CopyBackgroundTiles twice and call_sub_3005EBA once. The first call copies a 0x17 by
+    0x10 block at (5, 3) into tile block 2 using tileIds_813EF4C. The second copies a 0x1e by 0x14 block from the
+    table read at menu+0x28 then +0x28 into tile block 1.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: OpenReqBBSMenu813F474 is the screen bring-up routine and is listed as a caller, which fits a
-    one-time background draw on open. The other callers are per-frame or object routines on the same screen,
-    so this function is likely reached from the screen setup path.
+  detail: OpenReqBBSMenu813F474 is the screen bring-up routine and is listed as a caller, which fits a one-time
+    background draw on open. The other callers are per-frame or object routines on the same screen, so this function
+    is likely reached from the screen setup path.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813FEB0' bn6f | grep -v '// symdb:'
   result: '11 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check reqBBS_813FEB0
-  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r4 1; beastsp_r6 1
   predictions:
   - when: '1'
@@ -42,8 +42,7 @@ evidence:
     then: any_arg(CopyBackgroundTiles, 4, 30) and any_arg(CopyBackgroundTiles, 5, 20)
     round: 1
   - when: '1'
-    then: calls(call_sub_3005EBA) >= 1 and any_arg(call_sub_3005EBA, 4, 30) and any_arg(call_sub_3005EBA,
-      5, 20)
+    then: calls(call_sub_3005EBA) >= 1 and any_arg(call_sub_3005EBA, 4, 30) and any_arg(call_sub_3005EBA, 5, 20)
     round: 1
   - when: '1'
     then: any_arg(CopyBackgroundTiles, 0, 0) and any_arg(CopyBackgroundTiles, 1, 0) and calls(CopyBackgroundTiles)
@@ -54,8 +53,8 @@ evidence:
     round: 1
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- What sub_3005EBA does with the value 0 over tile block 3, and what the fixed 23x16 panel shows in the
-  game. The tile block meanings are not confirmed by the context.
+- What sub_3005EBA does with the value 0 over tile block 3, and what the fixed 23x16 panel shows in the game. The
+  tile block meanings are not confirmed by the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -64,9 +63,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Draws the background layers of the Request BBS screen: a fixed 23x16 panel, the full
-    30x20 screen tilemap from the menu''s graphics table, and then a 30x20 pass through sub_3005EBA with
-    value 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Draws the background layers of the Request BBS screen: a fixed 23x16 panel, the full 30x20 screen tilemap
+    from the menu''s graphics table, and then a 30x20 pass through sub_3005EBA with value 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

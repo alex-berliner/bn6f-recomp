@@ -2,47 +2,46 @@ name: battleObject_advancePanelXStep_80C6650
 address: '0x080C6650'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_advancePanelXStep_80C6650. Moves a battle object by its X velocity
-  in whole panels, refreshes its pixel position and collision panels, and destroys it if the new panel
-  is off the field.'
+summary: 'Proposed name: battleObject_advancePanelXStep_80C6650. Moves a battle object by its X velocity in whole
+  panels, refreshes its pixel position and collision panels, and destroys it if the new panel is off the field.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C6650(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It adds oBattleObject_XVelocity to oBattleObject_PanelX, then calls object_setCoordinatesFromPanels
-    and object_updateCollisionPanels to refresh the position and collision data.
+  detail: It adds oBattleObject_XVelocity to oBattleObject_PanelX, then calls object_setCoordinatesFromPanels and
+    object_updateCollisionPanels to refresh the position and collision data.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If object_isCurrentPanelValid fails, it calls object_clearCollisionRegion, clears header flag
-    0x02 and writes CUR_STATE_DESTROY, which matches the callee descriptions.
+  detail: If object_isCurrentPanelValid fails, it calls object_clearCollisionRegion, clears header flag 0x02 and
+    writes CUR_STATE_DESTROY, which matches the callee descriptions.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is battle_objectHitReact, a per-frame handler for a hit object, so this
-    step is likely used while a battle object is being moved after a hit.
+  detail: Its only listed caller is battle_objectHitReact, a per-frame handler for a hit object, so this step is
+    likely used while a battle object is being moved after a hit.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6650|battleObject_advancePanelXStep_80C6650'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6650|battleObject_advancePanelXStep_80C6650' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_advancePanelXStep_80C6650
-  result: 5 predictions held on every call that met their condition (9 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (9 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1 2 5; scn_c11_4 1 2 11; scn_w4b_r9_c114 1 2 5
   predictions:
   - when: signed(BattleObject(r5).XVelocity, 32) > 0
@@ -55,17 +54,16 @@ evidence:
     then: calls(object_updateCollisionPanels) == 1
     round: 1
   - when: '1'
-    then: (calls(object_genericDestroy) + calls(object_freeMemory) > 0 or after(BattleObject(r5).CurState)
-      == 8) == (after(BattleObject(r5).PanelX) not in [1,2,3,4,5,6])
+    then: (calls(object_genericDestroy) + calls(object_freeMemory) > 0 or after(BattleObject(r5).CurState) == 8)
+      == (after(BattleObject(r5).PanelX) not in [1,2,3,4,5,6])
     round: 1
   - when: '1'
-    then: after(BattleObject(r5).PanelX) == ((BattleObject(r5).PanelX + BattleObject(r5).XVelocity) &
-      0xff)
+    then: after(BattleObject(r5).PanelX) == ((BattleObject(r5).PanelX + BattleObject(r5).XVelocity) & 0xff)
     round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The caller battle_objectHitReact only describes a hit handler, so it is not confirmed that this step
-  is used only after hits.
+- The caller battle_objectHitReact only describes a hit handler, so it is not confirmed that this step is used only
+  after hits.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -81,5 +79,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C6650

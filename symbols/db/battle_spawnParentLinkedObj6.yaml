@@ -2,53 +2,51 @@ name: battle_spawnParentLinkedObj6
 address: '0x080E09EE'
 kind: function
 status: confirmed
-summary: 'Spawns a type-4 battle object with id 6 and links the fresh object to its spawner: inherits
-  the parent''s alliance/flip field, stores the parent pointer and a caller pointer in it, and records
-  the new object at *r7.'
-interface: (r0 unused by caller - set to 6 here; r1-r3 = pass-through params for object_spawnType4, r5
-  = parent battle object, r7 = ptr to slot receiving new object) -> r0 = new battle object or unchanged/0
-  on failure; flags from spawn result (beq skips linking on failure)
-details: 'Thin spawn wrapper: sets the first spawn parameter to 6 and calls object_spawnType4, letting
-  the caller''s r1-r3 supply the rest. On success it copies oBattleObject_AllianceAndDirectionFlip from
-  the parent (caller''s r5) into the new object, since the type-4 initializer already ran before this
-  fixup. It writes the parent into the new object''s oBattleObject_RelatedObject1Ptr and the caller''s
-  r7 into oBattleObject_ExtraVars+4, then stores the new object pointer to *r7 so the caller keeps a handle.
-  The child thus acts as an attachment/companion of the spawning battle object, sharing its alliance and
-  flip state. Note the listed ''mov r0, r5'' is inconsistent with the stores (which use r0 as destination
-  object, r5 as source parent); the coherent reading is mov r5, r0 followed by pop {r5} restoring the
-  parent, with beq testing the spawn''s NULL/success result. r7 is used without being saved, so it relies
-  on a caller-provided context pointer.'
+summary: 'Spawns a type-4 battle object with id 6 and links the fresh object to its spawner: inherits the parent''s
+  alliance/flip field, stores the parent pointer and a caller pointer in it, and records the new object at *r7.'
+interface: (r0 unused by caller - set to 6 here; r1-r3 = pass-through params for object_spawnType4, r5 = parent
+  battle object, r7 = ptr to slot receiving new object) -> r0 = new battle object or unchanged/0 on failure; flags
+  from spawn result (beq skips linking on failure)
+details: 'Thin spawn wrapper: sets the first spawn parameter to 6 and calls object_spawnType4, letting the caller''s
+  r1-r3 supply the rest. On success it copies oBattleObject_AllianceAndDirectionFlip from the parent (caller''s
+  r5) into the new object, since the type-4 initializer already ran before this fixup. It writes the parent into
+  the new object''s oBattleObject_RelatedObject1Ptr and the caller''s r7 into oBattleObject_ExtraVars+4, then stores
+  the new object pointer to *r7 so the caller keeps a handle. The child thus acts as an attachment/companion of
+  the spawning battle object, sharing its alliance and flip state. Note the listed ''mov r0, r5'' is inconsistent
+  with the stores (which use r0 as destination object, r5 as source parent); the coherent reading is mov r5, r0
+  followed by pop {r5} restoring the parent, with beq testing the spawn''s NULL/success result. r7 is used without
+  being saved, so it relies on a caller-provided context pointer.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'mov r0,#6 + bl object_spawnType4: only the first spawn parameter is fixed here, rest pass through
-    from the caller; ldrh/strh on oBattleObject_AllianceAndDirectionFlip copies parent r5''s alliance/flip
-    word into the spawned object; str r5,[r0,#oBattleObject_RelatedObject1Ptr] links the new object back
-    to the spawning object; str r0,[r7] hands the new object pointer back to the caller through its r7
-    slot; beq over the whole linking block shows it only runs when the spawn returned a valid object'
+  detail: 'mov r0,#6 + bl object_spawnType4: only the first spawn parameter is fixed here, rest pass through from
+    the caller; ldrh/strh on oBattleObject_AllianceAndDirectionFlip copies parent r5''s alliance/flip word into
+    the spawned object; str r5,[r0,#oBattleObject_RelatedObject1Ptr] links the new object back to the spawning object;
+    str r0,[r7] hands the new object pointer back to the caller through its r7 slot; beq over the whole linking
+    block shows it only runs when the spawn returned a valid object'
   refs:
   - bn6f/asm/asm31.s:87179
   - 0x080033AC object_spawnType4
   reproduce: python3 tools/asmcat.py 0x080E09EE
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnParentLinkedObj6
-  result: 6 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 2; scn_w4b_r9_tier 1
   predictions:
   - when: '1'
     then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 6
     round: 2
   - when: result(object_spawnType4, 5) != 0
-    then: after(BattleObject(result(object_spawnType4, 5)).Alliance) == BattleObject(r5).Alliance and
-      after(BattleObject(result(object_spawnType4, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    then: after(BattleObject(result(object_spawnType4, 5)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(result(object_spawnType4,
+      5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 2
   - when: result(object_spawnType4, 5) != 0
     then: after(BattleObject(result(object_spawnType4, 5)).RelatedObject1Ptr) == r5
@@ -84,5 +82,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E09EE

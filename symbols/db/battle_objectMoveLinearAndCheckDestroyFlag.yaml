@@ -2,46 +2,44 @@ name: battle_objectMoveLinearAndCheckDestroyFlag
 address: '0x080DD22E'
 kind: function
 status: confirmed
-summary: Per-frame update that moves an object by its velocity and destroys it (state word set to 8) when
-  the current anim frame carries the 0x80 attribute flag. Returns the frame attribute byte, or 8 when
-  it destroys the object.
+summary: Per-frame update that moves an object by its velocity and destroys it (state word set to 8) when the current
+  anim frame carries the 0x80 attribute flag. Returns the frame attribute byte, or 8 when it destroys the object.
 interface: (r5 = battle object pointer) -> r0 = frame attribute byte; sets oBattleObject_X/Y, oBattleObject_CurStateActionPhaseAndPhaseInitialized
-details: 'Uses r5 as the object pointer without ever setting it, so the caller passes the object in r5
-  (a common BN6 convention). On the first call it sets oBattleObject_CurPhase and oBattleObject_CurAnim
-  to 1, then every call adds oBattleObject_XVelocity to oBattleObject_X and oBattleObject_YVelocity to
-  oBattleObject_YFraction. It calls sprite_getFrameParameters for the current frame and tests bit 0x80
-  of the returned attribute byte; if set it writes CUR_STATE_DESTROY into the state field, ending the
-  object. Suitable for one-shot flying projectiles/effects that fly straight and despawn on their last
-  frame.
+details: 'Uses r5 as the object pointer without ever setting it, so the caller passes the object in r5 (a common
+  BN6 convention). On the first call it sets oBattleObject_CurPhase and oBattleObject_CurAnim to 1, then every call
+  adds oBattleObject_XVelocity to oBattleObject_X and oBattleObject_YVelocity to oBattleObject_YFraction. It calls
+  sprite_getFrameParameters for the current frame and tests bit 0x80 of the returned attribute byte; if set it writes
+  CUR_STATE_DESTROY into the state field, ending the object. Suitable for one-shot flying projectiles/effects that
+  fly straight and despawn on their last frame.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update that moves an object by
-  its velocity and destroys it when the current anim frame carries the 0x80 attribute flag.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update that moves an object by its velocity
+  and destroys it when the current anim frame carries the 0x80 attribute flag.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r1,[r5,#oBattleObject_CurAnim] with 1 on first tick (80DD232-80DD23C) initializes phase/anim;
-    add r0,r0,r1 pairs on X/XVelocity and Y/YVelocity integrate motion; bl sprite_getFrameParameters then
-    tst r0,#0x80 reads frame attribute for destroy condition; mov r0,#CUR_STATE_DESTROY; str into state
-    field is the standard object kill path; callee sprite_getFrameParameters documented as returning tile
-    index, flip flag and attribute byte
+  detail: strb r1,[r5,#oBattleObject_CurAnim] with 1 on first tick (80DD232-80DD23C) initializes phase/anim; add
+    r0,r0,r1 pairs on X/XVelocity and Y/YVelocity integrate motion; bl sprite_getFrameParameters then tst r0,#0x80
+    reads frame attribute for destroy condition; mov r0,#CUR_STATE_DESTROY; str into state field is the standard
+    object kill path; callee sprite_getFrameParameters documented as returning tile index, flip flag and attribute
+    byte
   refs:
   - bn6f/asm/asm31.s:79899
   - 0x08002DEA sprite_getFrameParameters
   reproduce: python3 tools/asmcat.py 0x080DD22E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectMoveLinearAndCheckDestroyFlag
-  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 3 12 13 24; beastsp_r6 1 2 3 12 13 24
   predictions:
   - when: '1'
@@ -77,10 +75,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update that moves an object by its velocity and destroys it when the current
-    anim frame carries the 0x80 attribute flag.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update that moves an object by its velocity and destroys it when the current anim frame carries
+    the 0x80 attribute flag.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DD22E

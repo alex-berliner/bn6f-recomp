@@ -2,52 +2,50 @@ name: battle_spawnObj74InitFromRelated
 address: '0x080E5EA8'
 kind: function
 status: confirmed
-summary: Spawns battle object kind 0x4a and fills it with panel position, element, chip ID and data copied
-  from a related/parent object.
-interface: (r0 = panelX, r1 = panelY, r2 = element, r5 = related object ptr, r6 = damage/stamina-counter
-  word, r7 = chipID) -> r0 = new object (r5==0 skips init); sets flags, clobbers r6-r7
-details: Saves the caller's r0-r2/r5 with push {r0-r2,r5}, which also plants the original r0 on the stack
-  as the fifth argument to object_spawnType4, called with type 0x4a in r0 and r1-r3 passed through. After
-  the call the new object pointer (left in r5 by the callee) is moved to r0 and null-checked via the flag-setting
-  mov; the pop then shifts the saved args down one register (r1=old r0, r2=old r1, r3=old r2) and restores
-  r5. If the spawn succeeded it stores PanelX/PanelY/Element bytes, copies the related object pointer
-  into RelatedObject1Ptr, copies AllianceAndDirectionFlip by halfword out of the related object, and writes
-  the damage-counter word and ChipID. Notably it never saves r6/r7, so callers must keep those values
-  in registers and not need them preserved, suggesting it is a specialized helper for one call site pattern.
-  The parent-object copy (alliance/flip field) means the new entity mirrors the alignment/facing of its
-  related object.
+summary: Spawns battle object kind 0x4a and fills it with panel position, element, chip ID and data copied from
+  a related/parent object.
+interface: (r0 = panelX, r1 = panelY, r2 = element, r5 = related object ptr, r6 = damage/stamina-counter word, r7
+  = chipID) -> r0 = new object (r5==0 skips init); sets flags, clobbers r6-r7
+details: Saves the caller's r0-r2/r5 with push {r0-r2,r5}, which also plants the original r0 on the stack as the
+  fifth argument to object_spawnType4, called with type 0x4a in r0 and r1-r3 passed through. After the call the
+  new object pointer (left in r5 by the callee) is moved to r0 and null-checked via the flag-setting mov; the pop
+  then shifts the saved args down one register (r1=old r0, r2=old r1, r3=old r2) and restores r5. If the spawn succeeded
+  it stores PanelX/PanelY/Element bytes, copies the related object pointer into RelatedObject1Ptr, copies AllianceAndDirectionFlip
+  by halfword out of the related object, and writes the damage-counter word and ChipID. Notably it never saves r6/r7,
+  so callers must keep those values in registers and not need them preserved, suggesting it is a specialized helper
+  for one call site pattern. The parent-object copy (alliance/flip field) means the new entity mirrors the alignment/facing
+  of its related object.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'mov r0, #0x4a; bl object_spawnType4 — spawns battle object kind 0x4a using saved r0 as the
-    stack-passed 5th param; pop {r1-r3,r5} shifts saved r0-r2 into r1-r3, matching the strb r1/r2/r3 ->
-    PanelX/PanelY/Element stores; str r5,[r0,#oBattleObject_RelatedObject1Ptr] + ldrh from [r5,#AllianceAndDirectionFlip]
-    copies parent object data; str r6/r7 into DamageAndStaminaDamageCounterDisabler and oBattleObject_ChipID
-    with no prior save of r6/r7; beq locret right after the flag-setting mov on the spawned-object register
-    skips all field writes on failure'
+  detail: 'mov r0, #0x4a; bl object_spawnType4 — spawns battle object kind 0x4a using saved r0 as the stack-passed
+    5th param; pop {r1-r3,r5} shifts saved r0-r2 into r1-r3, matching the strb r1/r2/r3 -> PanelX/PanelY/Element
+    stores; str r5,[r0,#oBattleObject_RelatedObject1Ptr] + ldrh from [r5,#AllianceAndDirectionFlip] copies parent
+    object data; str r6/r7 into DamageAndStaminaDamageCounterDisabler and oBattleObject_ChipID with no prior save
+    of r6/r7; beq locret right after the flag-setting mov on the spawned-object register skips all field writes
+    on failure'
   refs:
   - bn6f/asm/asm31.s:100792
   - 0x080033AC object_spawnType4
   reproduce: python3 tools/asmcat.py 0x080E5EA8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnObj74InitFromRelated
-  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2; scn_pa_r9_2 1 2
   predictions:
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Index) == 0x4a
     round: 1
   - when: r5 != 0 and out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
-      (r1 & 0xFF)
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) == (r1 & 0xFF)
     round: 1
   - when: r5 != 0 and out(r0) != 0
     then: after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
@@ -68,10 +66,10 @@ evidence:
     then: after(BattleObject(out(r0)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 1
 open_questions:
-- What battle object kind 0x4a actually is — needs the object type table or a named caller (none known)
-  to give it a gameplay name
-- Why the callee leaves the object pointer in r5 (or whether object_spawnType4's contract is return-by-r5)
-  — verify in the callee's disassembly
+- What battle object kind 0x4a actually is — needs the object type table or a named caller (none known) to give
+  it a gameplay name
+- Why the callee leaves the object pointer in r5 (or whether object_spawnType4's contract is return-by-r5) — verify
+  in the callee's disassembly
 - Which chip/attack code path calls this and what the related object normally is (parent attack entity?)
 sources:
 - wf investigate investigate-20261019-022109
@@ -88,5 +86,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E5EA8

@@ -2,42 +2,40 @@ name: battle_initSpriteObjectState
 address: '0x080CFD1C'
 kind: function
 status: confirmed
-summary: 'Finishes spawning a battle object: loads its sprite and animation, positions and orients it,
-  plays sound 0xED, and switches it to its update state.'
+summary: 'Finishes spawning a battle object: loads its sprite and animation, positions and orients it, plays sound
+  0xED, and switches it to its update state.'
 interface: (r5 = battle object header) -> void; sets object flags, anim fields, state
-details: Loads the sprite identified by (0x80, 0x14, 0x1A) into the object in r5 plus its animation data,
-  and marks it shadowless via sprite_noShadow. It briefly sets then clears bit 0x2 of oObjectHeader_Flags
-  (probably a load/visibility toggle), zeroes oBattleObject_CurAnim and sets oBattleObject_CurAnimCopy
-  to 0xFF to force an animation restart. It recomputes pixel coordinates from panel grid coords, applies
-  the object's facing via object_getFlip/sprite_setFlip, and plays sound effect 0xED. Finally it stores
-  CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized and tail-calls sub_80CFD64,
-  presumably that state's per-object handler. The hardcoded sprite IDs and sound suggest this is the spawn/init
-  routine for one specific enemy or object type.
+details: Loads the sprite identified by (0x80, 0x14, 0x1A) into the object in r5 plus its animation data, and marks
+  it shadowless via sprite_noShadow. It briefly sets then clears bit 0x2 of oObjectHeader_Flags (probably a load/visibility
+  toggle), zeroes oBattleObject_CurAnim and sets oBattleObject_CurAnimCopy to 0xFF to force an animation restart.
+  It recomputes pixel coordinates from panel grid coords, applies the object's facing via object_getFlip/sprite_setFlip,
+  and plays sound effect 0xED. Finally it stores CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized
+  and tail-calls sub_80CFD64, presumably that state's per-object handler. The hardcoded sprite IDs and sound suggest
+  this is the spawn/init routine for one specific enemy or object type.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: calls sprite_load with (0x80, 0x14, 0x1A) then sprite_loadAnimationData and sprite_noShadow
-    (asm lines 2-8); clears oBattleObject_CurAnim and writes 0xFF to oBattleObject_CurAnimCopy to reset
-    animation; calls object_setCoordinatesFromPanels and object_getFlip/sprite_setFlip to place and orient
-    the object; PlaySoundEffect(0xED) right before the state change; stores CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized
-    and calls sub_80CFD64
+  detail: calls sprite_load with (0x80, 0x14, 0x1A) then sprite_loadAnimationData and sprite_noShadow (asm lines
+    2-8); clears oBattleObject_CurAnim and writes 0xFF to oBattleObject_CurAnimCopy to reset animation; calls object_setCoordinatesFromPanels
+    and object_getFlip/sprite_setFlip to place and orient the object; PlaySoundEffect(0xED) right before the state
+    change; stores CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized and calls sub_80CFD64
   refs:
   - bn6f/asm/asm31.s:51693
   - 0x080005CC PlaySoundEffect
   - 0x0800E456 object_getFlip
   - 0x0800E29C object_setCoordinatesFromPanels
   reproduce: python3 tools/asmcat.py 0x080CFD1C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initSpriteObjectState
-  result: 7 predictions held on every call that met their condition (5 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1; scn_c11_5 1; scn_co_r11_own 1; scn_w4p_cs4 1 2
   predictions:
   - when: '1'
@@ -80,5 +78,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CFD1C

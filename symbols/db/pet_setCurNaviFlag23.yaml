@@ -2,44 +2,41 @@ name: pet_setCurNaviFlag23
 address: '0x08131664'
 kind: function
 status: confirmed
-summary: Sets byte 0x23 of the currently selected PET navi's stats block in the eNaviStats203CCE0 array
-  to 1.
+summary: Sets byte 0x23 of the currently selected PET navi's stats block in the eNaviStats203CCE0 array to 1.
 interface: () -> void; no args used, r0-r3 clobbered by calls
-details: 'Fetches the navi ID currently selected on the PET via GetCurPETNavi (return in r0, game-state
-  pointer in r3), then calls SetNaviStats203CCE0Byte with r0 = navi ID, r1 = 0x23 (byte offset within
-  the 0x203CCE0 per-navi stats array) and r2 = 1, so it turns on a boolean flag/counter at offset 0x23
-  for that navi. The function takes no parameters of its own and returns nothing meaningful. With no known
-  callers, the meaning of flag 0x23 (e.g. an unlock, a ''seen/used'' marker, or a beast-out-related state)
-  cannot be determined from this site alone.
+details: 'Fetches the navi ID currently selected on the PET via GetCurPETNavi (return in r0, game-state pointer
+  in r3), then calls SetNaviStats203CCE0Byte with r0 = navi ID, r1 = 0x23 (byte offset within the 0x203CCE0 per-navi
+  stats array) and r2 = 1, so it turns on a boolean flag/counter at offset 0x23 for that navi. The function takes
+  no parameters of its own and returns nothing meaningful. With no known callers, the meaning of flag 0x23 (e.g.
+  an unlock, a ''seen/used'' marker, or a beast-out-related state) cannot be determined from this site alone.
 
 
-  The summary before the check on recorded calls (2026-12-25): Sets byte 0x23 of the currently selected
-  PET navi''s stats block to 1.
+  The summary before the check on recorded calls (2026-12-25): Sets byte 0x23 of the currently selected PET navi''s
+  stats block to 1.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl GetCurPETNavi supplies r0 = selected navi id (asm line 2); mov r1,#0x23 / mov r2,#1 fix the
-    byte offset and value before SetNaviStats203CCE0Byte (lines 3-5); callee SetNaviStats203CCE0Byte writes
-    the value into the per-navi struct at 0x203CCE0; no other logic in the 8-instruction body, so the
-    call pair is the entire effect
+  detail: bl GetCurPETNavi supplies r0 = selected navi id (asm line 2); mov r1,#0x23 / mov r2,#1 fix the byte offset
+    and value before SetNaviStats203CCE0Byte (lines 3-5); callee SetNaviStats203CCE0Byte writes the value into the
+    per-navi struct at 0x203CCE0; no other logic in the 8-instruction body, so the call pair is the entire effect
   refs:
   - bn6f/asm/asm36.s:2874
   - 0x080010B6 GetCurPETNavi
   - 0x08013864 SetNaviStats203CCE0Byte
   reproduce: python3 tools/asmcat.py 0x08131664
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-235109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-235109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check pet_setCurNaviFlag23
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_random.a 0 1 2 3
   predictions:
   - when: '1'
@@ -56,8 +53,7 @@ evidence:
     round: 2
 open_questions:
 - semantic meaning of stats byte 0x23 (needs the per-navi struct field map)
-- callers/context that would show when this flag is set (e.g. after a navi change, beast-out, or shop
-  event)
+- callers/context that would show when this flag is set (e.g. after a navi change, beast-out, or shop event)
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -70,9 +66,13 @@ changes:
   where: bn6f dae34366
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets byte 0x23 of the currently selected PET navi''s stats block to 1.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets byte 0x23 of the currently selected PET navi''s stats block to 1.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8131664

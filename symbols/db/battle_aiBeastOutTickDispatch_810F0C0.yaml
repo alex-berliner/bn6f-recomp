@@ -3,51 +3,50 @@ address: '0x0810F0C0'
 kind: function
 status: confirmed
 summary: 'Proposed name: battle_aiBeastOutTickDispatch_810F0C0. Runs the Beast-Out AI tick, battle_aiBeastOutTick_810F0D8.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: Dispatches the AI
-  state''s current script id through a handler table; battle_aiBeastOutTick_810F0D8 is the only entry.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: Dispatches the AI state''s current
+  script id through a handler table; battle_aiBeastOutTick_810F0D8 is the only entry.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads oAIState_ScriptId, indexes a pointer table with it, and calls the entry through mov lr,
-    pc / bx r1. The only table entry is battle_aiBeastOutTick_810F0D8, so this is a thin script-id dispatcher.
+  detail: Loads oAIState_ScriptId, indexes a pointer table with it, and calls the entry through mov lr, pc / bx
+    r1. The only table entry is battle_aiBeastOutTick_810F0D8, so this is a thin script-id dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller aiAttack_pickRandomStepOffset_810EF40 is an AI step routine that hands control to
-    this dispatcher. The callee's description is a Beast-Out tick that advances the turn counter and queues
-    attacks.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F0C0|battle_aiBeastOutTickDispatch_810F0C0'
-    bn6f | grep -v '// symdb:'
+  detail: The caller aiAttack_pickRandomStepOffset_810EF40 is an AI step routine that hands control to this dispatcher.
+    The callee's description is a Beast-Out tick that advances the turn counter and queues attacks.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F0C0|battle_aiBeastOutTickDispatch_810F0C0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads ScriptId from the AI state in r6, uses it as a byte offset into the table
-    at off_810F0D4, and calls the handler address with mov lr, pc and bx r1.
+  detail: The assembly loads ScriptId from the AI state in r6, uses it as a byte offset into the table at off_810F0D4,
+    and calls the handler address with mov lr, pc and bx r1.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F0C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The table holds one word, battle_aiBeastOutTick_810F0D8+1, so the only handler is the Beast-Out
-    tick. The C comment says the same.
+  detail: The table holds one word, battle_aiBeastOutTick_810F0D8+1, so the only handler is the Beast-Out tick.
+    The C comment says the same.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller aiAttack_pickRandomStepOffset_810EF40 is a probable AI step, which fits a dispatcher
-    that runs the current AI script each frame.
+  detail: The caller aiAttack_pickRandomStepOffset_810EF40 is a probable AI step, which fits a dispatcher that runs
+    the current AI script each frame.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiBeastOutTickDispatch_810F0C0
-  result: 1 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 1 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -76,10 +75,14 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_aiBeastOutTickDispatch_810F0C0. Dispatches the AI state''s current
-    script id through a handler table and runs the Beast-Out AI tick for the only entry, battle_aiBeastOutTick_810F0D8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_aiBeastOutTickDispatch_810F0C0. Dispatches the AI state''s current script id through
+    a handler table and runs the Beast-Out AI tick for the only entry, battle_aiBeastOutTick_810F0D8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_810F0C0

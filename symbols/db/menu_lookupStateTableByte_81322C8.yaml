@@ -2,9 +2,9 @@ name: menu_lookupStateTableByte_81322C8
 address: '0x081322C8'
 kind: function
 status: confirmed
-summary: 'Proposed name: menu_lookupStateTableByte_81322C8. Reads the byte at offset 0x12 of the object
-  in r5, uses it as an index into the 4-byte table at byte_81322D4 (0x20, 0x24, 0x00, 0x00), and returns
-  that entry in r0 with the table address in r1.'
+summary: 'Proposed name: menu_lookupStateTableByte_81322C8. Reads the byte at offset 0x12 of the object in r5, uses
+  it as an index into the 4-byte table at byte_81322D4 (0x20, 0x24, 0x00, 0x00), and returns that entry in r0 with
+  the table address in r1.'
 interface: u8 lookupField0x12_81322C8(const void *r5_obj); // returns r0=table[idx], r1=table base
 details: 'Reads a single byte at +0x12 from the struct pointed to by r5, uses it as an index into a
 
@@ -19,8 +19,7 @@ details: 'Reads a single byte at +0x12 from the struct pointed to by r5, uses it
   no caller context provided, the exact meaning of the subsumed value is not pinned down.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -36,8 +35,8 @@ evidence:
   reproduce: './wf capture --function sub_81322C8
 
     ./wf verify --function sub_81322C8 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    177 out of domain (verify run convert-20261011-205830-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 177 out
+    of domain (verify run convert-20261011-205830-verify-2)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -64,17 +63,17 @@ evidence:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller, menu_dispatchStateHandler, reads the current menu state and dispatches
-    on it, which fits a state-indexed table lookup.
+  detail: Its only listed caller, menu_dispatchStateHandler, reads the current menu state and dispatches on it,
+    which fits a state-indexed table lookup.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322C8|menu_lookupStateTableByte_81322C8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322C8|menu_lookupStateTableByte_81322C8' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads ldrb r0,[r5,#0x12], loads the table address from off_81322D0, and returns
-    ldrb r0,[r1,r0]. The C version matches this step for step, including the table base in R1.
+  detail: The assembly loads ldrb r0,[r5,#0x12], loads the table address from off_81322D0, and returns ldrb r0,[r1,r0].
+    The C version matches this step for step, including the table base in R1.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322C8' bn6f | grep -v '// symdb:'
@@ -86,19 +85,18 @@ evidence:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: This function has the same shape as sub_81322B8 and shares the caller menu_dispatchStateHandler,
-    which is only probable. The table and index mechanics are confirmed by the code, but the menu meaning
-    is not.
+  detail: This function has the same shape as sub_81322B8 and shares the caller menu_dispatchStateHandler, which
+    is only probable. The table and index mechanics are confirmed by the code, but the menu meaning is not.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check menu_lookupStateTableByte_81322C8
-  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: menus3 1 2
   predictions:
   - when: '1'
@@ -108,8 +106,7 @@ evidence:
     then: out(r1) == 0x81322D4
     round: 1
   - when: '1'
-    then: u8(0x81322D4) == 0x20 and u8(0x81322D5) == 0x24 and u8(0x81322D6) == 0 and u8(0x81322D7) ==
-      0
+    then: u8(0x81322D4) == 0x20 and u8(0x81322D5) == 0x24 and u8(0x81322D6) == 0 and u8(0x81322D7) == 0
     round: 1
   - when: u8(r5 + 0x12) < 4
     then: out(r0) in [0x20, 0x24, 0]
@@ -143,6 +140,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:
 - menus3
@@ -150,8 +151,8 @@ open_questions:
 - What struct does r5 point to here (offset 0x12 is an index into which field)?
 - What do the table values 0x20 / 0x24 represent in the caller (a count, a mask, an offset)?
 - Which callers use the r1 side-effect (table base pointer) vs. only r0?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-205830
 - recomp 1b62f8a
@@ -171,8 +172,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
   - 'result: captures at exit: r0 int 0x20'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:2fbf9c58f2bb5dfc

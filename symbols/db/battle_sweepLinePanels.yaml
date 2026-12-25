@@ -2,35 +2,33 @@ name: battle_sweepLinePanels
 address: '0x080BB81C'
 kind: function
 status: confirmed
-summary: Checks up to 5 panels ahead of a battle object, starting one step forward, stops at the first
-  invalid panel, and spawns a sweep panel object for the valid ones.
-interface: (r5 = battle object; uses oBattleObject_PanelX/Y, Param1, ExtraVars+4; pushes (x,y) as stack
-  args) -> r0 = callee result of last call; no meaningful return
-details: 'Reads a line-shape index from the object''s ExtraVars+4 and selects one of three (dx,dy) pairs
-  in byte_80BB860: (1,-1), (1,0), (1,1). For steps r6 = 1..5 it computes panel (PanelX + dx*dir*step,
-  PanelY + dy*step), where dir comes from object_getFrontDirection (alliance-based ±1 facing). Each computed
-  (x,y) is pushed on the stack and, if object_isValidPanel accepts it, sub_80E7942 is called with r4 =
-  oBattleObject_Param1, presumably to apply an attack/effect to that panel. Invalid panels are skipped
-  but the sweep continues. The ExtraVars+4 selector lets one routine serve straight, upper-diagonal, and
-  lower-diagonal line attacks.
+summary: Checks up to 5 panels ahead of a battle object, starting one step forward, stops at the first invalid panel,
+  and spawns a sweep panel object for the valid ones.
+interface: (r5 = battle object; uses oBattleObject_PanelX/Y, Param1, ExtraVars+4; pushes (x,y) as stack args) ->
+  r0 = callee result of last call; no meaningful return
+details: 'Reads a line-shape index from the object''s ExtraVars+4 and selects one of three (dx,dy) pairs in byte_80BB860:
+  (1,-1), (1,0), (1,1). For steps r6 = 1..5 it computes panel (PanelX + dx*dir*step, PanelY + dy*step), where dir
+  comes from object_getFrontDirection (alliance-based ±1 facing). Each computed (x,y) is pushed on the stack and,
+  if object_isValidPanel accepts it, sub_80E7942 is called with r4 = oBattleObject_Param1, presumably to apply an
+  attack/effect to that panel. Invalid panels are skipped but the sweep continues. The ExtraVars+4 selector lets
+  one routine serve straight, upper-diagonal, and lower-diagonal line attacks.
 
 
-  The summary before the check on recorded calls (2026-12-25): Sweeps 5 panels in a straight or diagonal
-  line ahead of a battle object and invokes a per-panel handler on each valid one.
+  The summary before the check on recorded calls (2026-12-25): Sweeps 5 panels in a straight or diagonal line ahead
+  of a battle object and invokes a per-panel handler on each valid one.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: straight or diagonal line
-  (only the first panel checked was tested: one step forward, at most one row off).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: straight or diagonal line (only the
+  first panel checked was tested: one step forward, at most one row off).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'byte_80BB860 holds three signed (dx,dy) pairs indexed as 2*(ExtraVars+4): (1,-1),(1,0),(1,1);
-    mul r0,r6 then mul r1,r0 / mul r2,r6 scale both offsets by the loop step r6 = 1..5, giving a 5-panel
-    line; object_getFrontDirection supplies the ±1 facing multiplier applied to dx; push {r0,r1} before
-    bl sub_80E7942 passes the computed panel coords as stack arguments, with r4 = Param1; beq locret after
-    object_isValidPanel skips out-of-grid panels'
+  detail: 'byte_80BB860 holds three signed (dx,dy) pairs indexed as 2*(ExtraVars+4): (1,-1),(1,0),(1,1); mul r0,r6
+    then mul r1,r0 / mul r2,r6 scale both offsets by the loop step r6 = 1..5, giving a 5-panel line; object_getFrontDirection
+    supplies the ±1 facing multiplier applied to dx; push {r0,r1} before bl sub_80E7942 passes the computed panel
+    coords as stack arguments, with r4 = Param1; beq locret after object_isValidPanel skips out-of-grid panels'
   refs:
   - bn6f/asm/asm31.s:7492
   - 0x080BB710 sub_80BB710
@@ -38,17 +36,17 @@ evidence:
   - 0x0800CC72 object_isValidPanel
   - 0x080E7942 sub_80E7942
   reproduce: python3 tools/asmcat.py 0x080BB81C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-010606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-010606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_sweepLinePanels
-  result: 6 predictions held on every call that met their condition (5 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2 3 4; scn_c11_6 1
   predictions:
   - when: '1'
@@ -65,15 +63,15 @@ evidence:
     then: calls(battle_spawnSweepPanelObject_80E7942) in [4, 5]
     round: 2
   - when: '1'
-    then: arg(object_isValidPanel, 0) == ((BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
-      0), 32)) & 0xffffffff)
+    then: arg(object_isValidPanel, 0) == ((BattleObject(r5).PanelX + signed(result(object_getFrontDirection, 0),
+      32)) & 0xffffffff)
     round: 2
   - when: '1'
     then: abs(signed(arg(object_isValidPanel, 1), 32) - BattleObject(r5).PanelY) <= 1
     round: 2
 open_questions:
-- purpose of sub_80E7942 (likely spawns the attack/damage on the panel) is unknown, so the exact game
-  effect is unconfirmed
+- purpose of sub_80E7942 (likely spawns the attack/damage on the panel) is unknown, so the exact game effect is
+  unconfirmed
 - which caller attack (sub_80BB710) uses which ExtraVars+4 line index is not shown
 sources:
 - wf investigate investigate-20261019-010606
@@ -87,10 +85,14 @@ changes:
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sweeps 5 panels in a straight or diagonal line ahead of a battle object and invokes a
-    per-panel handler on each valid one.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sweeps 5 panels in a straight or diagonal line ahead of a battle object and invokes a per-panel handler
+    on each valid one.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BB81C

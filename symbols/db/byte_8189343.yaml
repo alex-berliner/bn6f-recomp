@@ -47,6 +47,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 open_questions:
 - The symbol note in the context proposes effectOffsetTableLarge_818934C, but that address does not match this label
   at 8189343, and the 9-byte size does not look large. Whether the table is only used by effects, and what the offsets

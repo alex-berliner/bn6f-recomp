@@ -2,45 +2,43 @@ name: submenu_checkFlagAndAdvanceState_813375C
 address: '0x0813375C'
 kind: function
 status: confirmed
-summary: 'Proposed name: submenu_checkFlagAndAdvanceState_813375C. Waits while the chatbox flag 0x80 is
-  set. Once it is clear, sets the submenu state byte at [r5,#2] to 4 and copies the saved byte at [r5,#0xd]
-  into [r5,#3].'
+summary: 'Proposed name: submenu_checkFlagAndAdvanceState_813375C. Waits while the chatbox flag 0x80 is set. Once
+  it is clear, sets the submenu state byte at [r5,#2] to 4 and copies the saved byte at [r5,#0xd] into [r5,#3].'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It tests flag 0x80 with chatbox_mask_eFlags2009F38. If the flag is not set, it writes 4 to [r5,#2]
-    (the state byte) and copies [r5,#0xd] into [r5,#3]. Otherwise it returns without change.
+  detail: It tests flag 0x80 with chatbox_mask_eFlags2009F38. If the flag is not set, it writes 4 to [r5,#2] (the
+    state byte) and copies [r5,#0xd] into [r5,#3]. Otherwise it returns without change.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_dispatchState selects this routine by the object state field at [r5,#0x68], so it is
-    one state handler in a state machine. The state write and flag test fit a wait-then-advance step.
+  detail: object_dispatchState selects this routine by the object state field at [r5,#0x68], so it is one state
+    handler in a state machine. The state write and flag test fit a wait-then-advance step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813375C|submenu_checkFlagAndAdvanceState_813375C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls chatbox_mask_eFlags2009F38 with 0x80, then uses bne to return early. The early return
-    happens when the flag is set, so the function only advances once the flag is clear. This matches the
-    summary's wait behaviour.
+  detail: It calls chatbox_mask_eFlags2009F38 with 0x80, then uses bne to return early. The early return happens
+    when the flag is set, so the function only advances once the flag is clear. This matches the summary's wait
+    behaviour.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813375C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On the clear path it stores 4 to [r5,#2] (the state field) and copies [r5,#0xd] to [r5,#3].
-    This is the state advance and saved-byte copy the summary describes.
+  detail: On the clear path it stores 4 to [r5,#2] (the state field) and copies [r5,#0xd] to [r5,#3]. This is the
+    state advance and saved-byte copy the summary describes.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee chatbox_mask_eFlags2009F38 is confirmed and returns flag state with NZ set, which
-    the bne relies on. object_dispatchState is probable and is the state dispatcher that would invoke
-    this handler.
+  detail: The callee chatbox_mask_eFlags2009F38 is confirmed and returns flag state with NZ set, which the bne relies
+    on. object_dispatchState is probable and is the state dispatcher that would invoke this handler.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_checkFlagAndAdvanceState_813375C
-  result: 4 predictions held on every call that met their condition (3 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 4 predictions held on every call that met their condition (3 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r6 1 2 31
   predictions:
   - when: '1'
@@ -81,5 +79,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_813375C

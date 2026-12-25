@@ -2,8 +2,8 @@ name: riskyHoneyAttack_80EDD80
 address: '0x080EDD80'
 kind: function
 status: confirmed
-summary: Runs the risky honey attack as a three-step state machine. It picks init, update or exit from
-  the HitElement state byte and calls that routine.
+summary: Runs the risky honey attack as a three-step state machine. It picks init, update or exit from the HitElement
+  state byte and calls that routine.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,26 +11,24 @@ evidence:
     The handlers sit at table offsets 0, 4 and 8, so the state values are 0, 4 and 8.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The init routine sets HitElement to 4 and the update routine sets it to 8, which matches the
-    table order of init, update and exit.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyAttack_80EDD80' bn6f | grep -v '//
-    symdb:'
+  detail: The init routine sets HitElement to 4 and the update routine sets it to 8, which matches the table order
+    of init, update and exit.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyAttack_80EDD80' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: nullsub_105 is listed as a neighbour in the AI attack jumptable region, which fits this function
-    being one entry of a larger attack dispatch table.
+  detail: nullsub_105 is listed as a neighbour in the AI attack jumptable region, which fits this function being
+    one entry of a larger attack dispatch table.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check riskyHoneyAttack_80EDD80
-  result: 4 predictions held on every call that met their condition (18 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c11_3 1 3 4; scn_c11_4 1 3 4; scn_c12_2 1 3 4; scn_w4b_r9_c113 1 3 4 39; scn_w4b_r9_c122
-    1 2 3 4 5
+  result: 4 predictions held on every call that met their condition (18 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 3 4; scn_c11_4 1 3 4; scn_c12_2 1 3 4; scn_w4b_r9_c113 1 3 4 39; scn_w4b_r9_c122 1 2 3 4 5
   predictions:
   - when: '1'
     then: calls(riskyHoneyAttack_init_80EDDA0) + calls(riskyHoneyAttack_update_80EDDE0) + calls(riskyHoneyAttack_exit_80EDDFC)
@@ -59,3 +57,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

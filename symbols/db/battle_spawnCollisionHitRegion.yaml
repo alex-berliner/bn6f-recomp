@@ -3,52 +3,48 @@ address: '0x080D43C0'
 kind: function
 status: confirmed
 summary: Spawns a size-5 collision region on the acting battle object's panel using object_spawnCollisionRegion
-  with packed arg 0x3205FF83 and flag word 0x4300, then triggers a brief camera shake (magnitude 2, duration
-  4).
+  with packed arg 0x3205FF83 and flag word 0x4300, then triggers a brief camera shake (magnitude 2, duration 4).
 interface: (r0..r3 = ignored, uses r5 = battle object) -> r0,r1 clobbered; no return value
 details: Reads oBattleObject_PanelX and oBattleObject_PanelY from the object in r5 and calls object_spawnCollisionRegion
-  with those coordinates, size 5, team 0, and the packed parameter word 0x3205FF83 (loaded as a literal).
-  It then calls camera_initShakeEffect_80302a8 with magnitude 2 and duration 4, producing a short screen
-  shake. r4 is loaded but never used beyond passing through the literal pool, and r6/r7 are zeroed around
-  the call, suggesting the callee expects those registers clear. The 5-size region and shake strongly
-  suggest an area-of-effect ground/quake attack.
+  with those coordinates, size 5, team 0, and the packed parameter word 0x3205FF83 (loaded as a literal). It then
+  calls camera_initShakeEffect_80302a8 with magnitude 2 and duration 4, producing a short screen shake. r4 is loaded
+  but never used beyond passing through the literal pool, and r6/r7 are zeroed around the call, suggesting the callee
+  expects those registers clear. The 5-size region and shake strongly suggest an area-of-effect ground/quake attack.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r5,#oBattleObject_PanelX] / ldrb r1,[r5,#oBattleObject_PanelY] feed the spawn call
-    with the object's panel position; bl object_spawnCollisionRegion with r2=5, r3=0, r4=0x3205FF83 spawns
-    the field collision region; bl camera_initShakeEffect_80302a8 with r0=2, r1=4 triggers a camera shake
-    right after the region spawn; callee summary 'camera_initShakeEffect' confirms the shake parameters
-    (magnitude 2, duration 4)
+  detail: ldrb r0,[r5,#oBattleObject_PanelX] / ldrb r1,[r5,#oBattleObject_PanelY] feed the spawn call with the object's
+    panel position; bl object_spawnCollisionRegion with r2=5, r3=0, r4=0x3205FF83 spawns the field collision region;
+    bl camera_initShakeEffect_80302a8 with r0=2, r1=4 triggers a camera shake right after the region spawn; callee
+    summary 'camera_initShakeEffect' confirms the shake parameters (magnitude 2, duration 4)
   refs:
   - bn6f/asm/asm31.s:61609
   - 0x080302A8 camera_initShakeEffect_80302a8
   - 0x080C536A object_spawnCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080D43C0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The name fit is okay but the summary is wrong on r6/r7: asm sets r6=0 but r7=0x4300, not zero, contradicting
-    ''r6/r7 are zeroed''. Also r5 (battle object pointer) is implicitly passed to object_spawnCollisionRegion
-    as an additional parameter beyond r0..r4, which the summary omits. The packed 0x3205FF83 and 0x4300
-    suggest this is a collision-region spawn with region flags — that part matches. Name ''battle_spawnCollisionHit''
-    or similar is more neutral since ''quake'' is interpretive.; run wf investigate investigate-20261019-003606;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The name
+    fit is okay but the summary is wrong on r6/r7: asm sets r6=0 but r7=0x4300, not zero, contradicting ''r6/r7
+    are zeroed''. Also r5 (battle object pointer) is implicitly passed to object_spawnCollisionRegion as an additional
+    parameter beyond r0..r4, which the summary omits. The packed 0x3205FF83 and 0x4300 suggest this is a collision-region
+    spawn with region flags — that part matches. Name ''battle_spawnCollisionHit'' or similar is more neutral since
+    ''quake'' is interpretive.; run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnCollisionHitRegion
-  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_pa_r9_2 1 2
   predictions:
   - when: '1'
     then: calls(object_spawnCollisionRegion) == 1
     round: 1
   - when: '1'
-    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX and arg(object_spawnCollisionRegion,
-      1) == BattleObject(r5).PanelY
+    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX and arg(object_spawnCollisionRegion, 1)
+      == BattleObject(r5).PanelY
     round: 1
   - when: '1'
     then: 0x3205FF83 in [arg(object_spawnCollisionRegion, 0), arg(object_spawnCollisionRegion, 1), arg(object_spawnCollisionRegion,
@@ -61,17 +57,17 @@ evidence:
       7)]
     round: 1
   - when: '1'
-    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 2 and
-      arg(camera_initShakeEffect_80302a8, 1) == 4
+    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 2 and arg(camera_initShakeEffect_80302a8,
+      1) == 4
     round: 1
 open_questions:
-- Which in-game attack or object invokes this (no callers known), and the exact meaning of the fields
-  packed into 0x3205FF83 in the collision-region descriptor
+- Which in-game attack or object invokes this (no callers known), and the exact meaning of the fields packed into
+  0x3205FF83 in the collision-region descriptor
 - 'The name fit is okay but the summary is wrong on r6/r7: asm sets r6=0 but r7=0x4300, not zero, contradicting
-  ''r6/r7 are zeroed''. Also r5 (battle object pointer) is implicitly passed to object_spawnCollisionRegion
-  as an additional parameter beyond r0..r4, which the summary omits. The packed 0x3205FF83 and 0x4300
-  suggest this is a collision-region spawn with region flags — that part matches. Name ''battle_spawnCollisionHit''
-  or similar is more neutral since ''quake'' is interpretive.'
+  ''r6/r7 are zeroed''. Also r5 (battle object pointer) is implicitly passed to object_spawnCollisionRegion as an
+  additional parameter beyond r0..r4, which the summary omits. The packed 0x3205FF83 and 0x4300 suggest this is
+  a collision-region spawn with region flags — that part matches. Name ''battle_spawnCollisionHit'' or similar is
+  more neutral since ''quake'' is interpretive.'
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -87,5 +83,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D43C0

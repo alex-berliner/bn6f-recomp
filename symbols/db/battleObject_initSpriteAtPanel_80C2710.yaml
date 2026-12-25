@@ -2,48 +2,47 @@ name: battleObject_initSpriteAtPanel_80C2710
 address: '0x080C2710'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initSpriteAtPanel_80C2710. Sets up a battle object''s sprite, shadow,
-  animation, panel position, flip and palette, then marks it as updating and runs its first action update.'
+summary: 'Proposed name: battleObject_initSpriteAtPanel_80C2710. Sets up a battle object''s sprite, shadow, animation,
+  panel position, flip and palette, then marks it as updating and runs its first action update.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2710(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function calls a long run of sprite setup routines, sets the object's animation to 0, zeroes
-    Z, and loads a palette from a table indexed by Param1. This is one-time setup work, not per-frame
-    work.
+  detail: The function calls a long run of sprite setup routines, sets the object's animation to 0, zeroes Z, and
+    loads a palette from a table indexed by Param1. This is one-time setup work, not per-frame work.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It writes CUR_STATE_UPDATE into the object's state word and then calls object_updateByAction,
-    so it hands the object over to the update state.
+  detail: It writes CUR_STATE_UPDATE into the object's state word and then calls object_updateByAction, so it hands
+    the object over to the update state.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The per-frame router t1_0x3c_80C26F0 dispatches by object state, and object_updateByAction is
-    the state 1 handler. This function is the step that leads into that state.
+  detail: The per-frame router t1_0x3c_80C26F0 dispatches by object state, and object_updateByAction is the state
+    1 handler. This function is the step that leads into that state.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2710|battleObject_initSpriteAtPanel_80C2710'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2710|battleObject_initSpriteAtPanel_80C2710' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initSpriteAtPanel_80C2710
-  result: 8 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_aib 1; scn_n_r11_aie 1; scn_w4b_r9_c113 1
   predictions:
   - when: '1'
@@ -72,8 +71,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The exact router state that calls this function is not shown, so it may be an init handler for a particular
-  object type.
+- The exact router state that calls this function is not shown, so it may be an init handler for a particular object
+  type.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:
@@ -89,5 +88,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C2710

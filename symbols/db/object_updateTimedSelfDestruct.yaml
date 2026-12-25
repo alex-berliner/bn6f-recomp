@@ -2,35 +2,34 @@ name: object_updateTimedSelfDestruct
 address: '0x080EA0EC'
 kind: function
 status: confirmed
-summary: battle-object phase handler that waits 10 frames on first run, then sets the object's state to
-  CUR_STATE_DESTROY
+summary: battle-object phase handler that waits 10 frames on first run, then sets the object's state to CUR_STATE_DESTROY
 interface: (r5 = battle object ptr, no args) -> r0 = destroyed state written to oBattleObject_CurStateActionPhaseAndPhaseInitialized;
   updates oBattleObject_Timer and oBattleObject_PhaseInitialized
-details: On the object's first invocation (oBattleObject_PhaseInitialized == 0) it stores 10 into the
-  halfword Timer and writes 4 to the PhaseInitialized byte so init runs only once. Every subsequent call
-  decrements Timer; while it is still > 0 the routine returns without doing anything. Once the countdown
-  reaches 0 (or below), it writes CUR_STATE_DESTROY into the object's CurStateActionPhaseAndPhaseInitialized
-  word, so the object is torn down roughly 10 frames after spawning. No other fields are touched.
+details: On the object's first invocation (oBattleObject_PhaseInitialized == 0) it stores 10 into the halfword Timer
+  and writes 4 to the PhaseInitialized byte so init runs only once. Every subsequent call decrements Timer; while
+  it is still > 0 the routine returns without doing anything. Once the countdown reaches 0 (or below), it writes
+  CUR_STATE_DESTROY into the object's CurStateActionPhaseAndPhaseInitialized word, so the object is torn down roughly
+  10 frames after spawning. No other fields are touched.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized] / bne skips the init block, which stores #0xa
-    to Timer and #4 to PhaseInitialized (first-run guard); Timer halfword is decremented each call; ''bgt
-    locret'' keeps the object alive while Timer > 0; on timer expiry, ''mov r0,#CUR_STATE_DESTROY; str
-    r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]'' requests destruction'
+  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized] / bne skips the init block, which stores #0xa to Timer and
+    #4 to PhaseInitialized (first-run guard); Timer halfword is decremented each call; ''bgt locret'' keeps the
+    object alive while Timer > 0; on timer expiry, ''mov r0,#CUR_STATE_DESTROY; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]''
+    requests destruction'
   refs:
   - bn6f/asm/asm31.s:110885
   reproduce: python3 tools/asmcat.py 0x080EA0EC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_updateTimedSelfDestruct
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 10
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -40,8 +39,7 @@ evidence:
     then: after(BattleObject(r5).PhaseInitialized) != 0
     round: 1
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurState)
-      == BattleObject(r5).CurState
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurState) == BattleObject(r5).CurState
     round: 1
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
     then: after(u32(r5 + 8)) == 8
@@ -50,8 +48,7 @@ evidence:
     then: out(r0) == 8
     round: 1
 open_questions:
-- which battle object(s) use this phase (no callers known); name may be too generic once the owner object
-  is identified
+- which battle object(s) use this phase (no callers known); name may be too generic once the owner object is identified
 - whether PhaseInitialized value 4 has meaning shared with other phase handlers
 sources:
 - wf investigate investigate-20261019-052112
@@ -68,5 +65,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EA0EC

@@ -2,17 +2,17 @@ name: battle_resetS200F348StateAndDispatch_803FB28
 address: '0x0803FB28'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_resetS200F348StateAndDispatch_803FB28. Clears the 8-byte buffer at eS200F348
-  with ZeroFillByWord, then writes 0x14 to the main jumptable index byte reached through the toolkit pointer.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: this makes the game
-  dispatch to cb_dispatchS200F348State_803FB3C (C comment).
+summary: 'Proposed name: battle_resetS200F348StateAndDispatch_803FB28. Clears the 8-byte buffer at eS200F348 with
+  ZeroFillByWord, then writes 0x14 to the main jumptable index byte reached through the toolkit pointer.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: this makes the game dispatch
+  to cb_dispatchS200F348State_803FB3C (C comment).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_1_1.c, installed by recomp d7d53ba2; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_1_1.c, installed by recomp d7d53ba2; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: git log -1 --format=%h -S'Next sub_803FB28(' -- cport/src/game
@@ -25,8 +25,8 @@ evidence:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_initFullSetup_8005DBE runs the full battle-entry initialization and is the caller, so
-    this step belongs to battle setup.
+  detail: battle_initFullSetup_8005DBE runs the full battle-entry initialization and is the caller, so this step
+    belongs to battle setup.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803FB28|battle_resetS200F348StateAndDispatch_803FB28'
@@ -34,14 +34,14 @@ evidence:
   result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s, bn6f/include/structs/S200F348.inc'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: ZeroFillByWord is the only callee and it only zero-fills memory, so the function's work is the
-    clear plus the state change.
+  detail: ZeroFillByWord is the only callee and it only zero-fills memory, so the function's work is the clear plus
+    the state change.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The C calls call_ZeroFillByWord_sub_803FB28(A_eS200F348, 8), which matches the assembly with
-    r0 set to eS200F348 and r1 set to 8. ZeroFillByWord is confirmed.
+  detail: The C calls call_ZeroFillByWord_sub_803FB28(A_eS200F348, 8), which matches the assembly with r0 set to
+    eS200F348 and r1 set to 8. ZeroFillByWord is confirmed.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803FB28' bn6f | grep -v '// symdb:'
@@ -54,32 +54,30 @@ evidence:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The dispatch target cb_dispatchS200F348State_803FB3C comes only from the C comment. The code
-    itself only sets the index.
+  detail: The dispatch target cb_dispatchS200F348State_803FB3C comes only from the C comment. The code itself only
+    sets the index.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller battle_initFullSetup_8005DBE is confirmed. It runs this as part of the battle-entry
-    setup sequence.
+  detail: The caller battle_initFullSetup_8005DBE is confirmed. It runs this as part of the battle-entry setup sequence.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_resetS200F348StateAndDispatch_803FB28
-  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_st_r11_ed 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
     then: after(u8(Toolkit.MainJumptableIndexPtr)) == 0x14
     round: 1
   - when: '1'
-    then: calls(ZeroFillByWord) == 1 and arg(ZeroFillByWord, 0) == eS200F348 and arg(ZeroFillByWord, 1)
-      == 8
+    then: calls(ZeroFillByWord) == 1 and arg(ZeroFillByWord, 0) == eS200F348 and arg(ZeroFillByWord, 1) == 8
     round: 1
   - when: '1'
     then: after(u32(eS200F348)) == 0 and after(u32(eS200F348 + 4)) == 0
@@ -107,11 +105,15 @@ changes:
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_resetS200F348StateAndDispatch_803FB28. Clears the 8-byte buffer
-    at eS200F348 with ZeroFillByWord, then writes 0x14 to the main jumptable index byte reached through
-    the toolkit pointer. The C comment says this makes the game dispatch to cb_dispatchS200F348State_803FB3C.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_resetS200F348StateAndDispatch_803FB28. Clears the 8-byte buffer at eS200F348 with
+    ZeroFillByWord, then writes 0x14 to the main jumptable index byte reached through the toolkit pointer. The C
+    comment says this makes the game dispatch to cb_dispatchS200F348State_803FB3C.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_803FB28

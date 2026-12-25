@@ -2,36 +2,34 @@ name: battleObject_advancePhaseAfterTimer30
 address: '0x080BDEF0'
 kind: function
 status: confirmed
-summary: Battle object phase handler that waits 30 frames on first entry, then advances the object to
-  phase 4 when the timer expires
+summary: Battle object phase handler that waits 30 frames on first entry, then advances the object to phase 4 when
+  the timer expires
 interface: (r5 = battle object) -> r0 = 0/next phase written to object; flags preserved
 details: This is a per-object phase update routine taking the battle object in r5. On the first run (PhaseInitialized
-  flag byte at +PhaseInitialized is zero) it stores 0x1E (30) into the halfword Timer field and writes
-  4 to the PhaseInitialized byte, marking init done. Every frame it decrements the Timer halfword; while
-  the result is positive it returns. When the timer reaches zero it writes phase value 4 into the combined
-  CurPhaseAndPhaseInitialized halfword, moving the object into its next state.
+  flag byte at +PhaseInitialized is zero) it stores 0x1E (30) into the halfword Timer field and writes 4 to the
+  PhaseInitialized byte, marking init done. Every frame it decrements the Timer halfword; while the result is positive
+  it returns. When the timer reaches zero it writes phase value 4 into the combined CurPhaseAndPhaseInitialized
+  halfword, moving the object into its next state.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r5,#oBattleObject_PhaseInitialized]; tst/bne shows first-run init guard; mov r0,#0x1e;
-    strh r0,[r5,#oBattleObject_Timer] initializes a 30-frame countdown; ldrh r0,[r5,#oBattleObject_Timer];
-    sub r0,#1; bgt loops the decrement each frame; mov r0,#4; strh r0,[r5,#oBattleObject_CurPhaseAndPhaseInitialized]
-    sets the next phase to 4 on timeout
+  detail: ldrb r0,[r5,#oBattleObject_PhaseInitialized]; tst/bne shows first-run init guard; mov r0,#0x1e; strh r0,[r5,#oBattleObject_Timer]
+    initializes a 30-frame countdown; ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; bgt loops the decrement each
+    frame; mov r0,#4; strh r0,[r5,#oBattleObject_CurPhaseAndPhaseInitialized] sets the next phase to 4 on timeout
   refs:
   - bn6f/asm/asm31.s:13029
   reproduce: python3 tools/asmcat.py 0x080BDEF0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112; the run''s proposed name battle_phaseWait30Frames
-    was contested; tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed,
-    minimax/MiniMax-M3 agreed)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112; the run''s proposed name battle_phaseWait30Frames was contested; tools/investigate_land.py
+    dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3 agreed)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_advancePhaseAfterTimer30
-  result: 3 predictions held on every call that met their condition (12 different calls from 3 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 3 predictions held on every call that met their condition (12 different calls from 3 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c11_1 1 2 3 30; scn_co_r11_own 1 2 3 30; scn_w4b_r9_c121 1 2 3 30
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -44,8 +42,8 @@ evidence:
     then: after(BattleObject(r5).CurPhase) == 4
     round: 1
 open_questions:
-- which battle objects use this phase and what phase 4 does in their state machine; no callers or callees
-  are known to confirm
+- which battle objects use this phase and what phase 4 does in their state machine; no callers or callees are known
+  to confirm
 sources:
 - wf investigate investigate-20261019-052112
 changes:
@@ -61,5 +59,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BDEF0

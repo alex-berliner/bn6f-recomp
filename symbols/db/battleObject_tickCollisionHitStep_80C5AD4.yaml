@@ -2,32 +2,32 @@ name: battleObject_tickCollisionHitStep_80C5AD4
 address: '0x080C5AD4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickCollisionHitStep_80C5AD4. Per-frame step for a battle object''s
-  attack: presents and removes its collision data and spawns the hit effect. It then either clears its
-  collision region and goes to the destroy state at once, or checks the panel flags, advances the timed
-  animation stages and counts down its timer.'
+summary: 'Proposed name: battleObject_tickCollisionHitStep_80C5AD4. Per-frame step for a battle object''s attack:
+  presents and removes its collision data and spawns the hit effect. It then either clears its collision region
+  and goes to the destroy state at once, or checks the panel flags, advances the timed animation stages and counts
+  down its timer.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickCollisionHitStep_80C5AD4.
-  Per-frame step for a battle object that has been hit: removes its collision data, spawns the hit effect,
-  checks the panel flags, counts down a timer and sends the object to the destroy state when it runs out.
+  Per-frame step for a battle object that has been hit: removes its collision data, spawns the hit effect, checks
+  the panel flags, counts down a timer and sends the object to the destroy state when it runs out.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: going to the destroy state
-  when the timer runs out.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: going to the destroy state when the
+  timer runs out.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C5AD4(' -- cport/src/game
   result: 5b46f4fa0
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x7_80C5A34 is a per-frame state dispatcher that runs a middle handler for a battle object,
-    which fits this function being the per-frame collision-hit step.
+  detail: t3_0x7_80C5A34 is a per-frame state dispatcher that runs a middle handler for a battle object, which fits
+    this function being the per-frame collision-hit step.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C5AD4|battleObject_tickCollisionHitStep_80C5AD4'
@@ -36,25 +36,25 @@ evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: It calls object_removeCollisionData and object_spawnCollisionEffect first, then checks battle_isBattleOver.
-    It reads the panel parameters, decrements oBattleObject_Timer, and writes CUR_STATE_DESTROY into the
-    state field when the timer reaches zero.
+    It reads the panel parameters, decrements oBattleObject_Timer, and writes CUR_STATE_DESTROY into the state field
+    when the timer reaches zero.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Its last call is object_presentCollisionData, which the callee description identifies as refreshing
-    collision state for an object that is in a collision.
+  detail: Its last call is object_presentCollisionData, which the callee description identifies as refreshing collision
+    state for an object that is in a collision.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickCollisionHitStep_80C5AD4
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 17 18; beastsp_r6 1 2 124 125
   predictions:
   - when: '1'
@@ -74,8 +74,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The exact meaning of the 0x1000 and 0x3800000 panel parameter bits and of the timer value 3 is not confirmed
-  by the context.
+- The exact meaning of the 0x1000 and 0x3800000 panel parameter bits and of the timer value 3 is not confirmed by
+  the context.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -88,11 +88,15 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickCollisionHitStep_80C5AD4. Per-frame step for a battle
-    object that has been hit: removes its collision data, spawns the hit effect, checks the panel flags,
-    counts down a timer and sends the object to the destroy state when it runs out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickCollisionHitStep_80C5AD4. Per-frame step for a battle object that has been
+    hit: removes its collision data, spawns the hit effect, checks the panel flags, counts down a timer and sends
+    the object to the destroy state when it runs out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C5AD4

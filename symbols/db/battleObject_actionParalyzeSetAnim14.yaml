@@ -2,46 +2,44 @@ name: battleObject_actionParalyzeSetAnim14
 address: '0x08105624'
 kind: function
 status: confirmed
-summary: 'Paralyze action variant: runs the standard paralysis handler, then forces the battle object''s
-  current animation to 0x14, which is also left in r0.'
+summary: 'Paralyze action variant: runs the standard paralysis handler, then forces the battle object''s current
+  animation to 0x14, which is also left in r0.'
 interface: (r5 = battle object pointer, r0-r3 passed through) -> r0 = result of battleObject_actionParalyze_80175B8;
   no flags of note
-details: 'The routine is a thin wrapper: it preserves r4/lr, tail-calls the known Paralyze action handler
-  (CurAction 4), and afterwards stores the byte 0x14 into the object''s oBattleObject_CurAnim field (r5
-  base). Since the paralyze handler commits the pushed-back position and waits out the paralysis counter,
-  this variant ends with the object switched to animation 0x14, presumably a dedicated paralyzed/stunned
-  pose. The object pointer lives in r5 rather than r0, matching the calling convention of action handlers
-  in this table. With no known callers, the exact meaning of animation 0x14 and which action table entry
-  dispatches here remain unconfirmed.
+details: 'The routine is a thin wrapper: it preserves r4/lr, tail-calls the known Paralyze action handler (CurAction
+  4), and afterwards stores the byte 0x14 into the object''s oBattleObject_CurAnim field (r5 base). Since the paralyze
+  handler commits the pushed-back position and waits out the paralysis counter, this variant ends with the object
+  switched to animation 0x14, presumably a dedicated paralyzed/stunned pose. The object pointer lives in r5 rather
+  than r0, matching the calling convention of action handlers in this table. With no known callers, the exact meaning
+  of animation 0x14 and which action table entry dispatches here remain unconfirmed.
 
 
-  The summary before the check on recorded calls (2026-12-25): Paralyze action variant: runs the standard
-  paralysis handler, then forces the battle object''s current animation to 0x14.
+  The summary before the check on recorded calls (2026-12-25): Paralyze action variant: runs the standard paralysis
+  handler, then forces the battle object''s current animation to 0x14.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: bl battleObject_actionParalyze_80175B8 — delegates to the documented Paralyze action handler;
-    mov r0,#0x14 / strb r0,[r5,#oBattleObject_CurAnim] — overwrites current animation byte with 0x14 after
-    paralysis handling; 6-instruction wrapper with pop {r4,pc} — no other state touched, pure action-handler
-    style thunk
+  detail: bl battleObject_actionParalyze_80175B8 — delegates to the documented Paralyze action handler; mov r0,#0x14
+    / strb r0,[r5,#oBattleObject_CurAnim] — overwrites current animation byte with 0x14 after paralysis handling;
+    6-instruction wrapper with pop {r4,pc} — no other state touched, pure action-handler style thunk
   refs:
   - bn6f/asm/asm31.s:166845
   - 0x080175B8 battleObject_actionParalyze_80175B8
   reproduce: python3 tools/asmcat.py 0x08105624
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_actionParalyzeSetAnim14
-  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1; scn_c12_1 1; scn_nc_3 1; scn_nc_4 1; scn_w4b_bxa_tengu 1; scn_w4p_cs2 1
   predictions:
   - when: '1'
@@ -68,10 +66,14 @@ changes:
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Paralyze action variant: runs the standard paralysis handler, then forces the battle
-    object''s current animation to 0x14.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Paralyze action variant: runs the standard paralysis handler, then forces the battle object''s current
+    animation to 0x14.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8105624

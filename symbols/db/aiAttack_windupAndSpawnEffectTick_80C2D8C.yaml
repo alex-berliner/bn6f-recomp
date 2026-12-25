@@ -2,45 +2,43 @@ name: aiAttack_windupAndSpawnEffectTick_80C2D8C
 address: '0x080C2D8C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_windupAndSpawnEffectTick_80C2D8C. Runs one tick of an attack windup:
-  on the first frame it starts the attack animation and spawns the attack object, and on a later tick
-  it spawns a dimming region together with an effect object.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: at a set timer value;
-  advances the phase when the timer runs out.
+summary: 'Proposed name: aiAttack_windupAndSpawnEffectTick_80C2D8C. Runs one tick of an attack windup: on the first
+  frame it starts the attack animation and spawns the attack object, and on a later tick it spawns a dimming region
+  together with an effect object.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: at a set timer value; advances
+  the phase when the timer runs out.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C2D8C(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call (PhaseInitialized is 0) it sets CurAnim to 5, spawns a type-1 attack object,
-    plays sound effect 0xB0, sets Timer to 0x14 and marks the phase initialized. This is a windup start
-    step.
+  detail: On the first call (PhaseInitialized is 0) it sets CurAnim to 5, spawns a type-1 attack object, plays sound
+    effect 0xB0, sets Timer to 0x14 and marks the phase initialized. This is a windup start step.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When Timer reaches 0xA it spawns an extra-vars object, a dimming collision region at the object's
-    panel, and an effect object at panel coordinates. Each spawn is a visual or hit-area step in the sequence.
+  detail: When Timer reaches 0xA it spawns an extra-vars object, a dimming collision region at the object's panel,
+    and an effect object at panel coordinates. Each spawn is a visual or hit-area step in the sequence.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each tick it decrements Timer, and when Timer is not positive it sets CurPhase to 8, which ends
-    the phase.
+  detail: Each tick it decrements Timer, and when Timer is not positive it sets CurPhase to 8, which ends the phase.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_80C2BE6 is the attack dispatcher for the same battle object, and the callees
-    (attack object spawn, effect spawn, sound) fit a timed attack animation.
+  detail: Its caller sub_80C2BE6 is the attack dispatcher for the same battle object, and the callees (attack object
+    spawn, effect spawn, sound) fit a timed attack animation.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2D8C|aiAttack_windupAndSpawnEffectTick_80C2D8C'
@@ -48,12 +46,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_windupAndSpawnEffectTick_80C2D8C
-  result: 5 predictions held on every call that met their condition (7 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (7 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_w4b_r9_c122 1 2 3 12 17 18 21
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -87,12 +85,15 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_windupAndSpawnEffectTick_80C2D8C. Runs one tick of an attack
-    windup: starts the attack animation and spawns the attack object on the first frame, then spawns a
-    dimming region and an effect object at a set timer value, and advances the phase when the timer runs
-    out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_windupAndSpawnEffectTick_80C2D8C. Runs one tick of an attack windup: starts the
+    attack animation and spawns the attack object on the first frame, then spawns a dimming region and an effect
+    object at a set timer value, and advances the phase when the timer runs out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C2D8C

@@ -2,48 +2,46 @@ name: object_wait30ThenCheckPanelSolid
 address: '0x080BD0DA'
 kind: function
 status: confirmed
-summary: Battle-object phase handler that waits 30 frames, then picks the next action depending on whether
-  the object's panel is solid.
-interface: (r0 = unused scratch, r5 = battle object) -> r0 = clobbered by calls; sets oBattleObject_CurAction
-  (0xC if panel not solid, 4 if solid) and resets PhaseInitialized/phase to 0
-details: On first run (PhaseInitialized == 0) it sets oBattleObject_Timer to 0x1E (30 frames) and stores
-  phase 4 into PhaseInitialized, then returns. On subsequent runs it decrements the Timer and returns
-  until it hits zero. It then reads the object's PanelX/PanelY and calls object_isCurrentPanelSolid; if
-  the panel is solid it sets CurAction = 4, otherwise CurAction = 0xC, and in both cases zeroes CurPhaseAndPhaseInitialized
-  so the object's state machine re-enters from the start of the new action. This is a generic 'wait then
-  branch on terrain' phase used by some battle object whose action IDs 4 and 0xC are defined by its action
-  table.
+summary: Battle-object phase handler that waits 30 frames, then picks the next action depending on whether the object's
+  panel is solid.
+interface: (r0 = unused scratch, r5 = battle object) -> r0 = clobbered by calls; sets oBattleObject_CurAction (0xC
+  if panel not solid, 4 if solid) and resets PhaseInitialized/phase to 0
+details: On first run (PhaseInitialized == 0) it sets oBattleObject_Timer to 0x1E (30 frames) and stores phase 4
+  into PhaseInitialized, then returns. On subsequent runs it decrements the Timer and returns until it hits zero.
+  It then reads the object's PanelX/PanelY and calls object_isCurrentPanelSolid; if the panel is solid it sets CurAction
+  = 4, otherwise CurAction = 0xC, and in both cases zeroes CurPhaseAndPhaseInitialized so the object's state machine
+  re-enters from the start of the new action. This is a generic 'wait then branch on terrain' phase used by some
+  battle object whose action IDs 4 and 0xC are defined by its action table.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized]; mov r0,#0x1e; strh r0,[r5,#oBattleObject_Timer]
-    — one-time setup of a 30-frame delay (asm start); bl object_isCurrentPanelSolid after loading PanelX/PanelY
-    — the sole branch condition for the next action; strb #0xc vs strb #4 into oBattleObject_CurAction
-    — two mutually exclusive outcomes keyed on panel solidity; mov r0,#0; strh r0,[r5,#oBattleObject_CurPhaseAndPhaseInitialized]
-    — both outcomes reset the phase state machine; no callers known; structure fields all match the shared
-    battle-object layout used by object_* helpers'
+  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized]; mov r0,#0x1e; strh r0,[r5,#oBattleObject_Timer] — one-time
+    setup of a 30-frame delay (asm start); bl object_isCurrentPanelSolid after loading PanelX/PanelY — the sole
+    branch condition for the next action; strb #0xc vs strb #4 into oBattleObject_CurAction — two mutually exclusive
+    outcomes keyed on panel solidity; mov r0,#0; strh r0,[r5,#oBattleObject_CurPhaseAndPhaseInitialized] — both
+    outcomes reset the phase state machine; no callers known; structure fields all match the shared battle-object
+    layout used by object_* helpers'
   refs:
   - bn6f/asm/asm31.s:10934
   - 0x0800CCA6 object_isCurrentPanelSolid
   reproduce: python3 tools/asmcat.py 0x080BD0DA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_wait30ThenCheckPanelSolid
-  result: 8 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 8 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_1 1 2 3 31; scn_w4b_r9_c111 1 2 3 31
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).Timer) in [29, 30] and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
     round: 1
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurAction)
-      == BattleObject(r5).CurAction
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
     round: 1
   - when: after(BattleObject(r5).CurAction) != BattleObject(r5).CurAction
     then: after(BattleObject(r5).CurAction) in [4, 0xC]
@@ -55,19 +53,18 @@ evidence:
     then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 1
   - when: changed(BattleObject(r5).CurAction) and calls(object_getPanelParameters) == 1
-    then: (after(BattleObject(r5).CurAction) == 4) == ((result(object_getPanelParameters, 0) & 0x10) !=
-      0)
+    then: (after(BattleObject(r5).CurAction) == 4) == ((result(object_getPanelParameters, 0) & 0x10) != 0)
     round: 1
   - when: calls(object_getPanelParameters) >= 1
-    then: arg(object_getPanelParameters, 0) == BattleObject(r5).PanelX and arg(object_getPanelParameters,
-      1) == BattleObject(r5).PanelY
+    then: arg(object_getPanelParameters, 0) == BattleObject(r5).PanelX and arg(object_getPanelParameters, 1) ==
+      BattleObject(r5).PanelY
     round: 1
   - when: BattleObject(r5).PhaseInitialized != 0
     then: changed(BattleObject(r5).CurAction) == (signed(BattleObject(r5).Timer, 16) <= 1)
     round: 1
 open_questions:
-- which object(s) use this phase handler — no callers known, so the meaning of CurAction 4 vs 0xC for
-  that object's action table is unconfirmed
+- which object(s) use this phase handler — no callers known, so the meaning of CurAction 4 vs 0xC for that object's
+  action table is unconfirmed
 - what the 30-frame delay represents for this object (spawn delay, despawn grace period, etc.)
 sources:
 - wf investigate investigate-20261019-030611
@@ -84,5 +81,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BD0DA

@@ -2,53 +2,52 @@ name: entity_initSpriteAtSpawnPoint_811A998
 address: '0x0811A998'
 kind: function
 status: confirmed
-summary: 'Proposed name: entity_initSpriteAtSpawnPoint_811A998. Initialises an entity''s sprite: loads
-  its animation data, sets its animation, palette, priority and sub-record field, sets its coordinates,
-  sets the state byte to 4, and then calls the per-frame tick.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: on first use; sets
-  its type byte; the particular sprite setup, animation, palette, priority and sub-record values; coordinate
-  pair looked up by byte +5.
+summary: 'Proposed name: entity_initSpriteAtSpawnPoint_811A998. Initialises an entity''s sprite: loads its animation
+  data, sets its animation, palette, priority and sub-record field, sets its coordinates, sets the state byte to
+  4, and then calls the per-frame tick.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: on first use; sets its type
+  byte; the particular sprite setup, animation, palette, priority and sub-record values; coordinate pair looked
+  up by byte +5.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Sets the state byte to 0x23, loads a graphics block, copies the animation index from byte +4,
-    then calls sprite_setAnimation, sprite_loadAnimationData, sprite_noShadow, sprite_setPalette with
-    0, and sprite_setPriority_8002E14 with 2.
+  detail: Sets the state byte to 0x23, loads a graphics block, copies the animation index from byte +4, then calls
+    sprite_setAnimation, sprite_loadAnimationData, sprite_noShadow, sprite_setPalette with 0, and sprite_setPriority_8002E14
+    with 2.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads x and y coordinates from a word table at byte_811A9F8 indexed by byte +5 and passes them
-    to sprite_setCoordinates, then writes 4 to the state byte and tail-calls sub_811AA14.
+  detail: Reads x and y coordinates from a word table at byte_811A9F8 indexed by byte +5 and passes them to sprite_setCoordinates,
+    then writes 4 to the state byte and tail-calls sub_811AA14.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called as the first state handler from sub_811A978, which selects it by the state byte, so it
-    acts as the initialization state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A998|entity_initSpriteAtSpawnPoint_811A998'
-    bn6f | grep -v '// symdb:'
+  detail: Called as the first state handler from sub_811A978, which selects it by the state byte, so it acts as
+    the initialization state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A998|entity_initSpriteAtSpawnPoint_811A998' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly writes 0x23 to [r5] and calls sprite_setAnimation, sprite_loadAnimationData, sprite_noShadow,
-    sprite_setPalette with 0, sprite_setPriority_8002E14 with 2, and sprite_setSubRecordFieldA_8003060
-    with 4. These are the setup steps the summary lists.
+    sprite_setPalette with 0, sprite_setPriority_8002E14 with 2, and sprite_setSubRecordFieldA_8003060 with 4. These
+    are the setup steps the summary lists.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811A998' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Coordinates come from byte_811A9F8 indexed by the byte at [r5,#5] shifted left by 2, so each
-    entry is four bytes holding an x and a y halfword. That matches the spawn position from a table. The
-    function ends by storing 4 into the state byte and calling sub_811AA14, which matches moving into
-    the update state.
+  detail: Coordinates come from byte_811A9F8 indexed by the byte at [r5,#5] shifted left by 2, so each entry is
+    four bytes holding an x and a y halfword. That matches the spawn position from a table. The function ends by
+    storing 4 into the state byte and calling sub_811AA14, which matches moving into the update state.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check entity_initSpriteAtSpawnPoint_811A998
-  result: 9 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_folder.a 0 1; link_folder.b 0 2
   predictions:
   - when: '1'
@@ -101,12 +100,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: entity_initSpriteAtSpawnPoint_811A998. Initialises an entity''s sprite
-    on first use: sets its type byte and sprite setup, animation, palette, priority and sub-record fields,
-    places it at a coordinate pair looked up by byte +5, sets the state to 4, and then calls the per-frame
-    tick.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: entity_initSpriteAtSpawnPoint_811A998. Initialises an entity''s sprite on first use: sets
+    its type byte and sprite setup, animation, palette, priority and sub-record fields, places it at a coordinate
+    pair looked up by byte +5, sets the state to 4, and then calls the per-frame tick.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_811A998

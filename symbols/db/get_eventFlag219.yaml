@@ -4,36 +4,36 @@ kind: function
 status: confirmed
 summary: Returns 1 if event flag 0x219 is set, else 0.
 interface: () -> r0 = 1 if EVENT_219 set else 0; ZF from final mov/pop is meaningless
-details: 'Trivial predicate: zeroes r4, tests EVENT_219 via TestEventFlagFromImmediate, sets r4=1 when
-  the flag is set (branch on Z), and returns r4 in r0. No other state is touched. Its only behavior is
-  exposing flag 219 as a C-like boolean, presumably consumed by scripts or code that needs a 0/1 rather
-  than flags. Without knowing what EVENT_219 represents, the in-game meaning can''t be stated beyond that.
+details: 'Trivial predicate: zeroes r4, tests EVENT_219 via TestEventFlagFromImmediate, sets r4=1 when the flag
+  is set (branch on Z), and returns r4 in r0. No other state is touched. Its only behavior is exposing flag 219
+  as a C-like boolean, presumably consumed by scripts or code that needs a 0/1 rather than flags. Without knowing
+  what EVENT_219 represents, the in-game meaning can''t be stated beyond that.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: a boolean wrapper over one
-  story-progress flag (that the flag tracks story progress).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: a boolean wrapper over one story-progress
+  flag (that the flag tracks story progress).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: mov r4,#0 / bl TestEventFlagFromImmediate(EVENT_219) / beq skip / mov r4,#1 — classic flag-to-bool
-    conversion; mov r0,r4; pop {r4,pc} — returns the boolean in r0; sole callee TestEventEventFlagFromImmediate
-    is a known story-flag tester, confirming the domain
+  detail: mov r4,#0 / bl TestEventFlagFromImmediate(EVENT_219) / beq skip / mov r4,#1 — classic flag-to-bool conversion;
+    mov r0,r4; pop {r4,pc} — returns the boolean in r0; sole callee TestEventEventFlagFromImmediate is a known story-flag
+    tester, confirming the domain
   refs:
   - bn6f/asm/asm29.s:11379
   - 0x0802F164 TestEventFlagFromImmediate
   reproduce: python3 tools/asmcat.py 0x080AA7FC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check get_eventFlag219
-  result: 3 predictions held on every call that met their condition (5 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1 2; beastsp_r8 1; beastsp_r9 1
   predictions:
   - when: '1'
@@ -43,8 +43,8 @@ evidence:
     then: stores() == 0
     round: 1
   - when: '1'
-    then: (any_arg(TestEventFlagFromImmediate, 0, 2) and any_arg(TestEventFlagFromImmediate, 1, 0x19))
-      or any_arg(TestEventFlag, 0, 0x219)
+    then: (any_arg(TestEventFlagFromImmediate, 0, 2) and any_arg(TestEventFlagFromImmediate, 1, 0x19)) or any_arg(TestEventFlag,
+      0, 0x219)
     round: 1
 open_questions:
 - what EVENT_219 means in-game (no caller known to give context)
@@ -61,10 +61,13 @@ changes:
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns 1 if event flag EVENT_219 is set, else 0 — a boolean wrapper over one story-progress
-    flag.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns 1 if event flag EVENT_219 is set, else 0 — a boolean wrapper over one story-progress flag.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80AA7FC

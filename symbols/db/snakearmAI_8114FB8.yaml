@@ -3,33 +3,33 @@ address: '0x08114FB8'
 kind: function
 status: confirmed
 summary: Spawns between one and seven snake arm related objects through spawnSnakearmRelatedObject_t1_0x22_80BE6D8.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: Loops over seven slots;
-  for one of two configurations; for each slot that is not the 0xff end marker; using the object''s bytes
-  at offsets 0x62 and 0x63 and the AI data version.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: Loops over seven slots; for
+  one of two configurations; for each slot that is not the 0xff end marker; using the object''s bytes at offsets
+  0x62 and 0x63 and the AI data version.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop runs from index 0 to 6. Each pass reads a byte from a table selected by r1 and skips
-    the entry when it equals 0xff. Otherwise it reads a value from a second table indexed by version times
-    7 plus the slot, then calls spawnSnakearmRelatedObject_t1_0x22_80BE6D8 with the object bytes at 0x62
-    and 0x63, the version and that value.
+  detail: The loop runs from index 0 to 6. Each pass reads a byte from a table selected by r1 and skips the entry
+    when it equals 0xff. Otherwise it reads a value from a second table indexed by version times 7 plus the slot,
+    then calls spawnSnakearmRelatedObject_t1_0x22_80BE6D8 with the object bytes at 0x62 and 0x63, the version and
+    that value.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The two callers are snakearmAI_attack0xa_0x0_81144E8 and snakearmAI_update_0x4_8114856. Both
-    are snake arm AI states, so this is a shared spawn routine that runs during those states.
+  detail: The two callers are snakearmAI_attack0xa_0x0_81144E8 and snakearmAI_update_0x4_8114856. Both are snake
+    arm AI states, so this is a shared spawn routine that runs during those states.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_8114FB8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearmAI_8114FB8
-  result: 3 predictions held on every call that met their condition (12 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (12 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 8 11; beastsp_r4 1 2; beastsp_r6 1 2 9 14; scn_st2_r11_ed 1 4
   predictions:
   - when: '1'
@@ -43,9 +43,9 @@ evidence:
     then: unchanged(u8(r5 + 0x62), u8(r5 + 0x63))
     round: 2
 open_questions:
-- What the spawned objects are and what the two table sets (selected by r1) represent. Also note that
-  the 0xff marker and the table layout suggest a fixed spawn pattern, but the exact pattern is not confirmed
-  here. The label loc_8114FC2 is an internal loop label, not a separate callee.
+- What the spawned objects are and what the two table sets (selected by r1) represent. Also note that the 0xff marker
+  and the table layout suggest a fixed spawn pattern, but the exact pattern is not confirmed here. The label loc_8114FC2
+  is an internal loop label, not a separate callee.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -54,9 +54,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Loops over seven slots for one of two configurations and spawns a snake arm related object
-    for each slot that is not the 0xff end marker, using the object''s bytes at offsets 0x62 and 0x63
-    and the AI data version.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Loops over seven slots for one of two configurations and spawns a snake arm related object for each slot
+    that is not the 0xff end marker, using the object''s bytes at offsets 0x62 and 0x63 and the AI data version.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

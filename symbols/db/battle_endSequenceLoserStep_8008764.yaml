@@ -2,59 +2,58 @@ name: battle_endSequenceLoserStep_8008764
 address: '0x08008764'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_endSequenceLoserStep_8008764. Runs the losing-side step of the end-of-battle
-  sequence: checks cross-network battle readiness, sets the loser side without advancing the substate
-  in that same call, and advances the battle end substate.'
+summary: 'Proposed name: battle_endSequenceLoserStep_8008764. Runs the losing-side step of the end-of-battle sequence:
+  checks cross-network battle readiness, sets the loser side without advancing the substate in that same call, and
+  advances the battle end substate.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_endSequenceLoserStep_8008764.
-  Runs the losing-side step of the end-of-battle sequence: sets up the HUD and loser side on the first
-  frame, then counts down and advances the battle end substate.
+  Runs the losing-side step of the end-of-battle sequence: sets up the HUD and loser side on the first frame, then
+  counts down and advances the battle end substate.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets up the HUD; on the first
-  frame; counts down; for link play.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets up the HUD; on the first frame;
+  counts down; for link play.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm00_1_800801C.c, installed by recomp 838ee991c; that batch's
-    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm00_1_800801C.c, installed by recomp 838ee991c; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm00_1_800801C.c
   reproduce: git log -1 --format=%h -S'Next sub_8008764(' -- cport/src/game
   result: 838ee991c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first frame (sequence byte +3 is zero) it writes the loser side as the inverse of the
-    player side into the battle state, plays the loser song if the battle effects flag allows it, and
-    starts a kind 0x18 battle effect. Later frames decrement a countdown at +8.
+  detail: On the first frame (sequence byte +3 is zero) it writes the loser side as the inverse of the player side
+    into the battle state, plays the loser song if the battle effects flag allows it, and starts a kind 0x18 battle
+    effect. Later frames decrement a countdown at +8.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Once the countdown reaches zero and comm_checkCrossNetBattleReady returns 0, it writes substate
-    2 to oGameState_BattleEndSubState and calls eStruct200A008_setUnk02 with 1. This is the hand-off to
-    the next end-of-battle phase.
+  detail: Once the countdown reaches zero and comm_checkCrossNetBattleReady returns 0, it writes substate 2 to oGameState_BattleEndSubState
+    and calls eStruct200A008_setUnk02 with 1. This is the hand-off to the next end-of-battle phase.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_80084F0 is unnamed, but sub_8008928 is called from battle_processBattleResultPhase,
-    which shows the function belongs to the battle result sequence.
+  detail: Its caller sub_80084F0 is unnamed, but sub_8008928 is called from battle_processBattleResultPhase, which
+    shows the function belongs to the battle result sequence.
   refs:
   - cport/src/game/asm00_1_800801C.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008764|battle_endSequenceLoserStep_8008764'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8008764|battle_endSequenceLoserStep_8008764' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_endSequenceLoserStep_8008764
-  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_vm_1 1 2 3 60 61 102
   predictions:
   - when: '1'
@@ -71,8 +70,7 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm00_1_800801C.c
 open_questions:
-- The name is a loser-only step, but the winner path and the exact role of sub_80084F0 are not in this
-  context.
+- The name is a loser-only step, but the winner path and the exact role of sub_80084F0 are not in this context.
 sources:
 - tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)
 changes:
@@ -85,11 +83,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_endSequenceLoserStep_8008764. Runs the losing-side step of the
-    end-of-battle sequence: sets up the HUD and loser side on the first frame, then counts down and advances
-    the battle end substate.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_endSequenceLoserStep_8008764. Runs the losing-side step of the end-of-battle sequence:
+    sets up the HUD and loser side on the first frame, then counts down and advances the battle end substate.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8008764

@@ -2,43 +2,43 @@ name: aiAttack_armTargetPanelAndTick_80FFE72
 address: '0x080FFE72'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_armTargetPanelAndTick_80FFE72. Arms an AI attack on the first pass by
-  picking a target panel, then counts down its timer and highlights the target on later passes.'
+summary: 'Proposed name: aiAttack_armTargetPanelAndTick_80FFE72. Arms an AI attack on the first pass by picking
+  a target panel, then counts down its timer and highlights the target on later passes.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_80FFE72(' -- cport/src/game
   result: f78f8d01
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When AttackElement is zero, the function sets it to 4, calls battle_getPanelBehindScanHit, and
-    stores the result as the target panel X. If no panel is found it calls object_exitAttackState. Otherwise
-    it sets the animation, sets a counter time, and loads a step timer. Later calls decrement the step
-    timer, set HitElement to 8 when it expires, and call ai_highlightTargetPanel on some charge cycles.
+  detail: When AttackElement is zero, the function sets it to 4, calls battle_getPanelBehindScanHit, and stores
+    the result as the target panel X. If no panel is found it calls object_exitAttackState. Otherwise it sets the
+    animation, sets a counter time, and loads a step timer. Later calls decrement the step timer, set HitElement
+    to 8 when it expires, and call ai_highlightTargetPanel on some charge cycles.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller ai_attackHitElementBranchTable is an attack-state dispatcher that selects one of
-    four handlers by the HitElement byte. This matches a multi-phase attack handler.
+  detail: The caller ai_attackHitElementBranchTable is an attack-state dispatcher that selects one of four handlers
+    by the HitElement byte. This matches a multi-phase attack handler.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFE72|aiAttack_armTargetPanelAndTick_80FFE72'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFE72|aiAttack_armTargetPanelAndTick_80FFE72' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_armTargetPanelAndTick_80FFE72
-  result: 5 predictions held on every call that met their condition (19 different calls from 4 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (19 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2a 1 2 5; beastsp_r2b 1 2 3 5 6 29 56 81; beastsp_r3 3 6 26 50; beastsp_r4 1 2 5 50
   predictions:
   - when: calls(battle_getPanelBehindScanHit) > 0
@@ -59,8 +59,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
-- The exact meaning of the counter time value 0x12 and of the step timer and charge cycle fields is not
-  clear from this code alone.
+- The exact meaning of the counter time value 0x12 and of the step timer and charge cycle fields is not clear from
+  this code alone.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -76,5 +76,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FFE72

@@ -2,40 +2,40 @@ name: cutscene_runObjectTextScript_8098370
 address: '0x08098370'
 kind: function
 status: confirmed
-summary: 'Proposed name: cutscene_runObjectTextScript_8098370. Starts the text script whose index is stored
-  in the object at offset 4, then returns zero.'
+summary: 'Proposed name: cutscene_runObjectTextScript_8098370. Starts the text script whose index is stored in the
+  object at offset 4, then returns zero.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat27.c, installed by recomp f8202096; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat27.c, installed by recomp f8202096; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat27.c
   reproduce: git log -1 --format=%h -S'Next sub_8098370(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
   date: '2026-12-09'
-  detail: CutsceneScriptObjectInteract_8098358 refers to this function, so it runs when a cutscene object
-    is interacted with. The name fits the cutscene prefix of that caller.
+  detail: CutsceneScriptObjectInteract_8098358 refers to this function, so it runs when a cutscene object is interacted
+    with. The name fits the cutscene prefix of that caller.
   refs:
   - cport/src/game/dat27.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098370|cutscene_runObjectTextScript_8098370'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098370|cutscene_runObjectTextScript_8098370' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat27.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads eTextScript2033404 and the byte at object+4, then calls chatbox_runScript.
-    chatbox_runScript loads a script entry from a TextScriptArchive by index and sets up the chatbox display.
+  detail: The function loads eTextScript2033404 and the byte at object+4, then calls chatbox_runScript. chatbox_runScript
+    loads a script entry from a TextScriptArchive by index and sets up the chatbox display.
   refs:
   - cport/src/game/dat27.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check cutscene_runObjectTextScript_8098370
-  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; story5 1; story8 1; story9 1
   predictions:
   - when: '1'
@@ -62,5 +62,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8098370

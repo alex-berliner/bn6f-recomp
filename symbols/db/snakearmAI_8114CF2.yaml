@@ -4,58 +4,55 @@ kind: function
 status: confirmed
 summary: 'Snake arm AI dispatcher: calls one of two routines chosen by the parity of the AI version, battle_stepCycleCounter3
   for even versions or sub_8114D44 for odd versions.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: It does nothing when
-  the object flag 0x8000 is set.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: It does nothing when the object
+  flag 0x8000 is set.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: snakearmAI_update_0x0_8114824 calls this routine, so it is the per-frame AI step for the snake
-    arm object.
+  detail: snakearmAI_update_0x0_8114824 calls this routine, so it is the per-frame AI step for the snake arm object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_8114CF2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls object_getFlag and tests bit 0x8000. If the bit is set, it returns 0 without doing
-    anything else.
+  detail: It calls object_getFlag and tests bit 0x8000. If the bit is set, it returns 0 without doing anything else.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Otherwise it indexes a six-entry table with the AI version byte at oAIData_Version_16 (version
-    0 to 2, 4 bytes each). The table alternates battle_stepCycleCounter3 and sub_8114D44, so each version
-    maps to one of these two handlers.
+  detail: Otherwise it indexes a six-entry table with the AI version byte at oAIData_Version_16 (version 0 to 2,
+    4 bytes each). The table alternates battle_stepCycleCounter3 and sub_8114D44, so each version maps to one of
+    these two handlers.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: battle_stepCycleCounter3 is a counter that returns 1 once it passes 3 and then resets. This
-    suggests the even versions run a timed, repeating action.
+  detail: battle_stepCycleCounter3 is a counter that returns 1 once it passes 3 and then resets. This suggests the
+    even versions run a timed, repeating action.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly calls object_getFlag, ANDs the result with the constant at dword_811509C (0x8000),
-    and branches. When the bit is set it sets r0 to 0 and returns, which matches the 'does nothing' part
-    of the summary.
+  detail: The assembly calls object_getFlag, ANDs the result with the constant at dword_811509C (0x8000), and branches.
+    When the bit is set it sets r0 to 0 and returns, which matches the 'does nothing' part of the summary.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_8114CF2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The version byte at oAIData_Version_16 is shifted left by 2 and used as an index into the table
-    at off_8114D14. The six table entries alternate between battle_stepCycleCounter3 and sub_8114D44,
-    so even versions use the counter and odd versions use sub_8114D44.
+  detail: The version byte at oAIData_Version_16 is shifted left by 2 and used as an index into the table at off_8114D14.
+    The six table entries alternate between battle_stepCycleCounter3 and sub_8114D44, so even versions use the counter
+    and odd versions use sub_8114D44.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The dispatch is done with mov lr, pc and bx r0, and the routine's return value is left in r0
-    when the function returns. The summary does not say this, but it does not change the meaning.
+  detail: The dispatch is done with mov lr, pc and bx r0, and the routine's return value is left in r0 when the
+    function returns. The summary does not say this, but it does not change the meaning.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_stepCycleCounter3 is described as a counter that resets after exceeding 3. That supports
-    the '4-step cycle counter' wording. sub_8114D44 has no entry, so its behaviour is not confirmed.
+  detail: battle_stepCycleCounter3 is described as a counter that resets after exceeding 3. That supports the '4-step
+    cycle counter' wording. sub_8114D44 has no entry, so its behaviour is not confirmed.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearmAI_8114CF2
-  result: 2 predictions held on every call that met their condition (10 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (10 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 7 8; beastsp_r4 1 2; beastsp_r6 1 2; scn_st2_r11_ed 1 2
   predictions:
   - when: not (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0x8000) and AIData(BattleObject(r5).AIDataPtr).Version_16
@@ -67,8 +64,8 @@ evidence:
     then: calls(sub_8114D44) == 1 and calls(battle_stepCycleCounter3) == 0
     round: 1
 open_questions:
-- What the 0x8000 flag means, what sub_8114D44 does, and what the version values stand for in game terms
-  are not shown here.
+- What the 0x8000 flag means, what sub_8114D44 does, and what the version values stand for in game terms are not
+  shown here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -89,9 +86,13 @@ changes:
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Snake arm AI dispatcher. It does nothing when the object flag 0x8000 is set. Otherwise
-    it calls one of two routines chosen by the AI version byte: battle_stepCycleCounter3 for even versions
-    or sub_8114D44 for odd versions.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Snake arm AI dispatcher. It does nothing when the object flag 0x8000 is set. Otherwise it calls one of
+    two routines chosen by the AI version byte: battle_stepCycleCounter3 for even versions or sub_8114D44 for odd
+    versions.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

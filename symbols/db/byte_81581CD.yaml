@@ -47,6 +47,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 open_questions:
 - The consuming code and the exact meaning of the values are not in the context, so the name is only a description
   of the data shape.

@@ -2,48 +2,46 @@ name: battle_spawnPanelAttackObject
 address: '0x080CF778'
 kind: function
 status: confirmed
-summary: Spawns battle object type 0x57, initializes it with panel coordinates, element, damage and alliance
-  from the caller, and hands its pointer back through a caller-supplied variable.
-interface: (r0 = panelX, r1 = panelY, r2 = element, r3/r5/r6/r7 = extra args incl. parent object in r5,
-  damage in r6, out-ptr in r7) -> r0 = new object ptr or 0 on failure; flags unchanged
-details: 'Wrapper around object_spawnType3: it sets r0=0x57 as the object type and passes the caller''s
-  r1-r3 through as the remaining spawn arguments. The push/pop dance preserves the caller''s r0-r2 across
-  the call, and on success they are stored into the new object as PanelX, PanelY and Element. The parent
-  object passed in r5 donates its AllianceAndDirectionFlip word and is recorded in RelatedObject1Ptr;
-  r6 is written to the DamageAndStaminaDamageCounterDisabler field. r7 must point to a word: it is stored
-  in ExtraVars and the new object''s pointer is written back through it, cross-linking caller and object.
-  Finally oObjectHeader_Flags gets bit 0x10 ORed in. On spawn failure r0=0 and nothing is written.'
+summary: Spawns battle object type 0x57, initializes it with panel coordinates, element, damage and alliance from
+  the caller, and hands its pointer back through a caller-supplied variable.
+interface: (r0 = panelX, r1 = panelY, r2 = element, r3/r5/r6/r7 = extra args incl. parent object in r5, damage in
+  r6, out-ptr in r7) -> r0 = new object ptr or 0 on failure; flags unchanged
+details: 'Wrapper around object_spawnType3: it sets r0=0x57 as the object type and passes the caller''s r1-r3 through
+  as the remaining spawn arguments. The push/pop dance preserves the caller''s r0-r2 across the call, and on success
+  they are stored into the new object as PanelX, PanelY and Element. The parent object passed in r5 donates its
+  AllianceAndDirectionFlip word and is recorded in RelatedObject1Ptr; r6 is written to the DamageAndStaminaDamageCounterDisabler
+  field. r7 must point to a word: it is stored in ExtraVars and the new object''s pointer is written back through
+  it, cross-linking caller and object. Finally oObjectHeader_Flags gets bit 0x10 ORed in. On spawn failure r0=0
+  and nothing is written.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl object_spawnType3 with r0=0x57 selects battle object type 0x57; pop {r1-r3,r5} recovers saved
-    r0-r2 which are stored to PanelX/PanelY/Element; ldrh from [r5,#oBattleObject_AllianceAndDirectionFlip]
-    and str r5,[r0,#RelatedObject1Ptr] link the new object to the parent in r5; str r0,[r7] plus str r7,[r0,#ExtraVars]
-    cross-link the caller's variable with the new object; orr of 0x10 into oObjectHeader_Flags marks the
-    freshly spawned object
+  detail: bl object_spawnType3 with r0=0x57 selects battle object type 0x57; pop {r1-r3,r5} recovers saved r0-r2
+    which are stored to PanelX/PanelY/Element; ldrh from [r5,#oBattleObject_AllianceAndDirectionFlip] and str r5,[r0,#RelatedObject1Ptr]
+    link the new object to the parent in r5; str r0,[r7] plus str r7,[r0,#ExtraVars] cross-link the caller's variable
+    with the new object; orr of 0x10 into oObjectHeader_Flags marks the freshly spawned object
   refs:
   - bn6f/asm/asm31.s:50745
   - 0x081036A6 sub_81036A6
   - 0x08003358 object_spawnType3
   reproduce: python3 tools/asmcat.py 0x080CF778
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnPanelAttackObject
-  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r5 1 2; beastsp_r6 1 2
   predictions:
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Index) == 0x57
     round: 1
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
-      (r1 & 0xFF)
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) == (r1 & 0xFF)
     round: 1
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
@@ -79,5 +77,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CF778

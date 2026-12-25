@@ -4,55 +4,51 @@ kind: function
 previous_names:
 - sub_8027E2C
 status: confirmed
-summary: 'Initializes the chip-select state for a turn: clears the 0x90-byte active-chip array, initializes
-  the active chip entries, builds the folder entry records, updates the beast-out counter, resets the
-  record slots and searches the folder and chip table for entries to select.'
-interface: '() -> r0 = 0x0b ; side effects: clears 0x90 bytes at the active-chip array, rewrites the beast-out
-  counter byte, resets record slots, writes to r4+4 and r5+6.'
-details: '- r5 is the caller''s battle object pointer; r10 is the toolkit. The function gets the active-chip
-  entry table (12-byte records indexed by an active-chip-slot id) via getLocOfActiveChips_8027E1C(0),
-  then zero-fills 0x90 bytes (12 records) at that address, exactly matching the per-battle-record layout
-  (see resetBattleRecordSlots_8027E90).
+summary: 'Initializes the chip-select state for a turn: clears the 0x90-byte active-chip array, initializes the
+  active chip entries, builds the folder entry records, updates the beast-out counter, resets the record slots and
+  searches the folder and chip table for entries to select.'
+interface: '() -> r0 = 0x0b ; side effects: clears 0x90 bytes at the active-chip array, rewrites the beast-out counter
+  byte, resets record slots, writes to r4+4 and r5+6.'
+details: '- r5 is the caller''s battle object pointer; r10 is the toolkit. The function gets the active-chip entry
+  table (12-byte records indexed by an active-chip-slot id) via getLocOfActiveChips_8027E1C(0), then zero-fills
+  0x90 bytes (12 records) at that address, exactly matching the per-battle-record layout (see resetBattleRecordSlots_8027E90).
 
-  - battle_updateBeastOutCounter_802A40C + resetBattleRecordSlots_8027E90 then repopulate the records,
-  with `eS20364C0.Unk_17` (or whatever ends up at the caller''s offset+4) being forced to 1 when a battle-mode
-  byte is non-zero — i.e. "flag the first chip slot as taken" when not in the canonical battle mode.
+  - battle_updateBeastOutCounter_802A40C + resetBattleRecordSlots_8027E90 then repopulate the records, with `eS20364C0.Unk_17`
+  (or whatever ends up at the caller''s offset+4) being forced to 1 when a battle-mode byte is non-zero — i.e. "flag
+  the first chip slot as taken" when not in the canonical battle mode.
 
-  - Reads `eBattleState_Unk_0d` and compares with r5+0x10/0x15; if they differ it calls sub_8015B5C (an
-  emotion-with-mood overload), otherwise the standard callPossiblyGetBattleEmotion_8015B54 path.
+  - Reads `eBattleState_Unk_0d` and compares with r5+0x10/0x15; if they differ it calls sub_8015B5C (an emotion-with-mood
+  overload), otherwise the standard callPossiblyGetBattleEmotion_8015B54 path.
 
-  - sub_8027F10 + battle_spawnMirrorFacingHelper_80280E0 + selectChipTableEntryIntoActiveSlot9_80280A2
-  + sub_8027F42 + table_findFirstOccupiedEntry_8028050 + folder_findFirstChipWithFlag_802806C fill in
-  the rest of the per-turn state (mirror helper, chip-table entry, first-occupied-row select, and shield/pickup
-  flag).
+  - sub_8027F10 + battle_spawnMirrorFacingHelper_80280E0 + selectChipTableEntryIntoActiveSlot9_80280A2 + sub_8027F42
+  + table_findFirstOccupiedEntry_8028050 + folder_findFirstChipWithFlag_802806C fill in the rest of the per-turn
+  state (mirror helper, chip-table entry, first-occupied-row select, and shield/pickup flag).
 
-  - Returns 0x0b in r0 across all 13 captured callsites; this is the post-init battle-subsystem phase
-  id for chip-select.
+  - Returns 0x0b in r0 across all 13 captured callsites; this is the post-init battle-subsystem phase id for chip-select.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes the chip-select active-state
-  (12 active-chip records), updates beast-out counter, and sets up the first row of selectable chips from
-  the folder.
+  The summary before the check on recorded calls (2026-12-25): Initializes the chip-select active-state (12 active-chip
+  records), updates beast-out counter, and sets up the first row of selectable chips from the folder.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 12 records; sets up the first
-  row of selectable chips.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 12 records; sets up the first row of
+  selectable chips.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- Captured callsites all enter with r0=0x1e/0x1c (battle subsystem id), r1=0xffff, r2=address
-    of a toolkit/BattleState struct, r3=0/2; r5 is a battle object pointer and exits with r0=0x0b. - `bl
-    getLocOfActiveChips_8027E1C` with r0=0 selects the 0th 12-byte record in the active-chip records;
-    `bl ZeroFillByWord` with r1=0x90 clears exactly 12 of those records. - `bl resetBattleRecordSlots_8027E90`
-    is the standard post-init for those 12 records and matches the post-zero state. - `bl battle_updateBeastOutCounter_802A40C`
-    writes the turn-counter at r5+6 — observed `ldrb r6,[r5,#6]` between the two `bl`s. - `mov r0,#1;
-    strb r0,[r4,#4]` is taken when `eBattleState_Unk_17` is non-zero, flagging the first chip as taken
-    (entry+4 = first record''s slot flag). - `cmp r1,#0; cmp r1,r2` against r5+0x10/0x15 is the route-select
-    guard for the two emotion wrappers (sub_8015B5C vs callPossiblyGetBattleEmotion_8015B54). - `bl selectChipTableEntryIntoActiveSlot9_80280A2`
-    aligns with copying the table entry into slot 9 of the active-chip records. - `bl folder_findFirstChipWithFlag_802806C`
-    and `bl table_findFirstOccupiedEntry_8028050` complete the row/cursor selection.'
+  detail: '- Captured callsites all enter with r0=0x1e/0x1c (battle subsystem id), r1=0xffff, r2=address of a toolkit/BattleState
+    struct, r3=0/2; r5 is a battle object pointer and exits with r0=0x0b. - `bl getLocOfActiveChips_8027E1C` with
+    r0=0 selects the 0th 12-byte record in the active-chip records; `bl ZeroFillByWord` with r1=0x90 clears exactly
+    12 of those records. - `bl resetBattleRecordSlots_8027E90` is the standard post-init for those 12 records and
+    matches the post-zero state. - `bl battle_updateBeastOutCounter_802A40C` writes the turn-counter at r5+6 — observed
+    `ldrb r6,[r5,#6]` between the two `bl`s. - `mov r0,#1; strb r0,[r4,#4]` is taken when `eBattleState_Unk_17`
+    is non-zero, flagging the first chip as taken (entry+4 = first record''s slot flag). - `cmp r1,#0; cmp r1,r2`
+    against r5+0x10/0x15 is the route-select guard for the two emotion wrappers (sub_8015B5C vs callPossiblyGetBattleEmotion_8015B54).
+    - `bl selectChipTableEntryIntoActiveSlot9_80280A2` aligns with copying the table entry into slot 9 of the active-chip
+    records. - `bl folder_findFirstChipWithFlag_802806C` and `bl table_findFirstOccupiedEntry_8028050` complete
+    the row/cursor selection.'
   refs:
   - bn6f/asm/asm03_0.s
   reproduce: 'python3 tools/asmcat.py 0x08027E2C
@@ -64,15 +60,15 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initChipSelectTurn_8027E2C
-  result: 7 predictions held on every call that met their condition (24 different calls from 16 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 4 24 36; beastsp_r2a 7; beastsp_r2b 1 10 11 12; beastsp_r5 1; beastsp_r6 1; scn_n_r11_ai3
-    1; scn_nv_r2_dust2 1 2; scn_nv_r2_tom2 1 2 3; scn_r4_boss1 1; scn_r4_boss4 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3
+  result: 7 predictions held on every call that met their condition (24 different calls from 16 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 4 24 36; beastsp_r2a 7; beastsp_r2b 1 10 11 12; beastsp_r5 1; beastsp_r6 1; scn_n_r11_ai3 1;
+    scn_nv_r2_dust2 1 2; scn_nv_r2_tom2 1 2 3; scn_r4_boss1 1; scn_r4_boss4 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3
     1; scn_w4b_r2_dust_b 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1
   predictions:
   - when: '1'
@@ -94,13 +90,12 @@ evidence:
     then: calls(resetBattleRecordSlots_8027E90) == 1
     round: 2
   - when: '1'
-    then: calls(folder_findFirstChipWithFlag_802806C) >= 1 and calls(table_findFirstOccupiedEntry_8028050)
-      >= 1
+    then: calls(folder_findFirstChipWithFlag_802806C) >= 1 and calls(table_findFirstOccupiedEntry_8028050) >= 1
     round: 2
 open_questions:
-- The exact meaning of `r5+0x10` vs `r5+0x15` (route/side chosen flag) and which sub_8015B5C vs standard
-  emotion path it actually chooses per call would need runtime profiling. The r4+4 "flag first chip taken
-  when battle-mode byte non-zero" reading is inferred from the only branch in this block.
+- The exact meaning of `r5+0x10` vs `r5+0x15` (route/side chosen flag) and which sub_8015B5C vs standard emotion
+  path it actually chooses per call would need runtime profiling. The r4+4 "flag first chip taken when battle-mode
+  byte non-zero" reading is inferred from the only branch in this block.
 sources:
 - discovery session 2026-10-14 batch 38 (outside model minimax/MiniMax-M3)
 changes:
@@ -113,8 +108,12 @@ changes:
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes the chip-select active-state (12 active-chip records), updates beast-out
-    counter, and sets up the first row of selectable chips from the folder.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes the chip-select active-state (12 active-chip records), updates beast-out counter, and sets
+    up the first row of selectable chips from the folder.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

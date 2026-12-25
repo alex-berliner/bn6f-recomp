@@ -2,17 +2,17 @@ name: t3_0x67_80D1514
 address: '0x080D1514'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for a battle object: runs the handler for its current state (variant
-  sprite setup, sub_80D15A4, or destroy), then always advances its sprite with the paused routine.'
+summary: 'Per-frame state dispatcher for a battle object: runs the handler for its current state (variant sprite
+  setup, sub_80D15A4, or destroy), then always advances its sprite with the paused routine.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The state index in oBattleObject_CurState selects battle_initVariantSpriteObject, sub_80D15A4
-    or object_genericDestroy from a jump table, the same pattern as the other two dispatchers.
+  detail: The state index in oBattleObject_CurState selects battle_initVariantSpriteObject, sub_80D15A4 or object_genericDestroy
+    from a jump table, the same pattern as the other two dispatchers.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_initVariantSpriteObject is described as the post-spawn setup for position, sprite, palette
-    and a variant picked from Param1. Placing it in the init state matches that description.
+  detail: battle_initVariantSpriteObject is described as the post-spawn setup for position, sprite, palette and
+    a variant picked from Param1. Placing it in the init state matches that description.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x67_80D1514' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
@@ -20,13 +20,13 @@ evidence:
   detail: object_updateSpritePaused runs after every state with no branch, the same as the 80D0F8C dispatcher.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x67_80D1514
-  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2 3 103 104 206; scn_w4b_r11_erase 1 2 3 103 104 206
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -57,3 +57,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

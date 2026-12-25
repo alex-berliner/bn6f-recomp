@@ -2,27 +2,26 @@ name: ai_clearAttackVar
 address: '0x080EB562'
 kind: function
 status: confirmed
-summary: Spawns a temporary attack object from the caller's actor state for an AI attack and keeps its
-  pointer in AIData+0x68.
+summary: Spawns a temporary attack object from the caller's actor state for an AI attack and keeps its pointer in
+  AIData+0x68.
 interface: (r5 = battle object; no args) -> r0 = clobbered by call; no meaningful return
-details: 'Loads the battle object''s AIData pointer (oBattleObject_AIDataPtr from r5), computes AIData+0x68,
-  and calls sub_80EB572 with that address in r0 and r1 = 0, which almost certainly writes 0 into that
-  field. Every known caller is an AI attack routine (buster shot, thunder-style attack) whose summaries
-  show state ticking and completion, so this is the cleanup/reset of the attack''s progress variable on
-  the final tick or when returning to idle. The shared callee with r1=0 strongly indicates a plain ''set
-  field to 0'' helper rather than anything object- or sprite-related.
+details: 'Loads the battle object''s AIData pointer (oBattleObject_AIDataPtr from r5), computes AIData+0x68, and
+  calls sub_80EB572 with that address in r0 and r1 = 0, which almost certainly writes 0 into that field. Every known
+  caller is an AI attack routine (buster shot, thunder-style attack) whose summaries show state ticking and completion,
+  so this is the cleanup/reset of the attack''s progress variable on the final tick or when returning to idle. The
+  shared callee with r1=0 strongly indicates a plain ''set field to 0'' helper rather than anything object- or sprite-related.
 
 
-  The summary before the check on recorded calls (2026-12-25): Resets a per-object AI attack variable
-  (AIData+0x68) to zero, used by attack state machines when their attack ends.
+  The summary before the check on recorded calls (2026-12-25): Resets a per-object AI attack variable (AIData+0x68)
+  to zero, used by attack state machines when their attack ends.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r1,[r5,#oBattleObject_AIDataPtr] / add r0,r0,#0x68 targets AIData field 0x68; mov r1,#0
-    before bl sub_80EB572: a zeroing write of one AI-data field; all listed callers (0x080EBE54, 0x080EB450,
-    0x080EC7C0, 0x080ECA50) are AI attack tick/state routines per their summaries'
+  detail: 'ldr r1,[r5,#oBattleObject_AIDataPtr] / add r0,r0,#0x68 targets AIData field 0x68; mov r1,#0 before bl
+    sub_80EB572: a zeroing write of one AI-data field; all listed callers (0x080EBE54, 0x080EB450, 0x080EC7C0, 0x080ECA50)
+    are AI attack tick/state routines per their summaries'
   refs:
   - bn6f/asm/asm31.s:110009
   - 0x080EBE54 battle_aiBusterAttackTick_80EBE54
@@ -30,19 +29,18 @@ evidence:
   - 0x080EC7C0 sub_80EC7C0
   - 0x080EB572 sub_80EB572
   reproduce: python3 tools/asmcat.py 0x080EB562
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_clearAttackVar
-  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r6 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1; story8
-    1
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1; story8 1
   predictions:
   - when: '1'
     then: calls(battle_spawnTempAttackFromActorState) == 1
@@ -73,8 +71,8 @@ coverage:
 - story9
 open_questions:
 - sub_80EB572 is unnamed; confirming it is a simple str r1,[r0] (or small setter) would raise confidence
-- exact meaning of AIData+0x68 (attack tick counter vs. attack id) would need a read of the callers' stores
-  to that field
+- exact meaning of AIData+0x68 (attack tick counter vs. attack id) would need a read of the callers' stores to that
+  field
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -87,10 +85,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Resets a per-object AI attack variable (AIData+0x68) to zero, used by attack state machines
-    when their attack ends.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Resets a per-object AI attack variable (AIData+0x68) to zero, used by attack state machines when their
+    attack ends.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EB562

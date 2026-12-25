@@ -2,38 +2,37 @@ name: battle_phasePlaySoundAndWait
 address: '0x080BDD40'
 kind: function
 status: confirmed
-summary: 'Battle-object action-step handler: plays sound effect 0x94 once, then waits 60 frames before
-  advancing the object''s action.'
-interface: (r5 = battle object, not passed in r0) -> void; no meaningful return, flags from PlaySoundEffect
-  call clobbered
-details: On first entry (PhaseInitialized == 0) it plays sound effect 0x94, sets oBattleObject_Timer to
-  0x3C (60 frames), sets oBattleObject_CurAnim to 3, and marks the phase initialized with 4. On subsequent
-  calls it decrements Timer each frame until it reaches zero, then adds 4 to oBattleObject_CurAction and
-  clears CurPhaseAndPhaseInitialized so the next action step begins. r5 is a battle object struct; only
-  Timer, CurAnim, CurAction, CurPhaseAndPhaseInitialized and the init flag are touched. The state machine
-  pattern (increment action by 4, reset phase) is the standard battle object action-step advance.
+summary: 'Battle-object action-step handler: plays sound effect 0x94 once, then waits 60 frames before advancing
+  the object''s action.'
+interface: (r5 = battle object, not passed in r0) -> void; no meaningful return, flags from PlaySoundEffect call
+  clobbered
+details: On first entry (PhaseInitialized == 0) it plays sound effect 0x94, sets oBattleObject_Timer to 0x3C (60
+  frames), sets oBattleObject_CurAnim to 3, and marks the phase initialized with 4. On subsequent calls it decrements
+  Timer each frame until it reaches zero, then adds 4 to oBattleObject_CurAction and clears CurPhaseAndPhaseInitialized
+  so the next action step begins. r5 is a battle object struct; only Timer, CurAnim, CurAction, CurPhaseAndPhaseInitialized
+  and the init flag are touched. The state machine pattern (increment action by 4, reset phase) is the standard
+  battle object action-step advance.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: first-run branch plays PlaySoundEffect(0x94) and stores timer 0x3C / anim 3 (asm lines 4-14);
-    main branch decrements oBattleObject_Timer and returns while bgt (loc_80BDD5C); on expiry adds 4 to
-    oBattleObject_CurAction and zeroes CurPhaseAndPhaseInitialized, the standard step-advance idiom
+  detail: first-run branch plays PlaySoundEffect(0x94) and stores timer 0x3C / anim 3 (asm lines 4-14); main branch
+    decrements oBattleObject_Timer and returns while bgt (loc_80BDD5C); on expiry adds 4 to oBattleObject_CurAction
+    and zeroes CurPhaseAndPhaseInitialized, the standard step-advance idiom
   refs:
   - bn6f/asm/asm31.s:12660
   - 0x080005CC PlaySoundEffect
   reproduce: python3 tools/asmcat.py 0x080BDD40
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_phasePlaySoundAndWait
-  result: 5 predictions held on every call that met their condition (12 different calls from 5 routes
-    or scenarios); the set passes for 3 of 24 other functions
-  calls: scn_c11_1 1; scn_c12_1 1 2 61; scn_co_r11_own 1 2 61; scn_w4b_r9_c111 1 2 61; scn_w4b_r9_c121
-    1 3
+  result: 5 predictions held on every call that met their condition (12 different calls from 5 routes or scenarios);
+    the set passes for 3 of 24 other functions
+  calls: scn_c11_1 1; scn_c12_1 1 2 61; scn_co_r11_own 1 2 61; scn_w4b_r9_c111 1 2 61; scn_w4b_r9_c121 1 3
   predictions:
   - when: '1'
     then: calls(PlaySoundEffect) == (BattleObject(r5).PhaseInitialized == 0)
@@ -68,5 +67,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BDD40

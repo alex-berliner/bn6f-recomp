@@ -2,58 +2,55 @@ name: aiAttack_advanceMoveAndArrive_80F3DC0
 address: '0x080F3DC0'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_advanceMoveAndArrive_80F3DC0. Each frame moves the object by its velocity
-  on both axes, refreshes its panel and collision data, and counts down the step timer. On arrival it
-  commits the reserved panel, releases the reservation, rebuilds coordinates and collision panels, clears
-  flag 0x40, sets an object flag, and calls the attack exit routine.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: that the flag set
-  on arrival is the currently-moving flag.
+summary: 'Proposed name: aiAttack_advanceMoveAndArrive_80F3DC0. Each frame moves the object by its velocity on both
+  axes, refreshes its panel and collision data, and counts down the step timer. On arrival it commits the reserved
+  panel, releases the reservation, rebuilds coordinates and collision panels, clears flag 0x40, sets an object flag,
+  and calls the attack exit routine.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: that the flag set on arrival
+  is the currently-moving flag.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Adds the X and Y velocity to the object position, updates panels and collision, then decrements
-    StepTimer. When the timer goes negative it copies the future panel to the current panel and removes
-    the reservation.
+  detail: Adds the X and Y velocity to the object position, updates panels and collision, then decrements StepTimer.
+    When the timer goes negative it copies the future panel to the current panel and removes the reservation.
 - method: assembly-reading
   date: '2026-12-11'
   detail: On arrival it clears flag 0x40, sets the currently-moving flag, and calls object_exitAttackState_801171C
     to tear down the attack.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80F3D44 sets the velocity, timer and reservation that this routine uses, and sub_80F3D24
-    calls it as the per-frame step state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3DC0|aiAttack_advanceMoveAndArrive_80F3DC0'
-    bn6f | grep -v '// symdb:'
+  detail: sub_80F3D44 sets the velocity, timer and reservation that this routine uses, and sub_80F3D24 calls it
+    as the per-frame step state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3DC0|aiAttack_advanceMoveAndArrive_80F3DC0' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first part adds XVelocity to X and YVelocity to Y, then calls object_setPanelsFromCoordinates
-    and object_updateCollisionPanels. It then decrements oAIAttackVars_StepTimer and returns early while
-    the result is non-negative, which matches a countdown.
+  detail: The first part adds XVelocity to X and YVelocity to Y, then calls object_setPanelsFromCoordinates and
+    object_updateCollisionPanels. It then decrements oAIAttackVars_StepTimer and returns early while the result
+    is non-negative, which matches a countdown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3DC0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On arrival it copies FuturePanelX/Y into PanelX/Y, calls object_removePanelReserve, and then
-    resyncs coordinates and collision panels. This is the commit and release that sub_80F3D44 sets up
-    when it reserves the panel.
+  detail: On arrival it copies FuturePanelX/Y into PanelX/Y, calls object_removePanelReserve, and then resyncs coordinates
+    and collision panels. This is the commit and release that sub_80F3D44 sets up when it reserves the panel.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It clears bit 0x40 with object_clearFlag and sets the CURRENTLY_MOVING_1 flag with object_setFlag1,
-    then calls object_exitAttackState_801171C to end the attack. Bit 0x40 is the one sub_80F3D44 sets
-    as CANNOT_SLIDE, so clearing it is the re-enable step, though the bit name itself is inferred from
-    that pairing.
+  detail: It clears bit 0x40 with object_clearFlag and sets the CURRENTLY_MOVING_1 flag with object_setFlag1, then
+    calls object_exitAttackState_801171C to end the attack. Bit 0x40 is the one sub_80F3D44 sets as CANNOT_SLIDE,
+    so clearing it is the re-enable step, though the bit name itself is inferred from that pairing.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_advanceMoveAndArrive_80F3DC0
-  result: 10 predictions held on every call that met their condition (4 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 10 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2 134 268
   predictions:
   - when: AIAttackVars(r7).StepTimer > 1
@@ -67,8 +64,8 @@ evidence:
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
     round: 2
   - when: AIAttackVars(r7).StepTimer == 0
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY
     round: 2
   - when: '1'
     then: (calls(object_removePanelReserve) >= 1) == (AIAttackVars(r7).StepTimer == 0)
@@ -86,9 +83,9 @@ evidence:
     then: calls(object_exitAttackState_801171C) == (AIAttackVars(r7).StepTimer == 0)
     round: 2
   - when: AIAttackVars(r7).StepTimer == 0
-    then: arg(object_setFlag1, 0) != 0 and arg(object_setFlag1, 0) != 0x40 and (arg(object_setFlag1, 0)
-      & (arg(object_setFlag1, 0) - 1)) == 0 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1)
-      & arg(object_setFlag1, 0)) != 0
+    then: arg(object_setFlag1, 0) != 0 and arg(object_setFlag1, 0) != 0x40 and (arg(object_setFlag1, 0) & (arg(object_setFlag1,
+      0) - 1)) == 0 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1) & arg(object_setFlag1,
+      0)) != 0
     round: 2
 open_questions:
 - The exact meaning of flag 0x40 is not shown in the context.
@@ -113,12 +110,16 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_advanceMoveAndArrive_80F3DC0. Each frame moves the object by
-    its velocity on both axes, refreshes its panel and collision data, and counts down the step timer.
-    On arrival it commits the reserved panel, releases the reservation, rebuilds coordinates and collision
-    panels, clears flag 0x40, sets the currently-moving flag, and calls the attack exit routine.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_advanceMoveAndArrive_80F3DC0. Each frame moves the object by its velocity on both
+    axes, refreshes its panel and collision data, and counts down the step timer. On arrival it commits the reserved
+    panel, releases the reservation, rebuilds coordinates and collision panels, clears flag 0x40, sets the currently-moving
+    flag, and calls the attack exit routine.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F3DC0

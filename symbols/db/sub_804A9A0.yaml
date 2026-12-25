@@ -3,64 +3,63 @@ address: '0x0804A9A0'
 kind: function
 status: confirmed
 summary: 'Proposed name: sprite_stepAnimatedOam804A29C_804A9A0. Calls battleObject_queueAnimatedOamStep_804A9F0
-  with fixed arguments (r0=0, r1=0x20, r2=0x2A, r3=0x13, r4=byte_804A29C, r6=0x40000000) and the caller''s
-  r5, preserving r4 to r7.'
-details: 'Earlier reading by a model, judged not quite right: Queues a fixed layout of animated sprite
-  entries by calling the animated OAM step with a built-in layout table and the caller''s context.'
+  with fixed arguments (r0=0, r1=0x20, r2=0x2A, r3=0x13, r4=byte_804A29C, r6=0x40000000) and the caller''s r5, preserving
+  r4 to r7.'
+details: 'Earlier reading by a model, judged not quite right: Queues a fixed layout of animated sprite entries by
+  calling the animated OAM step with a built-in layout table and the caller''s context.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_2.c, installed by recomp ccf17f17d; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_2.c
   reproduce: git log -1 --format=%h -S'Next sub_804A9A0(' -- cport/src/game
   result: ccf17f17d
 - method: caller-analysis
   date: '2026-12-11'
-  detail: menu_processFrameInput and e_giveChipStep both call this function, so it is a shared helper
-    for drawing a fixed on-screen element.
+  detail: menu_processFrameInput and e_giveChipStep both call this function, so it is a shared helper for drawing
+    a fixed on-screen element.
   refs:
   - cport/src/game/asm03_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A9A0|menu_queueFixedLayoutOam_804A9A0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A9A0|menu_queueFixedLayoutOam_804A9A0' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads a fixed data pointer (byte_804A29C) and fixed screen values, then calls sub_804A9F0
-    with the caller's r5 preserved. It does no logic of its own.
+  detail: It loads a fixed data pointer (byte_804A29C) and fixed screen values, then calls sub_804A9F0 with the
+    caller's r5 preserved. It does no logic of its own.
   refs:
   - cport/src/game/asm03_2.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 is 0xF0 minus (0x1E << 3), which is 0. r1, r2 and r3 are immediates, r4 is byte_804A29C and
-    r6 is 0x40000000. r5 is not set before the bl, and push/pop of r4-r7 restores the registers. The callee
-    queues an OAM entry for the current animation frame and advances its timer. The callers are menu_processFrameInput
-    and e_giveChipStep.
+  detail: r0 is 0xF0 minus (0x1E << 3), which is 0. r1, r2 and r3 are immediates, r4 is byte_804A29C and r6 is 0x40000000.
+    r5 is not set before the bl, and push/pop of r4-r7 restores the registers. The callee queues an OAM entry for
+    the current animation frame and advances its timer. The callers are menu_processFrameInput and e_giveChipStep.
   refs:
   - cport/src/game/asm03_2.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is 0xF0 minus (0x1E shifted left by 3), which is 0. The other registers are loaded with the
-    listed constants and r5 is not changed before the call.
+  detail: r0 is 0xF0 minus (0x1E shifted left by 3), which is 0. The other registers are loaded with the listed
+    constants and r5 is not changed before the call.
   refs:
   - cport/src/game/asm03_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804A9A0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The function pushes and pops r4 to r7 around its single call. The callee, with status probable,
-    queues the current animation frame's OAM entry and steps the frame timer.
+  detail: The function pushes and pops r4 to r7 around its single call. The callee, with status probable, queues
+    the current animation frame's OAM entry and steps the frame timer.
   refs:
   - cport/src/game/asm03_2.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_804A9A0
-  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r9 1 2
   predictions:
   - when: '1'
@@ -107,3 +106,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

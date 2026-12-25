@@ -2,44 +2,42 @@ name: ai_attackFrontPanelStrike
 address: '0x081026EE'
 kind: function
 status: confirmed
-summary: AI attack routine that telegraphs (spawns a temp attack object, sound 0xCE) then strikes the
-  panel in front with a collision region and effect before handing off via HitElement 8.
-interface: (r0 = AttackElement byte of oAIAttackVars, r5 = battle object, r7 = oAIAttackVars struct) ->
-  r0 = clobbered; sets CurAnim, StepTimer, AttackElement, HitElement
-details: This is a step function for an enemy AI attack driven by oAIAttackVars. On the first invocation
-  (AttackElement == 0) it plays animation 5, resets StepTimer, spawns a type-1 subtype-5 temp attack object
-  anchored at r5+0x4C, sets a 0x10 counter time, plays sound effect 0xCE, and stores AttackElement = 4.
-  In state 4 it waits until StepTimer == 10, then spawns a collision region on the panel one step in front
-  (front direction + PanelX, PanelY) with InitFlag, damage from oAIAttackVars_Damage and packed params
-  0x705ff11 (r7 = 3 passed as an argument), converts the panel to pixel coordinates and spawns effect
-  object 0x04001b (effect 0x1b) flipped per the object's facing. StepTimer then counts to 0x1E (30 frames),
-  at which point HitElement is set to 8 to advance to the next attack phase.
+summary: AI attack routine that telegraphs (spawns a temp attack object, sound 0xCE) then strikes the panel in front
+  with a collision region and effect before handing off via HitElement 8.
+interface: (r0 = AttackElement byte of oAIAttackVars, r5 = battle object, r7 = oAIAttackVars struct) -> r0 = clobbered;
+  sets CurAnim, StepTimer, AttackElement, HitElement
+details: This is a step function for an enemy AI attack driven by oAIAttackVars. On the first invocation (AttackElement
+  == 0) it plays animation 5, resets StepTimer, spawns a type-1 subtype-5 temp attack object anchored at r5+0x4C,
+  sets a 0x10 counter time, plays sound effect 0xCE, and stores AttackElement = 4. In state 4 it waits until StepTimer
+  == 10, then spawns a collision region on the panel one step in front (front direction + PanelX, PanelY) with InitFlag,
+  damage from oAIAttackVars_Damage and packed params 0x705ff11 (r7 = 3 passed as an argument), converts the panel
+  to pixel coordinates and spawns effect object 0x04001b (effect 0x1b) flipped per the object's facing. StepTimer
+  then counts to 0x1E (30 frames), at which point HitElement is set to 8 to advance to the next attack phase.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne splits the two attack states (initial vs
-    follow-up); bl spawn_t1_0x5_tempAttackObject_80B8E30 with struct at r5+0x4C and mov r7,#0x4c anchors
-    the telegraph object to the attacker; ldr r4,=0x705ff11 and ldr r6,[r7,#oAIAttackVars_Damage] passed
-    to object_spawnCollisionRegion at front panel (front direction + PanelX); bl object_getCoordinatesForPanels
-    + bl object_getFlip then spawn_t1_0x0_EffectObject with 0x04001b spawns the facing-correct strike
-    visual; cmp r0,#0x1e then strh r0(8),[r7,#oAIAttackVars_HitElement] ends the step by switching to
-    HitElement 8
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne splits the two attack states (initial vs follow-up);
+    bl spawn_t1_0x5_tempAttackObject_80B8E30 with struct at r5+0x4C and mov r7,#0x4c anchors the telegraph object
+    to the attacker; ldr r4,=0x705ff11 and ldr r6,[r7,#oAIAttackVars_Damage] passed to object_spawnCollisionRegion
+    at front panel (front direction + PanelX); bl object_getCoordinatesForPanels + bl object_getFlip then spawn_t1_0x0_EffectObject
+    with 0x04001b spawns the facing-correct strike visual; cmp r0,#0x1e then strh r0(8),[r7,#oAIAttackVars_HitElement]
+    ends the step by switching to HitElement 8
   refs:
   - bn6f/asm/asm31.s:159127
   - 0x080005CC PlaySoundEffect
   - 0x0800E276 object_getCoordinatesForPanels
   - 0x0800E456 object_getFlip
   reproduce: python3 tools/asmcat.py 0x081026EE
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackFrontPanelStrike
-  result: 7 predictions held on every call that met their condition (9 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (9 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 3 12; scn_r4_boss1 1 2 3 12 31
   predictions:
   - when: any_arg(PlaySoundEffect,0,0xCE)
@@ -58,16 +56,15 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == 8
     round: 1
   - when: calls(object_spawnCollisionRegion) == 1
-    then: (arg(object_spawnCollisionRegion, 0) - BattleObject(r5).PanelX - result(object_getFrontDirection,
-      0)) & 0xff == 0
+    then: (arg(object_spawnCollisionRegion, 0) - BattleObject(r5).PanelX - result(object_getFrontDirection, 0))
+      & 0xff == 0
     round: 1
   - when: calls(object_spawnCollisionRegion) == 1
     then: arg(object_spawnCollisionRegion, 1) & 0xff == BattleObject(r5).PanelY
     round: 1
 open_questions:
 - Which enemy/virus or boss uses this attack (no callers known), so a flavor-specific name is unconfirmed
-- Exact meaning of the packed value 0x705ff11 and the r7=3 argument to object_spawnCollisionRegion (region
-  size/shape)
+- Exact meaning of the packed value 0x705ff11 and the r7=3 argument to object_spawnCollisionRegion (region size/shape)
 - What HitElement 8 dispatches to next
 sources:
 - wf investigate investigate-20261018-223614
@@ -84,5 +81,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_81026EE

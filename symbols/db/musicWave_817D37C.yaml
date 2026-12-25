@@ -1,0 +1,87 @@
+name: musicWave_817D37C
+address: '0x0817D37C'
+kind: data
+status: confirmed
+summary: 'Proposed name: musicWave_817D37C. m4a wave data (DirectSound sample) of voice 0 of dword_8157D44
+  and 3 more voices: 1169 samples, 10512 Hz.'
+details: 'Earlier reading by a model, not checked: Table of small signed offsets, likely used to shift
+  or wobble a visual effect, referenced by three effect entries.
+
+  Earlier reading, before the runs: m4a wave data (DirectSound sample) of voice 0 of dword_8157D44 and
+  2 more voices: 1169 samples, 10512 Hz, not looped.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_8157D44 and dword_8157FCC reference it with a 0xFF, 0x0, 0xFF, 0x0 record and a following
+    0x3C value, the same record shape used by other effect tables.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817D37C|effectWaveOffsetTable_817D37C'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157D44, dword_8157F54, dword_8157FCC;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The leading bytes are small signed values that step gradually (1, 3, 4, 5, 8, 10), and the block
+    contains an EWRAM pointer (unk_2020200) in its header area.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_817D37C|effectWaveOffsetTable_817D37C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_817D37C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0 / .word unk_2020200'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x08157D48 in dword_8157D44. 3 pointers lead to it; every one is followed and gives it
+    this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_817D37C
+  result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story9 replayed with every value traced back to the ROM byte it came
+    from: the mixer reads the header and 1169 of its 1169 samples, reached through the pointer at 0x08157D48.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story9 && python3 tools/confirm_data.py check --route story9
+    byte_817D37C
+  result: 'confirmed by the rule for: wave data'
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_817D37C -> musicWave_817D37C
+  where: bn6f 7127731e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_817D37C

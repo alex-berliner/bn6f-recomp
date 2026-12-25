@@ -7,21 +7,19 @@ status: confirmed
 summary: Trivial battle helper that calls battle_drawChipCountsOAM_801C082 with r0=0 and returns 0.
 interface: '() -> r0 = 0 ; side effects: delegates to battle_drawChipCountsOAM_801C082(r0=0)'
 details: "Pushes lr, zeroes r0 via `mov r0, #0`, tail-calls the single callee\n  `battle_drawChipCountsOAM_801C082`,\
-  \ and uses `pop {pc}` so the original lr is the\n  caller's. The wrapper is void-like from the caller's\
-  \ perspective but technically\n  returns whatever r0 the callee leaves; the captured-call traces show\
-  \ r0=0 on exit\n  and ZC flags set, consistent with `mov r0, #0` then a tail-call (r0 survives\n  through\
-  \ the `bl`+`pop`). Acts as a \"reset/hide chip-count OAM\" entry point — the\n  callee (0x0801c082,\
-  \ contract in=['r0']) almost certainly interprets r0=0 as a\n  flag (e.g. clear all chip-count sprites\
-  \ vs. draw the current set).\n"
+  \ and uses `pop {pc}` so the original lr is the\n  caller's. The wrapper is void-like from the caller's perspective\
+  \ but technically\n  returns whatever r0 the callee leaves; the captured-call traces show r0=0 on exit\n  and\
+  \ ZC flags set, consistent with `mov r0, #0` then a tail-call (r0 survives\n  through the `bl`+`pop`). Acts as\
+  \ a \"reset/hide chip-count OAM\" entry point — the\n  callee (0x0801c082, contract in=['r0']) almost certainly\
+  \ interprets r0=0 as a\n  flag (e.g. clear all chip-count sprites vs. draw the current set).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `bn6f/asm/asm00_2.s:26845` shows the full body: push lr; mov r0,#0; bl battle_drawChipCountsOAM_801C082;
-    pop {pc}. - All 6 shown captured calls enter with r0=0x0801c079 (call site+Thumb bit) and r1..r3=0,
-    lr=0x0801bf7c (same caller in story2 scenarios), and exit with r0=0 and ZC flags set — exactly what
-    `mov r0,#0` followed by a tail-call through `bl` would produce when the callee doesn''t touch r0.
-    - The callee sub_801C082 takes r0 as the only meaningful input (`in=[''r0'']`), so the wrapper''s
-    only job is to force that argument to 0.'
+    pop {pc}. - All 6 shown captured calls enter with r0=0x0801c079 (call site+Thumb bit) and r1..r3=0, lr=0x0801bf7c
+    (same caller in story2 scenarios), and exit with r0=0 and ZC flags set — exactly what `mov r0,#0` followed by
+    a tail-call through `bl` would produce when the callee doesn''t touch r0. - The callee sub_801C082 takes r0
+    as the only meaningful input (`in=[''r0'']`), so the wrapper''s only job is to force that argument to 0.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0801C078
@@ -30,27 +28,25 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^0801c078 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
-    story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_drawChipCountsOAMWithRetvalZero_801C078
-  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8
-    1
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1
   predictions:
   - when: '1'
-    then: calls(battle_drawChipCountsOAM_801C082) == 1 and arg(battle_drawChipCountsOAM_801C082, 0) ==
-      0
+    then: calls(battle_drawChipCountsOAM_801C082) == 1 and arg(battle_drawChipCountsOAM_801C082, 0) == 0
     round: 1
   - when: '1'
     then: out(r0) == 0
@@ -59,8 +55,7 @@ open_questions:
 - What r0=0 means to sub_801C082 (clear/hide vs. redraw chip-count OAM) is unknown
 - without disassembling that function; examining it would settle the wrapper's
 - semantic role.
-- 'Note: my answer is structured exactly per the requested format and covers the single placeholder function
-  provided.'
+- 'Note: my answer is structured exactly per the requested format and covers the single placeholder function provided.'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -76,6 +71,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 stamp:
   rom: rom:2cd9f00d51ba7a96
   range: 0x0801C078-0x0801C082

@@ -2,40 +2,39 @@ name: battle_spawnShortEffectTimer6
 address: '0x080BB278'
 kind: function
 status: confirmed
-summary: Spawns a battle effect object (effect type 0) and gives it a 6-frame lifetime, returning the
-  object or null.
-interface: (r0 = effect spawn args passed through to wrapper) -> r0 = spawned battle object pointer, or
-  0 if spawn failed; no meaningful flags
-details: 'The function is a thin effect-spawn helper: it calls the known wrapper spawn_t1_0x0_EffectObject,
-  which allocates a type-4 battle object running effect type 0, and on success stores 6 into the object''s
-  Timer field at oBattleObject_Timer, which acts as the object''s frame lifetime before it despawns. If
-  the spawn returns NULL it simply returns without touching anything. The literal pool after the function
-  (0x12C, 0x1E04, 0x280000, and a byte table) belongs to neighbouring data/code, not to this routine.
-  The 6-frame timer suggests a brief visual effect such as an impact flash or puff tied to the caller
-  at 0x080BB23E.'
+summary: Spawns a battle effect object (effect type 0) and gives it a 6-frame lifetime, returning the object or
+  null.
+interface: (r0 = effect spawn args passed through to wrapper) -> r0 = spawned battle object pointer, or 0 if spawn
+  failed; no meaningful flags
+details: 'The function is a thin effect-spawn helper: it calls the known wrapper spawn_t1_0x0_EffectObject, which
+  allocates a type-4 battle object running effect type 0, and on success stores 6 into the object''s Timer field
+  at oBattleObject_Timer, which acts as the object''s frame lifetime before it despawns. If the spawn returns NULL
+  it simply returns without touching anything. The literal pool after the function (0x12C, 0x1E04, 0x280000, and
+  a byte table) belongs to neighbouring data/code, not to this routine. The 6-frame timer suggests a brief visual
+  effect such as an impact flash or puff tied to the caller at 0x080BB23E.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: bl spawn_t1_0x0_EffectObject — spawns the known effect-type-0 battle object wrapper; beq locret_80BB286
-    after cmp r0,#0 — null-check on the returned object pointer; mov r1,#6; strh r1,[r0,#oBattleObject_Timer]
-    — sets the spawned object's timer/lifetime field to 6; push/pop only r1-r3,lr — no state kept; pure
-    spawn-and-configure helper
+    after cmp r0,#0 — null-check on the returned object pointer; mov r1,#6; strh r1,[r0,#oBattleObject_Timer] —
+    sets the spawned object's timer/lifetime field to 6; push/pop only r1-r3,lr — no state kept; pure spawn-and-configure
+    helper
   refs:
   - bn6f/asm/asm31.s:6748
   - 0x080BB23E sub_80BB23E
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   reproduce: python3 tools/asmcat.py 0x080BB278
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnShortEffectTimer6
-  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1 2; scn_c11_5 1 2; scn_w4b_r9_c114 1 2
   predictions:
   - when: '1'
@@ -51,10 +50,10 @@ evidence:
     then: after(BattleObject(out(r0)).Flags) & 1 == 1
     round: 2
 open_questions:
-- Caller sub_80BB23E is undocumented, so the exact effect context (which attack/visual this 6-frame effect
-  represents) is unknown
-- What arguments the caller sets up for the spawn wrapper, and what effect type 0 renders, needs the effect
-  object's update routine
+- Caller sub_80BB23E is undocumented, so the exact effect context (which attack/visual this 6-frame effect represents)
+  is unknown
+- What arguments the caller sets up for the spawn wrapper, and what effect type 0 renders, needs the effect object's
+  update routine
 sources:
 - wf investigate investigate-20261019-022109
 changes:
@@ -70,5 +69,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BB278

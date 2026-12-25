@@ -2,25 +2,24 @@ name: submenu_resetState
 address: '0x08132398'
 kind: function
 status: confirmed
-summary: Clears the 0x200-byte submenu work buffer at unk_2033800 and zeroes the +0xF state flag in the
-  caller's submenu struct to reset transient submenu state.
-interface: (r0 unused, r5 = submenu state struct from caller) -> void; zeroes 0x200 bytes at unk_2033800,
-  stores byte at [r5+0xF]
-details: The routine loads the fixed buffer pointer unk_2033800 and its length 0x200 and passes them to
-  ZeroFillByEightWords, wiping the whole 512-byte buffer with a CpuFastSet fill. It then does mov r0,#1
-  but stores r1's low byte into [r5+0xF]; since r1 holds 0x200 (low byte 0) unless the callee clobbers
-  it, the flag byte is effectively written as 0 (dead r0 load). r5 is not set up in this function, so
-  it relies on the caller's submenu state struct, whose +0xF field acts as a per-frame state/flag byte.
-  All six callers are submenu screen state handlers (including submenu_waitCancelButton), consistent with
-  this being a shared 'reset/clear submenu buffer' helper invoked when entering or leaving a submenu screen.
+summary: Clears the 0x200-byte submenu work buffer at unk_2033800 and zeroes the +0xF state flag in the caller's
+  submenu struct to reset transient submenu state.
+interface: (r0 unused, r5 = submenu state struct from caller) -> void; zeroes 0x200 bytes at unk_2033800, stores
+  byte at [r5+0xF]
+details: The routine loads the fixed buffer pointer unk_2033800 and its length 0x200 and passes them to ZeroFillByEightWords,
+  wiping the whole 512-byte buffer with a CpuFastSet fill. It then does mov r0,#1 but stores r1's low byte into
+  [r5+0xF]; since r1 holds 0x200 (low byte 0) unless the callee clobbers it, the flag byte is effectively written
+  as 0 (dead r0 load). r5 is not set up in this function, so it relies on the caller's submenu state struct, whose
+  +0xF field acts as a per-frame state/flag byte. All six callers are submenu screen state handlers (including submenu_waitCancelButton),
+  consistent with this being a shared 'reset/clear submenu buffer' helper invoked when entering or leaving a submenu
+  screen.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldr r0,off_81323A8 / ldr r1,off_81323AC / bl ZeroFillByEightWords with =unk_2033800 and =0x200
-    wipes the buffer; strb r1,[r5,#0xf] writes a flag byte in the caller's state struct (r5 inherited
-    from caller); mov r0,#1 result is discarded — only r1 is stored, a compiler artifact; caller submenu_waitCancelButton
-    is a B-button submenu exit handler, matching a cleanup helper; no other memory is touched besides
-    unk_2033800 and [r5+0xF]
+  detail: ldr r0,off_81323A8 / ldr r1,off_81323AC / bl ZeroFillByEightWords with =unk_2033800 and =0x200 wipes the
+    buffer; strb r1,[r5,#0xf] writes a flag byte in the caller's state struct (r5 inherited from caller); mov r0,#1
+    result is discarded — only r1 is stored, a compiler artifact; caller submenu_waitCancelButton is a B-button
+    submenu exit handler, matching a cleanup helper; no other memory is touched besides unk_2033800 and [r5+0xF]
   refs:
   - bn6f/asm/asm36.s:4471
   - 0x08129F88 submenu_waitCancelButton
@@ -28,22 +27,21 @@ evidence:
   - 0x0812A5F8 sub_812A5F8
   - 0x08000900 ZeroFillByEightWords
   reproduce: python3 tools/asmcat.py 0x08132398
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the proposal: unk_2033800 of length 0x200 is cleared via ZeroFillByEightWords,
-    then a byte is written to [r5+0xF]. The detail that ''stores r1''s low byte'' is correct (r1 still
-    holds 0x200, low byte 0, so it zeroes the flag). However ''submenu_clearBuffer'' is misleading since
-    it also writes the flag; a name reflecting both actions fits better.; run wf investigate investigate-20261019-003606;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the proposal: unk_2033800 of length 0x200 is cleared via ZeroFillByEightWords, then a byte is written
+    to [r5+0xF]. The detail that ''stores r1''s low byte'' is correct (r1 still holds 0x200, low byte 0, so it zeroes
+    the flag). However ''submenu_clearBuffer'' is misleading since it also writes the flag; a name reflecting both
+    actions fits better.; run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised
+    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_resetState
-  result: 5 predictions held on every call that met their condition (9 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (9 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_battle.a 0 1 2; link_battle.b 2; link_compare.a 1; link_compare.b 1 2; link_trade.a 0 1
   predictions:
   - when: '1'
@@ -51,8 +49,8 @@ evidence:
       1) == 0x200
     round: 2
   - when: '1'
-    then: after(u32(unk_2033800)) == 0 and after(u32(unk_2033800 + 0x100)) == 0 and after(u32(unk_2033800
-      + 0x1fc)) == 0
+    then: after(u32(unk_2033800)) == 0 and after(u32(unk_2033800 + 0x100)) == 0 and after(u32(unk_2033800 + 0x1fc))
+      == 0
     round: 2
   - when: '1'
     then: after(u8(r5 + 0xf)) == 0
@@ -67,10 +65,10 @@ open_questions:
 - what unk_2033800 holds exactly (text/tile/list buffer for which submenu)
 - which struct r5 points to and the semantic of the +0xF flag (r1's value at the store depends on ZeroFillByEightWords's
   register usage)
-- 'The code matches the proposal: unk_2033800 of length 0x200 is cleared via ZeroFillByEightWords, then
-  a byte is written to [r5+0xF]. The detail that ''stores r1''s low byte'' is correct (r1 still holds
-  0x200, low byte 0, so it zeroes the flag). However ''submenu_clearBuffer'' is misleading since it also
-  writes the flag; a name reflecting both actions fits better.'
+- 'The code matches the proposal: unk_2033800 of length 0x200 is cleared via ZeroFillByEightWords, then a byte is
+  written to [r5+0xF]. The detail that ''stores r1''s low byte'' is correct (r1 still holds 0x200, low byte 0, so
+  it zeroes the flag). However ''submenu_clearBuffer'' is misleading since it also writes the flag; a name reflecting
+  both actions fits better.'
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -86,5 +84,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8132398

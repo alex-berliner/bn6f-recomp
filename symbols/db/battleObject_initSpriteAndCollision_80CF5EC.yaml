@@ -2,32 +2,31 @@ name: battleObject_initSpriteAndCollision_80CF5EC
 address: '0x080CF5EC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initSpriteAndCollision_80CF5EC. Initialises a battle object''s position,
-  sprite, shadow flag, animation, palette and flip, then creates collision data. On success it sets up
-  the collision block, applies hit effect 0xff, presents it and moves the object to the update state.'
+summary: 'Proposed name: battleObject_initSpriteAndCollision_80CF5EC. Initialises a battle object''s position, sprite,
+  shadow flag, animation, palette and flip, then creates collision data. On success it sets up the collision block,
+  applies hit effect 0xff, presents it and moves the object to the update state.'
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: Z value.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function places the object from panels, loads a sprite, disables its shadow, sets animation
-    0x1a, sets palette 0, applies flip, and then creates and sets up collision data. On success it writes
-    CUR_STATE_UPDATE to the state field. On failure it clears the extra vars pointer and frees the object
-    memory.
+  detail: The function places the object from panels, loads a sprite, disables its shadow, sets animation 0x1a,
+    sets palette 0, applies flip, and then creates and sets up collision data. On success it writes CUR_STATE_UPDATE
+    to the state field. On failure it clears the extra vars pointer and frees the object memory.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t3_0x57_80CF5C8 is a per-frame state dispatcher, and this routine's success path
-    moves the object to the UPDATE state. That fits a one-time init state.
+  detail: The caller t3_0x57_80CF5C8 is a per-frame state dispatcher, and this routine's success path moves the
+    object to the UPDATE state. That fits a one-time init state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF5EC|battleObject_initSpriteAndCollision_80CF5EC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly calls object_setCoordinatesFromPanels first, then stores 0x14 into the Z field.
-    It then calls sprite_load, sprite_noShadow, sets bit 2 in the header flags, sets the current and copied
-    animation to 0x1A, and calls sprite_setAnimation and sprite_loadAnimationData. It then sets palette
-    0, reads the flip and applies it with sprite_setFlip. These are the setup steps the meaning describes.
+  detail: The assembly calls object_setCoordinatesFromPanels first, then stores 0x14 into the Z field. It then calls
+    sprite_load, sprite_noShadow, sets bit 2 in the header flags, sets the current and copied animation to 0x1A,
+    and calls sprite_setAnimation and sprite_loadAnimationData. It then sets palette 0, reads the flip and applies
+    it with sprite_setFlip. These are the setup steps the meaning describes.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF5EC' bn6f | grep -v '// symdb:'
@@ -35,30 +34,30 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: After object_createCollisionData, a non-zero result goes to loc_80CF632. That path calls object_setupCollisionData,
-    object_setCollisionHitEffect with 0xFF, and object_presentCollisionData, then stores CUR_STATE_UPDATE.
-    A zero result goes to loc_80CF64C, which zeroes the extra-vars word and calls object_freeMemory. This
-    matches the collision-or-free split.
+    object_setCollisionHitEffect with 0xFF, and object_presentCollisionData, then stores CUR_STATE_UPDATE. A zero
+    result goes to loc_80CF64C, which zeroes the extra-vars word and calls object_freeMemory. This matches the collision-or-free
+    split.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The existing summary omits that success also sets the state to update. This is a missing detail,
-    not a contradiction.
+  detail: The existing summary omits that success also sets the state to update. This is a missing detail, not a
+    contradiction.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initSpriteAndCollision_80CF5EC
-  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r5 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
-    then: calls(sprite_load) == 1 and calls(sprite_setPalette) >= 1 and calls(sprite_setFlip) >= 1 and
-      calls(sprite_loadAnimationData) >= 1
+    then: calls(sprite_load) == 1 and calls(sprite_setPalette) >= 1 and calls(sprite_setFlip) >= 1 and calls(sprite_loadAnimationData)
+      >= 1
     round: 1
   - when: '1'
     then: calls(object_createCollisionData) == 1
@@ -104,14 +103,17 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_initSpriteAndCollision_80CF5EC. Initialises a battle object''s
-    position, Z value, sprite, shadow flag, animation, palette and flip. It then creates collision data.
-    On success it sets up the collision block, applies hit effect 0xff, presents it and moves the object
-    to the update state. On failure it clears the extra-vars pointer and frees the object''s memory.;
-    taken out as wrong against the assembly: On failure it clears the extra-vars pointer and frees the
-    object''s memory'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_initSpriteAndCollision_80CF5EC. Initialises a battle object''s position, Z
+    value, sprite, shadow flag, animation, palette and flip. It then creates collision data. On success it sets
+    up the collision block, applies hit effect 0xff, presents it and moves the object to the update state. On failure
+    it clears the extra-vars pointer and frees the object''s memory.; taken out as wrong against the assembly: On
+    failure it clears the extra-vars pointer and frees the object''s memory'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CF5EC

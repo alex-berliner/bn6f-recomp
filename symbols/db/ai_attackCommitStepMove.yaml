@@ -2,44 +2,42 @@ name: ai_attackCommitStepMove
 address: '0x080F34EC'
 kind: function
 status: confirmed
-summary: 'AI attack state: when the step timer expires, commits the pending panel move (anim 3) and arms
-  a hit element'
-interface: (r5 = battle object, r7 = oAIAttackVars) -> void; sets r0=HitElement=0xC on commit, otherwise
-  only decrements StepTimer
-details: Decrets oAIAttackVars_StepTimer and returns until it reaches 0. On expiry it switches the object
-  to animation 3, copies FuturePanelX/FuturePanelY into PanelX/PanelY, releases the object's reserved
-  panel, recomputes its pixel coordinates from the new panels, and refreshes collision panels/facing.
-  It then reloads the timer with 5 (presumably for the next step of the same attack) and stores 0xC into
-  oAIAttackVars_HitElement, so the move's damaging/hit step is now pending. Part of the per-tick AI attack
-  driver executed during battlesweep.
+summary: 'AI attack state: when the step timer expires, commits the pending panel move (anim 3) and arms a hit element'
+interface: (r5 = battle object, r7 = oAIAttackVars) -> void; sets r0=HitElement=0xC on commit, otherwise only decrements
+  StepTimer
+details: Decrets oAIAttackVars_StepTimer and returns until it reaches 0. On expiry it switches the object to animation
+  3, copies FuturePanelX/FuturePanelY into PanelX/PanelY, releases the object's reserved panel, recomputes its pixel
+  coordinates from the new panels, and refreshes collision panels/facing. It then reloads the timer with 5 (presumably
+  for the next step of the same attack) and stores 0xC into oAIAttackVars_HitElement, so the move's damaging/hit
+  step is now pending. Part of the per-tick AI attack driver executed during battlesweep.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: step timer decrement with bgt early exit; timer reloaded with 5 after commit (asm lines 2-4,
-    17-18); CurAnim = 3 written on commit (line 6); FuturePanelX/Y copied to PanelX/Y then object_removePanelReserve
-    called (lines 7-12); object_setCoordinatesFromPanels and object_updateCollisionPanels called after
-    the panel copy (lines 13-14); HitElement = 0xC stored after commit (lines 19-20)
+  detail: step timer decrement with bgt early exit; timer reloaded with 5 after commit (asm lines 2-4, 17-18); CurAnim
+    = 3 written on commit (line 6); FuturePanelX/Y copied to PanelX/Y then object_removePanelReserve called (lines
+    7-12); object_setCoordinatesFromPanels and object_updateCollisionPanels called after the panel copy (lines 13-14);
+    HitElement = 0xC stored after commit (lines 19-20)
   refs:
   - bn6f/asm/asm31.s:126960
   - 0x0801BB46 object_removePanelReserve
   - 0x0800E29C object_setCoordinatesFromPanels
   - 0x0801A04C object_updateCollisionPanels
   reproduce: python3 tools/asmcat.py 0x080F34EC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackCommitStepMove
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai1 1 2 4 8
   predictions:
   - when: AIAttackVars(r7).StepTimer == 1
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY
     round: 1
   - when: AIAttackVars(r7).StepTimer == 1
     then: after(BattleObject(r5).CurAnim) == 3
@@ -71,5 +69,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F34EC

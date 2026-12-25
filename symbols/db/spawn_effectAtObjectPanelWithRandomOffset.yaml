@@ -4,21 +4,20 @@ kind: function
 status: confirmed
 summary: Spawns battle effect object 0x21 at a random position around the calling object's panel.
 interface: (r5 = battle object) -> r0 = spawned effect object pointer; clobbers r1-r3, calls RNG twice
-details: 'Reads PanelX/PanelY from the battle object in r5 (note: passed via r5, not a stack argument)
-  and converts them to 16.16 screen coordinates. It then draws two random numbers: the first is masked
-  to 0-31 and sign-extended via the rotate carry, giving an x offset of -31..+31 pixels; the second is
-  masked to 0-15 with the same carry sign, and is biased by +0x14 before being sign-applied, giving a
-  y offset of about 5..35 pixels plus a fixed +0x100000 (16 px) added to both axes. It pushes the offset
-  coordinates on the stack and calls the effect spawner with r4 = 0x21 as the effect type. The result
-  is an effect that appears at a jittered position on/near the object''s panel, typical of a recurring
-  visual (e.g. bubbles, steam, debris) tied to a panel or standing object.'
+details: 'Reads PanelX/PanelY from the battle object in r5 (note: passed via r5, not a stack argument) and converts
+  them to 16.16 screen coordinates. It then draws two random numbers: the first is masked to 0-31 and sign-extended
+  via the rotate carry, giving an x offset of -31..+31 pixels; the second is masked to 0-15 with the same carry
+  sign, and is biased by +0x14 before being sign-applied, giving a y offset of about 5..35 pixels plus a fixed +0x100000
+  (16 px) added to both axes. It pushes the offset coordinates on the stack and calls the effect spawner with r4
+  = 0x21 as the effect type. The result is an effect that appears at a jittered position on/near the object''s panel,
+  typical of a recurring visual (e.g. bubbles, steam, debris) tied to a panel or standing object.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#oBattleObject_PanelX]/PanelY + object_getCoordinatesForPanels: position comes
-    from the object''s panel; two GetPositiveSignedRNG calls with 0x1F/0x0F masks and neg-on-carry: random
-    signed x and y offsets; add r2/r3, 0x100000: fixed +16 px bias in 16.16 fixed point on both axes;
-    mov r4,#0x21 then spawn_t1_0x0_EffectObject: effect id 0x21 chosen by caller'
+  detail: 'ldrb r0,[r5,#oBattleObject_PanelX]/PanelY + object_getCoordinatesForPanels: position comes from the object''s
+    panel; two GetPositiveSignedRNG calls with 0x1F/0x0F masks and neg-on-carry: random signed x and y offsets;
+    add r2/r3, 0x100000: fixed +16 px bias in 16.16 fixed point on both axes; mov r4,#0x21 then spawn_t1_0x0_EffectObject:
+    effect id 0x21 chosen by caller'
   refs:
   - bn6f/asm/asm31.s:5043
   - 0x080BA56C sub_80BA56C
@@ -26,16 +25,16 @@ evidence:
   - 0x0800E276 object_getCoordinatesForPanels
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   reproduce: python3 tools/asmcat.py 0x080BA6B6
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-235109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-235109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check spawn_effectAtObjectPanelWithRandomOffset
-  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4b_r9_c121 1 2 3 4 5 6
   predictions:
   - when: out(r0) != 0
@@ -45,8 +44,8 @@ evidence:
     then: calls(GetRNG) == 2 or calls(GetPositiveSignedRNG) == 2
     round: 1
   - when: '1'
-    then: calls(object_getCoordinatesForPanels) >= 1 and signed(arg(object_getCoordinatesForPanels, 0),
-      8) == BattleObject(r5).PanelX and signed(arg(object_getCoordinatesForPanels, 1), 8) == BattleObject(r5).PanelY
+    then: calls(object_getCoordinatesForPanels) >= 1 and signed(arg(object_getCoordinatesForPanels, 0), 8) == BattleObject(r5).PanelX
+      and signed(arg(object_getCoordinatesForPanels, 1), 8) == BattleObject(r5).PanelY
     round: 1
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Flags) & 1 == 1
@@ -69,5 +68,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BA6B6

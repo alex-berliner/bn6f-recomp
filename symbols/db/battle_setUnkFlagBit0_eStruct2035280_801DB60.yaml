@@ -5,23 +5,22 @@ previous_names:
 - sub_801DB60
 status: confirmed
 summary: Sets the flag bit 0x1 in the flag word at eStruct2035280+0x44.
-interface: () -> r0 = 1 ; side effects ORs 0x1 into eStruct2035280+0x44 and returns the updated word in
-  r2 (via callee)
-details: "Thin trampoline: pushes lr, sets r0=1, then tail-calls flagSetBits_eStruct2035280_801BEB8\n\
-  \  which ORs r0 into the UnkFlags_44 word at oStruct2035280 (flag word at offset 0x44). The\n  function\
-  \ uses a leaf-style epilogue (`pop {pc}`) and the captured callers all sit in the\n  `snap_story2_*`\
-  \ story-script frames, consistent with story-battle bookkeeping (e.g. an\n  \"entered this scene / event\
-  \ triggered\" latch). No parameters are taken and the function\n  reports no caller-meaningful return;\
-  \ r0=1 is the post-OR word the callee produced. Name\n  reflects the only side effect: ORing bit 0 of\
-  \ the UnkFlags_44 word inside eStruct2035280.\n\nRead from the code, not shown by the recorded calls\
-  \ tested on 2026-12-24: story-battle related flag word.\n"
+interface: () -> r0 = 1 ; side effects ORs 0x1 into eStruct2035280+0x44 and returns the updated word in r2 (via
+  callee)
+details: "Thin trampoline: pushes lr, sets r0=1, then tail-calls flagSetBits_eStruct2035280_801BEB8\n  which ORs\
+  \ r0 into the UnkFlags_44 word at oStruct2035280 (flag word at offset 0x44). The\n  function uses a leaf-style\
+  \ epilogue (`pop {pc}`) and the captured callers all sit in the\n  `snap_story2_*` story-script frames, consistent\
+  \ with story-battle bookkeeping (e.g. an\n  \"entered this scene / event triggered\" latch). No parameters are\
+  \ taken and the function\n  reports no caller-meaningful return; r0=1 is the post-OR word the callee produced.\
+  \ Name\n  reflects the only side effect: ORing bit 0 of the UnkFlags_44 word inside eStruct2035280.\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-24: story-battle related flag word.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `mov r0, #1` then `bl flagSetBits_eStruct2035280_801BEB8` at 0x0801db60 - Callee''s documented
-    contract: ORs r0 into the flag word at eStruct2035280+0x44 - Struct2035280.inc defines `flags32 UnkFlags_44`
-    at offset 0x44, size 0x60 - Captured callers all `snap_story2_*.bin` story-script snapshots - Epilogue
-    `pop {pc}` is leaf style; no local stack frame'
+  detail: '- `mov r0, #1` then `bl flagSetBits_eStruct2035280_801BEB8` at 0x0801db60 - Callee''s documented contract:
+    ORs r0 into the flag word at eStruct2035280+0x44 - Struct2035280.inc defines `flags32 UnkFlags_44` at offset
+    0x44, size 0x60 - Captured callers all `snap_story2_*.bin` story-script snapshots - Epilogue `pop {pc}` is leaf
+    style; no local stack frame'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0801DB60
@@ -30,21 +29,21 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
+    story4, story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^0801db60 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
-    story4, story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_setUnkFlagBit0_eStruct2035280_801DB60
-  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
   predictions:
   - when: '1'
@@ -72,10 +71,14 @@ changes:
   where: bn6f 0c53d483
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets the flag bit 0x1 in eStruct2035280+0x44 (story-battle related flag word)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets the flag bit 0x1 in eStruct2035280+0x44 (story-battle related flag word)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 stamp:
   rom: rom:e8130621a12b4265
   range: 0x0801DB60-0x0801DB6C

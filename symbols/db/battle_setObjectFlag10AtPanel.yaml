@@ -2,20 +2,20 @@ name: battle_setObjectFlag10AtPanel
 address: '0x080DD5B4'
 kind: function
 status: confirmed
-summary: Spawns a new battle object through battle_spawnObjectC1, sets flag bit 0x10 in the new object's
-  header flags, and returns the new object's header pointer.
+summary: Spawns a new battle object through battle_spawnObjectC1, sets flag bit 0x10 in the new object's header
+  flags, and returns the new object's header pointer.
 interface: (r0 = panelX, r1 = panelY, r2 = 0, r3 = 0) -> r0 = object header ptr or 0; no flags of note
-details: 'The function first calls sub_80DD594 with the four arguments unchanged; that callee evidently
-  resolves a panel position (and two zero parameters) to an object header pointer, returning 0 if none
-  is found. If a header is returned, the function reads oObjectHeader_Flags, ORs in 0x10, and writes it
-  back, leaving r0 holding the header pointer. The only caller computes r4 = 0x0203xx03 from its DamageAndStaminaDamageCounterDisabler
-  field but the callee under review never uses r4, so that value is incidental leftover (or passed through
-  to a deeper callee conventionally). Bit 0x10 in oObjectHeader_Flags is presumably a state bit such as
-  ''hidden/inactive'', but its meaning is not shown here.
+details: 'The function first calls sub_80DD594 with the four arguments unchanged; that callee evidently resolves
+  a panel position (and two zero parameters) to an object header pointer, returning 0 if none is found. If a header
+  is returned, the function reads oObjectHeader_Flags, ORs in 0x10, and writes it back, leaving r0 holding the header
+  pointer. The only caller computes r4 = 0x0203xx03 from its DamageAndStaminaDamageCounterDisabler field but the
+  callee under review never uses r4, so that value is incidental leftover (or passed through to a deeper callee
+  conventionally). Bit 0x10 in oObjectHeader_Flags is presumably a state bit such as ''hidden/inactive'', but its
+  meaning is not shown here.
 
 
-  The summary before the check on recorded calls (2026-12-25): Looks up a battle object at the given panel
-  coordinates and sets flag bit 0x10 in its header flags.
+  The summary before the check on recorded calls (2026-12-25): Looks up a battle object at the given panel coordinates
+  and sets flag bit 0x10 in its header flags.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: or 0 if none was spawned.
@@ -25,27 +25,26 @@ evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'sub_80DD5B4: bl sub_80DD594; beq locret skips when no object found; sub_80DD5B4: ldrb r1,[r0,#oObjectHeader_Flags];
-    orr r1,#0x10; strb back — sets one flag bit; caller 0x080C3EDA: ldrb r0,[r5,#oBattleObject_PanelX];
-    ldrb r1,[r5,#oBattleObject_PanelY]; mov r2,#0; mov r3,#0 — args are panel coords plus two zeros; caller
-    ignores the return value and immediately pops/returns, so the call''s effect is the flag write'
+    orr r1,#0x10; strb back — sets one flag bit; caller 0x080C3EDA: ldrb r0,[r5,#oBattleObject_PanelX]; ldrb r1,[r5,#oBattleObject_PanelY];
+    mov r2,#0; mov r3,#0 — args are panel coords plus two zeros; caller ignores the return value and immediately
+    pops/returns, so the call''s effect is the flag write'
   refs:
   - bn6f/asm/asm31.s:82308
   - 0x080C3EBC sub_80C3EBC
   - 0x080DD594 sub_80DD594
   reproduce: python3 tools/asmcat.py 0x080DD5B4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_setObjectFlag10AtPanel
-  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c11_5 1; scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie
-    1
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1; scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1
   predictions:
   - when: '1'
     then: calls(battle_spawnObjectC1) == 1
@@ -75,10 +74,13 @@ changes:
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Looks up a battle object at the given panel coordinates and sets flag bit 0x10 in its
-    header flags.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Looks up a battle object at the given panel coordinates and sets flag bit 0x10 in its header flags.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DD5B4

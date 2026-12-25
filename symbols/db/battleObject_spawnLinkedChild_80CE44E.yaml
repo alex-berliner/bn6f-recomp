@@ -2,23 +2,22 @@ name: battleObject_spawnLinkedChild_80CE44E
 address: '0x080CE44E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnLinkedChild_80CE44E. Spawns a child battle object for a parent,
-  copies the parent''s alliance and facing, passes along a damage word, and links the child back to the
-  parent.'
+summary: 'Proposed name: battleObject_spawnLinkedChild_80CE44E. Spawns a child battle object for a parent, copies
+  the parent''s alliance and facing, passes along a damage word, and links the child back to the parent.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80CE44E(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType3 with fixed object id 0x4F. If the spawn returns a non-null object,
-    it copies the parent's AllianceAndDirectionFlip halfword to the child, stores r6 as the damage word,
-    and stores the parent pointer in RelatedObject1Ptr.
+  detail: It calls object_spawnType3 with fixed object id 0x4F. If the spawn returns a non-null object, it copies
+    the parent's AllianceAndDirectionFlip halfword to the child, stores r6 as the damage word, and stores the parent
+    pointer in RelatedObject1Ptr.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -27,18 +26,18 @@ evidence:
     child that carries a damage value fits its role.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE44E|battleObject_spawnLinkedChild_80CE44E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE44E|battleObject_spawnLinkedChild_80CE44E' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnLinkedChild_80CE44E
-  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r8 1; scn_n_r11_ai3 1; scn_st_r11_gs 1
   predictions:
   - when: '1'
@@ -74,5 +73,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CE44E

@@ -2,48 +2,46 @@ name: aiAttack_dispatchHitElementPhase_8100E9C
 address: '0x08100E9C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchHitElementPhase_8100E9C. Attack phase dispatcher: reads the
-  hit element byte from the attack variables, uses it as a byte offset into a four-entry table of phase
-  handlers, and calls the matching handler.'
+summary: 'Proposed name: aiAttack_dispatchHitElementPhase_8100E9C. Attack phase dispatcher: reads the hit element
+  byte from the attack variables, uses it as a byte offset into a four-entry table of phase handlers, and calls
+  the matching handler.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine loads oAIAttackVars_HitElement, uses it as an index into a four-entry table of handler
-    pointers, and calls the chosen handler with blx. The handlers are sub_8100EC0, ai_attackChargeTick,
-    sub_8100F0E and sub_8100F38.
+  detail: The routine loads oAIAttackVars_HitElement, uses it as an index into a four-entry table of handler pointers,
+    and calls the chosen handler with blx. The handlers are sub_8100EC0, ai_attackChargeTick, sub_8100F0E and sub_8100F38.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is sub_8100144, a picker routine, and the table entries are the attack step
-    handlers, so this is a per-frame dispatcher for the attack sequence.
+  detail: The only caller is sub_8100144, a picker routine, and the table entries are the attack step handlers,
+    so this is a per-frame dispatcher for the attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100E9C|aiAttack_dispatchHitElementPhase_8100E9C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads the byte at oAIAttackVars_HitElement, uses it as an index into the word table
-    at off_8100EB0, and calls the handler with blx-style mov lr, pc / bx r1. The C matches this exactly.
+  detail: The assembly loads the byte at oAIAttackVars_HitElement, uses it as an index into the word table at off_8100EB0,
+    and calls the handler with blx-style mov lr, pc / bx r1. The C matches this exactly.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100E9C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table entries (offsets 0, 4, 8, 12) are sub_8100EC0, ai_attackChargeTick, sub_8100F0E and
-    sub_8100F38. The neighbours write hit element values 4 and 0xC, which fit these offsets, so the value
-    really selects the phase.
+  detail: The table entries (offsets 0, 4, 8, 12) are sub_8100EC0, ai_attackChargeTick, sub_8100F0E and sub_8100F38.
+    The neighbours write hit element values 4 and 0xC, which fit these offsets, so the value really selects the
+    phase.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementPhase_8100E9C
-  result: 3 predictions held on every call that met their condition (22 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 2 39 40 50 51 67 68; beastsp_r2b 1 21 22 32 33 49 50; beastsp_r6 1 2 21 22 32 33
-    49 50
+  result: 3 predictions held on every call that met their condition (22 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 2 39 40 50 51 67 68; beastsp_r2b 1 21 22 32 33 49 50; beastsp_r6 1 2 21 22 32 33 49 50
   predictions:
   - when: '1'
     then: calls(ai_attackChargeTick) + calls(aiAttack_runDurationTimerThenExit_8100F38) + calls(aiAttack_windupCountdownTick_8100EC0)
@@ -81,5 +79,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8100E9C

@@ -4,11 +4,10 @@ kind: function
 status: confirmed
 summary: Returns the address of the 4-byte entry at index r0 in the table at word_201DA80.
 interface: (r0 = entry index) -> r0 = pointer to code entry (word_201DA80 + index*4); flags not meaningful
-details: 'A tiny table accessor: shifts r0 left by 2 and adds it to the base word_201DA80, returning a
-  pointer to a 4-byte record in that array. The BeastSP code UI code (beastsp_feedBoardCodeInput and its
-  sibling wrappers at 0x8136218-0x8136384) all call it to fetch entries from the secret-code list, e.g.
-  to read a code''s packed data before feeding it to the checker or to compare against the board-cell
-  input.
+details: 'A tiny table accessor: shifts r0 left by 2 and adds it to the base word_201DA80, returning a pointer to
+  a 4-byte record in that array. The BeastSP code UI code (beastsp_feedBoardCodeInput and its sibling wrappers at
+  0x8136218-0x8136384) all call it to fetch entries from the secret-code list, e.g. to read a code''s packed data
+  before feeding it to the checker or to compare against the board-cell input.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: BeastSP secret-code table.
@@ -17,26 +16,26 @@ details: 'A tiny table accessor: shifts r0 left by 2 and adds it to the base wor
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'lsl r0, r0, #2; add r0, r0, r1 with r1 = word_201DA80: r0*4 + base, a classic indexed table
-    getter; caller 0x8136804 beastsp_feedBoardCodeInput uses it on A/B/L/R input to obtain the selected
-    code entry for the secret-code checker; multiple adjacent wrappers (0x8136218, 0x8136318, 0x813633C,
-    0x8136364, 0x8136384) call it, consistent with field accessors around one code-entry table'
+  detail: 'lsl r0, r0, #2; add r0, r0, r1 with r1 = word_201DA80: r0*4 + base, a classic indexed table getter; caller
+    0x8136804 beastsp_feedBoardCodeInput uses it on A/B/L/R input to obtain the selected code entry for the secret-code
+    checker; multiple adjacent wrappers (0x8136218, 0x8136318, 0x813633C, 0x8136364, 0x8136384) call it, consistent
+    with field accessors around one code-entry table'
   refs:
   - bn6f/asm/asm36.s:12824
   - 0x08136804 beastsp_feedBoardCodeInput
   - 0x08136218 sub_8136218
   - 0x08136318 sub_8136318
   reproduce: python3 tools/asmcat.py 0x08136290
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check beastsp_getCodeEntry
-  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
   predictions:
   - when: '1'
@@ -48,8 +47,8 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- the exact layout of the 4-byte entry (pointer vs packed code/flags) would need reading the wrappers
-  or the checker to confirm
+- the exact layout of the 4-byte entry (pointer vs packed code/flags) would need reading the wrappers or the checker
+  to confirm
 sources:
 - wf investigate investigate-20261018-212108
 changes:
@@ -62,9 +61,13 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns the address of an entry (index*4) in the BeastSP secret-code table at word_201DA80.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns the address of an entry (index*4) in the BeastSP secret-code table at word_201DA80.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8136290

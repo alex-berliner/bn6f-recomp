@@ -2,55 +2,53 @@ name: battle_spawnObject42LinkedToSource
 address: '0x080E558A'
 kind: function
 status: confirmed
-summary: Spawns battle object 0x42 at a given panel, inheriting the source object's alliance, linking
-  back to it, and passing an extra parameter from r7 into the new object.
-interface: (r0 = panel X, r1 = panel Y, r2 = extra param 1, r5 = source battle object, r7 = extra param
-  2) -> r0 = new object pointer, or 0 if spawn failed; flags from spawn call
-details: 'Saves r0-r2 and r5, calls object_spawnType4 with object ID 0x42, then repopulates r1-r3/r5 from
-  the stack (r5 still holds the caller''s source object) while r0 keeps the spawned pointer. It writes
-  panel X/Y bytes, copies the source object''s AllianceAndDirectionFlip halfword into the new object,
-  stores r2 into ExtraVars, stores the source pointer into RelatedObject1Ptr, and stores caller''s r7
-  into ExtraVars+0xC. It then clears bit 0x10 of oObjectHeader_Flags on the new object. If the spawn returned
-  null the stores are skipped. Quirk: two of the five parameters travel in r5 and r7 rather than the normal
-  argument registers, so this is a specialized internal helper, not a general spawner.
+summary: Spawns battle object 0x42 at a given panel, inheriting the source object's alliance, linking back to it,
+  and passing an extra parameter from r7 into the new object.
+interface: (r0 = panel X, r1 = panel Y, r2 = extra param 1, r5 = source battle object, r7 = extra param 2) -> r0
+  = new object pointer, or 0 if spawn failed; flags from spawn call
+details: 'Saves r0-r2 and r5, calls object_spawnType4 with object ID 0x42, then repopulates r1-r3/r5 from the stack
+  (r5 still holds the caller''s source object) while r0 keeps the spawned pointer. It writes panel X/Y bytes, copies
+  the source object''s AllianceAndDirectionFlip halfword into the new object, stores r2 into ExtraVars, stores the
+  source pointer into RelatedObject1Ptr, and stores caller''s r7 into ExtraVars+0xC. It then clears bit 0x10 of
+  oObjectHeader_Flags on the new object. If the spawn returned null the stores are skipped. Quirk: two of the five
+  parameters travel in r5 and r7 rather than the normal argument registers, so this is a specialized internal helper,
+  not a general spawner.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: passing two extra params (only
-  the one from r7 is tested; the one from r2 never is).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: passing two extra params (only the one
+  from r7 is tested; the one from r2 never is).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: push {r0-r2,r5}; mov r0,#0x42; bl object_spawnType4 — spawns type-4 object 0x42 with saved args;
-    strb r1,[r0,#oBattleObject_PanelX] / strb r2,[r0,#oBattleObject_PanelY] — saved r0/r1 are panel coords;
-    ldrh r1,[r5,#oBattleObject_AllianceAndDirectionFlip]; strh r1,[r0,...] — alliance inherited from source
-    object in r5; str r5,[r0,#oBattleObject_RelatedObject1Ptr] — new object linked back to source; str
-    r3/[r7] into ExtraVars fields; bic r1, 0x10 on oObjectHeader_Flags then beq locret — clears flag 0x10,
-    exits early if spawn returned null
+  detail: push {r0-r2,r5}; mov r0,#0x42; bl object_spawnType4 — spawns type-4 object 0x42 with saved args; strb
+    r1,[r0,#oBattleObject_PanelX] / strb r2,[r0,#oBattleObject_PanelY] — saved r0/r1 are panel coords; ldrh r1,[r5,#oBattleObject_AllianceAndDirectionFlip];
+    strh r1,[r0,...] — alliance inherited from source object in r5; str r5,[r0,#oBattleObject_RelatedObject1Ptr]
+    — new object linked back to source; str r3/[r7] into ExtraVars fields; bic r1, 0x10 on oObjectHeader_Flags then
+    beq locret — clears flag 0x10, exits early if spawn returned null
   refs:
   - bn6f/asm/asm31.s:97806
   - 0x0810A3DC sub_810A3DC
   - 0x080033AC object_spawnType4
   reproduce: python3 tools/asmcat.py 0x080E558A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnObject42LinkedToSource
-  result: 6 predictions held on every call that met their condition (5 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1 2; scn_battles1_virus3 1
   predictions:
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Index) == 0x42
     round: 1
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == (r0 & 255) and after(BattleObject(out(r0)).PanelY) ==
-      (r1 & 255)
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 255) and after(BattleObject(out(r0)).PanelY) == (r1 & 255)
     round: 1
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
@@ -85,10 +83,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns battle object 0x42 at a given panel, inheriting the source object''s alliance,
-    linking back to it, and passing two extra params.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns battle object 0x42 at a given panel, inheriting the source object''s alliance, linking back to it,
+    and passing two extra params.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E558A

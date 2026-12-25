@@ -2,20 +2,19 @@ name: chatbox_8040818
 address: '0x08040818'
 kind: function
 status: confirmed
-summary: Hides the chatbox by clearing its visible flag, then clears the chatbox effect state for id 0xC8
-  and passes that call's flags back to the caller.
+summary: Hides the chatbox by clearing its visible flag, then clears the chatbox effect state for id 0xC8 and passes
+  that call's flags back to the caller.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the chatbox pointer from the toolkit, writes 0 to the chatbox Visible byte,
-    then calls chatbox_clear_eFlags2009F38 with 0xC8 and returns that call's flags through SET_FLAGS_NZ.
+  detail: The function loads the chatbox pointer from the toolkit, writes 0 to the chatbox Visible byte, then calls
+    chatbox_clear_eFlags2009F38 with 0xC8 and returns that call's flags through SET_FLAGS_NZ.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are battle teardown, scene update, and fade-transition routines. These are places
-    where the chatbox would need to be dismissed before the scene changes, which fits a hide-on-teardown
-    role.
+  detail: Its callers are battle teardown, scene update, and fade-transition routines. These are places where the
+    chatbox would need to be dismissed before the scene changes, which fits a hide-on-teardown role.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8040818' bn6f | grep -v '// symdb:'
@@ -23,13 +22,13 @@ evidence:
     and 11 more'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_8040818
-  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
   predictions:
   - when: '1'
@@ -46,8 +45,7 @@ evidence:
     round: 2
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- What the 0xC8 value means for chatbox_clear_eFlags2009F38, and whether any caller depends on the returned
-  flags.
+- What the 0xC8 value means for chatbox_clear_eFlags2009F38, and whether any caller depends on the returned flags.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -59,3 +57,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

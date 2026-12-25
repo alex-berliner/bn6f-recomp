@@ -2,46 +2,45 @@ name: ai_spawnStrikeAttackChild_80CCFAC
 address: '0x080CCFAC'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_spawnStrikeAttackChild_80CCFAC. Spawns a type-3 child object on a field panel,
-  linked to its parent and with the parent''s facing and alliance.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: strike attack (which
-  kind of child object is spawned).
+summary: 'Proposed name: ai_spawnStrikeAttackChild_80CCFAC. Spawns a type-3 child object on a field panel, linked
+  to its parent and with the parent''s facing and alliance.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: strike attack (which kind of
+  child object is spawned).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80CCFAC(' -- cport/src/game
   result: 6acee8792
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_spawnStrikePanelPattern places boss attack strikes on panels, and this function is its only
-    listed caller, so it is the per-panel spawn step for those strikes.
+  detail: ai_spawnStrikePanelPattern places boss attack strikes on panels, and this function is its only listed
+    caller, so it is the per-panel spawn step for those strikes.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCFAC|ai_spawnStrikeAttackChild_80CCFAC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCFAC|ai_spawnStrikeAttackChild_80CCFAC' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType3 with fixed type 0x47, stores panel X, panel Y, element and the parent
-    pointer into the new object, copies the parent's alliance and direction flip, and sets flag 0x10 on
-    the child.
+  detail: It calls object_spawnType3 with fixed type 0x47, stores panel X, panel Y, element and the parent pointer
+    into the new object, copies the parent's alliance and direction flip, and sets flag 0x10 on the child.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_spawnStrikeAttackChild_80CCFAC
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; scn_n_r11_ai8 1 2
   predictions:
   - when: '1'
@@ -55,8 +54,8 @@ evidence:
     then: after(BattleObject(result(object_spawnType3, 5)).RelatedObject1Ptr) == r5
     round: 2
   - when: calls(object_spawnType3) == 1 and result(object_spawnType3, 5) != 0
-    then: after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
-      and after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance
+    then: after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip and
+      after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance
     round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -73,10 +72,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_spawnStrikeAttackChild_80CCFAC. Spawns a strike attack child object
-    on a panel, linked to its parent and facing the same way as the parent.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_spawnStrikeAttackChild_80CCFAC. Spawns a strike attack child object on a panel, linked
+    to its parent and facing the same way as the parent.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CCFAC

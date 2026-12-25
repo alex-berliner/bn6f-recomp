@@ -2,25 +2,24 @@ name: battle_spawnObj56StoreRelatedObject2
 address: '0x08011344'
 kind: function
 status: confirmed
-summary: Spawns battle object type 0x56 linked to an owner and stores the new object pointer into the
-  owner's RelatedObject2Ptr field.
-interface: (r0, r1, r2 = value whose low half is packed with r0 into r4; r5 = owner battle object) ->
-  r0 = spawned object pointer; also written to [r5 + oBattleObject_RelatedObject2Ptr]
-details: 'A thin spawn-and-link helper: it builds r4 = r0 + (r2 << 16) (packing two 16-bit halves into
-  one word, likely a combined coordinate/parameter word handed to the spawner), then calls battle_spawnObject56LinkedToOwner_80C44A8,
-  which spawns battle object type 0x56 inheriting the owner''s alliance/direction with header flags 0x04|0x10.
-  The returned object pointer is stored into the owner''s RelatedObject2Ptr field at [r5 + oBattleObject_RelatedObject2Ptr],
-  so the owner keeps a handle on the spawned entity. Six tiny wrappers (0x080112E0–0x08011312) each set
-  up slightly different register values and funnel through this function, suggesting it is the shared
-  body for several fixed-argument spawn variants used by the beastsp route''s battle scripts.'
+summary: Spawns battle object type 0x56 linked to an owner and stores the new object pointer into the owner's RelatedObject2Ptr
+  field.
+interface: (r0, r1, r2 = value whose low half is packed with r0 into r4; r5 = owner battle object) -> r0 = spawned
+  object pointer; also written to [r5 + oBattleObject_RelatedObject2Ptr]
+details: 'A thin spawn-and-link helper: it builds r4 = r0 + (r2 << 16) (packing two 16-bit halves into one word,
+  likely a combined coordinate/parameter word handed to the spawner), then calls battle_spawnObject56LinkedToOwner_80C44A8,
+  which spawns battle object type 0x56 inheriting the owner''s alliance/direction with header flags 0x04|0x10. The
+  returned object pointer is stored into the owner''s RelatedObject2Ptr field at [r5 + oBattleObject_RelatedObject2Ptr],
+  so the owner keeps a handle on the spawned entity. Six tiny wrappers (0x080112E0–0x08011312) each set up slightly
+  different register values and funnel through this function, suggesting it is the shared body for several fixed-argument
+  spawn variants used by the beastsp route''s battle scripts.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl battle_spawnObject56LinkedToOwner_80C44A8: delegates to the known type-0x56 spawn-and-link
-    callee; str r0,[r5,#oBattleObject_RelatedObject2Ptr]: result is saved as the owner''s second related-object
-    pointer; lsl r4,r2,#0x10 / add r4,r4,r0: packs r0 low half with r2 high half into r4 before the call;
-    six consecutive wrappers at 0x080112E0–0x08011312 all call this one function with different preset
-    registers'
+  detail: 'bl battle_spawnObject56LinkedToOwner_80C44A8: delegates to the known type-0x56 spawn-and-link callee;
+    str r0,[r5,#oBattleObject_RelatedObject2Ptr]: result is saved as the owner''s second related-object pointer;
+    lsl r4,r2,#0x10 / add r4,r4,r0: packs r0 low half with r2 high half into r4 before the call; six consecutive
+    wrappers at 0x080112E0–0x08011312 all call this one function with different preset registers'
   refs:
   - bn6f/asm/asm00_2.s:5442
   - 0x080112E0 sub_80112E0
@@ -28,17 +27,17 @@ evidence:
   - 0x080112F4 sub_80112F4
   - 0x080C44A8 battle_spawnObject56LinkedToOwner_80C44A8
   reproduce: python3 tools/asmcat.py 0x08011344
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnObj56StoreRelatedObject2
-  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c121 1
   predictions:
   - when: out(r0) != 0
@@ -51,8 +50,8 @@ evidence:
     then: out(r0) == out(r5) or after(BattleObject(out(r0)).Index) == 0x56
     round: 1
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).Params) in [(r0 | (r2 << 16)) & 0xFFFFFFFF, ((r0 << 16) | (r2 &
-      0xFFFF)) & 0xFFFFFFFF]
+    then: after(BattleObject(out(r0)).Params) in [(r0 | (r2 << 16)) & 0xFFFFFFFF, ((r0 << 16) | (r2 & 0xFFFF)) &
+      0xFFFFFFFF]
     round: 1
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
@@ -78,5 +77,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8011344

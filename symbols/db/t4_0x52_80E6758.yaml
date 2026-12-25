@@ -2,10 +2,10 @@ name: t4_0x52_80E6758
 address: '0x080E6758'
 kind: function
 status: confirmed
-summary: 'State dispatcher for a time freeze battle object: CurState 0 runs the time freeze begin, 4 its
-  time freeze action dispatcher, and 8 the time freeze end.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: same begin and end
-  handlers as the 0x50 variant; a different middle handler than the 0x50 variant.
+summary: 'State dispatcher for a time freeze battle object: CurState 0 runs the time freeze begin, 4 its time freeze
+  action dispatcher, and 8 the time freeze end.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: same begin and end handlers
+  as the 0x50 variant; a different middle handler than the 0x50 variant.
 
   '
 evidence:
@@ -15,19 +15,19 @@ evidence:
     State 0 is object_timefreezeBegin, state 1 is sub_80E6778, and state 2 is object_timefreezeEnd.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, next to the 0x50 and 0x51 dispatchers. The begin and end
-    callees describe the same freeze lifecycle as the 0x50 variant.
+  detail: sub_80042A6 refers to this routine, next to the 0x50 and 0x51 dispatchers. The begin and end callees describe
+    the same freeze lifecycle as the 0x50 variant.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x52_80E6758' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x52_80E6758
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2 3 127; scn_pa_r9_3 1 2 3 254
   predictions:
   - when: '1'
@@ -40,8 +40,7 @@ evidence:
     then: calls(object_timefreezeEnd) == (BattleObject(r5).CurState == 8)
     round: 2
 open_questions:
-- How sub_80E6778 differs from sub_80E64A0, and which object types use this variant instead of the 0x50
-  one.
+- How sub_80E6778 differs from sub_80E64A0, and which object types use this variant instead of the 0x50 one.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -50,8 +49,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State dispatcher for a time freeze battle object, with the same begin and end handlers
-    as the 0x50 variant and a different middle handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State dispatcher for a time freeze battle object, with the same begin and end handlers as the 0x50 variant
+    and a different middle handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

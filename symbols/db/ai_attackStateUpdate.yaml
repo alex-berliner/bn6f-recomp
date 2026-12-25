@@ -2,49 +2,47 @@ name: ai_attackStateUpdate
 address: '0x080EEE10'
 kind: function
 status: confirmed
-summary: 'Per-frame handler for an AI attack: on the first frame it sets the animation and releases the
-  reserved panel, then counts down a 5-frame timer and exits the attack state.'
-interface: (r0 = unused/scratch; reads object at r5 and AI vars at r7) -> r0 = clobbered by calls; updates
-  oAIAttackVars_StepTimer and oAIAttackVars_AttackElement
+summary: 'Per-frame handler for an AI attack: on the first frame it sets the animation and releases the reserved
+  panel, then counts down a 5-frame timer and exits the attack state.'
+interface: (r0 = unused/scratch; reads object at r5 and AI vars at r7) -> r0 = clobbered by calls; updates oAIAttackVars_StepTimer
+  and oAIAttackVars_AttackElement
 details: 'If oAIAttackVars_AttackElement is nonzero, the attack is already running: it decrements oAIAttackVars_StepTimer
-  and, once the value goes negative, calls object_exitAttackState to return the AI to normal behavior.
-  On the first frame (element == 0) it runs the attack setup: object_setAnimation(obj, 0), object_setCollisionRegion(obj,
-  1), object_removePanelReserve using oBattleObject_FuturePanelX/FuturePanelY, ClearAIData_Unk_44_Flag
-  with mask 0x8000, object_clearFlag with bit 0x40, then stores StepTimer = 5 and AttackElement = 4 as
-  the in-progress marker. The panel-reserve release and region change suggest a short lunge/step attack
-  that reclaims the reserved target panel. The 5-frame timer means the attack lingers 5 frames after setup
-  before exiting.
+  and, once the value goes negative, calls object_exitAttackState to return the AI to normal behavior. On the first
+  frame (element == 0) it runs the attack setup: object_setAnimation(obj, 0), object_setCollisionRegion(obj, 1),
+  object_removePanelReserve using oBattleObject_FuturePanelX/FuturePanelY, ClearAIData_Unk_44_Flag with mask 0x8000,
+  object_clearFlag with bit 0x40, then stores StepTimer = 5 and AttackElement = 4 as the in-progress marker. The
+  panel-reserve release and region change suggest a short lunge/step attack that reclaims the reserved target panel.
+  The 5-frame timer means the attack lingers 5 frames after setup before exiting.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: enemy; initializes collision
-  (the prediction also accepts flag calls).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: enemy; initializes collision (the prediction
+  also accepts flag calls).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'tst r0, r0 / bne loc_80EEE40 splits first-frame init from the timer countdown path; init path
-    calls object_setAnimation(0), object_setCollisionRegion(1), object_removePanelReserve(FuturePanelX,
-    FuturePanelY); ClearAIData_Unk_44_Flag(dword_80EEE5C=0x8000) and object_clearFlag(0x40) clear AI and
-    object state bits; strh #5 into oAIAttackVars_StepTimer and strb #4 into oAIAttackVars_AttackElement
-    mark the attack active; decrement of StepTimer followed by bl object_exitAttackState when it goes
-    negative ends the attack'
+  detail: 'tst r0, r0 / bne loc_80EEE40 splits first-frame init from the timer countdown path; init path calls object_setAnimation(0),
+    object_setCollisionRegion(1), object_removePanelReserve(FuturePanelX, FuturePanelY); ClearAIData_Unk_44_Flag(dword_80EEE5C=0x8000)
+    and object_clearFlag(0x40) clear AI and object state bits; strh #5 into oAIAttackVars_StepTimer and strb #4
+    into oAIAttackVars_AttackElement mark the attack active; decrement of StepTimer followed by bl object_exitAttackState
+    when it goes negative ends the attack'
   refs:
   - bn6f/asm/asm31.s:118685
   - 0x0800FFEE ClearAIData_Unk_44_Flag
   - 0x0801A15C object_clearFlag
   - 0x0801BB46 object_removePanelReserve
   reproduce: python3 tools/asmcat.py 0x080EEE10
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStateUpdate
-  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_anti_r9_1 1 2 3 6 7 12
   predictions:
   - when: '1'
@@ -86,10 +84,14 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame handler for an enemy AI attack: initializes animation/collision and releases
-    the reserved panel on the first frame, then counts a 5-frame timer and exits the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame handler for an enemy AI attack: initializes animation/collision and releases the reserved panel
+    on the first frame, then counts a 5-frame timer and exits the attack state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EEE10

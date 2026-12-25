@@ -2,40 +2,38 @@ name: pet_setCurNaviHp
 address: '0x0813171C'
 kind: function
 status: confirmed
-summary: Writes one of three HP values (800/1000/1200) into both max-HP and current-HP fields of the navi
-  currently selected on the PET
-interface: (entry point at 0x813171C/0x8131722/0x8131728 selects HP = 800/1000/1200; r0-r3 args unused)
-  -> r0 = ?; sets stats[0x40] and stats[0x42] to the chosen halfword
-details: 'Three shared-tail entry points each load a constant (0x320, 0x3E8, 0x4B0) into r4, then call
-  GetCurPETNavi and pass its navi slot to SetNaviStats203CCE0Hword twice: once with field 0x42, once with
-  field 0x40, both receiving the same r4 value. The struct at 0x203CCE0 is the per-navi stats block; 0x40/0x42
-  being written as a pair suggests max and current HP halfwords. The values 800/1000/1200 are consistent
-  with navi base HP totals in BN6. r0 is never read, so the caller''s only input is which entry point
-  it branches to.'
+summary: Writes one of three HP values (800/1000/1200) into both max-HP and current-HP fields of the navi currently
+  selected on the PET
+interface: (entry point at 0x813171C/0x8131722/0x8131728 selects HP = 800/1000/1200; r0-r3 args unused) -> r0 =
+  ?; sets stats[0x40] and stats[0x42] to the chosen halfword
+details: 'Three shared-tail entry points each load a constant (0x320, 0x3E8, 0x4B0) into r4, then call GetCurPETNavi
+  and pass its navi slot to SetNaviStats203CCE0Hword twice: once with field 0x42, once with field 0x40, both receiving
+  the same r4 value. The struct at 0x203CCE0 is the per-navi stats block; 0x40/0x42 being written as a pair suggests
+  max and current HP halfwords. The values 800/1000/1200 are consistent with navi base HP totals in BN6. r0 is never
+  read, so the caller''s only input is which entry point it branches to.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: off_8131748/4C/50 hold 0x320/0x3E8/0x4B0 = 800/1000/1200, loaded as the single value written;
-    each entry point ends in the shared tail calling GetCurPETNavi then SetNaviStats203CCE0Hword with
-    field 0x42 then 0x40; SetNaviStats203CCE0Hword is called with r1=0x42 and r1=0x40 on the same navi,
-    i.e. two adjacent halfword fields set to the same value; r0 is untouched by all three entry points,
-    so selection is purely by entry address
+  detail: off_8131748/4C/50 hold 0x320/0x3E8/0x4B0 = 800/1000/1200, loaded as the single value written; each entry
+    point ends in the shared tail calling GetCurPETNavi then SetNaviStats203CCE0Hword with field 0x42 then 0x40;
+    SetNaviStats203CCE0Hword is called with r1=0x42 and r1=0x40 on the same navi, i.e. two adjacent halfword fields
+    set to the same value; r0 is untouched by all three entry points, so selection is purely by entry address
   refs:
   - bn6f/asm/asm36.s:3010
   - 0x080010B6 GetCurPETNavi
   - 0x08013874 SetNaviStats203CCE0Hword
   reproduce: python3 tools/asmcat.py 0x0813171C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check pet_setCurNaviHp
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_random.a 0 1 2 3
   predictions:
   - when: '1'
@@ -73,5 +71,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_813171C

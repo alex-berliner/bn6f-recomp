@@ -2,38 +2,37 @@ name: battle_spawnLinkedType4Object
 address: '0x080EA438'
 kind: function
 status: confirmed
-summary: Spawns a battle object of type id 0x90 linked to a source object, copying its team and panel
-  position.
-interface: (r0-r3 = spawn params from caller, r0 forced to 0x90; r5 = source battle object) -> r0 = new
-  object ptr (0 if spawn failed); flags N/Z from r0
-details: Calls object_spawnType4 with type id 0x90 (other spawn parameters prepared by the caller). If
-  the spawn returns a non-null object pointer, it stores the source object (r5) into the new object's
-  RelatedObject1Ptr field, copying AllianceAndDirectionFlip, PanelX and PanelY from the source, so the
-  new object starts on the same panel and team as its source. It then sets flag 0x4 in the new object's
-  header flags. If spawning fails, it just returns without touching anything.
+summary: Spawns a battle object of type id 0x90 linked to a source object, copying its team and panel position.
+interface: (r0-r3 = spawn params from caller, r0 forced to 0x90; r5 = source battle object) -> r0 = new object ptr
+  (0 if spawn failed); flags N/Z from r0
+details: Calls object_spawnType4 with type id 0x90 (other spawn parameters prepared by the caller). If the spawn
+  returns a non-null object pointer, it stores the source object (r5) into the new object's RelatedObject1Ptr field,
+  copying AllianceAndDirectionFlip, PanelX and PanelY from the source, so the new object starts on the same panel
+  and team as its source. It then sets flag 0x4 in the new object's header flags. If spawning fails, it just returns
+  without touching anything.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'asm: bl object_spawnType4 with mov r0,#0x90 hardcodes the spawned object id; asm: str r5,[r0,#oBattleObject_RelatedObject1Ptr]
-    links new object back to the caller''s source object; asm: copies AllianceAndDirectionFlip/PanelX/PanelY
-    from r5 to the new object, placing it at the source''s panel/team; asm: orr with 4 on oObjectHeader_Flags
-    marks the new object with flag 0x4; callee summary: object_spawnType4 spawns a battle object from
-    caller-supplied params and runs its initializer'
+    links new object back to the caller''s source object; asm: copies AllianceAndDirectionFlip/PanelX/PanelY from
+    r5 to the new object, placing it at the source''s panel/team; asm: orr with 4 on oObjectHeader_Flags marks the
+    new object with flag 0x4; callee summary: object_spawnType4 spawns a battle object from caller-supplied params
+    and runs its initializer'
   refs:
   - bn6f/asm/asm31.s:110534
   - 0x080151D4 sub_80151D4
   - 0x080033AC object_spawnType4
   reproduce: python3 tools/asmcat.py 0x080EA438
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnLinkedType4Object
-  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bl_tom 1; scn_nc_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1; scn_w4b_bxa_tom 1
   predictions:
   - when: '1'
@@ -71,5 +70,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EA438

@@ -2,37 +2,36 @@ name: battleObject_waitThenStartFollowupAction_80BECC6
 address: '0x080BECC6'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_waitThenStartFollowupAction_80BECC6. Idles the battle object in
-  animation 0 for five frames, then switches it to a follow-up action.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: chosen by its Param2
-  value.
+summary: 'Proposed name: battleObject_waitThenStartFollowupAction_80BECC6. Idles the battle object in animation
+  0 for five frames, then switches it to a follow-up action.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: chosen by its Param2 value.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BECC6(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On setup it sets CurAnim to 0 and Timer to 5 and marks PhaseInitialized as ready (4). Each frame
-    it counts Timer down.
+  detail: On setup it sets CurAnim to 0 and Timer to 5 and marks PhaseInitialized as ready (4). Each frame it counts
+    Timer down.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer expires it sets CurAction to (Param2 << 2) + 0xC and clears the phase value,
-    so the object runs the chosen action next.
+  detail: When the timer expires it sets CurAction to (Param2 << 2) + 0xC and clears the phase value, so the object
+    runs the chosen action next.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from the phase dispatcher sub_80BEC68 and uses the same timer and phase-initialized
-    pattern as sub_80BEC84.
+  detail: It is called from the phase dispatcher sub_80BEC68 and uses the same timer and phase-initialized pattern
+    as sub_80BEC84.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BECC6|battleObject_waitThenStartFollowupAction_80BECC6'
@@ -40,12 +39,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_waitThenStartFollowupAction_80BECC6
-  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 5 6 10; scn_w4b_r9_c121 1 2 3 5 6 10
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -75,10 +74,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_waitThenStartFollowupAction_80BECC6. Idles the battle object
-    in animation 0 for five frames, then switches it to the follow-up action chosen by its Param2 value.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_waitThenStartFollowupAction_80BECC6. Idles the battle object in animation 0
+    for five frames, then switches it to the follow-up action chosen by its Param2 value.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BECC6

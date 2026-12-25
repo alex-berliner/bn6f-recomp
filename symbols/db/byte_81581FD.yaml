@@ -47,6 +47,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 open_questions:
 - The comment sits on a neighbouring reference line, so it is unclear whether it applies to this entry. The purpose
   of off_81CA450 itself is not shown in the context.

@@ -4,10 +4,10 @@ kind: function
 previous_names:
 - sub_8002378
 status: confirmed
-summary: 'Proposed name: palette_fillSoftwareSlot_8002378. Fill slot r3 of the software palette table
-  ePalette20097a0 (only when r1 and r2 are nonzero); its flag byte says whether it was filled.'
-interface: (r0 byte, r1 = palette data, r2 = colour count, r3 = slot, r4 word) -> slot fields 1/4/2/8
-  = r0/r1/r2/r4; byte 0 = r3 = filled
+summary: 'Proposed name: palette_fillSoftwareSlot_8002378. Fill slot r3 of the software palette table ePalette20097a0
+  (only when r1 and r2 are nonzero); its flag byte says whether it was filled.'
+interface: (r0 byte, r1 = palette data, r2 = colour count, r3 = slot, r4 word) -> slot fields 1/4/2/8 = r0/r1/r2/r4;
+  byte 0 = r3 = filled
 evidence:
 - method: assembly-reading
   date: '2026-10-08'
@@ -16,8 +16,8 @@ evidence:
   - bn6f/asm/asm00_0.s:4732
 - method: readable-c
   date: '2026-10-08'
-  detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks
-    (captured calls + random inputs), then reviewed against the assembly and integrated by Claude.
+  detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks (captured
+    calls + random inputs), then reviewed against the assembly and integrated by Claude.
   refs:
   - cport/src/game/asm00_0.c
 - method: difftest
@@ -29,8 +29,7 @@ evidence:
   result: 'ok: 2000 trials, 0 failures, 1177 out-of-domain'
 - method: difftest
   date: '2026-10-08'
-  detail: Readable vs lifted on calls captured from the original (tools/convert/capture.sh on the recorded
-    routes).
+  detail: Readable vs lifted on calls captured from the original (tools/convert/capture.sh on the recorded routes).
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/story1.trace 0 9700 40 sub_8002378
 
     (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build/repro/snaps/sub_8002378 sub_8002378)'
@@ -71,46 +70,45 @@ evidence:
   result: 8/8 routes OK, 116/116 battles at recomp b86ffb0 (2026-10-08)
 - method: coverage
   date: '2026-10-08'
-  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3,
-    wander; lockstep checks it there.'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3, wander;
+    lockstep checks it there.'
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Several palette users, including sprite_loadPalettes, fade_tick_80064BE and e_stepColorCycle,
-    call it to write palette slots, which fits a slot setter for the software palette table.
+  detail: Several palette users, including sprite_loadPalettes, fade_tick_80064BE and e_stepColorCycle, call it
+    to write palette slots, which fits a slot setter for the software palette table.
   refs:
   - cport/src/game/asm00_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002378|palette_fillSoftwareSlot_8002378'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8002378|palette_fillSoftwareSlot_8002378' bn6f |
+    grep -v '// symdb:'
   result: '22 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It indexes ePalette20097a0 by slot times the entry size, writes the priority, source, color
-    count and pointer fields, and stores an active flag that is 1 only when both source and color count
-    are nonzero.
+  detail: It indexes ePalette20097a0 by slot times the entry size, writes the priority, source, color count and
+    pointer fields, and stores an active flag that is 1 only when both source and color count are nonzero.
   refs:
   - cport/src/game/asm00_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check palette_fillSoftwareSlot_8002378
-  result: 5 predictions held on every call that met their condition (15 different calls from 8 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (15 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 780; scn_n_r11_ai3 1 151; scn_w4b_bxa_dustf3 1 349 1494; scn_w4b_r9_c111 734; scn_w4b_r9_c121
     330; scn_w4b_r9_c122 1 3 330; scn_w4m_cs_ug 1 189; scn_w4m_unl 1 15
   predictions:
   - when: r1 != 0 and r2 != 0
-    then: after(u8(ePalette20097a0 + r3 * 12 + 1)) == (r0 & 0xFF) and after(u32(ePalette20097a0 + r3 *
-      12 + 4)) == r1
+    then: after(u8(ePalette20097a0 + r3 * 12 + 1)) == (r0 & 0xFF) and after(u32(ePalette20097a0 + r3 * 12 + 4))
+      == r1
     round: 2
   - when: r1 != 0 and r2 != 0
-    then: after(u16(ePalette20097a0 + r3 * 12 + 2)) == (r2 & 0xFFFF) and after(u32(ePalette20097a0 + r3
-      * 12 + 8)) == r4
+    then: after(u16(ePalette20097a0 + r3 * 12 + 2)) == (r2 & 0xFFFF) and after(u32(ePalette20097a0 + r3 * 12 + 8))
+      == r4
     round: 2
   - when: r1 == 0 or r2 == 0
     then: unchanged(u32(ePalette20097a0 + r3 * 12 + 4), u32(ePalette20097a0 + r3 * 12 + 8))
@@ -131,8 +129,8 @@ changes:
   where: bn6f d722c690
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_misc.c to cport/src/game/asm00_0.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_misc.c to cport/src/game/asm00_0.c by tools/layout.py (the regroup of the
+    model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -147,6 +145,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_0.c
 coverage:
 - battle
@@ -198,8 +200,8 @@ signature:
   - 'r2: captures: 40 calls, int 0x10'
   - 'r3: captures: 40 calls, int 0x12, 0x13'
   - 'r4: captures: 40 calls, ram iPallete3001750, iPalette3001B60'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:29d8a51d4e40acb8

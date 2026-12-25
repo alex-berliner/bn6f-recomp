@@ -2,20 +2,19 @@ name: ai_attackStepMoveToTarget
 address: '0x08100A5C'
 kind: function
 status: confirmed
-summary: AI attack step that picks a panel for the object to move to (panel check with constants 0x10
-  and 0xF880080), reserves both panels, sets an object flag and anim 4, and arms a 2-tick wind-up; once
-  the timer expires it writes HitElement=4 so the strike resolves.
+summary: AI attack step that picks a panel for the object to move to (panel check with constants 0x10 and 0xF880080),
+  reserves both panels, sets an object flag and anim 4, and arms a 2-tick wind-up; once the timer expires it writes
+  HitElement=4 so the strike resolves.
 interface: (r7 = AI attack vars context, r5 = battle object; r0 scratch) -> r0 = status/0; updates oAIAttackVars_*
   fields and object flags
 details: 'If oAIAttackVars_AttackElement is 0 it begins the attack: sets AttackElement=4, calls object_canMove,
-  then loads the two constants at off_8100AC0 (0x10 and 0xF880080) as extra args and calls the object''s
-  PanelChooseCallback with TargetObjectPtr to pick a destination panel; the callback returns x/y in r0/r1.
-  On success it stores TargetPanelX/Y, calls object_reservePanel on the chosen panel, copies the object''s
-  current PanelX/Y into FuturePanelX/Y and reserves its own panel, sets OBJECT_FLAGS_CANNOT_SLIDE via
-  object_setFlag1, switches the object to anim 4, sets HasMoved=1 and StepTimer=2. If it cannot move or
-  the callback returns 0, it sets HasMoved=0 and calls object_exitAttackState. On later invocations (AttackElement
-  already 4) it simply decrements StepTimer and, when it reaches 0, writes HitElement=4 so the strike
-  resolves with that element.
+  then loads the two constants at off_8100AC0 (0x10 and 0xF880080) as extra args and calls the object''s PanelChooseCallback
+  with TargetObjectPtr to pick a destination panel; the callback returns x/y in r0/r1. On success it stores TargetPanelX/Y,
+  calls object_reservePanel on the chosen panel, copies the object''s current PanelX/Y into FuturePanelX/Y and reserves
+  its own panel, sets OBJECT_FLAGS_CANNOT_SLIDE via object_setFlag1, switches the object to anim 4, sets HasMoved=1
+  and StepTimer=2. If it cannot move or the callback returns 0, it sets HasMoved=0 and calls object_exitAttackState.
+  On later invocations (AttackElement already 4) it simply decrements StepTimer and, when it reaches 0, writes HitElement=4
+  so the strike resolves with that element.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: via PanelChooseCallback; CANNOT_SLIDE
@@ -25,39 +24,37 @@ details: 'If oAIAttackVars_AttackElement is 0 it begins the attack: sets AttackE
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/beq branches between begin-attack and wind-up-timer
-    paths; ldr r1,[r7,#oAIAttackVars_PanelChooseCallback]; mov lr,pc; bx r1 — callback with TargetObjectPtr
-    returns panel x/y stored into TargetPanelX/Y; bl object_reservePanel twice plus strb PanelX/Y->FuturePanelX/Y
-    and OBJECT_FLAGS_CANNOT_SLIDE shows the move-onto-panel behavior; mov r0,#4; strb r0,[r5,#oBattleObject_CurAnim]
-    and StepTimer=2 with HitElement=4 on expiry matches a 2-frame wind-up strike; loclf path sets HasMoved=0
-    and calls object_exitAttackState on failure, consistent with the other AI attack-step handlers
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/beq branches between begin-attack and wind-up-timer paths;
+    ldr r1,[r7,#oAIAttackVars_PanelChooseCallback]; mov lr,pc; bx r1 — callback with TargetObjectPtr returns panel
+    x/y stored into TargetPanelX/Y; bl object_reservePanel twice plus strb PanelX/Y->FuturePanelX/Y and OBJECT_FLAGS_CANNOT_SLIDE
+    shows the move-onto-panel behavior; mov r0,#4; strb r0,[r5,#oBattleObject_CurAnim] and StepTimer=2 with HitElement=4
+    on expiry matches a 2-frame wind-up strike; loclf path sets HasMoved=0 and calls object_exitAttackState on failure,
+    consistent with the other AI attack-step handlers
   refs:
   - bn6f/asm/asm31.s:155603
   - 0x0800E5E2 object_canMove
   - 0x0801BB1C object_reservePanel
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x08100A5C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary and overall flow match the code: AttackElement is checked (tst/ldrb), set to 4 on first
-    entry, object_canMove is called, then the PanelChooseCallback is invoked with the two constants 0x10
-    and 0xF880080 from off_8100AC0, and on success the chosen panel is reserved, the object''s current
-    panel is reserved as its future panel, OBJECT_FLAGS_CANNOT_SLIDE is set via object_setFlag1, anim
-    4 is selected, HasMoved=1 and StepTimer=2 are set; failure jumps to 0x8100AB6 which clears HasMoved
-    and calls object_exitAttackState. On later entries StepTimer is decremented and HitElement is set
-    to 4 when it hits zero. However the proposed name ''ai_attackStepStrikeTarget'' is misleading since
-    the function does not strike the target itself—it merely sets up the movement and winds up; the actual
-    strike happens elsewhere when HitElement=4 is observed. A name like ''ai_attackStepMoveToTarget''
-    better reflects that this step is about choosing and reserving a destination panel.; run wf investigate
-    investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    and overall flow match the code: AttackElement is checked (tst/ldrb), set to 4 on first entry, object_canMove
+    is called, then the PanelChooseCallback is invoked with the two constants 0x10 and 0xF880080 from off_8100AC0,
+    and on success the chosen panel is reserved, the object''s current panel is reserved as its future panel, OBJECT_FLAGS_CANNOT_SLIDE
+    is set via object_setFlag1, anim 4 is selected, HasMoved=1 and StepTimer=2 are set; failure jumps to 0x8100AB6
+    which clears HasMoved and calls object_exitAttackState. On later entries StepTimer is decremented and HitElement
+    is set to 4 when it hits zero. However the proposed name ''ai_attackStepStrikeTarget'' is misleading since the
+    function does not strike the target itself—it merely sets up the movement and winds up; the actual strike happens
+    elsewhere when HitElement=4 is observed. A name like ''ai_attackStepMoveToTarget'' better reflects that this
+    step is about choosing and reserving a destination panel.; run wf investigate investigate-20261018-230610; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepMoveToTarget
-  result: 7 predictions held on every call that met their condition (3 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (3 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r6 1 2 3
   predictions:
   - when: calls(object_reservePanel) > 0 and calls(object_exitAttackState) == 0
@@ -73,8 +70,7 @@ evidence:
     then: after(AIAttackVars(r7).StepTimer) == 2
     round: 1
   - when: changed(AIAttackVars(r7).HitElement) and calls(object_exitAttackState) == 0
-    then: after(AIAttackVars(r7).HitElement) == 4 and signed(after(AIAttackVars(r7).StepTimer), 16) <=
-      0
+    then: after(AIAttackVars(r7).HitElement) == 4 and signed(after(AIAttackVars(r7).StepTimer), 16) <= 0
     round: 1
   - when: calls(object_checkPanelParameters) > 0
     then: any_arg(object_checkPanelParameters, 2, 0x10) and any_arg(object_checkPanelParameters, 3, 0xF880080)
@@ -83,21 +79,19 @@ evidence:
     then: calls(object_setFlag1) == 0
     round: 1
 open_questions:
-- No known callers, so which enemy/AI uses this step and what anim 4 and element 4 correspond to visually
-  is unconfirmed
+- No known callers, so which enemy/AI uses this step and what anim 4 and element 4 correspond to visually is unconfirmed
 - The meaning of the constants 0x10 and 0xF880080 passed (r2/r3) to the PanelChooseCallback is unknown
-- What oAIAttackVars_PanelChooseCallback implementations return (encoding of x/y in r0/r1) beyond the
-  x/y store shown
-- 'The summary and overall flow match the code: AttackElement is checked (tst/ldrb), set to 4 on first
-  entry, object_canMove is called, then the PanelChooseCallback is invoked with the two constants 0x10
-  and 0xF880080 from off_8100AC0, and on success the chosen panel is reserved, the object''s current panel
-  is reserved as its future panel, OBJECT_FLAGS_CANNOT_SLIDE is set via object_setFlag1, anim 4 is selected,
-  HasMoved=1 and StepTimer=2 are set; failure jumps to 0x8100AB6 which clears HasMoved and calls object_exitAttackState.
-  On later entries StepTimer is decremented and HitElement is set to 4 when it hits zero. However the
-  proposed name ''ai_attackStepStrikeTarget'' is misleading since the function does not strike the target
-  itself—it merely sets up the movement and winds up; the actual strike happens elsewhere when HitElement=4
-  is observed. A name like ''ai_attackStepMoveToTarget'' better reflects that this step is about choosing
-  and reserving a destination panel.'
+- What oAIAttackVars_PanelChooseCallback implementations return (encoding of x/y in r0/r1) beyond the x/y store
+  shown
+- 'The summary and overall flow match the code: AttackElement is checked (tst/ldrb), set to 4 on first entry, object_canMove
+  is called, then the PanelChooseCallback is invoked with the two constants 0x10 and 0xF880080 from off_8100AC0,
+  and on success the chosen panel is reserved, the object''s current panel is reserved as its future panel, OBJECT_FLAGS_CANNOT_SLIDE
+  is set via object_setFlag1, anim 4 is selected, HasMoved=1 and StepTimer=2 are set; failure jumps to 0x8100AB6
+  which clears HasMoved and calls object_exitAttackState. On later entries StepTimer is decremented and HitElement
+  is set to 4 when it hits zero. However the proposed name ''ai_attackStepStrikeTarget'' is misleading since the
+  function does not strike the target itself—it merely sets up the movement and winds up; the actual strike happens
+  elsewhere when HitElement=4 is observed. A name like ''ai_attackStepMoveToTarget'' better reflects that this step
+  is about choosing and reserving a destination panel.'
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -110,12 +104,16 @@ changes:
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step that on first call picks a panel for the object to move to (via PanelChooseCallback
-    with constants 0x10 and 0xF880080), reserves both panels, locks it into CANNOT_SLIDE and anim 4, and
-    arms a 2-tick wind-up; once the timer expires it writes HitElement=4 so the strike resolves. Failure
-    to move exits the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step that on first call picks a panel for the object to move to (via PanelChooseCallback with
+    constants 0x10 and 0xF880080), reserves both panels, locks it into CANNOT_SLIDE and anim 4, and arms a 2-tick
+    wind-up; once the timer expires it writes HitElement=4 so the strike resolves. Failure to move exits the attack
+    state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8100A5C

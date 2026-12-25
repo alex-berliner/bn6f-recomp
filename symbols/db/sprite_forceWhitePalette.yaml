@@ -3,35 +3,33 @@ address: '0x08002DB0'
 kind: function
 status: confirmed
 summary: Sets the palette bank of a battle object's sprite to 0xF.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: which is used to flash
-  the object white.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: which is used to flash the object
+  white.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads 0xF0 into r1 and branches to sprite_setFinalPalette, which clears the 0xF0 bits of
-    the OAM attributes byte and ORs in r1, so the palette bank field becomes 0xF.
+  detail: It loads 0xF0 into r1 and branches to sprite_setFinalPalette, which clears the 0xF0 bits of the OAM attributes
+    byte and ORs in r1, so the palette bank field becomes 0xF.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Several callers are described as flashing the object white (the AI forward charge, the white-flash
-    attack update, the damage handlers, and the transformation attack). That matches the name, though
-    the palette data that makes bank 0xF white is not in the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_forceWhitePalette' bn6f | grep -v '//
-    symdb:'
-  result: '50 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm29.s, bn6f/asm/asm31.s,
-    and 1 more'
+  detail: Several callers are described as flashing the object white (the AI forward charge, the white-flash attack
+    update, the damage handlers, and the transformation attack). That matches the name, though the palette data
+    that makes bank 0xF white is not in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sprite_forceWhitePalette' bn6f | grep -v '// symdb:'
+  result: '50 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm29.s, bn6f/asm/asm31.s, and
+    1 more'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_forceWhitePalette
-  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug
-    1
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
   predictions:
   - when: '1'
     then: after(BattleObject(r5).OamPalettePriority) == (BattleObject(r5).OamPalettePriority | 0xF0)
@@ -40,8 +38,8 @@ evidence:
     then: stores() <= 1
     round: 2
 open_questions:
-- The context does not include the palette data, so it is not confirmed that bank 0xF is white. The callers
-  only say the object flashes white.
+- The context does not include the palette data, so it is not confirmed that bank 0xF is white. The callers only
+  say the object flashes white.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -50,8 +48,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets the palette bank of a battle object''s sprite to 0xF, which is used to flash the
-    object white.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets the palette bank of a battle object''s sprite to 0xF, which is used to flash the object white.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

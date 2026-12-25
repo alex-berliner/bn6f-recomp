@@ -2,44 +2,42 @@ name: aiAttack_runCurrentStepHandler_80FC074
 address: '0x080FC074'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_runCurrentStepHandler_80FC074. Runs the handler for the AI attack''s
-  current step, picked from a three-entry table by the HitElement byte.'
+summary: 'Proposed name: aiAttack_runCurrentStepHandler_80FC074. Runs the handler for the AI attack''s current step,
+  picked from a three-entry table by the HitElement byte.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp eeaac6ece; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp eeaac6ece; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_80FC074(' -- cport/src/game
   result: eeaac6ece
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function reads the byte at oAIAttackVars_HitElement from r7, uses it as an offset into a
-    table of three handler addresses, and calls the chosen handler with the offset in r0 and the handler
-    address in r1.
+  detail: The function reads the byte at oAIAttackVars_HitElement from r7, uses it as an offset into a table of
+    three handler addresses, and calls the chosen handler with the offset in r0 and the handler address in r1.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The three handlers are aiAttack_chooseAndReserveFuturePanel, ai_attackStepCommit (commits the
-    object onto its next panel) and ai_attackPhaseUpdate (advances the wind-up and active phases). Together
-    they describe a step sequence for an AI attack, and the caller sub_80FB886 is an AI charge target
-    check.
+  detail: The three handlers are aiAttack_chooseAndReserveFuturePanel, ai_attackStepCommit (commits the object onto
+    its next panel) and ai_attackPhaseUpdate (advances the wind-up and active phases). Together they describe a
+    step sequence for an AI attack, and the caller sub_80FB886 is an AI charge target check.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC074|aiAttack_runCurrentStepHandler_80FC074'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC074|aiAttack_runCurrentStepHandler_80FC074' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_runCurrentStepHandler_80FC074
-  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_pa_r9_2 5; scn_w4b_r9_c111 1 3 6; scn_w4b_r9_c122 1 2
   predictions:
   - when: '1'
@@ -76,5 +74,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FC074

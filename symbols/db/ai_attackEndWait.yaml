@@ -2,38 +2,37 @@ name: ai_attackEndWait
 address: '0x080EFA30'
 kind: function
 status: confirmed
-summary: AI attack sub-state that waits 5 frames, then clears the attack object references and exits the
-  attack state.
+summary: AI attack sub-state that waits 5 frames, then clears the attack object references and exits the attack
+  state.
 interface: (r7 = battle object AI vars, r5 = battle object) -> r0 = 0 after exit; no meaningful return
 details: Called each frame as one step of an enemy AI attack routine. On entry with oAIAttackVars_AttackElement==0
-  it sets StepTimer to 5 and writes phase 4 into AttackElement (the field is reused as a step/phase counter
-  here). It then decrements StepTimer every frame; once the value goes negative (timer hit 0), it stores
-  0 into oBattleObject_RelatedObject1Ptr and oAIData_TempAttackObjectPtr, dropping the spawned attack
-  object links, and calls object_exitAttackState to return the AI to normal. The phase byte 4 is only
-  set here, so the earlier phases of the same attack live in sibling handlers that share these vars.
+  it sets StepTimer to 5 and writes phase 4 into AttackElement (the field is reused as a step/phase counter here).
+  It then decrements StepTimer every frame; once the value goes negative (timer hit 0), it stores 0 into oBattleObject_RelatedObject1Ptr
+  and oAIData_TempAttackObjectPtr, dropping the spawned attack object links, and calls object_exitAttackState to
+  return the AI to normal. The phase byte 4 is only set here, so the earlier phases of the same attack live in sibling
+  handlers that share these vars.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb [r7,#oAIAttackVars_AttackElement] / strb #4: uses the element field as an attack-phase
-    latch on first entry; mov #5; strh [r7,#oAIAttackVars_StepTimer] then dec-and-branch: a fixed 5-frame
-    delay; str 0 into oBattleObject_RelatedObject1Ptr and oAIData_TempAttackObjectPtr: releases the attack''s
-    spawned object; bl object_exitAttackState on timer expiry: hands control back to the normal AI state;
-    no other state writes here and no callers known: it must be reached via a shared AI attack dispatch
-    table indexed by the phase byte'
+  detail: 'ldrb [r7,#oAIAttackVars_AttackElement] / strb #4: uses the element field as an attack-phase latch on
+    first entry; mov #5; strh [r7,#oAIAttackVars_StepTimer] then dec-and-branch: a fixed 5-frame delay; str 0 into
+    oBattleObject_RelatedObject1Ptr and oAIData_TempAttackObjectPtr: releases the attack''s spawned object; bl object_exitAttackState
+    on timer expiry: hands control back to the normal AI state; no other state writes here and no callers known:
+    it must be reached via a shared AI attack dispatch table indexed by the phase byte'
   refs:
   - bn6f/asm/asm31.s:121623
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080EFA30
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackEndWait
-  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c11_7 1 2 3 6 7 12
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -71,5 +70,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EFA30

@@ -2,64 +2,62 @@ name: battle_spawnType2LinkedChild
 address: '0x080B8786'
 kind: function
 status: confirmed
-summary: Spawns a type 1 battle object at (x,y,z) with the given params and returns it, links it to the
-  caller's r5 parent BattleObject, and has it inherit the parent's alliance and facing.
-interface: (r0 ignored, r1 = x, r2 = y, r3 = z, [sp] = params; caller's r5 = parent BattleObject) -> r0
-  = new BattleObject or 0; flags from spawn
-details: 'Hardcodes obj_idx = 2 and forwards r1-r3 and the stacked param to object_spawnType1. On success
-  (spawn result in r0, checked via flags after the pop), it stores the caller''s r5 object pointer into
-  the new object''s oBattleObject_RelatedObject1Ptr, copies the parent''s oBattleObject_AllianceAndDirectionFlip
-  halfword into the child, and sets bit 0x04 of oObjectHeader_Flags — likely the ''follow related object''
-  bit so the child tracks its parent. Quirk: r5 is read before the pop, i.e. it is purely the caller''s
-  register value, not a local.
+summary: Spawns a type 1 battle object at (x,y,z) with the given params and returns it, links it to the caller's
+  r5 parent BattleObject, and has it inherit the parent's alliance and facing.
+interface: (r0 ignored, r1 = x, r2 = y, r3 = z, [sp] = params; caller's r5 = parent BattleObject) -> r0 = new BattleObject
+  or 0; flags from spawn
+details: 'Hardcodes obj_idx = 2 and forwards r1-r3 and the stacked param to object_spawnType1. On success (spawn
+  result in r0, checked via flags after the pop), it stores the caller''s r5 object pointer into the new object''s
+  oBattleObject_RelatedObject1Ptr, copies the parent''s oBattleObject_AllianceAndDirectionFlip halfword into the
+  child, and sets bit 0x04 of oObjectHeader_Flags — likely the ''follow related object'' bit so the child tracks
+  its parent. Quirk: r5 is read before the pop, i.e. it is purely the caller''s register value, not a local.
 
 
-  The summary before the check on recorded calls (2026-12-24): Spawns a type-2 battle object at (x,y,z)
-  with the given params, links it to the caller''s r5 parent BattleObject, inherits the parent''s alliance/facing,
-  and sets the attached bit on the child''s object-header flags.
+  The summary before the check on recorded calls (2026-12-24): Spawns a type-2 battle object at (x,y,z) with the
+  given params, links it to the caller''s r5 parent BattleObject, inherits the parent''s alliance/facing, and sets
+  the attached bit on the child''s object-header flags.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'mov r0, #2 before bl object_spawnType1 fixes the spawned object index; str r5, [r0,#oBattleObject_RelatedObject1Ptr]
-    links child to caller''s r5 object; ldrh/strh of oBattleObject_AllianceAndDirectionFlip copies parent''s
-    team/flip to child; orr r1, r2 with r2=#4 on oObjectHeader_Flags sets the attachment-related flag;
-    callee object_spawnType1''s known summary confirms the 5-arg spawn + type init contract'
+    links child to caller''s r5 object; ldrh/strh of oBattleObject_AllianceAndDirectionFlip copies parent''s team/flip
+    to child; orr r1, r2 with r2=#4 on oObjectHeader_Flags sets the attachment-related flag; callee object_spawnType1''s
+    known summary confirms the 5-arg spawn + type init contract'
   refs:
   - bn6f/asm/asm31.s:774
   - 0x081159B0 sub_81159B0
   - 0x08003320 object_spawnType1
   reproduce: python3 tools/asmcat.py 0x080B8786
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the proposal: it pushes r2 and r5, hardcodes obj_idx=2, forwards r1/x, r2/y, r3/z,
-    and the stacked param to object_spawnType1, then links the parent''s r5 object into oBattleObject_RelatedObject1Ptr,
-    copies the parent''s oBattleObject_AllianceAndDirectionFlip halfword, and sets bit 0x04 of oObjectHeader_Flags.
-    However, the proposed name ''spawnLinkedObject'' is too generic — the function specifically spawns
-    type-2 objects and the called object''s r5 is the parent (caller''s context), so a more specific name
-    is warranted. The summary is accurate.; run wf investigate investigate-20261018-203615; proposed by
-    Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the proposal: it pushes r2 and r5, hardcodes obj_idx=2, forwards r1/x, r2/y, r3/z, and the stacked param
+    to object_spawnType1, then links the parent''s r5 object into oBattleObject_RelatedObject1Ptr, copies the parent''s
+    oBattleObject_AllianceAndDirectionFlip halfword, and sets bit 0x04 of oObjectHeader_Flags. However, the proposed
+    name ''spawnLinkedObject'' is too generic — the function specifically spawns type-2 objects and the called object''s
+    r5 is the parent (caller''s context), so a more specific name is warranted. The summary is accurate.; run wf
+    investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by
+    glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnType2LinkedChild
-  result: 8 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1; beastsp_r8 1
   predictions:
   - when: '1'
     then: calls(object_spawnType1) == 1 and out(r0) == result(object_spawnType1,5)
     round: 2
   - when: '1'
-    then: arg(object_spawnType1,1) == r1 and arg(object_spawnType1,2) == r2 and arg(object_spawnType1,3)
-      == r3
+    then: arg(object_spawnType1,1) == r1 and arg(object_spawnType1,2) == r2 and arg(object_spawnType1,3) == r3
     round: 2
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).XCoord) == r1 and after(BattleObject(out(r0)).YCoord) == r2 and
-      after(BattleObject(out(r0)).ZCoord) == r3
+    then: after(BattleObject(out(r0)).XCoord) == r1 and after(BattleObject(out(r0)).YCoord) == r2 and after(BattleObject(out(r0)).ZCoord)
+      == r3
     round: 2
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
@@ -82,12 +80,11 @@ coverage:
 open_questions:
 - exact meaning of ObjectHeader flag 0x04 (attachment/follow behaviour) not proven
 - which gameplay entity is object type 2 (spawned only via this wrapper in the captured routes)
-- 'The code matches the proposal: it pushes r2 and r5, hardcodes obj_idx=2, forwards r1/x, r2/y, r3/z,
-  and the stacked param to object_spawnType1, then links the parent''s r5 object into oBattleObject_RelatedObject1Ptr,
-  copies the parent''s oBattleObject_AllianceAndDirectionFlip halfword, and sets bit 0x04 of oObjectHeader_Flags.
-  However, the proposed name ''spawnLinkedObject'' is too generic — the function specifically spawns type-2
-  objects and the called object''s r5 is the parent (caller''s context), so a more specific name is warranted.
-  The summary is accurate.'
+- 'The code matches the proposal: it pushes r2 and r5, hardcodes obj_idx=2, forwards r1/x, r2/y, r3/z, and the stacked
+  param to object_spawnType1, then links the parent''s r5 object into oBattleObject_RelatedObject1Ptr, copies the
+  parent''s oBattleObject_AllianceAndDirectionFlip halfword, and sets bit 0x04 of oObjectHeader_Flags. However,
+  the proposed name ''spawnLinkedObject'' is too generic — the function specifically spawns type-2 objects and the
+  called object''s r5 is the parent (caller''s context), so a more specific name is warranted. The summary is accurate.'
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -100,13 +97,16 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a type-2 battle object at (x,y,z) with the given params, links it to the caller''s
-    r5 parent BattleObject, inherits the parent''s alliance/facing, and sets the attached bit on the child''s
-    object-header flags.; taken out as wrong against the assembly: sets the attached bit in the child''s
-    object-header flags (only that bit 0 of Flags is set after the spawn, not that it means attached or
-    that this function sets it)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a type-2 battle object at (x,y,z) with the given params, links it to the caller''s r5 parent BattleObject,
+    inherits the parent''s alliance/facing, and sets the attached bit on the child''s object-header flags.; taken
+    out as wrong against the assembly: sets the attached bit in the child''s object-header flags (only that bit
+    0 of Flags is set after the spawn, not that it means attached or that this function sets it)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B8786

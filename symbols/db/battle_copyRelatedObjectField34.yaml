@@ -3,55 +3,51 @@ address: '0x080BC424'
 kind: function
 status: confirmed
 summary: Copies 12 bytes at offset 0x34 (the X, Y and Z coordinates) from the related battle object (RelatedObject1Ptr)
-  into the current battle object (r5). Returns r0 = r5 + 0x40, the pointer just past the copied destination
-  range.
-interface: (r5 = current battle object, uses its RelatedObject1Ptr) -> r0 = pointer past copied range
-  in source; r5+0x34..0x3F overwritten
-details: 'Loads RelatedObject1Ptr from the current battle object at r5, reads three words from source+0x34
-  (using post-increment ldmia), then stores them at current+0x34. It is a plain 12-byte block copy between
-  two battle objects'' parallel fields; r0 ends as source+0x40 but is unused by callers. No flags are
-  meaningful (mov doesn''t set them; ldm/stm don''t affect flags). The meaning of the 0x34 field is not
-  evident from this function alone.
+  into the current battle object (r5). Returns r0 = r5 + 0x40, the pointer just past the copied destination range.
+interface: (r5 = current battle object, uses its RelatedObject1Ptr) -> r0 = pointer past copied range in source;
+  r5+0x34..0x3F overwritten
+details: 'Loads RelatedObject1Ptr from the current battle object at r5, reads three words from source+0x34 (using
+  post-increment ldmia), then stores them at current+0x34. It is a plain 12-byte block copy between two battle objects''
+  parallel fields; r0 ends as source+0x40 but is unused by callers. No flags are meaningful (mov doesn''t set them;
+  ldm/stm don''t affect flags). The meaning of the 0x34 field is not evident from this function alone.
 
 
-  The summary before the check on recorded calls (2026-12-24): Copies 12 bytes at offset 0x34 from a related
-  battle object into the current battle object.
+  The summary before the check on recorded calls (2026-12-24): Copies 12 bytes at offset 0x34 from a related battle
+  object into the current battle object.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r1,[r5,#oBattleObject_RelatedObject1Ptr] then add r0,#0x34: source is related object +
-    0x34; ldmia r0!,{r1-r3} / stmia r0!,{r1-r3}: exact 12-byte copy, nothing else modified; same +0x34
-    offset on r5 destination: copies between identical fields of the two objects; five callers in the
-    0x80BC268-0x80BC3B8 cluster all call it with no return value consumed'
+  detail: 'ldr r1,[r5,#oBattleObject_RelatedObject1Ptr] then add r0,#0x34: source is related object + 0x34; ldmia
+    r0!,{r1-r3} / stmia r0!,{r1-r3}: exact 12-byte copy, nothing else modified; same +0x34 offset on r5 destination:
+    copies between identical fields of the two objects; five callers in the 0x80BC268-0x80BC3B8 cluster all call
+    it with no return value consumed'
   refs:
   - bn6f/asm/asm31.s:9102
   - 0x080BC268 sub_80BC268
   - 0x080BC284 sub_80BC284
   - 0x080BC2C8 sub_80BC2C8
   reproduce: python3 tools/asmcat.py 0x080BC424
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_copyRelatedObjectField34
-  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r4 1 2; beastsp_r6 1 2; scn_battles1_virus2 1 2
   predictions:
   - when: '1'
-    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and
-      after(BattleObject(r5).YCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord and after(BattleObject(r5).ZCoord)
-      == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
+    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and after(BattleObject(r5).YCoord)
+      == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord and after(BattleObject(r5).ZCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
     round: 2
   - when: '1'
-    then: only(BattleObject(r5), XCoord, YCoord, ZCoord, X, X16, YFraction, Y16, Z, Z16) and stores()
-      <= 12
+    then: only(BattleObject(r5), XCoord, YCoord, ZCoord, X, X16, YFraction, Y16, Z, Z16) and stores() <= 12
     round: 2
   - when: '1'
     then: out(r0) == r5 + 0x40
@@ -73,9 +69,13 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Copies 12 bytes at offset 0x34 from a related battle object into the current battle object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Copies 12 bytes at offset 0x34 from a related battle object into the current battle object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BC424

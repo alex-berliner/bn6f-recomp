@@ -2,61 +2,58 @@ name: battleObject_spawnLinkedChildObject_80E7896
 address: '0x080E7896'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnLinkedChildObject_80E7896. Spawns a type-4 battle object with
-  ID 0x61, links it to the calling object through RelatedObject1Ptr, copies the caller''s alliance and
-  direction-flip halfword to it, and returns the child in r0.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 0 if the spawn
-  failed.
+summary: 'Proposed name: battleObject_spawnLinkedChildObject_80E7896. Spawns a type-4 battle object with ID 0x61,
+  links it to the calling object through RelatedObject1Ptr, copies the caller''s alliance and direction-flip halfword
+  to it, and returns the child in r0.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 0 if the spawn failed.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_spawnType4 with type 0x61, stores the caller object pointer (r5) into
-    the new object's RelatedObject1Ptr, and copies the AllianceAndDirectionFlip halfword from the caller
-    to the new object.
+  detail: The function calls object_spawnType4 with type 0x61, stores the caller object pointer (r5) into the new
+    object's RelatedObject1Ptr, and copies the AllianceAndDirectionFlip halfword from the caller to the new object.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_slideToOwnPanelPhase, sub_80F1C78 and sub_80FA81E all call it, and the spawn is a child
-    tied to the caller's alliance and facing.
+  detail: battle_slideToOwnPanelPhase, sub_80F1C78 and sub_80FA81E all call it, and the spawn is a child tied to
+    the caller's alliance and facing.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7896|battleObject_spawnLinkedChildObject_80E7896'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads 0x61, calls object_spawnType4, and then runs the link and copy only when
-    the branch-if-equal test shows a nonzero result. That matches the C's null check on the child pointer.
+  detail: The assembly loads 0x61, calls object_spawnType4, and then runs the link and copy only when the branch-if-equal
+    test shows a nonzero result. That matches the C's null check on the child pointer.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7896' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The store of the parent address into the child's RelatedObject1Ptr is the link to the calling
-    object.
+  detail: The store of the parent address into the child's RelatedObject1Ptr is the link to the calling object.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The ldrh from the parent's AllianceAndDirectionFlip and the strh into the child's field is the
-    alliance and flip copy named in the summary.
+  detail: The ldrh from the parent's AllianceAndDirectionFlip and the strh into the child's field is the alliance
+    and flip copy named in the summary.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callers (battle_slideToOwnPanelPhase, sub_80F1C78, sub_80FA81E) are all described as moving
-    or attacking with panels, which fits spawning a child that follows its parent. The context does not
-    show exactly how they use the child.
+  detail: The callers (battle_slideToOwnPanelPhase, sub_80F1C78, sub_80FA81E) are all described as moving or attacking
+    with panels, which fits spawning a child that follows its parent. The context does not show exactly how they
+    use the child.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnLinkedChildObject_80E7896
-  result: 5 predictions held on every call that met their condition (3 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (3 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -97,11 +94,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnLinkedChildObject_80E7896. Spawns a type-4 battle object
-    with ID 0x61, links it to the calling object through RelatedObject1Ptr, and copies the caller''s alliance
-    and direction-flip halfword to it. It returns the child in r0, or 0 if the spawn failed.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnLinkedChildObject_80E7896. Spawns a type-4 battle object with ID 0x61,
+    links it to the calling object through RelatedObject1Ptr, and copies the caller''s alliance and direction-flip
+    halfword to it. It returns the child in r0, or 0 if the spawn failed.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E7896

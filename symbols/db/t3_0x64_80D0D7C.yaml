@@ -2,39 +2,36 @@ name: t3_0x64_80D0D7C
 address: '0x080D0D7C'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for a battle object: runs the handler for its current state (spawn
-  init, sub_80D0E14, or destroy), then advances its sprite, using the time-stop routine when Param1 is
-  nonzero.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: using the paused routine
-  when Param1 is zero.
+summary: 'Per-frame state dispatcher for a battle object: runs the handler for its current state (spawn init, sub_80D0E14,
+  or destroy), then advances its sprite, using the time-stop routine when Param1 is nonzero.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: using the paused routine when
+  Param1 is zero.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads a jump table with the index from oBattleObject_CurState and calls the selected
-    handler. The table holds object_spawnInitState, sub_80D0E14 and object_genericDestroy, which reads
-    as init, main and destroy states.
+  detail: The code loads a jump table with the index from oBattleObject_CurState and calls the selected handler.
+    The table holds object_spawnInitState, sub_80D0E14 and object_genericDestroy, which reads as init, main and
+    destroy states.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'After the handler returns, Param1 decides the sprite routine: zero calls object_updateSpritePaused,
-    nonzero calls object_updateSpriteTimestop. So Param1 appears to select whether the object is frozen
-    by time stop.'
+  detail: 'After the handler returns, Param1 decides the sprite routine: zero calls object_updateSpritePaused, nonzero
+    calls object_updateSpriteTimestop. So Param1 appears to select whether the object is frozen by time stop.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described
-    as a once-per-frame routine. That fits this being a per-frame object update, but its description does
-    not mention object updates.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described as a once-per-frame
+    routine. That fits this being a per-frame object update, but its description does not mention object updates.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x64_80D0D7C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x64_80D0D7C
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_x_r11_2 1 2 3 54
   predictions:
   - when: BattleObject(r5).CurState == 4
@@ -53,8 +50,8 @@ evidence:
     then: calls(object_genericDestroy) == 1
     round: 1
 open_questions:
-- Which object type uses this dispatcher, and what the sub_80D0E14 main state does, is not in the context.
-  The caller description does not explain how it reaches this function.
+- Which object type uses this dispatcher, and what the sub_80D0E14 main state does, is not in the context. The caller
+  description does not explain how it reaches this function.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -67,9 +64,13 @@ changes:
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a battle object: runs the handler for its current state
-    (spawn init, sub_80D0E14, or destroy), then advances its sprite, using the paused routine when Param1
-    is zero and the time-stop routine otherwise.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a battle object: runs the handler for its current state (spawn init, sub_80D0E14,
+    or destroy), then advances its sprite, using the paused routine when Param1 is zero and the time-stop routine
+    otherwise.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

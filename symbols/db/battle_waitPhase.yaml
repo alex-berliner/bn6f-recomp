@@ -2,36 +2,35 @@ name: battle_waitPhase
 address: '0x080BF548'
 kind: function
 status: confirmed
-summary: Battle-object phase step that delays 30 frames (initializing the timer on first entry), then
-  switches the object to action 0x14.
+summary: Battle-object phase step that delays 30 frames (initializing the timer on first entry), then switches the
+  object to action 0x14.
 interface: (r5 = battle object) -> mutates oBattleObject_Timer, oBattleObject_PhaseInitialized, oBattleObject_CurAction,
   oBattleObject_CurPhaseAndPhaseInitialized; no return value
-details: 'On first invocation (PhaseInitialized == 0) it sets Timer to 0x1E (30 frames) and PhaseInitialized
-  to 4, a one-time init pattern. Every call then decrements the 16-bit Timer; while it is still positive
-  it returns, doing nothing else. When the timer expires it writes CurAction = 0x14 and clears the combined
-  CurPhaseAndPhaseInitialized word to 0, handing control back to the object''s action dispatcher. This
-  is the standard battle-object state-machine shape: init-once flag, frame countdown, then advance to
-  a hardcoded next action.'
+details: 'On first invocation (PhaseInitialized == 0) it sets Timer to 0x1E (30 frames) and PhaseInitialized to
+  4, a one-time init pattern. Every call then decrements the 16-bit Timer; while it is still positive it returns,
+  doing nothing else. When the timer expires it writes CurAction = 0x14 and clears the combined CurPhaseAndPhaseInitialized
+  word to 0, handing control back to the object''s action dispatcher. This is the standard battle-object state-machine
+  shape: init-once flag, frame countdown, then advance to a hardcoded next action.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized] / bne skips init, which stores Timer=0x1E and
-    PhaseInitialized=4 (init-once pattern); ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; strh; bgt locret
-    — pure frame countdown, no other work while waiting; on expiry: mov r0,#0x14; strb r0,[r5,#oBattleObject_CurAction]
-    and strh 0 to CurPhaseAndPhaseInitialized — hardcoded transition to next action'
+  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized] / bne skips init, which stores Timer=0x1E and PhaseInitialized=4
+    (init-once pattern); ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; strh; bgt locret — pure frame countdown,
+    no other work while waiting; on expiry: mov r0,#0x14; strb r0,[r5,#oBattleObject_CurAction] and strh 0 to CurPhaseAndPhaseInitialized
+    — hardcoded transition to next action'
   refs:
   - bn6f/asm/asm31.s:16156
   reproduce: python3 tools/asmcat.py 0x080BF548
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_waitPhase
-  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: scn_c11_1 1 2 3 30; scn_w4b_r9_c111 1 2 3 30
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -47,8 +46,8 @@ evidence:
     then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 1
 open_questions:
-- which object or encounter uses this 30-frame wait and what action 0x14 does — no callers known, so the
-  specific in-game role (e.g. intro pause, enemy delay) is unidentified
+- which object or encounter uses this 30-frame wait and what action 0x14 does — no callers known, so the specific
+  in-game role (e.g. intro pause, enemy delay) is unidentified
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -64,5 +63,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BF548

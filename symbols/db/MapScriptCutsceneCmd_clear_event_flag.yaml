@@ -2,39 +2,37 @@ name: MapScriptCutsceneCmd_clear_event_flag
 address: '0x08035DD6'
 kind: function
 status: confirmed
-summary: Cutscene script command that clears one event flag. When the operand byte is 0xFF, the flag is
-  taken from the immediate halfword that follows and the script pointer moves past the operand.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: The flag comes from
-  a one-byte table index when the byte is not 0xFF; pointer moves past the operand in the table-index
-  form.
+summary: Cutscene script command that clears one event flag. When the operand byte is 0xFF, the flag is taken from
+  the immediate halfword that follows and the script pointer moves past the operand.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: The flag comes from a one-byte
+  table index when the byte is not 0xFF; pointer moves past the operand in the table-index form.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: ReadMapScriptByte reads the operand. If it equals 0xFF, ReadMapScriptHalfword reads an immediate
-    halfword. Otherwise the code loads a halfword from the table at r5 plus the operand. The result is
-    passed to ClearEventFlag, and the pointer advances by 4.
+  detail: ReadMapScriptByte reads the operand. If it equals 0xFF, ReadMapScriptHalfword reads an immediate halfword.
+    Otherwise the code loads a halfword from the table at r5 plus the operand. The result is passed to ClearEventFlag,
+    and the pointer advances by 4.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ClearEventFlag is described as clearing one story progress flag, which matches the command name.
-    The only listed referrer is ReadCutsceneCameraScriptWord, a camera script reader, so the cutscene
-    link is weak.
+  detail: ClearEventFlag is described as clearing one story progress flag, which matches the command name. The only
+    listed referrer is ReadCutsceneCameraScriptWord, a camera script reader, so the cutscene link is weak.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_clear_event_flag' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_clear_event_flag' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check MapScriptCutsceneCmd_clear_event_flag
-  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_unl 1; story8 1
   predictions:
   - when: '1'
@@ -48,9 +46,8 @@ evidence:
     round: 1
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- The contents of the table at r5 are unknown, and so is the reason for the fixed advance of 4 bytes in
-  both forms. The listed referrer is a camera word reader, so it is unclear whether it really calls this
-  command.
+- The contents of the table at r5 are unknown, and so is the reason for the fixed advance of 4 bytes in both forms.
+  The listed referrer is a camera word reader, so it is unclear whether it really calls this command.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -59,9 +56,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Cutscene script command: clears one event flag. The flag comes from a one-byte table
-    index, or from an immediate halfword when that byte is 0xFF. The script pointer then moves past the
-    operand.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Cutscene script command: clears one event flag. The flag comes from a one-byte table index, or from an
+    immediate halfword when that byte is 0xFF. The script pointer then moves past the operand.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

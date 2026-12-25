@@ -2,48 +2,47 @@ name: ai_attackBurrowStep
 address: '0x080FF2E4'
 kind: function
 status: confirmed
-summary: 'AI attack step: reserves the enemy''s current panel, removes it from collision and sets a 19-frame
-  wait, then sets its hit element when the wait runs out.'
-interface: (r5 = battle object, r7 = AI attack vars) -> r0 = hit-element value to apply when the timer
-  expires; updates object and AI state
-details: 'First call (AttackElement == 0): sets AttackElement to 4, copies the object''s PanelX/Y into
-  its FuturePanelX/Y, and calls object_reservePanel to claim the panel it stands on. It then switches
-  the object''s animation to 0xD, clears its collision region (making it unhittable), clears a matching
-  record in the byte_203EB50 table via sub_801DD34, and ORs OBJECT_FLAGS_CANNOT_SLIDE into its flags so
-  it can''t be pushed off the reserved panel. It stores 0x13 (19) into StepTimer and returns. On subsequent
-  calls it just decrements StepTimer each frame; when it reaches zero it writes 8 into HitElement, presumably
-  so the next step applies that element to the attack that ends the burrow.
+summary: 'AI attack step: reserves the enemy''s current panel, removes it from collision and sets a 19-frame wait,
+  then sets its hit element when the wait runs out.'
+interface: (r5 = battle object, r7 = AI attack vars) -> r0 = hit-element value to apply when the timer expires;
+  updates object and AI state
+details: 'First call (AttackElement == 0): sets AttackElement to 4, copies the object''s PanelX/Y into its FuturePanelX/Y,
+  and calls object_reservePanel to claim the panel it stands on. It then switches the object''s animation to 0xD,
+  clears its collision region (making it unhittable), clears a matching record in the byte_203EB50 table via sub_801DD34,
+  and ORs OBJECT_FLAGS_CANNOT_SLIDE into its flags so it can''t be pushed off the reserved panel. It stores 0x13
+  (19) into StepTimer and returns. On subsequent calls it just decrements StepTimer each frame; when it reaches
+  zero it writes 8 into HitElement, presumably so the next step applies that element to the attack that ends the
+  burrow.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the enemy burrows; for the
-  emergence.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the enemy burrows; for the emergence.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: cmp of oAIAttackVars_AttackElement against 0 branches to a pure timer-decrement path, confirming
-    this is one step of an AI attack state machine; object_reservePanel called right after copying PanelX/Y
-    to FuturePanelX/Y claims the tile the enemy sits on; object_clearCollisionRegion plus OBJECT_FLAGS_CANNOT_SLIDE
-    via object_setFlag1 makes the object untargetable and immovable while burrowed; StepTimer = 0x13 decremented
-    per call, on expiry oAIAttackVars_HitElement = 8 sets up the follow-up hit; anim 0xD written to oBattleObject_CurAnim
-    matches a special burrow/hide pose
+  detail: cmp of oAIAttackVars_AttackElement against 0 branches to a pure timer-decrement path, confirming this
+    is one step of an AI attack state machine; object_reservePanel called right after copying PanelX/Y to FuturePanelX/Y
+    claims the tile the enemy sits on; object_clearCollisionRegion plus OBJECT_FLAGS_CANNOT_SLIDE via object_setFlag1
+    makes the object untargetable and immovable while burrowed; StepTimer = 0x13 decremented per call, on expiry
+    oAIAttackVars_HitElement = 8 sets up the follow-up hit; anim 0xD written to oBattleObject_CurAnim matches a
+    special burrow/hide pose
   refs:
   - bn6f/asm/asm31.s:150693
   - 0x0801A074 object_clearCollisionRegion
   - 0x0801BB1C object_reservePanel
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x080FF2E4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackBurrowStep
-  result: 8 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 3 20 21 40; scn_n_r11_aie 1 2 3 20 21 40
   predictions:
   - when: calls(object_reservePanel) > 0
@@ -88,10 +87,14 @@ changes:
   where: bn6f 2b08d76c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step: the enemy burrows into its current panel — reserving it, vanishing from
-    collision, waiting 19 frames, then arming its hit element for the emergence.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step: the enemy burrows into its current panel — reserving it, vanishing from collision, waiting
+    19 frames, then arming its hit element for the emergence.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FF2E4

@@ -5,50 +5,48 @@ status: confirmed
 summary: Clears byte 7 of active-chip entries from 2 to 0, leaving other values at the checked entry unchanged;
   r0 on return is a pointer into the active-chip data.
 interface: (r0 = folder data ptr; r5 = chip context struct) -> r0 = 0; r4, r6 clobbered
-details: 'First counts the chips in the equipped folder with battle_countFolderChips_8027D58 (r0). It
-  takes r6 = min(count, byte [r5,#6]), so the slot limit field caps the loop. For i = 0..r6-1 it calls
-  getLocOfActiveChips_8027E1C(i) to get the 12-byte active-chip entry, and if byte 7 == 2 it stores 0
-  there, otherwise leaves it untouched. This reads like resetting a two-state marker (2 -> 0) on active
-  chips, e.g. selected/used state. Note r5 is used without being saved or set, so the caller is responsible
-  for it (callee-saved-register quirk).
+details: 'First counts the chips in the equipped folder with battle_countFolderChips_8027D58 (r0). It takes r6 =
+  min(count, byte [r5,#6]), so the slot limit field caps the loop. For i = 0..r6-1 it calls getLocOfActiveChips_8027E1C(i)
+  to get the 12-byte active-chip entry, and if byte 7 == 2 it stores 0 there, otherwise leaves it untouched. This
+  reads like resetting a two-state marker (2 -> 0) on active chips, e.g. selected/used state. Note r5 is used without
+  being saved or set, so the caller is responsible for it (callee-saved-register quirk).
 
 
-  The summary before the check on recorded calls (2026-12-24): Clears byte 7 of each active-chip entry
-  (when it equals 2), iterating over slots up to the slot limit from the chip context.
+  The summary before the check on recorded calls (2026-12-24): Clears byte 7 of each active-chip entry (when it
+  equals 2), iterating over slots up to the slot limit from the chip context.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: each active-chip entry (only
-  the entry r0 points to on return was checked).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: each active-chip entry (only the entry
+  r0 points to on return was checked).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'bl battle_countFolderChips_8027D58 with cmp r0,[r5,#6] computes min(folder count, slot-limit
-    byte); loop body: getLocOfActiveChips_8027E1C(r4) then ''ldrb r1,[r0,#7]; cmp r1,#2; strb 0'' only
-    when equal; loop bound cmp r4,r6 / blt iterates over active chip slots only, not the whole folder'
+  detail: 'bl battle_countFolderChips_8027D58 with cmp r0,[r5,#6] computes min(folder count, slot-limit byte); loop
+    body: getLocOfActiveChips_8027E1C(r4) then ''ldrb r1,[r0,#7]; cmp r1,#2; strb 0'' only when equal; loop bound
+    cmp r4,r6 / blt iterates over active chip slots only, not the whole folder'
   refs:
   - bn6f/asm/asm03_0.s:9468
   - 0x08027458 sub_8027458
   - 0x08027D58 battle_countFolderChips_8027D58
   - 0x08027E1C getLocOfActiveChips_8027E1C
   reproduce: python3 tools/asmcat.py 0x0802A61A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the proposal''s described behavior: it loops over active-chip slots up to min(folder
-    count, [r5+6]), and clears byte 7 when it equals 2. However, the proposed name ''battle_clearActiveChipFlags''
-    is slightly misleading since only a specific value (2) is cleared, not all flags. A name reflecting
-    the ''state == 2 -> 0'' reset would be more accurate, e.g., ''battle_clearActiveChipState2''.; run
-    wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the proposal''s described behavior: it loops over active-chip slots up to min(folder count, [r5+6]),
+    and clears byte 7 when it equals 2. However, the proposed name ''battle_clearActiveChipFlags'' is slightly misleading
+    since only a specific value (2) is cleared, not all flags. A name reflecting the ''state == 2 -> 0'' reset would
+    be more accurate, e.g., ''battle_clearActiveChipState2''.; run wf investigate investigate-20261019-003606; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_clearActiveChipState2
-  result: 7 predictions held on every call that met their condition (10 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (10 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1; beastsp_r11 1; beastsp_r2b 1; beastsp_r6 1 2; beastsp_r9 1; scn_bx_dust 1 2; scn_w4b_bxa_dustf3
     1 2
   predictions:
@@ -75,12 +73,12 @@ evidence:
     round: 2
 open_questions:
 - Meaning of the 12-byte active-chip entry's byte 7 (which state 2 represents, e.g. selected vs. used)
-- What struct r5 points to and what its byte-6 slot limit is; the caller sub_8027458 is unnamed and would
-  confirm the context
-- 'The code matches the proposal''s described behavior: it loops over active-chip slots up to min(folder
-  count, [r5+6]), and clears byte 7 when it equals 2. However, the proposed name ''battle_clearActiveChipFlags''
-  is slightly misleading since only a specific value (2) is cleared, not all flags. A name reflecting
-  the ''state == 2 -> 0'' reset would be more accurate, e.g., ''battle_clearActiveChipState2''.'
+- What struct r5 points to and what its byte-6 slot limit is; the caller sub_8027458 is unnamed and would confirm
+  the context
+- 'The code matches the proposal''s described behavior: it loops over active-chip slots up to min(folder count,
+  [r5+6]), and clears byte 7 when it equals 2. However, the proposed name ''battle_clearActiveChipFlags'' is slightly
+  misleading since only a specific value (2) is cleared, not all flags. A name reflecting the ''state == 2 -> 0''
+  reset would be more accurate, e.g., ''battle_clearActiveChipState2''.'
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -93,11 +91,15 @@ changes:
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Clears byte 7 of each active-chip entry (when it equals 2), iterating over slots up to
-    the slot limit from the chip context.; taken out as wrong against the assembly: iterating over slots
-    up to the slot limit from the chip context'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Clears byte 7 of each active-chip entry (when it equals 2), iterating over slots up to the slot limit from
+    the chip context.; taken out as wrong against the assembly: iterating over slots up to the slot limit from the
+    chip context'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_802A61A

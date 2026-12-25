@@ -2,51 +2,51 @@ name: aiAttack_tickStepTimerAndExit_80ED998
 address: '0x080ED998'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickStepTimerAndExit_80ED998. Counts down the attack step timer. When
-  the timer goes below zero, it clears object flag 0x40 and ends the current AI attack state.'
+summary: 'Proposed name: aiAttack_tickStepTimerAndExit_80ED998. Counts down the attack step timer. When the timer
+  goes below zero, it clears object flag 0x40 and ends the current AI attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function decrements oAIAttackVars_StepTimer and returns early while the result is still
-    non-negative. On expiry it calls object_clearFlag with 0x40 and then object_exitAttackState.
+  detail: The function decrements oAIAttackVars_StepTimer and returns early while the result is still non-negative.
+    On expiry it calls object_clearFlag with 0x40 and then object_exitAttackState.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackDispatchOnHitElement and sub_80EE7D0, sub_80EE840 and sub_80EF282 all call this function,
-    which fits a shared timed exit used by several attack states. object_exitAttackState is described
-    as ending the current AI attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED998|aiAttack_tickStepTimerAndExit_80ED998'
-    bn6f | grep -v '// symdb:'
+  detail: ai_attackDispatchOnHitElement and sub_80EE7D0, sub_80EE840 and sub_80EF282 all call this function, which
+    fits a shared timed exit used by several attack states. object_exitAttackState is described as ending the current
+    AI attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED998|aiAttack_tickStepTimerAndExit_80ED998' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads StepTimer, subtracts 1, stores it back, and branches out on bge if the result
-    is still zero or positive. Otherwise it calls object_clearFlag with 0x40 and then object_exitAttackState.
-    This is exactly the countdown and exit described.
+  detail: The assembly loads StepTimer, subtracts 1, stores it back, and branches out on bge if the result is still
+    zero or positive. Otherwise it calls object_clearFlag with 0x40 and then object_exitAttackState. This is exactly
+    the countdown and exit described.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED998' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The C rewrite does the same: it returns early while timeLeft is at least zero, and only on
-    expiry calls the clear and exit helpers. The flag results are set to match the decrement, which is
-    consistent with the assembly''s bge test.'
+  detail: 'The C rewrite does the same: it returns early while timeLeft is at least zero, and only on expiry calls
+    the clear and exit helpers. The flag results are set to match the decrement, which is consistent with the assembly''s
+    bge test.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee object_exitAttackState is described as ending the object's current AI attack. Together
-    with the timer logic, this supports the name tickStepTimerAndExit.
+  detail: The callee object_exitAttackState is described as ending the object's current AI attack. Together with
+    the timer logic, this supports the name tickStepTimerAndExit.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_tickStepTimerAndExit_80ED998
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4b_bxa_tengu 1 2 46 92
   predictions:
   - when: '1'
@@ -87,5 +87,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80ED998

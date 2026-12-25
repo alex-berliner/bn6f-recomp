@@ -2,27 +2,27 @@ name: aiAttack_jumpHitElementHandler_80EE55E
 address: '0x080EE55E'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_jumpHitElementHandler_80EE55E. Dispatches the current attack step by
-  reading HitElement as a byte offset into a three-entry handler table and calling the matching handler,
-  which here covers temp attack start, charge attack and chip attack wait.'
+summary: 'Proposed name: aiAttack_jumpHitElementHandler_80EE55E. Dispatches the current attack step by reading HitElement
+  as a byte offset into a three-entry handler table and calling the matching handler, which here covers temp attack
+  start, charge attack and chip attack wait.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads HitElement from the AI attack variables, uses it as an index into a table of three
-    handler addresses, and calls the chosen handler through bx r1 with lr set to return.
+  detail: It loads HitElement from the AI attack variables, uses it as an index into a table of three handler addresses,
+    and calls the chosen handler through bx r1 with lr set to return.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The three callees are ai_beginTempAttack, ai_updateChargeAttack and ai_chipAttackWaitStep, which
-    are attack-start, charge and chip-wait steps. nullsub_105 sits next to this table as the handler for
-    state 0x0F, so this is the attack state jumptable dispatcher.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE55E|aiAttack_jumpHitElementHandler_80EE55E'
-    bn6f | grep -v '// symdb:'
+  detail: The three callees are ai_beginTempAttack, ai_updateChargeAttack and ai_chipAttackWaitStep, which are attack-start,
+    charge and chip-wait steps. nullsub_105 sits next to this table as the handler for state 0x0F, so this is the
+    attack state jumptable dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE55E|aiAttack_jumpHitElementHandler_80EE55E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads a byte from oAIAttackVars_HitElement, uses it as an index into the table
-    at off_80EE570, and calls the loaded address with mov lr, pc and bx r1, then returns with pop pc.
-    This is a table-driven call, not a tail jump.
+  detail: The assembly loads a byte from oAIAttackVars_HitElement, uses it as an index into the table at off_80EE570,
+    and calls the loaded address with mov lr, pc and bx r1, then returns with pop pc. This is a table-driven call,
+    not a tail jump.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE55E' bn6f | grep -v '// symdb:'
@@ -35,20 +35,19 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: nullsub_105 is confirmed as a neighbour in the same AI attack jumptable region and is listed
-    as a caller. This supports the attack-state dispatch role, though it does not prove the table contents
-    by itself.
+  detail: nullsub_105 is confirmed as a neighbour in the same AI attack jumptable region and is listed as a caller.
+    This supports the attack-state dispatch role, though it does not prove the table contents by itself.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_jumpHitElementHandler_80EE55E
-  result: 4 predictions held on every call that met their condition (18 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (18 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_r4_boss1 1 2 57; scn_st2_r11_ed 1 2 57; scn_st2_r11_gn 1 2 57; scn_st_r11_ed 1 2 57; scn_st_r11_gs
     1 2 57; scn_w4p_cs5 1 2 57
   predictions:
@@ -65,8 +64,7 @@ evidence:
     then: calls(ai_chipAttackWaitStep) == (AIAttackVars(r7).HitElement == 8)
     round: 2
 open_questions:
-- Only three table entries are listed, so the full set of states it can dispatch is not known from the
-  context.
+- Only three table entries are listed, so the full set of states it can dispatch is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -91,5 +89,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE55E

@@ -5,11 +5,11 @@ previous_names:
 - sub_8030628
 status: confirmed
 summary: Write two tile ids into BG tile-id blocks 1 and 2 at the same (column, row).
-interface: (r0 = tile id for block 1, r1 = tile id for block 2, r3 = column, r4 = row, r10 = toolkit)
-  -> u16 stores at [toolkit+oToolkit_iBGTileIdBlocks_Ptr] + block*0x800 + row*0x40 + column*2; r0 = r1,
-  r2 = 3, r6 = row<<6, r7 = last block entry base; flags from cmp r2,#2
-details: The original pushes r0/r1 and pops one per iteration of a two-pass loop over blocks 1 and 2.
-  Which BG layers blocks 1/2 are is not established.
+interface: (r0 = tile id for block 1, r1 = tile id for block 2, r3 = column, r4 = row, r10 = toolkit) -> u16 stores
+  at [toolkit+oToolkit_iBGTileIdBlocks_Ptr] + block*0x800 + row*0x40 + column*2; r0 = r1, r2 = 3, r6 = row<<6, r7
+  = last block entry base; flags from cmp r2,#2
+details: The original pushes r0/r1 and pops one per iteration of a two-pass loop over blocks 1 and 2. Which BG layers
+  blocks 1/2 are is not established.
 evidence:
 - method: assembly-reading
   date: '2026-10-08'
@@ -18,15 +18,15 @@ evidence:
   - bn6f/asm/asm03_0.s:21403
 - method: readable-c
   date: '2026-10-08'
-  detail: Drafted by z.ai/glm-5.3 with tools/convert/farm.py; accepted after matching the lifted function
-    on 40 calls captured from the original on tools/traces/wander.trace and on random inputs; reviewed
-    and integrated by Claude (offset enums, LDS16 for ldrsh).
+  detail: Drafted by z.ai/glm-5.3 with tools/convert/farm.py; accepted after matching the lifted function on 40
+    calls captured from the original on tools/traces/wander.trace and on random inputs; reviewed and integrated
+    by Claude (offset enums, LDS16 for ldrsh).
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 setBGTileIdsBlocks1And2_8030628
 
-    ./wf farm --model zai/glm-5.3 --snapshots build/repro/snaps setBGTileIdsBlocks1And2_8030628   # accepted
-    versions: its accepted folder (tag archive-2026-12)'
+    ./wf farm --model zai/glm-5.3 --snapshots build/repro/snaps setBGTileIdsBlocks1And2_8030628   # accepted versions:
+    its accepted folder (tag archive-2026-12)'
 - method: difftest
   date: '2026-10-08'
   detail: 'Host difftest: readable vs lifted on random inputs.'
@@ -36,8 +36,8 @@ evidence:
   result: 'ok: 2000 trials, 0 failures, 1982 out of domain (2026-10-08)'
 - method: cpu-oracle
   date: '2026-10-08'
-  detail: 'Original (mGBA) vs readable version from real game states (base: the 30 benchmark functions''
-    captured calls).'
+  detail: 'Original (mGBA) vs readable version from real game states (base: the 30 benchmark functions'' captured
+    calls).'
   reproduce: '# base states: any calls captured from the original, e.g.
 
     tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 TestEventFlag setBGTileIdsBlocks1And2_8030628
@@ -48,8 +48,8 @@ evidence:
   result: ok=10 fail=0 ood=14
 - method: lockstep
   date: '2026-10-08'
-  detail: 'Port ROM with the readable version: palette, VRAM and OAM identical to the original at every
-    checkpoint on all 8 recorded routes.'
+  detail: 'Port ROM with the readable version: palette, VRAM and OAM identical to the original at every checkpoint
+    on all 8 recorded routes.'
   reproduce: 'make -C cport
 
     tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battles1.trace 20111
@@ -70,20 +70,20 @@ evidence:
   result: 8/8 routes OK at recomp 4d2bee5 (2026-10-08)
 - method: coverage
   date: '2026-10-08'
-  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3,
-    wander; lockstep checks it there.'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3, wander;
+    lockstep checks it there.'
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check setBGTileIdsBlocks1And2_8030628
-  result: 7 predictions held on every call that met their condition (11 different calls from 11 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (11 different calls from 11 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 28894; beastsp_r2b 1395; beastsp_r5 24442; beastsp_r6 7372; beastsp_r8 164853; scn_battles1_virus
     5044; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
   predictions:
@@ -122,13 +122,17 @@ changes:
   where: bn6f 40249438
   tool: tools/symdoc.py
 - date: '2026-12-23'
-  what: moved from cport/src/game/ow_objects.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py
-    (typed C in the layout's part form; the function's text unchanged)
+  what: moved from cport/src/game/ow_objects.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py (typed C in
+    the layout's part form; the function's text unchanged)
   tool: tools/layout.py
 - date: '2026-12-24'
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:
 - battle
@@ -174,8 +178,8 @@ signature:
   - 'r0: captures: 40 calls, int 0x0, 0x1110, 0x1111, 0x112a'
   - 'r3: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
   - 'r4: captures: 40 calls, int 0x12, 0x13'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:5b17eb7a776ae6a5

@@ -2,42 +2,40 @@ name: battle_timedCollisionPulseUpdate
 address: '0x080CA0B0'
 kind: function
 status: confirmed
-summary: Per-frame timer for a battle object that re-registers it in collision region 1 on a repeating
-  cycle and destroys it when its lifetime expires.
-interface: (r5 = battle object) -> r0 = 1 when re-registered; sets oObjectHeader_Flags bit 1 clear and
-  state CUR_STATE_DESTROY at end of life
-details: 'Each call decrements oBattleObject_Timer; when it reaches 0 the object''s collision region is
-  cleared (object_clearCollisionRegion), flag bit 1 is cleared in oObjectHeader_Flags, and the state field
-  oBattleObject_CurStateActionPhaseAndPhaseInitialized is set to CUR_STATE_DESTROY, ending the object.
-  Before that, oBattleObject_Timer2 counts down by the value at [ExtraVars+0] each frame; when it would
-  go negative it is reset to [ExtraVars+4] (the cycle period) and object_setCollisionRegion(1) is called,
-  so the object pulses into collision region 1 on a schedule tuned by ExtraVars. Quirk: r1 is left holding
-  the ExtraVars pointer from the countdown when object_setCollisionRegion is called, so that pointer is
-  passed as the callee''s second argument.'
+summary: Per-frame timer for a battle object that re-registers it in collision region 1 on a repeating cycle and
+  destroys it when its lifetime expires.
+interface: (r5 = battle object) -> r0 = 1 when re-registered; sets oObjectHeader_Flags bit 1 clear and state CUR_STATE_DESTROY
+  at end of life
+details: 'Each call decrements oBattleObject_Timer; when it reaches 0 the object''s collision region is cleared
+  (object_clearCollisionRegion), flag bit 1 is cleared in oObjectHeader_Flags, and the state field oBattleObject_CurStateActionPhaseAndPhaseInitialized
+  is set to CUR_STATE_DESTROY, ending the object. Before that, oBattleObject_Timer2 counts down by the value at
+  [ExtraVars+0] each frame; when it would go negative it is reset to [ExtraVars+4] (the cycle period) and object_setCollisionRegion(1)
+  is called, so the object pulses into collision region 1 on a schedule tuned by ExtraVars. Quirk: r1 is left holding
+  the ExtraVars pointer from the countdown when object_setCollisionRegion is called, so that pointer is passed as
+  the callee''s second argument.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'loc_80CA0D0: bl object_clearCollisionRegion, clears flag bit 1, then str CUR_STATE_DESTROY
-    into oBattleObject_CurStateActionPhaseAndPhaseInitialized; ldrh r0,[r5,#oBattleObject_Timer2]; sub
-    r0,r1 with r1=[ExtraVars]; reset to [ExtraVars+4] then bl object_setCollisionRegion with r0=1; Caller
-    object_perFrameUpdate runs this as the object''s per-frame state handler; Callee summaries confirm
-    object_set/object_clearCollisionRegion manage the collision region byte'
+  detail: 'loc_80CA0D0: bl object_clearCollisionRegion, clears flag bit 1, then str CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized;
+    ldrh r0,[r5,#oBattleObject_Timer2]; sub r0,r1 with r1=[ExtraVars]; reset to [ExtraVars+4] then bl object_setCollisionRegion
+    with r0=1; Caller object_perFrameUpdate runs this as the object''s per-frame state handler; Callee summaries
+    confirm object_set/object_clearCollisionRegion manage the collision region byte'
   refs:
   - bn6f/asm/asm31.s:39487
   - 0x080CA074 object_perFrameUpdate
   - 0x0801A074 object_clearCollisionRegion
   - 0x0801A07C object_setCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080CA0B0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-235109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-235109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_timedCollisionPulseUpdate
-  result: 8 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 4 8 32; scn_w4b_r9_c113 1 2 4 8 32
   predictions:
   - when: '1'
@@ -59,16 +57,15 @@ evidence:
     then: after(BattleObject(r5).Timer) > BattleObject(r5).Timer or after(BattleObject(r5).Timer2) > BattleObject(r5).Timer2
     round: 1
   - when: after(BattleObject(r5).CurState) == 8 and BattleObject(r5).CurState != 8
-    then: signed(after(BattleObject(r5).Timer), 16) <= 0 or signed(after(BattleObject(r5).Timer2), 16)
-      <= 0
+    then: signed(after(BattleObject(r5).Timer), 16) <= 0 or signed(after(BattleObject(r5).Timer2), 16) <= 0
     round: 1
   - when: BattleObject(r5).CurState != 8 and signed(BattleObject(r5).Timer, 16) > 1 and signed(BattleObject(r5).Timer2,
       16) > 1
     then: after(BattleObject(r5).CurState) != 8
     round: 1
 open_questions:
-- What object uses this handler and what ExtraVars encode (initial speed/period values) — a spawn site
-  would confirm whether this is a pulsing trap/hazard
+- What object uses this handler and what ExtraVars encode (initial speed/period values) — a spawn site would confirm
+  whether this is a pulsing trap/hazard
 - Whether the always-region-1 re-registration is a toggle in effect because the region was cleared elsewhere
 sources:
 - wf investigate investigate-20261018-235109
@@ -85,5 +82,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CA0B0

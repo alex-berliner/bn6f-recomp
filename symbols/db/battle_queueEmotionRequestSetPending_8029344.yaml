@@ -2,33 +2,33 @@ name: battle_queueEmotionRequestSetPending_8029344
 address: '0x08029344'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_queueEmotionRequestSetPending_8029344. Reads the actor''s emotion and
-  a navi stat, stores a request that includes the navi stat value through storeRequestBytes, and sets
-  the request-pending byte at byte_20349B0.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: Picks an emotion request
-  code from the actor''s emotion (how the code depends on the emotion).
+summary: 'Proposed name: battle_queueEmotionRequestSetPending_8029344. Reads the actor''s emotion and a navi stat,
+  stores a request that includes the navi stat value through storeRequestBytes, and sets the request-pending byte
+  at byte_20349B0.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: Picks an emotion request code
+  from the actor''s emotion (how the code depends on the emotion).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 8c9631ed; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 8c9631ed; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0.c
   reproduce: git log -1 --format=%h -S'Next sub_8029344(' -- cport/src/game
   result: 8c9631ed
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the navi stat and the actor emotion, then chooses request code 0x18 for emotion
-    1, 0x0C when the second emotion value is 0, and otherwise 0x12 plus the value minus 6. It passes that
-    code and the stat to storeRequestBytes_8015952 and writes 1 to byte_20349B0.
+  detail: The function reads the navi stat and the actor emotion, then chooses request code 0x18 for emotion 1,
+    0x0C when the second emotion value is 0, and otherwise 0x12 plus the value minus 6. It passes that code and
+    the stat to storeRequestBytes_8015952 and writes 1 to byte_20349B0.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller custMenu_confirmAndProcessSelectedChips_8029110 is a custom screen confirm handler,
-    which suggests this queues an emotion or navi reaction request when the player confirms chips.
+  detail: Its caller custMenu_confirmAndProcessSelectedChips_8029110 is a custom screen confirm handler, which suggests
+    this queues an emotion or navi reaction request when the player confirms chips.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029344|battle_queueEmotionRequestSetPending_8029344'
@@ -36,15 +36,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_queueEmotionRequestSetPending_8029344
-  result: 5 predictions held on every call that met their condition (10 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1; beastsp_r2b 1 13; beastsp_r4 2; beastsp_r5 1; beastsp_r6 1; scn_bl_tom 1; scn_nc_1
-    2; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1
+  result: 5 predictions held on every call that met their condition (10 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1 13; beastsp_r4 2; beastsp_r5 1; beastsp_r6 1; scn_bl_tom 1; scn_nc_1 2; scn_w4b_bxa_dustf3
+    1; scn_w4b_bxa_tengu 1
   predictions:
   - when: '1'
     then: calls(battle_getActorEmotion_802A564) == 1
@@ -77,10 +77,14 @@ changes:
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_queueEmotionRequestSetPending_8029344. Picks an emotion request
-    code from the actor''s emotion, stores it with the navi stat, and sets the request-pending byte.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_queueEmotionRequestSetPending_8029344. Picks an emotion request code from the actor''s
+    emotion, stores it with the navi stat, and sets the request-pending byte.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8029344

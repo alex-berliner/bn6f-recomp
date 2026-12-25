@@ -2,53 +2,51 @@ name: email_drawSortMenuTiles_812848C
 address: '0x0812848C'
 kind: function
 status: confirmed
-summary: 'Proposed name: email_drawSortMenuTiles_812848C. Copies the 8 by 11 tile block at unk_2028590
-  to column 9, row 1 of BG tile block 0 by calling CopyBackgroundTiles.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the tile block belongs
-  to the email sort menu.
+summary: 'Proposed name: email_drawSortMenuTiles_812848C. Copies the 8 by 11 tile block at unk_2028590 to column
+  9, row 1 of BG tile block 0 by calling CopyBackgroundTiles.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the tile block belongs to the
+  email sort menu.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is sub_8127BE4, the E-Mail sort menu handler, so the tile copy draws that menu's
-    screen.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812848C|email_drawSortMenuTiles_812848C'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller is sub_8127BE4, the E-Mail sort menu handler, so the tile copy draws that menu's screen.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812848C|email_drawSortMenuTiles_812848C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It sets fixed rectangle arguments (j 9, i 1, block 0, size 8 by 11) and calls CopyBackgroundTiles
-    with a tile id table at unk_2028590, which is a fixed screen rectangle draw.
+  detail: It sets fixed rectangle arguments (j 9, i 1, block 0, size 8 by 11) and calls CopyBackgroundTiles with
+    a tile id table at unk_2028590, which is a fixed screen rectangle draw.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads j=9, i=1, tileBlock32x32=0, tile_ids=unk_2028590, j_size=8, i_size=0xB and
-    calls CopyBackgroundTiles, which the call comments label as copying a rectangle of tile ids into a
-    32 by 32 block.
+  detail: The assembly loads j=9, i=1, tileBlock32x32=0, tile_ids=unk_2028590, j_size=8, i_size=0xB and calls CopyBackgroundTiles,
+    which the call comments label as copying a rectangle of tile ids into a 32 by 32 block.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812848C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller emailMenu_sortMenuInputTick_8127BE4 is described as the e-mail sort menu input handler,
-    so the tile block drawn here is consistent with a sort menu redraw.
+  detail: The caller emailMenu_sortMenuInputTick_8127BE4 is described as the e-mail sort menu input handler, so
+    the tile block drawn here is consistent with a sort menu redraw.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The C wrapper preserves r4 and r5 around the call and the assembly pushes r4, r5 and lr, which
-    matches the rest of the sub's behaviour as a small drawing helper.
+  detail: The C wrapper preserves r4 and r5 around the call and the assembly pushes r4, r5 and lr, which matches
+    the rest of the sub's behaviour as a small drawing helper.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check email_drawSortMenuTiles_812848C
-  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4m_mail 1 2
   predictions:
   - when: '1'
@@ -67,8 +65,8 @@ evidence:
     then: arg(CopyBackgroundTiles, 4) == 8 and arg(CopyBackgroundTiles, 5) == 11
     round: 1
 open_questions:
-- The exact content of the tile table at unk_2028590 is not shown, so the drawn panel is inferred from
-  the caller only.
+- The exact content of the tile table at unk_2028590 is not shown, so the drawn panel is inferred from the caller
+  only.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -90,10 +88,14 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: email_drawSortMenuTiles_812848C. Draws the email sort menu tile block:
-    copies the 8 by 11 tile block at unk_2028590 to column 9, row 1 of BG tile block 0 by calling CopyBackgroundTiles.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: email_drawSortMenuTiles_812848C. Draws the email sort menu tile block: copies the 8 by 11
+    tile block at unk_2028590 to column 9, row 1 of BG tile block 0 by calling CopyBackgroundTiles.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_812848C

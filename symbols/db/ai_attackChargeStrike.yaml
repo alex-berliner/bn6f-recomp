@@ -2,46 +2,46 @@ name: ai_attackChargeStrike
 address: '0x08107278'
 kind: function
 status: confirmed
-summary: AI attack state that counts down a step timer, highlights the panel in front of the user on some
-  calls, and when the countdown expires triggers a hit by setting HitElement to 0x14.
-interface: (r0 = [oAIAttackVars_AttackElement] via r7, r5 = battle object, r7 = AI attack vars) -> updates
-  ChargeCycles/StepTimer/AttackElement/HitElement; no return value
-details: 'If AttackElement is 0 (attack not yet started), it sets AttackElement=4, copies AttackBoost2
-  into StepTimer as the charge duration, and clears ChargeCycles. While charging it increments ChargeCycles
-  every frame; every 8 frames it calls object_getFrontDirection and object_highlightPanelRegion to flash
-  the panel directly in front of the object (at PanelX+dir, PanelY) as a telegraph. It also decrements
-  StepTimer each frame; when it reaches 0 the charge finishes and HitElement is set to 0x14, which presumably
-  makes the owner''s attack script apply the actual hit/element. The ''bcs'' skip means the panel highlight
-  happens only on every 8th frame (ChargeCycles bit 3 set after increment).
+summary: AI attack state that counts down a step timer, highlights the panel in front of the user on some calls,
+  and when the countdown expires triggers a hit by setting HitElement to 0x14.
+interface: (r0 = [oAIAttackVars_AttackElement] via r7, r5 = battle object, r7 = AI attack vars) -> updates ChargeCycles/StepTimer/AttackElement/HitElement;
+  no return value
+details: 'If AttackElement is 0 (attack not yet started), it sets AttackElement=4, copies AttackBoost2 into StepTimer
+  as the charge duration, and clears ChargeCycles. While charging it increments ChargeCycles every frame; every
+  8 frames it calls object_getFrontDirection and object_highlightPanelRegion to flash the panel directly in front
+  of the object (at PanelX+dir, PanelY) as a telegraph. It also decrements StepTimer each frame; when it reaches
+  0 the charge finishes and HitElement is set to 0x14, which presumably makes the owner''s attack script apply the
+  actual hit/element. The ''bcs'' skip means the panel highlight happens only on every 8th frame (ChargeCycles bit
+  3 set after increment).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: for a set delay (how the timer
-  is initialised); periodically highlighting.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: for a set delay (how the timer is initialised);
+  periodically highlighting.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'init branch: mov r0,#4; strb [r7,#oAIAttackVars_AttackElement]; strh AttackBoost2 -> StepTimer
-    (charge duration from a boost field); bl object_getFrontDirection + ldrb PanelX/PanelY + bl object_highlightPanelRegion
-    telegraphs the front panel; lsr r0,#3; bcs skips the highlight on non-multiple-of-8 frames (periodic
-    flash); when StepTimer hits 0: mov r0,#0x14; strh [r7,#oAIAttackVars_HitElement] fires the attack;
-    all state is in oAIAttackVars, matching other AI attack handlers'
+  detail: 'init branch: mov r0,#4; strb [r7,#oAIAttackVars_AttackElement]; strh AttackBoost2 -> StepTimer (charge
+    duration from a boost field); bl object_getFrontDirection + ldrb PanelX/PanelY + bl object_highlightPanelRegion
+    telegraphs the front panel; lsr r0,#3; bcs skips the highlight on non-multiple-of-8 frames (periodic flash);
+    when StepTimer hits 0: mov r0,#0x14; strh [r7,#oAIAttackVars_HitElement] fires the attack; all state is in oAIAttackVars,
+    matching other AI attack handlers'
   refs:
   - bn6f/asm/asm31.s:168099
   - 0x0800E2CA object_getFrontDirection
   - 0x0800CCD4 object_highlightPanelRegion
   reproduce: python3 tools/asmcat.py 0x08107278
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackChargeStrike
-  result: 6 predictions held on every call that met their condition (7 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (7 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_n_r11_ai17 1 2 3 5 6 21 22
   predictions:
   - when: changed(AIAttackVars(r7).HitElement)
@@ -57,8 +57,8 @@ evidence:
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement)
     round: 1
   - when: calls(object_highlightPanel) > 0
-    then: arg(object_highlightPanel, 0) == BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
-      0), 32) and arg(object_highlightPanel, 1) == BattleObject(r5).PanelY
+    then: arg(object_highlightPanel, 0) == BattleObject(r5).PanelX + signed(result(object_getFrontDirection, 0),
+      32) and arg(object_highlightPanel, 1) == BattleObject(r5).PanelY
     round: 1
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
     then: after(AIAttackVars(r7).HitElement) == 0x14
@@ -81,10 +81,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack state that charges for a set delay, periodically highlighting the panel in
-    front of the user, then triggers a hit by setting HitElement to 0x14.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack state that charges for a set delay, periodically highlighting the panel in front of the user,
+    then triggers a hit by setting HitElement to 0x14.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8107278

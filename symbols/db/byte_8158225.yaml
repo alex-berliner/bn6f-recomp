@@ -46,6 +46,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 open_questions:
 - Whether the alignment purpose is real is not shown. The comment may refer to dword_8158239 rather than this block.
 sources:

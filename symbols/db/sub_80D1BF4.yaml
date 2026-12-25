@@ -2,65 +2,65 @@ name: sub_80D1BF4
 address: '0x080D1BF4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnGuardObject_80D1BF4. Spawns type 3 object 0x6B; if that succeeds,
-  stores the caller''s r0 as its RelatedObject1Ptr and the low byte of r1 as its Param1, copies AllianceAndDirectionFlip
+summary: 'Proposed name: battleObject_spawnGuardObject_80D1BF4. Spawns type 3 object 0x6B; if that succeeds, stores
+  the caller''s r0 as its RelatedObject1Ptr and the low byte of r1 as its Param1, copies AllianceAndDirectionFlip
   and PanelXY from the r5 object, and leaves the new object in r0.'
-details: 'Earlier reading by a model, judged not quite right: Spawns a type 3 guard object and copies
-  the parent''s panel position, alliance and related pointer onto it.
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 3 guard object and copies the parent''s
+  panel position, alliance and related pointer onto it.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: leaves 0 in r0 if the spawn
-  fails; the object is a ''guard'' object (proposed name).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: leaves 0 in r0 if the spawn fails; the
+  object is a ''guard'' object (proposed name).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_guardAttackStep turns an enemy into a guard object on its panel for a timed duration, which
-    matches this function spawning a child object for the caller.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1BF4|battleObject_spawnGuardOnPanel_80D1BF4'
-    bn6f | grep -v '// symdb:'
+  detail: ai_guardAttackStep turns an enemy into a guard object on its panel for a timed duration, which matches
+    this function spawning a child object for the caller.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1BF4|battleObject_spawnGuardOnPanel_80D1BF4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_spawnType3 with type 0x6b, then copies the related object pointer,
-    Param1, AllianceAndDirectionFlip and PanelXY from the caller in r5 into the new object.
+  detail: The function calls object_spawnType3 with type 0x6b, then copies the related object pointer, Param1, AllianceAndDirectionFlip
+    and PanelXY from the caller in r5 into the new object.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: push {r0,r1,r5}, mov r0,#0x6b, bl object_spawnType3, then mov r0,r5 and pop {r1,r2,r5}. beq
-    skips the writes when the new pointer is 0. str r1 to RelatedObject1Ptr, strb r2 to Param1, and ldrh/strh
-    of AllianceAndDirectionFlip and PanelXY from r5 to the new object. The only caller is ai_guardAttackStep,
-    which is the basis for 'Guard' in the name.
+  detail: push {r0,r1,r5}, mov r0,#0x6b, bl object_spawnType3, then mov r0,r5 and pop {r1,r2,r5}. beq skips the
+    writes when the new pointer is 0. str r1 to RelatedObject1Ptr, strb r2 to Param1, and ldrh/strh of AllianceAndDirectionFlip
+    and PanelXY from r5 to the new object. The only caller is ai_guardAttackStep, which is the basis for 'Guard'
+    in the name.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The pushed r0, r1 and r5 come back as r1, r2 and r5 after the spawn. r1 is stored as a word
-    to RelatedObject1Ptr and r2 as a byte to Param1.
+  detail: The pushed r0, r1 and r5 come back as r1, r2 and r5 after the spawn. r1 is stored as a word to RelatedObject1Ptr
+    and r2 as a byte to Param1.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1BF4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The halfwords AllianceAndDirectionFlip and PanelXY are copied from the parent, and all writes
-    are skipped if the spawn returned 0.
+  detail: The halfwords AllianceAndDirectionFlip and PanelXY are copied from the parent, and all writes are skipped
+    if the spawn returned 0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only listed caller, ai_guardAttackStep (probable), turns the enemy into a guard object on
-    its panel, which supports the guard name.
+  detail: The only listed caller, ai_guardAttackStep (probable), turns the enemy into a guard object on its panel,
+    which supports the guard name.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80D1BF4
-  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r9 1 2
   predictions:
   - when: '1'
@@ -101,9 +101,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnGuardObject_80D1BF4. Spawns type 3 object 0x6B; if that
-    succeeds, stores the caller''s r0 as its RelatedObject1Ptr and the low byte of r1 as its Param1, and
-    copies AllianceAndDirectionFlip and PanelXY from the r5 object. Leaves the new object or 0 in r0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnGuardObject_80D1BF4. Spawns type 3 object 0x6B; if that succeeds, stores
+    the caller''s r0 as its RelatedObject1Ptr and the low byte of r1 as its Param1, and copies AllianceAndDirectionFlip
+    and PanelXY from the r5 object. Leaves the new object or 0 in r0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

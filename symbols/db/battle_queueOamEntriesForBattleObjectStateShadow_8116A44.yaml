@@ -4,36 +4,35 @@ kind: function
 previous_names:
 - sub_8116A44
 status: confirmed
-summary: Queues a fixed set of eight sprite/OAM entries using sprite_queueOamEntryThunk_802FE28 and returns
-  0xFF in r0.
+summary: Queues a fixed set of eight sprite/OAM entries using sprite_queueOamEntryThunk_802FE28 and returns 0xFF
+  in r0.
 interface: '() -> r0 = 0xFF (NZ-C-) ; side effects: writes OAM via sub_802FE28'
-details: "- No inputs from r0-r3 are read; the function ignores entry arguments and only consults three\n\
-  \    embedded ROM data tables (dword_8116A94, dword_8116AB0, dword_8116ACC), each consisting of 8-byte\n\
-  \    records (u32 tile/attr, u16 oam-related halfword).\n  - Loop 1 (loc_8116A4A) walks the first table\
-  \ for 3 iterations (cmp r6, #3 / blt), calling\n    sub_802FE28 with r0=[r7], r1=[r7+4], r2=0, r3=1.\n\
-  \  - Loop 2 (loc_8116A62) walks the second table for 3 iterations.\n  - Loop 3 (loc_8116A7A) walks the\
-  \ third table for 2 iterations (cmp r6, #2 / blt).\n  - Total 8 sprite_queueOamEntryThunk calls queued\
-  \ per invocation. The signature for r0/r1 (the two\n    args passed to 802FE28) matches sprite_queueOamEntryThunk_802FE28\
-  \ which is described as\n    \"(u32 a1, u16 a2, int notUsed, int a4) -> void\".\n  - Callee sub_8116A28\
-  \ tail-calls in once a battle object has reached state 8 (CUR_STATE_DESTROY);\n    caller battle_reloadObjectSprite_8116A04\
-  \ invokes it after a sprite (re)load has been triggered\n    (after hiding the shadow and running follow-up\
-  \ setup). So this function is the \"redraw queue\"\n    step that fires during/around state-8 transitions\
-  \ for an object whose animation was just reset.\n  - Return r0=0xFF in every captured call; the contract\
-  \ says no caller-visible return is meaningful\n    (out is r5), so callers treat it as void-like.\n\n\
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: 3 + 3 + 2 grouping; redrawing/rehiding\
-  \ battle object/shadow tiles; when an object's state transitions to 8.\n"
+details: "- No inputs from r0-r3 are read; the function ignores entry arguments and only consults three\n    embedded\
+  \ ROM data tables (dword_8116A94, dword_8116AB0, dword_8116ACC), each consisting of 8-byte\n    records (u32 tile/attr,\
+  \ u16 oam-related halfword).\n  - Loop 1 (loc_8116A4A) walks the first table for 3 iterations (cmp r6, #3 / blt),\
+  \ calling\n    sub_802FE28 with r0=[r7], r1=[r7+4], r2=0, r3=1.\n  - Loop 2 (loc_8116A62) walks the second table\
+  \ for 3 iterations.\n  - Loop 3 (loc_8116A7A) walks the third table for 2 iterations (cmp r6, #2 / blt).\n  -\
+  \ Total 8 sprite_queueOamEntryThunk calls queued per invocation. The signature for r0/r1 (the two\n    args passed\
+  \ to 802FE28) matches sprite_queueOamEntryThunk_802FE28 which is described as\n    \"(u32 a1, u16 a2, int notUsed,\
+  \ int a4) -> void\".\n  - Callee sub_8116A28 tail-calls in once a battle object has reached state 8 (CUR_STATE_DESTROY);\n\
+  \    caller battle_reloadObjectSprite_8116A04 invokes it after a sprite (re)load has been triggered\n    (after\
+  \ hiding the shadow and running follow-up setup). So this function is the \"redraw queue\"\n    step that fires\
+  \ during/around state-8 transitions for an object whose animation was just reset.\n  - Return r0=0xFF in every\
+  \ captured call; the contract says no caller-visible return is meaningful\n    (out is r5), so callers treat it\
+  \ as void-like.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-24: 3 + 3 + 2 grouping;\
+  \ redrawing/rehiding battle object/shadow tiles; when an object's state transitions to 8.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- asm: `bl sprite_queueOamEntryThunk_802FE28` invoked 8 times across three near-identical loops
-    over ROM tables at 0x8116A94, 0x8116AB0, 0x8116ACC (each entry is u32 + u16 = 8 bytes; stride `add
-    r7, #8`). - asm: r2=#0 and r3=#1 are the documented "notUsed/a4" args of sub_802FE28 on every call.
-    - asm: third loop uses `cmp r6, #2` while the first two use `cmp r6, #3`, confirming 3+3+2 entries.
-    - callers: sub_8116A28 (hypothesis) keeps two bytes in sync once a counter reaches 8 and then tail-calls
-    into this function with the same r5 (battle object pointer); battle_reloadObjectSprite_8116A04 calls
-    it after restarting anim 0, hiding the shadow and setting CurState=8. - captured calls: r0/r1/r2/r3
-    on entry do not affect the body (no read), and exit r0=0xFF is consistent across all snapshots (snap_story2_*),
-    matching a void-like helper whose r0 is just whatever sub_802FE28 left behind.'
+  detail: '- asm: `bl sprite_queueOamEntryThunk_802FE28` invoked 8 times across three near-identical loops over
+    ROM tables at 0x8116A94, 0x8116AB0, 0x8116ACC (each entry is u32 + u16 = 8 bytes; stride `add r7, #8`). - asm:
+    r2=#0 and r3=#1 are the documented "notUsed/a4" args of sub_802FE28 on every call. - asm: third loop uses `cmp
+    r6, #2` while the first two use `cmp r6, #3`, confirming 3+3+2 entries. - callers: sub_8116A28 (hypothesis)
+    keeps two bytes in sync once a counter reaches 8 and then tail-calls into this function with the same r5 (battle
+    object pointer); battle_reloadObjectSprite_8116A04 calls it after restarting anim 0, hiding the shadow and setting
+    CurState=8. - captured calls: r0/r1/r2/r3 on entry do not affect the body (no read), and exit r0=0xFF is consistent
+    across all snapshots (snap_story2_*), matching a void-like helper whose r0 is just whatever sub_802FE28 left
+    behind.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08116A44
@@ -42,21 +41,21 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^08116a44 '' tools/traces/coverage/*.prof
 
     '
-  result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus2, menus3, story1, story2, story3,
-    story4, story5, story6, story7, story8, story9
+  result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus2, menus3, story1, story2, story3, story4,
+    story5, story6, story7, story8, story9
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_queueOamEntriesForBattleObjectStateShadow_8116A44
-  result: 2 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 2 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_w4b_r9_c122 1; scn_w4m_unl 1
   predictions:
   - when: '1'
@@ -84,11 +83,15 @@ changes:
   where: bn6f dfa12bf8
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Queues a fixed set of sprite/OAM entries (3 + 3 + 2 entries) into OAM using sprite_queueOamEntryThunk_802FE28,
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Queues a fixed set of sprite/OAM entries (3 + 3 + 2 entries) into OAM using sprite_queueOamEntryThunk_802FE28,
     presumably redrawing/rehiding battle object/shadow tiles when an object''s state transitions to 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 stamp:
   rom: rom:eafefac5648cea3c
   range: 0x08116A44-0x08116ADC

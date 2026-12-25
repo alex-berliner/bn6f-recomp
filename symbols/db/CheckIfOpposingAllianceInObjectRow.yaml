@@ -2,34 +2,33 @@ name: CheckIfOpposingAllianceInObjectRow
 address: '0x08109746'
 kind: function
 status: confirmed
-summary: Scans the battle object's row, starting one panel ahead in its facing direction, for the first
-  panel that matches the alliance-dependent parameter flags. It returns that panel's X coordinate, or
-  0 if none is found.
+summary: Scans the battle object's row, starting one panel ahead in its facing direction, for the first panel that
+  matches the alliance-dependent parameter flags. It returns that panel's X coordinate, or 0 if none is found.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function gets the facing multiplier from object_getFrontDirection and steps PanelX by that
-    amount. Each step looks up the alliance-dependent parameter entry and tests it with object_checkPanelParameters.
-    On a match it returns the current X, with PanelY left in r1. The loop stops at the row edge or when
-    X reaches 7, so column 7 is never tested inside the loop.
+  detail: The function gets the facing multiplier from object_getFrontDirection and steps PanelX by that amount.
+    Each step looks up the alliance-dependent parameter entry and tests it with object_checkPanelParameters. On
+    a match it returns the current X, with PanelY left in r1. The loop stops at the row edge or when X reaches 7,
+    so column 7 is never tested inside the loop.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_80EF004. The context does not show what that caller does with
-    the result, so the use of the returned panel is unconfirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CheckIfOpposingAllianceInObjectRow' bn6f |
-    grep -v '// symdb:'
+  detail: The only listed caller is sub_80EF004. The context does not show what that caller does with the result,
+    so the use of the returned panel is unconfirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CheckIfOpposingAllianceInObjectRow' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check CheckIfOpposingAllianceInObjectRow
-  result: 9 predictions held on every call that met their condition (16 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2; beastsp_r4 1 2; beastsp_r5 1 2 3 6; beastsp_r6 1 4 6; beastsp_r9 2 3 4; scn_dc_5
-    1; scn_x_r11_2 1
+  result: 9 predictions held on every call that met their condition (16 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r4 1 2; beastsp_r5 1 2 3 6; beastsp_r6 1 4 6; beastsp_r9 2 3 4; scn_dc_5 1; scn_x_r11_2
+    1
   predictions:
   - when: calls(object_checkPanelParameters) >= 1
     then: arg(object_checkPanelParameters, 0) == BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
@@ -64,9 +63,9 @@ evidence:
       0), 32) == 1 else BattleObject(r5).PanelX - 1)
     round: 2
 open_questions:
-- The table at off_8109784 holds two flag words (0x4000000 and 0x8000000) with zero masks, so the exact
-  panel state that counts as opposing is not confirmed. It is also unclear why the match returns Y in
-  r1 while the miss returns 0, and whether column 7 is skipped on purpose.
+- The table at off_8109784 holds two flag words (0x4000000 and 0x8000000) with zero masks, so the exact panel state
+  that counts as opposing is not confirmed. It is also unclear why the match returns Y in r1 while the miss returns
+  0, and whether column 7 is skipped on purpose.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -78,3 +77,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

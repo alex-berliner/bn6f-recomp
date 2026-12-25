@@ -2,42 +2,41 @@ name: NPCCommand_jump_if_flag_set
 address: '0x0809EDB2'
 kind: function
 status: confirmed
-summary: Script opcode 0x04 that jumps to a target address when a story event flag is set, and otherwise
-  moves on to the next command.
+summary: Script opcode 0x04 that jumps to a target address when a story event flag is set, and otherwise moves on
+  to the next command.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a 16-bit event flag from the script at offset 1 and tests it with TestEventFlag.
-    If the flag is not set, it adds 7 to the script pointer to skip the command. If the flag is set, it
-    reads a 32-bit target from offset 3 and makes it the new script pointer.
+  detail: The function reads a 16-bit event flag from the script at offset 1 and tests it with TestEventFlag. If
+    the flag is not set, it adds 7 to the script pointer to skip the command. If the flag is set, it reads a 32-bit
+    target from offset 3 and makes it the new script pointer.
   refs:
   - cport/src/game/npc.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The comment in the assembly describes the operands as event16_1 for the flag and destination3
-    for the jump target, which matches the layout used in the code.
+  detail: The comment in the assembly describes the operands as event16_1 for the flag and destination3 for the
+    jump target, which matches the layout used in the code.
   refs:
   - cport/src/game/npc.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_decrementSecondaryTimer_809ec1c is the only listed caller, so this is a conditional branch
-    opcode in the NPC script interpreter.
+  detail: npc_decrementSecondaryTimer_809ec1c is the only listed caller, so this is a conditional branch opcode
+    in the NPC script interpreter.
   refs:
   - cport/src/game/npc.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_jump_if_flag_set' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_jump_if_flag_set' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check NPCCommand_jump_if_flag_set
-  result: 5 predictions held on every call that met their condition (9 different calls from 8 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 7; beastsp_r6 1 2; beastsp_r8 6; scn_w4b_r9_c111 3; scn_w4b_r9_c122 1; scn_w4m_bc
-    1; scn_w4m_cs_ug 1; story8 29
+  result: 5 predictions held on every call that met their condition (9 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 7; beastsp_r6 1 2; beastsp_r8 6; scn_w4b_r9_c111 3; scn_w4b_r9_c122 1; scn_w4m_bc 1; scn_w4m_cs_ug
+    1; story8 29
   predictions:
   - when: '1'
     then: calls(TestEventFlag) + calls(TestEventFlagFromImmediate) == 1
@@ -52,13 +51,12 @@ evidence:
     then: result(ReadNPCScriptWord, 0) in [out(r0), out(r1), out(r2), out(r3), out(r4), out(r6), out(r7)]
     round: 2
   - when: calls(TestEventFlag) == 1 and not event_flag(arg(TestEventFlag, 0))
-    then: 7 in [out(r0) - r0, out(r1) - r1, out(r2) - r2, out(r3) - r3, out(r4) - r4, out(r6) - r6, out(r7)
-      - r7]
+    then: 7 in [out(r0) - r0, out(r1) - r1, out(r2) - r2, out(r3) - r3, out(r4) - r4, out(r6) - r6, out(r7) - r7]
     round: 2
 readable_c: cport/src/game/npc.c
 open_questions:
-- Which specific story events the flags represent is not shown in the context. The exact role of the 7
-  byte layout in the wider script format is also unconfirmed.
+- Which specific story events the flags represent is not shown in the context. The exact role of the 7 byte layout
+  in the wider script format is also unconfirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -70,3 +68,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

@@ -2,24 +2,24 @@ name: aiCircusMan_setupStepAttackVars_80FEB64
 address: '0x080FEB64'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiCircusMan_setupStepAttackVars_80FEB64. CircusMan AI attack-initialization step:
-  fills the AIAttackVars block for a new attack and enters the attack state.'
-interface: (r0 = battle object/AI context, r7 = oAIAttackVars struct) -> r0 = result of object_setAttack0;
-  no meaningful flags
+summary: 'Proposed name: aiCircusMan_setupStepAttackVars_80FEB64. CircusMan AI attack-initialization step: fills
+  the AIAttackVars block for a new attack and enters the attack state.'
+interface: (r0 = battle object/AI context, r7 = oAIAttackVars struct) -> r0 = result of object_setAttack0; no meaningful
+  flags
 details: Reads the enemy's difficulty tier via battle_getAiDifficultyTier and stores it in oAIAttackVars_AttackVariant,
-  then clears InitFlag. Installs sub_80FF614 as the PanelChooseCallback, calls sub_80FEBE4(1) (some per-attack
-  setup with a fixed argument), and fills AttackDuration, AttackBoost2, TimerOrCycles and SubStepIndex
-  from the return values of sub_80FEA08 and sub_80FEA3C. It looks up the opposing side's object with battle_findPlayer(alliance
-  ^ 1) and stores it as TargetObjectPtr. Finally it starts the attack behavior with object_setAttack0(0xb).
-  It is the 'begin attack' step reached from the CircusMan AI decision step sub_80FE8E4.
+  then clears InitFlag. Installs sub_80FF614 as the PanelChooseCallback, calls sub_80FEBE4(1) (some per-attack setup
+  with a fixed argument), and fills AttackDuration, AttackBoost2, TimerOrCycles and SubStepIndex from the return
+  values of sub_80FEA08 and sub_80FEA3C. It looks up the opposing side's object with battle_findPlayer(alliance
+  ^ 1) and stores it as TargetObjectPtr. Finally it starts the attack behavior with object_setAttack0(0xb). It is
+  the 'begin attack' step reached from the CircusMan AI decision step sub_80FE8E4.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb of battle_getAiDifficultyTier result into oAIAttackVars_AttackVariant then InitFlag=0 (lines
-    2-4); ldr off_80FEC8C stores sub_80FF614+1 into oAIAttackVars_PanelChooseCallback (lines 5-7); returns
-    of sub_80FEA08/sub_80FEA3C stored into AttackDuration/AttackBoost2/TimerOrCycles/SubStepIndex (lines
-    10-16); battle_findPlayer(alliance^1) result stored into oAIAttackVars_TargetObjectPtr (lines 17-21);
-    object_setAttack0(0xb) as final action; only caller is CircusMan AI step sub_80FE8E4
+  detail: strb of battle_getAiDifficultyTier result into oAIAttackVars_AttackVariant then InitFlag=0 (lines 2-4);
+    ldr off_80FEC8C stores sub_80FF614+1 into oAIAttackVars_PanelChooseCallback (lines 5-7); returns of sub_80FEA08/sub_80FEA3C
+    stored into AttackDuration/AttackBoost2/TimerOrCycles/SubStepIndex (lines 10-16); battle_findPlayer(alliance^1)
+    result stored into oAIAttackVars_TargetObjectPtr (lines 17-21); object_setAttack0(0xb) as final action; only
+    caller is CircusMan AI step sub_80FE8E4
   refs:
   - bn6f/asm/asm31.s:149709
   - 0x080FE8E4 sub_80FE8E4
@@ -27,13 +27,13 @@ evidence:
   - 0x080103BC battle_findPlayer
   - 0x08011680 object_setAttack0
   reproduce: python3 tools/asmcat.py 0x080FEB64
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller sub_80FE8E4 calls this routine when a CircusMan step is pending, so it is the step-branch
-    setup of the attack sequence.
+  detail: The caller sub_80FE8E4 calls this routine when a CircusMan step is pending, so it is the step-branch setup
+    of the attack sequence.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEB64|aiCircusMan_setupStepAttackVars_80FEB64'
@@ -41,26 +41,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-19'
-  detail: It stores the difficulty tier, clears InitFlag, installs the random column panel picker as the
-    panel-choose callback, and fills AttackDuration, AttackBoost2, TimerOrCycles and SubStepIndex from
-    the helper results. It then targets the opposing player with battle_findPlayer and starts attack 0xB
-    through object_setAttack0.
+  detail: It stores the difficulty tier, clears InitFlag, installs the random column panel picker as the panel-choose
+    callback, and fills AttackDuration, AttackBoost2, TimerOrCycles and SubStepIndex from the helper results. It
+    then targets the opposing player with battle_findPlayer and starts attack 0xB through object_setAttack0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiCircusMan_setupStepAttackVars_80FEB64
-  result: 5 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1 2; beastsp_r4 1; scn_n_r11_aie 1; scn_r4_boss2 1
   predictions:
   - when: '1'
-    then: calls(object_setAttack0) == 1 and after(BattleObject(r5).CurAction) == arg(object_setAttack0,
-      0)
+    then: calls(object_setAttack0) == 1 and after(BattleObject(r5).CurAction) == arg(object_setAttack0, 0)
     round: 2
   - when: '1'
     then: after(BattleObject(r5).CurPhase) == 0
@@ -78,8 +76,8 @@ coverage:
 - battlesweep
 - beastsp
 open_questions:
-- What sub_80FEBE4, sub_80FEA08, sub_80FEA3C and the PanelChooseCallback sub_80FF614 actually do, to confirm
-  which CircusMan attack this initializes and what AttackBoost2/TimerOrCycles mean
+- What sub_80FEBE4, sub_80FEA08, sub_80FEA3C and the PanelChooseCallback sub_80FF614 actually do, to confirm which
+  CircusMan attack this initializes and what AttackBoost2/TimerOrCycles mean
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -99,5 +97,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FEB64

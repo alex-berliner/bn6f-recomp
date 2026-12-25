@@ -2,36 +2,34 @@ name: battle_applyBlindStatus
 address: '0x08013ED6'
 kind: function
 status: confirmed
-summary: 'Applies the Blind status to a battle object: sets its blind timer to 5 seconds and flags it
-  in collision flags2.'
-interface: (r0 unused?, r5 = battle object pointer) -> r0 = flags2 result; sets BlindTimer = 300 and flag
-  0x20 in collision flags2
-details: Reads the object's collision data pointer from r5+oBattleObject_CollisionDataPtr, stores 0x12C
-  (300 frames, 5 s) into oCollisionData_BlindTimer, then calls object_setFlag2 with bit 0x20. The 0x20
-  flag presumably marks the object as blinded, and the timer counts down the duration. Takes the object
-  in r5 rather than r0, so callers set it up beforehand. No callers are known, so register conventions
-  beyond r5 are unconfirmed.
+summary: 'Applies the Blind status to a battle object: sets its blind timer to 5 seconds and flags it in collision
+  flags2.'
+interface: (r0 unused?, r5 = battle object pointer) -> r0 = flags2 result; sets BlindTimer = 300 and flag 0x20 in
+  collision flags2
+details: Reads the object's collision data pointer from r5+oBattleObject_CollisionDataPtr, stores 0x12C (300 frames,
+  5 s) into oCollisionData_BlindTimer, then calls object_setFlag2 with bit 0x20. The 0x20 flag presumably marks
+  the object as blinded, and the timer counts down the duration. Takes the object in r5 rather than r0, so callers
+  set it up beforehand. No callers are known, so register conventions beyond r5 are unconfirmed.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldr r1,[r5,#oBattleObject_CollisionDataPtr]; strh r0(=0x12c),[r1,#oCollisionData_BlindTimer]
-    sets a 300-frame blind timer; mov r0,#0x20; bl object_setFlag2 sets bit 0x20 in the object's collision
-    flags2, matching a status marker; callee object_setFlag2 is documented as setting bits in the collision
-    data flags2 word
+  detail: ldr r1,[r5,#oBattleObject_CollisionDataPtr]; strh r0(=0x12c),[r1,#oCollisionData_BlindTimer] sets a 300-frame
+    blind timer; mov r0,#0x20; bl object_setFlag2 sets bit 0x20 in the object's collision flags2, matching a status
+    marker; callee object_setFlag2 is documented as setting bits in the collision data flags2 word
   refs:
   - bn6f/asm/asm00_2.s:11987
   - 0x0801A16C object_setFlag2
   reproduce: python3 tools/asmcat.py 0x08013ED6
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_applyBlindStatus
-  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -45,8 +43,7 @@ evidence:
     then: out(r0) == after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags2)
     round: 1
 open_questions:
-- 'no callers known: cannot confirm how r5 is set up or which move/effect invokes this (likely Blind or
-  DarkStage-related)'
+- 'no callers known: cannot confirm how r5 is set up or which move/effect invokes this (likely Blind or DarkStage-related)'
 - exact meaning of flags2 bit 0x20 unverified
 sources:
 - wf investigate investigate-20261019-015108
@@ -63,5 +60,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8013ED6

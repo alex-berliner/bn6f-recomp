@@ -47,6 +47,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 open_questions:
 - The 3-byte size does not match the 12-byte record spacing suggested by the neighbours. It is not clear whether
   this label marks the start of a larger record or only part of one. The meaning of the 0xF field is also unknown.

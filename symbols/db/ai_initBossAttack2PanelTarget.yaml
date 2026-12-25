@@ -2,32 +2,31 @@ name: ai_initBossAttack2PanelTarget
 address: '0x080F5AA0'
 kind: function
 status: confirmed
-summary: 'Initializes an AI attack: reads the difficulty tier, installs a panel-choose callback, targets
-  the opposing player, and enters attack state 0xB.'
-interface: (r5 = boss BattleObject, r7 = boss AIAttackVars struct) -> r0 = destroyed; writes tier, init
-  flag, callbacks, param and target into the AI attack vars
-details: 'The routine reads the AI difficulty tier (only meaningful for AI data version 4) and stores
-  it into oAIAttackVars_AttackVariant, then sets InitFlag to 3 to mark this attack setup as done. It loads
-  the damage word pair for boss attack index 2 via ai_loadBossAttackDamagePair. Two function pointers
-  are installed: a panel-choose callback (sub_80F61B6) into PanelChooseCallback and another handler (sub_80F61E4)
-  into ScratchVar, implying the attack depends on panel selection. It stores r5+0x60 (a sub-structure
-  of the boss object, likely its attack/panel data block) as AiAttackParam, resolves the opposing-side
-  player via battle_findPlayer(alliance^1) into TargetObjectPtr, and finally starts attack state 0xb through
-  object_setAttack0.
+summary: 'Initializes an AI attack: reads the difficulty tier, installs a panel-choose callback, targets the opposing
+  player, and enters attack state 0xB.'
+interface: (r5 = boss BattleObject, r7 = boss AIAttackVars struct) -> r0 = destroyed; writes tier, init flag, callbacks,
+  param and target into the AI attack vars
+details: 'The routine reads the AI difficulty tier (only meaningful for AI data version 4) and stores it into oAIAttackVars_AttackVariant,
+  then sets InitFlag to 3 to mark this attack setup as done. It loads the damage word pair for boss attack index
+  2 via ai_loadBossAttackDamagePair. Two function pointers are installed: a panel-choose callback (sub_80F61B6)
+  into PanelChooseCallback and another handler (sub_80F61E4) into ScratchVar, implying the attack depends on panel
+  selection. It stores r5+0x60 (a sub-structure of the boss object, likely its attack/panel data block) as AiAttackParam,
+  resolves the opposing-side player via battle_findPlayer(alliance^1) into TargetObjectPtr, and finally starts attack
+  state 0xb through object_setAttack0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: loads attack 2''s damage pair;
-  installs state handlers other than the panel-choose callback; boss attack 2 as the mode''s identity.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: loads attack 2''s damage pair; installs
+  state handlers other than the panel-choose callback; boss attack 2 as the mode''s identity.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] / InitFlag=3 right after battle_getAiDifficultyTier
-    call (asm lines 2-5); mov r0,#2; bl ai_loadBossAttackDamagePair — damage pair for attack index 2;
-    off_80F5B7C/off_80F5B80 stored into oAIAttackVars_PanelChooseCallback and ScratchVar — panel-choose
-    and per-step handlers; eor r0,r1; bl battle_findPlayer; str r0,[r7,#oAIAttackVars_TargetObjectPtr]
-    — targets the opposing player; mov r0,#0xb; bl object_setAttack0 — enters attack state 0xb
+  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] / InitFlag=3 right after battle_getAiDifficultyTier call (asm
+    lines 2-5); mov r0,#2; bl ai_loadBossAttackDamagePair — damage pair for attack index 2; off_80F5B7C/off_80F5B80
+    stored into oAIAttackVars_PanelChooseCallback and ScratchVar — panel-choose and per-step handlers; eor r0,r1;
+    bl battle_findPlayer; str r0,[r7,#oAIAttackVars_TargetObjectPtr] — targets the opposing player; mov r0,#0xb;
+    bl object_setAttack0 — enters attack state 0xb
   refs:
   - bn6f/asm/asm31.s:132539
   - 0x080F594C ai_decideAttackPattern
@@ -36,16 +35,16 @@ evidence:
   - 0x0800FE36 battle_getAiDifficultyTier_800FE36
   - 0x080103BC battle_findPlayer
   reproduce: python3 tools/asmcat.py 0x080F5AA0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_initBossAttack2PanelTarget
-  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
   predictions:
   - when: '1'
@@ -59,8 +58,7 @@ evidence:
       < 0x0A000000
     round: 1
   - when: '1'
-    then: calls(battle_findPlayer) == 1 and arg(battle_findPlayer, 0) == (BattleObject(r5).Alliance ^
-      1)
+    then: calls(battle_findPlayer) == 1 and arg(battle_findPlayer, 0) == (BattleObject(r5).Alliance ^ 1)
     round: 1
   - when: '1'
     then: after(AIAttackVars(r7).TargetObjectPtr) == result(battle_findPlayer, 0)
@@ -75,8 +73,7 @@ evidence:
     then: (after(AIAttackVars(r7).PanelChooseCallback) & 1) == 1
     round: 1
 open_questions:
-- What attack this index-2 setup corresponds to for which boss (depends on the versioned damage tables
-  at ai_loadBossAttackDamagePair)
+- What attack this index-2 setup corresponds to for which boss (depends on the versioned damage tables at ai_loadBossAttackDamagePair)
 - What object field +0x60 holds and how sub_80F61B6/sub_80F61E4 use AiAttackParam and ScratchVar
 sources:
 - wf investigate investigate-20261018-223614
@@ -90,11 +87,14 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes one boss AI attack mode: reads the difficulty tier, loads attack 2''s damage
-    pair, installs the panel-choose/state handlers, and targets the opposing player before entering attack
-    state 0xb.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes one boss AI attack mode: reads the difficulty tier, loads attack 2''s damage pair, installs
+    the panel-choose/state handlers, and targets the opposing player before entering attack state 0xb.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F5AA0

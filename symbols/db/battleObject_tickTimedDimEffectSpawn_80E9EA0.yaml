@@ -2,57 +2,56 @@ name: battleObject_tickTimedDimEffectSpawn_80E9EA0
 address: '0x080E9EA0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickTimedDimEffectSpawn_80E9EA0. Timed phase object: each frame
-  after initialization it counts down its timer, spawns a dimming region and a jittered effect every 8
-  frames, and when the timer runs out spawns a final dimming region and sets the object to destroy.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: on first run it sets
-  up the timer and animation.
+summary: 'Proposed name: battleObject_tickTimedDimEffectSpawn_80E9EA0. Timed phase object: each frame after initialization
+  it counts down its timer, spawns a dimming region and a jittered effect every 8 frames, and when the timer runs
+  out spawns a final dimming region and sets the object to destroy.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: on first run it sets up the
+  timer and animation.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_dispatchCurAction calls it as one action handler, so it is a per-frame state routine
-    of a battle object.
+  detail: object_dispatchCurAction calls it as one action handler, so it is a per-frame state routine of a battle
+    object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9EA0|battleObject_tickTimedDimEffectSpawn_80E9EA0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On entry it loads a timer from ExtraVars+8, sets an animation, and clears two fields. Each later
-    frame it decrements the timer and every 8 frames calls battle_spawnDimRegionFromParams and spawn_jitteredEffectAtPanel.
+  detail: On entry it loads a timer from ExtraVars+8, sets an animation, and clears two fields. Each later frame
+    it decrements the timer and every 8 frames calls battle_spawnDimRegionFromParams and spawn_jitteredEffectAtPanel.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer goes negative it calls spawnParamDimRegion and switches the object to the destroy
-    state.
+  detail: When the timer goes negative it calls spawnParamDimRegion and switches the object to the destroy state.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first-run branch sets PhaseInitialized to 4, clears Timer2 and ExtraVars+4, sets the related
-    object's animation to 0x10, calls object_updateSpriteTimestop, and loads Timer from ExtraVars+8.
+  detail: The first-run branch sets PhaseInitialized to 4, clears Timer2 and ExtraVars+4, sets the related object's
+    animation to 0x10, calls object_updateSpriteTimestop, and loads Timer from ExtraVars+8.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9EA0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The active branch decrements Timer, calls object_updateSpriteTimestop and battle_dpadHoldCountdownTick,
-    then when (Timer & 7) is zero calls battle_spawnDimRegionFromParams and spawn_jitteredEffectAtPanel.
-    This matches the periodic dimming and jitter in the summary.
+    then when (Timer & 7) is zero calls battle_spawnDimRegionFromParams and spawn_jitteredEffectAtPanel. This matches
+    the periodic dimming and jitter in the summary.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When Timer goes negative, the code calls spawnParamDimRegion and writes CUR_STATE_DESTROY to
-    the current state field. This is the final dimming region and the end of the phase.
+  detail: When Timer goes negative, the code calls spawnParamDimRegion and writes CUR_STATE_DESTROY to the current
+    state field. This is the final dimming region and the end of the phase.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The name fits the timed, periodic spawn behaviour. The dpad countdown call is not in the summary,
-    but the name does not need it.
+  detail: The name fits the timed, periodic spawn behaviour. The dpad countdown call is not in the summary, but
+    the name does not need it.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickTimedDimEffectSpawn_80E9EA0
-  result: 5 predictions held on every call that met their condition (7 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (7 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_aie 1 2 3 9 17 242 484
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
@@ -93,12 +92,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickTimedDimEffectSpawn_80E9EA0. Timed phase object: on first
-    run it sets up the timer and animation, then each frame it counts down, spawns a dimming region and
-    a jittered effect every 8 frames, and when the timer runs out it spawns a final dimming region and
-    sets the object to destroy.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickTimedDimEffectSpawn_80E9EA0. Timed phase object: on first run it sets up
+    the timer and animation, then each frame it counts down, spawns a dimming region and a jittered effect every
+    8 frames, and when the timer runs out it spawns a final dimming region and sets the object to destroy.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E9EA0

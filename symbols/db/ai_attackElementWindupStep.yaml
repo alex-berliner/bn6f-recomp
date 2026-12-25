@@ -6,36 +6,35 @@ summary: 'AI attack wind-up step: on first call assigns the attack''s element, p
   then after 20 frames arms the strike element.'
 interface: (r5 = battle object, r7 = oAIAttackVars struct) -> r0 = clobbered; sets oAIAttackVars_AttackElement/StepTimer/HitElement
   and oBattleObject_CurAnim
-details: 'If oAIAttackVars_AttackElement is 0, it initializes the wind-up: sets AttackElement = 4, switches
-  the battle object to anim 6 (charge/wind-up pose), spawns an effect at the object''s panel via battle_spawnEffectAtObjectPanel,
-  plays sound 77, and loads StepTimer with 0x14 (20 frames). On later calls it decrements StepTimer each
-  frame; when it reaches zero it writes HitElement = 8, which presumably tells the following attack-step
-  logic to resolve the strike with that element. It is a per-frame state function inside an enemy AI attack
-  routine, using the shared oAIAttackVars scratch fields.'
+details: 'If oAIAttackVars_AttackElement is 0, it initializes the wind-up: sets AttackElement = 4, switches the
+  battle object to anim 6 (charge/wind-up pose), spawns an effect at the object''s panel via battle_spawnEffectAtObjectPanel,
+  plays sound 77, and loads StepTimer with 0x14 (20 frames). On later calls it decrements StepTimer each frame;
+  when it reaches zero it writes HitElement = 8, which presumably tells the following attack-step logic to resolve
+  the strike with that element. It is a per-frame state function inside an enemy AI attack routine, using the shared
+  oAIAttackVars scratch fields.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'ldrb [r7,#oAIAttackVars_AttackElement] / tst+bne: first-call vs wait-call branching (0x8100894-0x810089A);
     strb #4 to AttackElement and #6 to oBattleObject_CurAnim: set element and wind-up animation (0x810089C-0x81008A4);
-    bl battle_spawnEffectAtObjectPanel + PlaySoundEffect(SOUND_LOG_IN_77): telegraph effect and sound
-    (0x81008AA-0x81008B0); StepTimer = 0x14 then decrement-and-bgt loop: 20-frame delay before HitElement
-    = 8 (0x81008B2-0x81008BC)'
+    bl battle_spawnEffectAtObjectPanel + PlaySoundEffect(SOUND_LOG_IN_77): telegraph effect and sound (0x81008AA-0x81008B0);
+    StepTimer = 0x14 then decrement-and-bgt loop: 20-frame delay before HitElement = 8 (0x81008B2-0x81008BC)'
   refs:
   - bn6f/asm/asm31.s:154201
   - 0x080005CC PlaySoundEffect
   - 0x08101218 battle_spawnEffectAtObjectPanel
   reproduce: python3 tools/asmcat.py 0x08100894
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackElementWindupStep
-  result: 6 predictions held on every call that met their condition (16 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (16 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2 3 21; beastsp_r2b 1 2 3 21 22 42; beastsp_r6 1 2 3 21 22 42
   predictions:
   - when: calls(PlaySoundEffect) > 0
@@ -59,8 +58,7 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- 'Caller attack routine unknown: which attack/state sequence calls this and what HitElement = 8 is consumed
-  by'
+- 'Caller attack routine unknown: which attack/state sequence calls this and what HitElement = 8 is consumed by'
 - Exact element enum meaning of 4 (and hit-element value 8) not confirmed from this code alone
 sources:
 - wf investigate investigate-20261018-200615
@@ -77,5 +75,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8100894

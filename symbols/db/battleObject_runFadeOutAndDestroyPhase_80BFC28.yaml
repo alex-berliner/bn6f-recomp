@@ -2,13 +2,13 @@ name: battleObject_runFadeOutAndDestroyPhase_80BFC28
 address: '0x080BFC28'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runFadeOutAndDestroyPhase_80BFC28. Runs the current phase of a battle
-  object that fades its sprite out and then destroys the object after a wait.'
+summary: 'Proposed name: battleObject_runFadeOutAndDestroyPhase_80BFC28. Runs the current phase of a battle object
+  that fades its sprite out and then destroys the object after a wait.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BFC28(' -- cport/src/game
@@ -16,14 +16,13 @@ evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: Loads CurPhase, indexes a two-entry table, and calls the chosen handler. The entries are sub_80BFC44,
-    which fades alpha down, and objectWait30FramesThenDestroy, which counts 30 frames and destroys the
-    object.
+    which fades alpha down, and objectWait30FramesThenDestroy, which counts 30 frames and destroys the object.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectDispatchAction calls this function as one of its per-action handlers, which matches
-    a phase dispatcher for a fade-and-remove action.
+  detail: battle_objectDispatchAction calls this function as one of its per-action handlers, which matches a phase
+    dispatcher for a fade-and-remove action.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BFC28|battleObject_runFadeOutAndDestroyPhase_80BFC28'
@@ -31,13 +30,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_runFadeOutAndDestroyPhase_80BFC28
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 47 48; scn_w4b_r9_c111 1 2 47 48
   predictions:
   - when: '1'
@@ -51,8 +50,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- Whether the fade is always followed by the destroy step for every object that uses this action is not
-  shown in the context.
+- Whether the fade is always followed by the destroy step for every object that uses this action is not shown in
+  the context.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -68,5 +67,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BFC28

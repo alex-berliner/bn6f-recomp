@@ -2,21 +2,21 @@ name: submenu_initEntryTable
 address: '0x0812EB88'
 kind: function
 status: confirmed
-summary: Sets up a submenu by spawning and placing the eStruct records listed in table byte_812DABC through
-  e_spawnFromTableAndPlaceByAltY, passing 9 in r1 and 0x44 in r2.
-interface: '() -> void (arguments hardcoded inside: r1 = 9 entries, r2 = 0x44 bytes/entry, r4 = byte_812DABC;
-  caller r0''s role in the shared loop is unknown)'
-details: 'The stub is an alternate entry into sub_812EB92: it loads off_812EBB0 (= byte_812DABC), sets
-  r1=9 and r2=0x44, and branches to loc_812EB9A, the loop body shared with sub_812EB92. It thus processes
-  9 records of 0x44 bytes each at byte_812DABC. All three callers run it in a fixed init sequence after
-  a fade (SetScreenFade(8,16)) alongside battle_resetEStructRecords_8046664, sub_812EB78 and submenu_renderSelectedWindow,
-  then write a state byte to [r5,#2]/[r5,#3], so it appears to reset the submenu''s entry data before
-  the window is drawn. Whether the shared loop zeroes or fills the records, and whether the incoming r0
-  is used as a fill value or base, cannot be seen from the stub.
+summary: Sets up a submenu by spawning and placing the eStruct records listed in table byte_812DABC through e_spawnFromTableAndPlaceByAltY,
+  passing 9 in r1 and 0x44 in r2.
+interface: '() -> void (arguments hardcoded inside: r1 = 9 entries, r2 = 0x44 bytes/entry, r4 = byte_812DABC; caller
+  r0''s role in the shared loop is unknown)'
+details: 'The stub is an alternate entry into sub_812EB92: it loads off_812EBB0 (= byte_812DABC), sets r1=9 and
+  r2=0x44, and branches to loc_812EB9A, the loop body shared with sub_812EB92. It thus processes 9 records of 0x44
+  bytes each at byte_812DABC. All three callers run it in a fixed init sequence after a fade (SetScreenFade(8,16))
+  alongside battle_resetEStructRecords_8046664, sub_812EB78 and submenu_renderSelectedWindow, then write a state
+  byte to [r5,#2]/[r5,#3], so it appears to reset the submenu''s entry data before the window is drawn. Whether
+  the shared loop zeroes or fills the records, and whether the incoming r0 is used as a fill value or base, cannot
+  be seen from the stub.
 
 
-  The summary before the check on recorded calls (2026-12-24): Initializes the 9-entry, 0x44-byte-per-entry
-  submenu state table (byte_812DABC) via a shared loop, as part of setting up a submenu before rendering.
+  The summary before the check on recorded calls (2026-12-24): Initializes the 9-entry, 0x44-byte-per-entry submenu
+  state table (byte_812DABC) via a shared loop, as part of setting up a submenu before rendering.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: before rendering.
@@ -25,11 +25,11 @@ details: 'The stub is an alternate entry into sub_812EB92: it loads off_812EBB0 
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: Stub sets r1=9, r2=0x44, r4=byte_812DABC then b loc_812EB9A (inside sub_812EB92), i.e. 9 blocks
-    of 0x44 bytes; Caller 0x0812E06A runs it right after battle_resetEStructRecords and before submenu_renderSelectedWindow/CopyBackgroundTiles
+  detail: Stub sets r1=9, r2=0x44, r4=byte_812DABC then b loc_812EB9A (inside sub_812EB92), i.e. 9 blocks of 0x44
+    bytes; Caller 0x0812E06A runs it right after battle_resetEStructRecords and before submenu_renderSelectedWindow/CopyBackgroundTiles
     in a fade-in path; Caller 0x0812E330 repeats the same init cluster (sub_812EB88, sub_812EB78, submenu_renderSelectedWindow,
-    CopyBackgroundTiles812EAAC) after fading; Caller 0x0812EA14 runs it after ZeroFillByEightWords(r7,0x80)
-    and CopyBackgroundTiles, then renders the submenu window, again with SetScreenFade(8,16)
+    CopyBackgroundTiles812EAAC) after fading; Caller 0x0812EA14 runs it after ZeroFillByEightWords(r7,0x80) and
+    CopyBackgroundTiles, then renders the submenu window, again with SetScreenFade(8,16)
   refs:
   - bn6f/asm/asm35.s:131
   - 0x0812DFAC sub_812DFAC
@@ -37,32 +37,31 @@ evidence:
   - 0x0812E9AC sub_812E9AC
   - 0x0812EB9A sub_812EB92
   reproduce: python3 tools/asmcat.py 0x0812EB88
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-045129'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-045129'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm)
-    submenu states 0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28,0x2C]), which follow a made connection:
-    the run code writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton
-    loc_8129FCE (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4
-    for the cable, eStruct200BC30 mode 0, needs the SIO multi-player library''s connected status, the
-    RFU library for the wireless adapter); every other 0x10-0x48 store is in a function of these states.
-    Runtime: beastsp_r11 at game frame 60928, PET > Comm > LINK CBL > NetBattle > save, the connect screen
-    sits in state 0xC for 3,000 frames twice and B returns to 8, never 0x10 (mgba_run --watch-writes 0x2009a31
-    1; docs/reviews/never-run-roots.md, Remaining groups) (python3 tools/never_run_roots.py --never build/repro/never.tsv
-    --why submenu_initEntryTable). A single player of the Falzar version cannot run it, so it is left
-    out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm) submenu states
+    0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28,0x2C]), which follow a made connection: the run code writes
+    the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton loc_8129FCE
+    (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4 for the cable, eStruct200BC30
+    mode 0, needs the SIO multi-player library''s connected status, the RFU library for the wireless adapter); every
+    other 0x10-0x48 store is in a function of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm
+    > LINK CBL > NetBattle > save, the connect screen sits in state 0xC for 3,000 frames twice and B returns to
+    8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
+    tools/never_run_roots.py --never build/repro/never.tsv --why submenu_initEntryTable). A single player of the
+    Falzar version cannot run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why submenu_initEntryTable
   result: the referrers listed are the gates named in the detail
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_initEntryTable
-  result: 3 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_program.a 0 1 2 3 4 5 6 7; link_program.b 1 2 3 4
   predictions:
   - when: '1'
@@ -75,8 +74,8 @@ evidence:
     then: calls(getStructFrom2008450) >= 1
     round: 2
 open_questions:
-- The shared loop body at loc_812EB9A (in sub_812EB92) is not shown, so it is unknown whether the 9 records
-  are cleared or filled, and from what value
+- The shared loop body at loc_812EB9A (in sub_812EB92) is not shown, so it is unknown whether the 9 records are
+  cleared or filled, and from what value
 - Whether the caller's r0 is consumed by the shared loop (fill value vs. ignored)
 - What the 0x44-byte records at byte_812DABC represent (per-entry menu/chip data?) — the surrounding window-render
   code suggests submenu entries but this is not proven
@@ -92,10 +91,14 @@ changes:
   where: bn6f 3e7e443d
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes the 9-entry, 0x44-byte-per-entry submenu state table (byte_812DABC) via a
-    shared loop, as part of setting up a submenu before rendering.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes the 9-entry, 0x44-byte-per-entry submenu state table (byte_812DABC) via a shared loop, as part
+    of setting up a submenu before rendering.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_812EB88

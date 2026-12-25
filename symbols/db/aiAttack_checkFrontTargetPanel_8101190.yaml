@@ -2,30 +2,29 @@ name: aiAttack_checkFrontTargetPanel_8101190
 address: '0x08101190'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_checkFrontTargetPanel_8101190. Finds the panel one step in front of
-  the object by adding the facing-direction offset to the object''s panel column, keeping its panel row,
-  checks it with object_checkPanelParameters, and returns that column and row if it passes.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: returns column 0 if
-  it fails.
+summary: 'Proposed name: aiAttack_checkFrontTargetPanel_8101190. Finds the panel one step in front of the object
+  by adding the facing-direction offset to the object''s panel column, keeping its panel row, checks it with object_checkPanelParameters,
+  and returns that column and row if it passes.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: returns column 0 if it fails.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: It adds the front-direction multiplier to the object's PanelX, then calls object_checkPanelParameters
-    with fixed masks 0x10 and 0x3800000. If the check fails it zeroes r0, so the return is either the
-    front column or 0.
+    with fixed masks 0x10 and 0x3800000. If the check fails it zeroes r0, so the return is either the front column
+    or 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller ai_battlesweepTargetPanelStep is an AI attack step that picks a target panel and
-    then fires at it, so a front-panel validity check fits that role.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101190|aiAttack_checkFrontTargetPanel_8101190'
-    bn6f | grep -v '// symdb:'
+  detail: The caller ai_battlesweepTargetPanelStep is an AI attack step that picks a target panel and then fires
+    at it, so a front-panel validity check fits that role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101190|aiAttack_checkFrontTargetPanel_8101190' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C calls object_getFrontDirection and adds the result to the object's PanelX to get the target
-    column. It keeps PanelY as the row.
+  detail: The C calls object_getFrontDirection and adds the result to the object's PanelX to get the target column.
+    It keeps PanelY as the row.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8101190' bn6f | grep -v '// symdb:'
@@ -33,38 +32,35 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: The C passes the candidate panel and the masks at dword_81011FC and dword_8101200 to object_checkPanelParameters.
-    If the result is 0, it sets panel.x to 0. The assembly does the same with a tst and a branch that
-    writes 0 to r0.
+    If the result is 0, it sets panel.x to 0. The assembly does the same with a tst and a branch that writes 0 to
+    r0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function returns x in r0 and y in r1. The summary mentions only the column, but the row
-    is also returned, which is a minor detail.
+  detail: The function returns x in r0 and y in r1. The summary mentions only the column, but the row is also returned,
+    which is a minor detail.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_checkFrontTargetPanel_8101190
-  result: 2 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1; beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
-    then: calls(object_getFrontDirection) == 1 and signed(arg(object_checkPanelParameters, 0), 32) ==
-      BattleObject(r5).PanelX + signed(result(object_getFrontDirection), 32) and arg(object_checkPanelParameters,
-      1) == BattleObject(r5).PanelY
+    then: calls(object_getFrontDirection) == 1 and signed(arg(object_checkPanelParameters, 0), 32) == BattleObject(r5).PanelX
+      + signed(result(object_getFrontDirection), 32) and arg(object_checkPanelParameters, 1) == BattleObject(r5).PanelY
     round: 1
   - when: result(object_checkPanelParameters) != 0
-    then: out(r0) == BattleObject(r5).PanelX + signed(result(object_getFrontDirection), 32) and out(r1)
-      == BattleObject(r5).PanelY
+    then: out(r0) == BattleObject(r5).PanelX + signed(result(object_getFrontDirection), 32) and out(r1) == BattleObject(r5).PanelY
     round: 1
 open_questions:
-- The meaning of the 0x10 and 0x3800000 panel flags is not given in the context, so the exact validity
-  rule is inferred.
+- The meaning of the 0x10 and 0x3800000 panel flags is not given in the context, so the exact validity rule is inferred.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -86,12 +82,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_checkFrontTargetPanel_8101190. Finds the panel one step in front
-    of the object by adding the facing-direction offset to the object''s panel column, keeping its panel
-    row. It returns that column and row if the panel passes the flag test, and returns column 0 if it
-    fails.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_checkFrontTargetPanel_8101190. Finds the panel one step in front of the object
+    by adding the facing-direction offset to the object''s panel column, keeping its panel row. It returns that
+    column and row if the panel passes the flag test, and returns column 0 if it fails.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8101190

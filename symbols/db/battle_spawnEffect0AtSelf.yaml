@@ -3,22 +3,22 @@ address: '0x080DB0D0'
 kind: function
 status: confirmed
 summary: Spawns the type-0 battle effect object at this battle object's current X/Y position.
-interface: (r0 = battle object (passed through to callee), r5 = battle object) -> r0 = spawned effect
-  object pointer; flags clobbered
-details: 'Thin wrapper around spawn_t1_0x0_EffectObject: it loads the X and Y fields from the battle object
-  in r5 (oBattleObject_X/oBattleObject_YFraction) and passes them as r1/r2, sets r3 to 0x100000 and r4
-  to 0x12 as additional spawn parameters, then calls the wrapper that spawns a type-4 battle object with
-  effect type 0. r0 is not modified, so the object pointer already in r0 from the caller is forwarded.
-  The effect is positioned exactly at the object''s coordinates, so it is an on-self/on-location effect
-  spawn. Which visual effect type 0 corresponds to is not shown here.'
+interface: (r0 = battle object (passed through to callee), r5 = battle object) -> r0 = spawned effect object pointer;
+  flags clobbered
+details: 'Thin wrapper around spawn_t1_0x0_EffectObject: it loads the X and Y fields from the battle object in r5
+  (oBattleObject_X/oBattleObject_YFraction) and passes them as r1/r2, sets r3 to 0x100000 and r4 to 0x12 as additional
+  spawn parameters, then calls the wrapper that spawns a type-4 battle object with effect type 0. r0 is not modified,
+  so the object pointer already in r0 from the caller is forwarded. The effect is positioned exactly at the object''s
+  coordinates, so it is an on-self/on-location effect spawn. Which visual effect type 0 corresponds to is not shown
+  here.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldr r1,[r5,#oBattleObject_X] / ldr r2,[r5,#oBattleObject_YFraction] position the effect at the
-    object's coordinates; mov r3,#0x10; lsl r3,r3,#0x10 sets param 0x100000; mov r4,#0x12 sets a second
-    spawn parameter; bl spawn_t1_0x0_EffectObject — known callee spawns a type-4 battle object with effect
-    type 0 and returns its pointer; three nearby callers (0x080DAF2A, 0x080DAF98, 0x080DB03E) all invoke
-    it right around their own object setup, consistent with a 'play effect on self' helper
+  detail: ldr r1,[r5,#oBattleObject_X] / ldr r2,[r5,#oBattleObject_YFraction] position the effect at the object's
+    coordinates; mov r3,#0x10; lsl r3,r3,#0x10 sets param 0x100000; mov r4,#0x12 sets a second spawn parameter;
+    bl spawn_t1_0x0_EffectObject — known callee spawns a type-4 battle object with effect type 0 and returns its
+    pointer; three nearby callers (0x080DAF2A, 0x080DAF98, 0x080DB03E) all invoke it right around their own object
+    setup, consistent with a 'play effect on self' helper
   refs:
   - bn6f/asm/asm31.s:76621
   - 0x080DAF2A sub_80DAF2A
@@ -26,32 +26,32 @@ evidence:
   - 0x080DB03E sub_80DB03E
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   reproduce: python3 tools/asmcat.py 0x080DB0D0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnEffect0AtSelf
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c12_1 1 2; scn_w4b_r9_c121 1 2
   predictions:
   - when: '1'
     then: calls(spawn_t1_0x0_EffectObject) == 1
     round: 1
   - when: '1'
-    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject,
-      2) == BattleObject(r5).YCoord
+    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject, 2) ==
+      BattleObject(r5).YCoord
     round: 1
   - when: '1'
     then: out(r0) == result(spawn_t1_0x0_EffectObject, 0)
     round: 1
 open_questions:
 - What visual effect type 0 is (needs the effect-spawn callee's table or a screenshot/known caller context)
-- Meaning of the 0x100000 and 0x12 parameters (likely size/duration or layer/flags in the spawn wrapper's
-  argument layout)
+- Meaning of the 0x100000 and 0x12 parameters (likely size/duration or layer/flags in the spawn wrapper's argument
+  layout)
 sources:
 - wf investigate investigate-20261019-015108
 changes:
@@ -67,5 +67,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DB0D0

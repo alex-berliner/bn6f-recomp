@@ -2,10 +2,9 @@ name: owMapObject_weatherOrb_spawnInit_80A9680
 address: '0x080A9680'
 kind: function
 status: confirmed
-summary: 'Proposed name: owMapObject_weatherOrb_spawnInit_80A9680. Initializes the weather orb map object:
-  loads its sprite and animation with no shadow, sets its sprite priority and layer effect, plays its
-  start sound and records its place. It moves the object into state 4 and runs the orb''s fade-out-when-due
-  step.'
+summary: 'Proposed name: owMapObject_weatherOrb_spawnInit_80A9680. Initializes the weather orb map object: loads
+  its sprite and animation with no shadow, sets its sprite priority and layer effect, plays its start sound and
+  records its place. It moves the object into state 4 and runs the orb''s fade-out-when-due step.'
 details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: owMapObject_weatherOrb_spawnInit_80A9680.
   Sets up the Mr. Weather orb sprite and position, plays its start sound, and moves it into state 4.
 
@@ -16,16 +15,16 @@ details: 'The summary before the check on recorded calls (2026-12-24): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp fec93fb0e; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm29.c
   reproduce: git log -1 --format=%h -S'Next sub_80A9680(' -- cport/src/game
   result: fec93fb0e
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80A9658 calls this as the first entry of its state table, so it is the setup handler for
-    the weather object.
+  detail: sub_80A9658 calls this as the first entry of its state table, so it is the setup handler for the weather
+    object.
   refs:
   - cport/src/game/asm29.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9680|owMapObject_weatherOrb_spawnInit_80A9680'
@@ -33,20 +32,19 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads sprite 0x80 with sprite_load, sets animation 8, loads animation data, disables the
-    shadow, applies the layer effect, records the place, plays sound 0x1B3, writes state 4 to offset +8,
-    then calls owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8.
+  detail: It loads sprite 0x80 with sprite_load, sets animation 8, loads animation data, disables the shadow, applies
+    the layer effect, records the place, plays sound 0x1B3, writes state 4 to offset +8, then calls owMapObject_weatherOrb_stepFadeOutWhenDue_80A96C8.
   refs:
   - cport/src/game/asm29.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owMapObject_weatherOrb_spawnInit_80A9680
-  result: 9 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -91,10 +89,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: owMapObject_weatherOrb_spawnInit_80A9680. Sets up the Mr. Weather orb
-    sprite and position, plays its start sound, and moves it into state 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: owMapObject_weatherOrb_spawnInit_80A9680. Sets up the Mr. Weather orb sprite and position,
+    plays its start sound, and moves it into state 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A9680

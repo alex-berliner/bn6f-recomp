@@ -2,58 +2,54 @@ name: t3_0x22_80C853C
 address: '0x080C853C'
 kind: function
 status: confirmed
-summary: Per-frame driver for a battle object used in beast-out play. Its states are a beast-out spawn
-  setup, a hit-self and front-panel behavior, and a destroy step, and it updates the sprite each frame.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: the sprite update
-  follows the same Param1 split as the t3_0x21 variant.
+summary: Per-frame driver for a battle object used in beast-out play. Its states are a beast-out spawn setup, a
+  hit-self and front-panel behavior, and a destroy step, and it updates the sprite each frame.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: the sprite update follows the
+  same Param1 split as the t3_0x21 variant.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The state table holds battleObject_spawnBeastOutActor_80C856C, battle_updateHitSelfFrontPanelObj,
-    and object_genericDestroy, in that order. The shape matches the t3_0x21 driver, so this is the same
-    dispatch pattern with different handlers.
+  detail: The state table holds battleObject_spawnBeastOutActor_80C856C, battle_updateHitSelfFrontPanelObj, and
+    object_genericDestroy, in that order. The shape matches the t3_0x21 driver, so this is the same dispatch pattern
+    with different handlers.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'The callee descriptions say the first state places a beast-out actor on its panel, and the
-    second state is a per-frame update that destroys the object when the battle ends. Together these give
-    a beast-out object lifecycle: spawn, act, destroy.'
+  detail: 'The callee descriptions say the first state places a beast-out actor on its panel, and the second state
+    is a per-frame update that destroys the object when the battle ends. Together these give a beast-out object
+    lifecycle: spawn, act, destroy.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x22_80C853C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The Param1 == 4 test chooses between the time-stop-aware and paused sprite updates, the same
-    as in t3_0x21_80C8388.
+  detail: The Param1 == 4 test chooses between the time-stop-aware and paused sprite updates, the same as in t3_0x21_80C8388.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x22_80C853C
-  result: 4 predictions held on every call that met their condition (16 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (16 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 18 19 35; beastsp_r2b 1 2 3 19 36; beastsp_r6 1 2 3 19 36
   predictions:
   - when: BattleObject(r5).CurState == 0
-    then: calls(battleObject_spawnBeastOutActor_80C856C) == 1 and after(BattleObject(r5).CurState) ==
-      4
+    then: calls(battleObject_spawnBeastOutActor_80C856C) == 1 and after(BattleObject(r5).CurState) == 4
     round: 2
   - when: BattleObject(r5).CurState == 4
-    then: calls(battle_updateHitSelfFrontPanelObj) == 1 and calls(battleObject_spawnBeastOutActor_80C856C)
-      == 0
+    then: calls(battle_updateHitSelfFrontPanelObj) == 1 and calls(battleObject_spawnBeastOutActor_80C856C) == 0
     round: 2
   - when: BattleObject(r5).CurState == 8
     then: calls(object_genericDestroy) == 1 and calls(battle_updateHitSelfFrontPanelObj) == 0
     round: 2
   - when: '1'
-    then: calls(object_updateSpritePaused) + calls(object_updateSprite) + calls(object_updateSpriteTimestop)
-      >= 1
+    then: calls(object_updateSpritePaused) + calls(object_updateSprite) + calls(object_updateSpriteTimestop) >=
+      1
     round: 2
 open_questions:
-- Whether Param1 value 4 marks a specific beast-out variant, and what the hit-self behavior looks like
-  on screen.
+- Whether Param1 value 4 marks a specific beast-out variant, and what the hit-self behavior looks like on screen.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -62,9 +58,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame driver for a battle object used in beast-out play. Its states are a beast-out
-    spawn setup, a hit-self and front-panel behavior, and a destroy step. The sprite update follows the
-    same Param1 split as the t3_0x21 variant.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame driver for a battle object used in beast-out play. Its states are a beast-out spawn setup, a
+    hit-self and front-panel behavior, and a destroy step. The sprite update follows the same Param1 split as the
+    t3_0x21 variant.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

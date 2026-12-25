@@ -1,0 +1,53 @@
+name: musicSong13FTrack2_81BACFF
+address: '0x081BACFE'
+kind: data
+status: probable
+summary: 'Proposed name: musicSong13FTrack2_81BACFF. Track 2 of 2 of song 0x13F: an m4a command stream
+  (waits, notes, voice, volume, pan).'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81BACFF sits at 0x081BACFE in bn6f/data/dat37.s, 50 bytes up to dword_81BAD30; 5 x .byte.
+    Neighbours: byte_81BACF0 before, dword_81BAD30 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81BACFF::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81BACFF:: / .byte 0xBC, 0x0, 0xBD, 0x1, 0xBF, 0x40, 0xBE,
+    0x70, 0xD0, 0x / .byte 0x7F, 0x81, 0xD3, 0x30, 0x84, 0xD1, 0x34, 0x40, 0x82,  / .byte 0x2, 0xD3, 0x42,
+    0x7F, 0x84, 0x40, 0x84, 0x3E, 0x84, 0 / .byte 0x84, 0x38, 0x84, 0x3B, 0x60, 0x84, 0x39, 0x40, 0x84, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from dword_81BAD30.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81BACFF' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x081BAD3C in dword_81BAD30. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81BACFF
+  result: explained by the music walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_81BACFF -> musicSong13FTrack2_81BACFF
+  where: bn6f 7127731e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+previous_names:
+- byte_81BACFF

@@ -1,0 +1,88 @@
+name: musicWave_817CAAC
+address: '0x0817CAAC'
+kind: data
+status: confirmed
+summary: 'Proposed name: musicWave_817CAAC. m4a wave data (DirectSound sample) of voice 0 of dword_8157C9C
+  and 1 more voices: 2237 samples, 10512 Hz.'
+details: 'Earlier reading by a model, not checked: Sprite graphics blob for a battle sprite record. The
+  record''s pointer field points here, and the data looks like packed pixel data.
+
+  Earlier reading, before the runs: m4a wave data (DirectSound sample) of voice 0 of dword_8157C9C: 2237
+  samples, 10512 Hz, looped.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_8157C9C stores a pointer to this label in the sixth record of a run, next to a 0x3C08
+    flag word and trailing byte fields. The record reads like a sprite descriptor that refers to this
+    data.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_817CAAC|battleSpriteGfx_817CAAC' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157C9C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: About 2256 bytes of dense, non-repeating byte values, consistent with compressed or packed graphics
+    rather than a small lookup table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_817CAAC|battleSpriteGfx_817CAAC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_817CAAC:: / .byte 0x0, 0x0, 0x0, 0x40, 0x0, 0x40, 0xA4, 0x0,
+    0x7, 0x0, 0 / .byte 0x8, 0x0, 0x0, 0x0, 0x2, 0xEF, 0x9D, 0x5, 0x59, 0x10,  / .byte 0x5E, 0x17, 0x1,
+    0xA7, 0xDB, 0x5B, 0x20, 0xFD, 0xC5, 0 / .byte 0xBF, 0xB0, 0x4A, 0x31, 0xA, 0xD6, 0xAD, 0x2A, 0x45,
+    0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x08157CA0 in dword_8157C9C. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_817CAAC
+  result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_battles1_virus2 replayed with every value traced back to the ROM
+    byte it came from: the mixer reads the header and 2237 of its 2237 samples, reached through the pointer
+    at 0x08157CA0.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_battles1_virus2 && python3 tools/confirm_data.py check
+    --route scn_battles1_virus2 byte_817CAAC
+  result: 'confirmed by the rule for: wave data'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_817CAAC -> musicWave_817CAAC
+  where: bn6f 7127731e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py run 20261210-110051 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_817CAAC

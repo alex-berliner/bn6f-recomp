@@ -2,60 +2,57 @@ name: aiAttack_setSubStepVelocityAndTimer_80FCF36
 address: '0x080FCF36'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_setSubStepVelocityAndTimer_80FCF36. Sets the attacking object''s X velocity
-  to 0xC8000 times dx and its Y velocity to 0x78000 times dy, sets the step timer, and returns dx and
-  dy in r2 and r3.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: direction table indexed
-  by alliance and sub-step; step timer loaded from a second word table indexed by sub-step.
+summary: 'Proposed name: aiAttack_setSubStepVelocityAndTimer_80FCF36. Sets the attacking object''s X velocity to
+  0xC8000 times dx and its Y velocity to 0x78000 times dy, sets the step timer, and returns dx and dy in r2 and
+  r3.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: direction table indexed by alliance
+  and sub-step; step timer loaded from a second word table indexed by sub-step.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Indexes a signed direction byte table by the object's alliance and the AI attack SubStepIndex,
-    multiplies two fixed-point constants by those signs, and writes the results to oBattleObject_XVelocity
-    and oBattleObject_YVelocity.
+  detail: Indexes a signed direction byte table by the object's alliance and the AI attack SubStepIndex, multiplies
+    two fixed-point constants by those signs, and writes the results to oBattleObject_XVelocity and oBattleObject_YVelocity.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads a 32-bit value from a second table indexed by SubStepIndex and stores its low halfword
-    in oAIAttackVars_StepTimer, so each sub-step gets a velocity and a duration.
+  detail: Reads a 32-bit value from a second table indexed by SubStepIndex and stores its low halfword in oAIAttackVars_StepTimer,
+    so each sub-step gets a velocity and a duration.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80FCB64, which also calls the two illusion spawners sub_80FCFA8
-    and sub_80FCFD2, so it is part of the same AI attack routine. The caller's purpose is not described
-    in the context.
+  detail: Its only listed caller is sub_80FCB64, which also calls the two illusion spawners sub_80FCFA8 and sub_80FCFD2,
+    so it is part of the same AI attack routine. The caller's purpose is not described in the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCF36|aiAttack_setSubStepVelocityAndTimer_80FCF36'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The direction offset is Alliance times 8 plus SubStepIndex times 2, read as two signed bytes
-    from byte_80FCF6C. The assembly multiplies 0xc8000 by dx and 0x78000 by dy and stores them to XVelocity
-    and YVelocity.
+  detail: The direction offset is Alliance times 8 plus SubStepIndex times 2, read as two signed bytes from byte_80FCF6C.
+    The assembly multiplies 0xc8000 by dx and 0x78000 by dy and stores them to XVelocity and YVelocity.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FCF36' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: StepTimer is loaded from byte_80FCF80 at SubStepIndex times 4 and stored as a halfword. The
-    routine returns dx in r2 and dy in r3, which matches the C.
+  detail: StepTimer is loaded from byte_80FCF80 at SubStepIndex times 4 and stored as a halfword. The routine returns
+    dx in r2 and dy in r3, which matches the C.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Its only caller, sub_80FCB64, uses the velocities and StepTimer right after this call, which
-    fits the name.
+  detail: Its only caller, sub_80FCB64, uses the velocities and StepTimer right after this call, which fits the
+    name.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_setSubStepVelocityAndTimer_80FCF36
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4b_r9_c121 1 2; scn_w4b_r9_c122 1 2
   predictions:
   - when: '1'
@@ -93,12 +90,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_setSubStepVelocityAndTimer_80FCF36. Sets the attacking object''s
-    X and Y velocity from a direction table indexed by alliance and sub-step (0xC8000 times dx, 0x78000
-    times dy), then loads the step timer from a second word table indexed by sub-step. It returns dx and
-    dy in r2 and r3.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_setSubStepVelocityAndTimer_80FCF36. Sets the attacking object''s X and Y velocity
+    from a direction table indexed by alliance and sub-step (0xC8000 times dx, 0x78000 times dy), then loads the
+    step timer from a second word table indexed by sub-step. It returns dx and dy in r2 and r3.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FCF36

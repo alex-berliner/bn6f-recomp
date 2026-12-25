@@ -3,31 +3,29 @@ address: '0x080C2600'
 kind: function
 status: confirmed
 summary: Spawns a dimming collision-region object 1–2 panels in front of the battle object, on its row.
-interface: (r0 = variant index 0..2, r5 = battle object) -> r0 = spawned region object from callee; r7
-  forced to 3 (timestop keep-updating flag).
-details: 'Takes a small variant index in r0 (not the object pointer: r0 is re-used as the index into the
-  offset/duration tables and also passed as the index argument to object_getFrontDirection, which reads
-  the battle object from r5). Gets the +1/-1 facing multiplier, multiplies it by a per-variant X offset
-  from dword_80C2664 (bytes 1,1,2), and adds the object''s oBattleObject_PanelX to get the region''s origin
-  panel; oBattleObject_PanelY is passed unchanged. oBattleObject_Element is OR''d with a byte-table entry
-  (all zeros here, so the element passes through). Duration/width words are read from byte_80C2640 (words
-  0x04050601/02/04) and the r6 value has oBattleObject_ExtraVars added, then object_spawnDimmingCollisionRegion
-  is called with the timestop flag 3 (dword_80C264C).
+interface: (r0 = variant index 0..2, r5 = battle object) -> r0 = spawned region object from callee; r7 forced to
+  3 (timestop keep-updating flag).
+details: 'Takes a small variant index in r0 (not the object pointer: r0 is re-used as the index into the offset/duration
+  tables and also passed as the index argument to object_getFrontDirection, which reads the battle object from r5).
+  Gets the +1/-1 facing multiplier, multiplies it by a per-variant X offset from dword_80C2664 (bytes 1,1,2), and
+  adds the object''s oBattleObject_PanelX to get the region''s origin panel; oBattleObject_PanelY is passed unchanged.
+  oBattleObject_Element is OR''d with a byte-table entry (all zeros here, so the element passes through). Duration/width
+  words are read from byte_80C2640 (words 0x04050601/02/04) and the r6 value has oBattleObject_ExtraVars added,
+  then object_spawnDimmingCollisionRegion is called with the timestop flag 3 (dword_80C264C).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: size/duration chosen by a
-  variant index.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: size/duration chosen by a variant index.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'mul r0,r1 with dword_80C2664 bytes 1,1,2 then add oBattleObject_PanelX: X offset in front scales
-    with facing direction; ldr r3,[r2,r3] from all-zero byte_80C266C OR''d into oBattleObject_Element:
-    element passthrough indexed by variant; ldr r4/r6 from byte_80C2640 (0x04050601/02/04) and r6 += oBattleObject_ExtraVars:
-    per-variant duration adjusted by object state; mov r7,#3 passed to object_spawnDimmingCollisionRegion,
-    whose summary says it marks the region to keep updating during timestop; callers battle_phaseChargeSpawnAttack
-    and battle_slideToPanelAction both reserve/claim panel space before calling this'
+  detail: 'mul r0,r1 with dword_80C2664 bytes 1,1,2 then add oBattleObject_PanelX: X offset in front scales with
+    facing direction; ldr r3,[r2,r3] from all-zero byte_80C266C OR''d into oBattleObject_Element: element passthrough
+    indexed by variant; ldr r4/r6 from byte_80C2640 (0x04050601/02/04) and r6 += oBattleObject_ExtraVars: per-variant
+    duration adjusted by object state; mov r7,#3 passed to object_spawnDimmingCollisionRegion, whose summary says
+    it marks the region to keep updating during timestop; callers battle_phaseChargeSpawnAttack and battle_slideToPanelAction
+    both reserve/claim panel space before calling this'
   refs:
   - bn6f/asm/asm31.s:22746
   - 0x080C2256 battle_phaseChargeSpawnAttack
@@ -36,24 +34,24 @@ evidence:
   - 0x0800E2CA object_getFrontDirection
   - 0x080C53A6 object_spawnDimmingCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080C2600
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-235109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-235109'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnFrontDimRegion
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c12_1 1 2; scn_w4b_r9_c121 1 2
   predictions:
   - when: '1'
     then: calls(object_spawnDimmingCollisionRegion) == 1
     round: 1
   - when: '1'
-    then: abs(signed(arg(object_spawnDimmingCollisionRegion, 0), 32) - BattleObject(r5).PanelX) in [1,
-      2] and arg(object_spawnDimmingCollisionRegion, 1) == BattleObject(r5).PanelY
+    then: abs(signed(arg(object_spawnDimmingCollisionRegion, 0), 32) - BattleObject(r5).PanelX) in [1, 2] and arg(object_spawnDimmingCollisionRegion,
+      1) == BattleObject(r5).PanelY
     round: 1
   - when: '1'
     then: arg(object_spawnDimmingCollisionRegion, 7) == 3
@@ -62,10 +60,10 @@ evidence:
     then: out(r0) == result(object_spawnDimmingCollisionRegion, 0)
     round: 1
 open_questions:
-- Exact meaning of the r4/r6 words loaded from byte_80C2640 (lifetime vs. width vs. other region fields)
-  depends on object_spawnDimmingCollisionRegion's parameter layout
-- What the ExtraVars offset represents (charge time? slide timer?) and why slide/charge callers use different
-  variant indices
+- Exact meaning of the r4/r6 words loaded from byte_80C2640 (lifetime vs. width vs. other region fields) depends
+  on object_spawnDimmingCollisionRegion's parameter layout
+- What the ExtraVars offset represents (charge time? slide timer?) and why slide/charge callers use different variant
+  indices
 - Whether non-zero element-OR table values are used elsewhere for elemental dim regions
 sources:
 - wf investigate investigate-20261018-235109
@@ -79,10 +77,14 @@ changes:
   where: bn6f dae34366
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a dimming collision-region object covering panels 1–2 tiles in front of the battle
-    object, sized/duration chosen by a variant index.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a dimming collision-region object covering panels 1–2 tiles in front of the battle object, sized/duration
+    chosen by a variant index.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C2600

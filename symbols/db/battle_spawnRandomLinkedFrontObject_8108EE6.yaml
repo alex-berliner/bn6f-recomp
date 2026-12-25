@@ -2,57 +2,56 @@ name: battle_spawnRandomLinkedFrontObject_8108EE6
 address: '0x08108EE6'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnRandomLinkedFrontObject_8108EE6. Finds the panel one step in front
-  of the object, converts it to screen coordinates, and spawns a type-3 object there that is linked to
-  the object; draws one random number on the way.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: Picks a random entry
-  from a 4-byte table (only one RNG call is tested, not the table or the use of the entry).
+summary: 'Proposed name: battle_spawnRandomLinkedFrontObject_8108EE6. Finds the panel one step in front of the object,
+  converts it to screen coordinates, and spawns a type-3 object there that is linked to the object; draws one random
+  number on the way.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: Picks a random entry from a
+  4-byte table (only one RNG call is tested, not the table or the use of the entry).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls GetPositiveSignedRNG, masks the result to 0 to 3, and uses it to index a 4-byte table
-    that is shifted into the upper halfword of a parameter.
+  detail: It calls GetPositiveSignedRNG, masks the result to 0 to 3, and uses it to index a 4-byte table that is
+    shifted into the upper halfword of a parameter.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It computes the front panel with object_getFrontDirection, converts it to screen coordinates
-    with object_getCoordinatesForPanels, and passes them to object_spawnLinkedType3.
+  detail: It computes the front panel with object_getFrontDirection, converts it to screen coordinates with object_getCoordinatesForPanels,
+    and passes them to object_spawnLinkedType3.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_81089A6, which is unnamed, so the surrounding attack context is
-    not clear.
+  detail: Its only listed caller is sub_81089A6, which is unnamed, so the surrounding attack context is not clear.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108EE6|battle_spawnRandomLinkedFrontObject_8108EE6'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Calls GetPositiveSignedRNG, masks the result with 3, and uses it to index the byte table at
-    dword_8108F24. The chosen value is shifted left 16 bits and passed on as the variant.
+  detail: Calls GetPositiveSignedRNG, masks the result with 3, and uses it to index the byte table at dword_8108F24.
+    The chosen value is shifted left 16 bits and passed on as the variant.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108EE6' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: Computes the front panel from object_getFrontDirection plus PanelX and PanelY, then calls object_getCoordinatesForPanels
-    to get the pixel position. The result goes to object_spawnLinkedType3, with ScratchVar passed in r6
-    as the parent or link value.
+    to get the pixel position. The result goes to object_spawnLinkedType3, with ScratchVar passed in r6 as the parent
+    or link value.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnRandomLinkedFrontObject_8108EE6
-  result: 6 predictions held on every call that met their condition (5 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1; beastsp_r11 1; scn_n_r11_ai18 1 2; scn_w4m_cs_ug 2
   predictions:
   - when: '1'
     then: calls(GetPositiveSignedRNG) == 1
     round: 2
   - when: '1'
-    then: (arg(object_getCoordinatesForPanels, 0) - BattleObject(r5).PanelX - result(object_getFrontDirection,
-      0)) & 0xff == 0
+    then: (arg(object_getCoordinatesForPanels, 0) - BattleObject(r5).PanelX - result(object_getFrontDirection, 0))
+      & 0xff == 0
     round: 2
   - when: '1'
     then: calls(object_getCoordinatesForPanels) >= 1 and arg(object_getCoordinatesForPanels, 1) == BattleObject(r5).PanelY
@@ -61,15 +60,15 @@ evidence:
     then: calls(object_spawnType3) == 1
     round: 2
   - when: calls(object_spawnType3) == 1
-    then: arg(object_spawnType3, 1) == result(object_getCoordinatesForPanels, 0) and arg(object_spawnType3,
-      2) == result(object_getCoordinatesForPanels, 1)
+    then: arg(object_spawnType3, 1) == result(object_getCoordinatesForPanels, 0) and arg(object_spawnType3, 2) ==
+      result(object_getCoordinatesForPanels, 1)
     round: 2
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(result(object_spawnType3, 5)).RelatedObject1Ptr) == r5
     round: 2
 open_questions:
-- What the random variant selects (for example a sprite, element or color) and which attack sub_81089A6
-  belongs to are not known.
+- What the random variant selects (for example a sprite, element or color) and which attack sub_81089A6 belongs
+  to are not known.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -91,11 +90,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_spawnRandomLinkedFrontObject_8108EE6. Picks a random entry from
-    a 4-byte table, finds the panel one step in front of the object, converts it to screen coordinates,
-    and spawns a linked type-3 object there.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_spawnRandomLinkedFrontObject_8108EE6. Picks a random entry from a 4-byte table, finds
+    the panel one step in front of the object, converts it to screen coordinates, and spawns a linked type-3 object
+    there.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8108EE6

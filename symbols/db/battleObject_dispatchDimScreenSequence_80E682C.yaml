@@ -2,29 +2,28 @@ name: battleObject_dispatchDimScreenSequence_80E682C
 address: '0x080E682C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchDimScreenSequence_80E682C. Runs the current step of a screen
-  dim sequence by looking up a handler from the object''s action byte and calling it.'
+summary: 'Proposed name: battleObject_dispatchDimScreenSequence_80E682C. Runs the current step of a screen dim sequence
+  by looking up a handler from the object''s action byte and calling it.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp 0ce4f9353; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp 0ce4f9353; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: git log -1 --format=%h -S'Next sub_80E682C(' -- cport/src/game
   result: 0ce4f9353
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function reads CurAction, uses it as an offset into off_80E6840, and calls the handler found
-    there. The table holds object_dimScreen, object_drawChipName, battle_stepWaitAndSignalRelated and
-    object_undimScreen, in that order.
+  detail: The function reads CurAction, uses it as an offset into off_80E6840, and calls the handler found there.
+    The table holds object_dimScreen, object_drawChipName, battle_stepWaitAndSignalRelated and object_undimScreen,
+    in that order.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It is called from t4_0x53_80E680C, a per-frame dispatcher for a time-freeze object. The callees
-    are all screen fade or wait steps, which together form the sequence of dimming, a banner, a wait and
-    undimming.
+  detail: It is called from t4_0x53_80E680C, a per-frame dispatcher for a time-freeze object. The callees are all
+    screen fade or wait steps, which together form the sequence of dimming, a banner, a wait and undimming.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E682C|battleObject_dispatchDimScreenSequence_80E682C'
@@ -32,18 +31,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dispatchDimScreenSequence_80E682C
-  result: 3 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_pa_r9_3 1 2 18 19 78 79 138 139
   predictions:
   - when: '1'
-    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(battle_stepWaitAndSignalRelated)
-      + calls(object_undimScreen) == 1
+    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(battle_stepWaitAndSignalRelated) + calls(object_undimScreen)
+      == 1
     round: 2
   - when: '1'
     then: calls(object_dimScreen) == (BattleObject(r5).CurAction == 0)
@@ -53,8 +52,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31_80E0F02.c
 open_questions:
-- The caller is described as a time-freeze dispatcher, so it is unclear whether this dim sequence is only
-  used during a time freeze or also in other battle screens.
+- The caller is described as a time-freeze dispatcher, so it is unclear whether this dim sequence is only used during
+  a time freeze or also in other battle screens.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:
@@ -70,5 +69,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E682C

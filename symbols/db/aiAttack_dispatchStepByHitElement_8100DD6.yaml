@@ -2,58 +2,57 @@ name: aiAttack_dispatchStepByHitElement_8100DD6
 address: '0x08100DD6'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_8100DD6. Reads the HitElement byte of the attack
-  vars, uses it as an offset into the wood strike step table, and calls the handler found there, so the
-  attack moves through its phases.'
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_8100DD6. Reads the HitElement byte of the attack vars,
+  uses it as an offset into the wood strike step table, and calls the handler found there, so the attack moves through
+  its phases.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a table of four handler
-    pointers, and calls the selected handler with a bx through lr. It is a plain jump-table dispatcher.
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a table of four handler pointers,
+    and calls the selected handler with a bx through lr. It is a plain jump-table dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
   detail: The handlers it jumps to are ai_beginWoodStrikeAttack (the first attack phase) and ai_updateAttackStep
-    (the per-frame tick), so the table is a sequence of attack phases. The caller sub_8100144 is a picker
-    that chooses among candidates, which fits a dispatch on the chosen attack state.
+    (the per-frame tick), so the table is a sequence of attack phases. The caller sub_8100144 is a picker that chooses
+    among candidates, which fits a dispatch on the chosen attack state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100DD6|aiAttack_dispatchStepByHitElement_8100DD6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine loads the byte at HitElement with ldrb, reads the word at off_8100DE8 plus that
-    offset, and calls it with mov lr, pc and bx r1. The C wrapper does the same with LD8 and LD32.
+  detail: The routine loads the byte at HitElement with ldrb, reads the word at off_8100DE8 plus that offset, and
+    calls it with mov lr, pc and bx r1. The C wrapper does the same with LD8 and LD32.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100DD6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The table has four entries at offsets 0, 4, 8 and 0xC: ai_beginWoodStrikeAttack, sub_8100E26,
-    sub_8100E54 and ai_updateAttackStep. The step handlers write 4, 8 and 0xC to HitElement to select
-    the next phase, so the value acts as a phase index.'
+  detail: 'The table has four entries at offsets 0, 4, 8 and 0xC: ai_beginWoodStrikeAttack, sub_8100E26, sub_8100E54
+    and ai_updateAttackStep. The step handlers write 4, 8 and 0xC to HitElement to select the next phase, so the
+    value acts as a phase index.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchStepByHitElement_8100DD6
-  result: 5 predictions held on every call that met their condition (16 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (16 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 21 22 32 33 49 50; beastsp_r6 1 2 21 22 32 33 49 50
   predictions:
   - when: '1'
-    then: calls(sub_8100E26) + calls(ai_updateAttackStep) + calls(aiAttack_playAnimThenCountdownStep_8100E54)
-      + calls(ai_beginWoodStrikeAttack) >= 1
+    then: calls(sub_8100E26) + calls(ai_updateAttackStep) + calls(aiAttack_playAnimThenCountdownStep_8100E54) +
+      calls(ai_beginWoodStrikeAttack) >= 1
     round: 2
   - when: '1'
     then: AIAttackVars(r7).HitElement in [0,4,8,12]
     round: 2
   - when: '1'
-    then: after(AIAttackVars(r7).HitElement) in [AIAttackVars(r7).HitElement, AIAttackVars(r7).HitElement
-      + 4, 0]
+    then: after(AIAttackVars(r7).HitElement) in [AIAttackVars(r7).HitElement, AIAttackVars(r7).HitElement + 4, 0]
     round: 2
   - when: AIAttackVars(r7).HitElement == 0
     then: calls(ai_beginWoodStrikeAttack) == 1
@@ -62,8 +61,7 @@ evidence:
     then: calls(ai_beginWoodStrikeAttack) == 0
     round: 2
 open_questions:
-- The exact trigger for each hit element value is not visible in this context. The caller sub_8100144
-  may set it.
+- The exact trigger for each hit element value is not visible in this context. The caller sub_8100144 may set it.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -88,5 +86,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8100DD6

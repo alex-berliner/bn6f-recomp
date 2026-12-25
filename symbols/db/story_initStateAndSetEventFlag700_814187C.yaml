@@ -7,12 +7,12 @@ summary: 'Proposed name: story_initStateAndSetEventFlag700_814187C. Clears the 1
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It zeroes 0x10 bytes at offset 8 of a global struct, writes 0x50 to offset 0x10, sets event
-    flag EVENT_700 through SetEventFlagFromImmediate, and returns 0.
+  detail: It zeroes 0x10 bytes at offset 8 of a global struct, writes 0x50 to offset 0x10, sets event flag EVENT_700
+    through SetEventFlagFromImmediate, and returns 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_814189A calls it, and chatbox_8043A5C refers to it. The chatbox handler acts on NaviCust
-    programs, which hints at a NaviCust state reset, but this is not confirmed by the code shown.
+  detail: sub_814189A calls it, and chatbox_8043A5C refers to it. The chatbox handler acts on NaviCust programs,
+    which hints at a NaviCust state reset, but this is not confirmed by the code shown.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814187C|story_initStateAndSetEventFlag700_814187C'
     bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s'
@@ -26,24 +26,24 @@ evidence:
   result: '6 lines in 3 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s, bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The C calls SetEventFlagFromImmediate(7, 0), matching the movflag EVENT_700 in the assembly
-    and the confirmed callee. The assembly ends with mov r0, #0, and the C sets the return value to 0.'
+  detail: 'The C calls SetEventFlagFromImmediate(7, 0), matching the movflag EVENT_700 in the assembly and the confirmed
+    callee. The assembly ends with mov r0, #0, and the C sets the return value to 0.'
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_814189A calls sub_814187C as its first step, so the function is used as a setup step, which
-    fits its described role.
+  detail: sub_814189A calls sub_814187C as its first step, so the function is used as a setup step, which fits its
+    described role.
   refs:
   - cport/src/game/asm37_1.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check story_initStateAndSetEventFlag700_814187C
-  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r1 1 2
   predictions:
   - when: '1'
@@ -85,5 +85,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_814187C

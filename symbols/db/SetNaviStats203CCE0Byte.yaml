@@ -3,32 +3,30 @@ address: '0x08013864'
 kind: function
 status: confirmed
 summary: Writes one byte at a given offset into the navi stats block at 0x203CCE0.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: The PET navi functions
-  use it to set flags and stat values.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: The PET navi functions use it
+  to set flags and stat values.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Saves the offset from r1 and the value from r2, calls GetNaviStats203CCE0Addr with 0 in r0,
-    then stores the value with strb at base plus offset. It is a plain one-byte store helper.
+  detail: Saves the offset from r1 and the value from r2, calls GetNaviStats203CCE0Addr with 0 in r0, then stores
+    the value with strb at base plus offset. It is a plain one-byte store helper.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Several callers, including pet_setCurNaviFlag23, pet_setCurNaviStat1c, pet_setCurNaviStatAto7
-    and pet_applyStatModsToCurNavi, write fixed flag or stat bytes into the PET navi block through this
-    helper.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetNaviStats203CCE0Byte' bn6f | grep -v '//
-    symdb:'
+  detail: Several callers, including pet_setCurNaviFlag23, pet_setCurNaviStat1c, pet_setCurNaviStatAto7 and pet_applyStatModsToCurNavi,
+    write fixed flag or stat bytes into the PET navi block through this helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetNaviStats203CCE0Byte' bn6f | grep -v '// symdb:'
   result: '16 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm36.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check SetNaviStats203CCE0Byte
-  result: 3 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_random.a 0 1 2 3 4 5 6 7
   predictions:
   - when: '1'
@@ -41,8 +39,8 @@ evidence:
     then: stores() == (1 if u8(result(GetNaviStats203CCE0Addr, 0) + r1) != (r2 & 0xFF) else 0)
     round: 2
 open_questions:
-- The full meaning of each offset is not in the context. It is also unclear why the selector argument
-  is always 0, and whether 0 always means the PET navi.
+- The full meaning of each offset is not in the context. It is also unclear why the selector argument is always
+  0, and whether 0 always means the PET navi.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -51,8 +49,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Writes one byte at a given offset into the navi stats block at 0x203CCE0. The PET navi
-    functions use it to set flags and stat values.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Writes one byte at a given offset into the navi stats block at 0x203CCE0. The PET navi functions use it
+    to set flags and stat values.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

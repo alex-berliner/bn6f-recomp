@@ -3,30 +3,28 @@ address: '0x08013874'
 kind: function
 status: confirmed
 summary: Writes a 16-bit value at a given offset into the navi stats block at 0x203CCE0.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: The PET HP setter
-  uses it.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: The PET HP setter uses it.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Same layout as the byte setter, but the store is strh, so it writes a halfword. This matches
-    a 16-bit field such as HP.
+  detail: Same layout as the byte setter, but the store is strh, so it writes a halfword. This matches a 16-bit
+    field such as HP.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: pet_setCurNaviHp writes the values 800, 1000 or 1200 into the max and current HP fields through
-    this helper, which fits a 16-bit store.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetNaviStats203CCE0Hword' bn6f | grep -v '//
-    symdb:'
+  detail: pet_setCurNaviHp writes the values 800, 1000 or 1200 into the max and current HP fields through this helper,
+    which fits a 16-bit store.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetNaviStats203CCE0Hword' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm36.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check SetNaviStats203CCE0Hword
-  result: 2 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_random.a 0 1 2 3 4 5 6 7
   predictions:
   - when: '1'
@@ -36,8 +34,8 @@ evidence:
     then: stores() <= 2
     round: 1
 open_questions:
-- The exact offsets for max HP and current HP are not given. That these are the fields written is inferred
-  from the caller's description only.
+- The exact offsets for max HP and current HP are not given. That these are the fields written is inferred from
+  the caller's description only.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -46,8 +44,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Writes a 16-bit value at a given offset into the navi stats block at 0x203CCE0. The PET
-    HP setter uses it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Writes a 16-bit value at a given offset into the navi stats block at 0x203CCE0. The PET HP setter uses
+    it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

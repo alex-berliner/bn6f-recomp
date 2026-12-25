@@ -2,64 +2,63 @@ name: battleObject_tickActionUnlessBattleOver_80DCD48
 address: '0x080DCD48'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickActionUnlessBattleOver_80DCD48. Per-frame update for a lunge
-  object. If battle_isBattleOver returns nonzero, the object is set to the destroy state. Otherwise, if
-  time stop is not active, it runs battle_lungeForwardState when the current action is 0.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: runs the handler for
-  its current action from a table (only action 0 was checked); lunge object beyond the action 0 handler.
+summary: 'Proposed name: battleObject_tickActionUnlessBattleOver_80DCD48. Per-frame update for a lunge object. If
+  battle_isBattleOver returns nonzero, the object is set to the destroy state. Otherwise, if time stop is not active,
+  it runs battle_lungeForwardState when the current action is 0.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: runs the handler for its current
+  action from a table (only action 0 was checked); lunge object beyond the action 0 handler.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If battle_isBattleOver reports the battle ended, it writes CUR_STATE_DESTROY to the state word.
-    Otherwise, if battle_isTimeStop is clear, it indexes a jump table by oBattleObject_CurAction and calls
-    that handler.
+  detail: If battle_isBattleOver reports the battle ended, it writes CUR_STATE_DESTROY to the state word. Otherwise,
+    if battle_isTimeStop is clear, it indexes a jump table by oBattleObject_CurAction and calls that handler.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The jump table includes battle_lungeForwardState, and the only caller is t3_0xbd_80DCCD4, which
-    fits a per-frame update routine for the lunge object.
+  detail: The jump table includes battle_lungeForwardState, and the only caller is t3_0xbd_80DCCD4, which fits a
+    per-frame update routine for the lunge object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCD48|battleObject_tickActionUnlessBattleOver_80DCD48'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly tests battle_isBattleOver's result and branches to the destroy path (CUR_STATE_DESTROY)
-    when it is nonzero. This matches the summary's 'end the object when the battle is over'.
+  detail: The assembly tests battle_isBattleOver's result and branches to the destroy path (CUR_STATE_DESTROY) when
+    it is nonzero. This matches the summary's 'end the object when the battle is over'.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCD48' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After battle_isTimeStop, bne returns early when the result is nonzero. So the handler runs only
-    when time stop is off, matching 'unless time is stopped'.
+  detail: After battle_isTimeStop, bne returns early when the result is nonzero. So the handler runs only when time
+    stop is off, matching 'unless time is stopped'.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The handler is loaded from the table at off_80DCD70 using CurAction as the offset. That table's
-    entry is battle_lungeForwardState+1, which is the lunge state handler.
+  detail: The handler is loaded from the table at off_80DCD70 using CurAction as the offset. That table's entry
+    is battle_lungeForwardState+1, which is the lunge state handler.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee description for battle_isBattleOver says '0 means the battle-over conditions are
-    all met', which conflicts with the branch that destroys on a nonzero result. The polarity of that
-    callee should be checked, though it does not change what this function does.
+  detail: The callee description for battle_isBattleOver says '0 means the battle-over conditions are all met',
+    which conflicts with the branch that destroys on a nonzero result. The polarity of that callee should be checked,
+    though it does not change what this function does.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickActionUnlessBattleOver_80DCD48
-  result: 5 predictions held on every call that met their condition (9 different calls from 8 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_bx_dust 1; scn_c11_1 1; scn_c11_2 56; scn_dc_5 9 10; scn_sb_r11_1 74; scn_w4b_bxa_dustf3
-    1; scn_w4p_cs2 1; scn_w4p_cs5 1
+  result: 5 predictions held on every call that met their condition (9 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_bx_dust 1; scn_c11_1 1; scn_c11_2 56; scn_dc_5 9 10; scn_sb_r11_1 74; scn_w4b_bxa_dustf3 1; scn_w4p_cs2
+    1; scn_w4p_cs5 1
   predictions:
   - when: result(battle_isBattleOver,0) != 0
     then: after(BattleObject(r5).CurState) == 8
@@ -100,11 +99,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickActionUnlessBattleOver_80DCD48. Per-frame update for
-    a lunge object. If battle_isBattleOver returns nonzero, the object is set to the destroy state. Otherwise,
-    if time stop is not active, it runs the handler for its current action from a table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickActionUnlessBattleOver_80DCD48. Per-frame update for a lunge object. If
+    battle_isBattleOver returns nonzero, the object is set to the destroy state. Otherwise, if time stop is not
+    active, it runs the handler for its current action from a table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DCD48

@@ -2,13 +2,13 @@ name: stateMachine_alwaysTrueHandler_802B766
 address: '0x0802B766'
 kind: function
 status: confirmed
-summary: 'Proposed name: stateMachine_alwaysTrueHandler_802B766. State handler that does nothing and always
-  returns 1 (true).'
+summary: 'Proposed name: stateMachine_alwaysTrueHandler_802B766. State handler that does nothing and always returns
+  1 (true).'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's
-    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: git log -1 --format=%h -S'Next sub_802B766(' -- cport/src/game
@@ -24,31 +24,31 @@ evidence:
     state action that reports true.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B766|stateMachine_alwaysTrueHandler_802B766'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B766|stateMachine_alwaysTrueHandler_802B766' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The assembly is only mov r0, #1 followed by a return, and the C shows the same constant return
-    through always_true().'
+  detail: 'The assembly is only mov r0, #1 followed by a return, and the C shows the same constant return through
+    always_true().'
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B766' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It has no callees, so it performs no work. Its only role shown is being referenced by sub_802B734,
-    the per-frame dispatcher, which is probable.
+  detail: It has no callees, so it performs no work. Its only role shown is being referenced by sub_802B734, the
+    per-frame dispatcher, which is probable.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check stateMachine_alwaysTrueHandler_802B766
-  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1; scn_c12_1 1; scn_co_r11_own 1; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1
   predictions:
   - when: '1'
@@ -74,6 +74,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_80299B6.c
 open_questions:
 - Which state uses this handler and what the caller does with the returned 1 are not shown in the context.

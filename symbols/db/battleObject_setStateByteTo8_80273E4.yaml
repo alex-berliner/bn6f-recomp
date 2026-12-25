@@ -2,15 +2,15 @@ name: battleObject_setStateByteTo8_80273E4
 address: '0x080273E4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_setStateByteTo8_80273E4. Stores the constant 8 into the byte pointed
-  to by r5 and leaves 8 in r0.'
-interface: u8 setByteTo8(void *stateByte) — takes r5 = pointer to a byte; stores 8 there, returns r0 =
-  8 with NZ flags set from it; does not touch r5's caller value.
+summary: 'Proposed name: battleObject_setStateByteTo8_80273E4. Stores the constant 8 into the byte pointed to by
+  r5 and leaves 8 in r0.'
+interface: u8 setByteTo8(void *stateByte) — takes r5 = pointer to a byte; stores 8 there, returns r0 = 8 with NZ
+  flags set from it; does not touch r5's caller value.
 details: 'A two-instruction setter plus return. The only observable effect is `strb
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: The byte is probably a mode
-  or state byte.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: The byte is probably a mode or state
+  byte.
 
   '
 evidence:
@@ -20,16 +20,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
-    sub_80273E4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_80273E4
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80273E4
 
     ./wf verify --function sub_80273E4 --snapshots build-snapshots'
-  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    180 out of domain (verify run convert-20261008-230952-verify-9)'
+  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 180 out of
+    domain (verify run convert-20261008-230952-verify-9)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -50,41 +49,41 @@ evidence:
   reproduce: grep -l '^080273e4 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80273A4 lists this function as entry 4 in its five-entry mode jump table, and passes the
-    object pointer in r5. The function therefore runs as the handler for mode 4.
+  detail: sub_80273A4 lists this function as entry 4 in its five-entry mode jump table, and passes the object pointer
+    in r5. The function therefore runs as the handler for mode 4.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80273E4|battleObject_setStateByteTo8_80273E4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80273E4|battleObject_setStateByteTo8_80273E4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The function is two instructions plus return: it sets r0 to 8, stores that byte at [r5], and
-    returns. It does not read any other field.'
+  detail: 'The function is two instructions plus return: it sets r0 to 8, stores that byte at [r5], and returns.
+    It does not read any other field.'
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The assembly is mov r0, #8 followed by strb r0, [r5], then return. The C matches this exactly:
-    it writes 8 through R5 and returns with R0 = 8.'
+  detail: 'The assembly is mov r0, #8 followed by strb r0, [r5], then return. The C matches this exactly: it writes
+    8 through R5 and returns with R0 = 8.'
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80273E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller, sub_80273A4, is confirmed and dispatches handlers by reading a mode byte. That
-    supports reading the byte at r5 as a state or mode byte, though the byte's exact role is inferred.
+  detail: The only caller, sub_80273A4, is confirmed and dispatches handlers by reading a mode byte. That supports
+    reading the byte at r5 as a state or mode byte, though the byte's exact role is inferred.
   refs:
   - cport/src/game/asm03_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_setStateByteTo8_80273E4
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; menus2 1 2
   predictions:
   - when: '1'
@@ -109,8 +108,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0.c by tools/layout.py (the
-    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0.c by tools/layout.py (the regroup of
+    the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -130,11 +129,15 @@ changes:
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_setStateByteTo8_80273E4. Stores the constant 8 into the byte
-    pointed to by r5 and leaves 8 in r0. The byte is probably a mode or state byte.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_setStateByteTo8_80273E4. Stores the constant 8 into the byte pointed to by
+    r5 and leaves 8 in r0. The byte is probably a mode or state byte.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0.c
 coverage:
 - battlesweep
@@ -160,8 +163,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 3 calls, struct eS20364C0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:e2568d73bd8f674a

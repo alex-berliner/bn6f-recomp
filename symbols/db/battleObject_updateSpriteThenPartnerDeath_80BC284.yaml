@@ -2,14 +2,13 @@ name: battleObject_updateSpriteThenPartnerDeath_80BC284
 address: '0x080BC284'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_updateSpriteThenPartnerDeath_80BC284. Advances the object''s sprite,
-  and if that runs, checks for a partner death spawn, and if that also runs, copies the related object''s
-  field block.'
+summary: 'Proposed name: battleObject_updateSpriteThenPartnerDeath_80BC284. Advances the object''s sprite, and if
+  that runs, checks for a partner death spawn, and if that also runs, copies the related object''s field block.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BC284(' -- cport/src/game
@@ -22,9 +21,9 @@ evidence:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_spawnOnPartnerDeath is described as spawning a cross-linked object when the linked partner
-    has HP 0, and sub_80BC268 calls this function right after setting action 4, which fits a sprite and
-    partner-link update step.
+  detail: battle_spawnOnPartnerDeath is described as spawning a cross-linked object when the linked partner has
+    HP 0, and sub_80BC268 calls this function right after setting action 4, which fits a sprite and partner-link
+    update step.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC284|battleObject_updateSpriteThenPartnerDeath_80BC284'
@@ -32,13 +31,13 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_updateSpriteThenPartnerDeath_80BC284
-  result: 4 predictions held on every call that met their condition (12 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r4 1 2 941 942; beastsp_r6 1 2 210 211; scn_battles1_virus2 1 2 3051 3052
   predictions:
   - when: '1'
@@ -71,5 +70,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BC284

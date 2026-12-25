@@ -2,21 +2,20 @@ name: ai_spoutmanInitAttack
 address: '0x080F7830'
 kind: function
 status: confirmed
-summary: 'Starts an enemy AI attack: records the AI tier, installs a panel-choice callback, sets a nonzero
-  attack duration, targets the opposing player, and switches the object into attack state 9.'
-interface: (r0-r3 unused) -> r0 = destroyed; writes oAIAttackVars fields of the AI struct in r7 and sets
-  attack state via object_setAttack4
+summary: 'Starts an enemy AI attack: records the AI tier, installs a panel-choice callback, sets a nonzero attack
+  duration, targets the opposing player, and switches the object into attack state 9.'
+interface: (r0-r3 unused) -> r0 = destroyed; writes oAIAttackVars fields of the AI struct in r7 and sets attack
+  state via object_setAttack4
 details: 'Reads the AI difficulty tier (battle_getAiDifficultyTier) and stores it in oAIAttackVars_AttackVariant,
   then installs sub_80F811A+1 as oAIAttackVars_PanelChooseCallback (likely choosing panels for the spout/attack
-  placement). sub_80F7732 returns a value stored as oAIAttackVars_AttackDuration (duration/countdown).
-  It looks up the player on the opposite alliance via battle_findPlayer(~alliance) into oAIAttackVars_TargetObjectPtr,
-  and finally sets the object''s attack state to 9 (attack phase id) with object_setAttack4. Called from
-  the SpoutMan AI step only after the RNG gate passes, so it is the attack-launch path.
+  placement). sub_80F7732 returns a value stored as oAIAttackVars_AttackDuration (duration/countdown). It looks
+  up the player on the opposite alliance via battle_findPlayer(~alliance) into oAIAttackVars_TargetObjectPtr, and
+  finally sets the object''s attack state to 9 (attack phase id) with object_setAttack4. Called from the SpoutMan
+  AI step only after the RNG gate passes, so it is the attack-launch path.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: SpoutMan''s; which panel-choice
-  callback is installed (only that it is a ROM address); how the attack duration is computed (only that
-  it is above 0).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: SpoutMan''s; which panel-choice callback
+  is installed (only that it is a ROM address); how the attack duration is computed (only that it is above 0).
 
   '
 evidence:
@@ -24,9 +23,8 @@ evidence:
   date: '2026-10-18'
   detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after battle_getAiDifficultyTier_800FE36; ldr r0,off_80F79E4
     (=sub_80F811A+1); str r0,[r7,#oAIAttackVars_PanelChooseCallback]; bl sub_80F7732; strh r0,[r7,#oAIAttackVars_AttackDuration];
-    eor r0,#1; bl battle_findPlayer; str r0,[r7,#oAIAttackVars_TargetObjectPtr] targets the opposing side;
-    mov r0,#9; bl object_setAttack4 transitions the object to attack mode 9; caller sub_80F7690 is the
-    SpoutMan AI step
+    eor r0,#1; bl battle_findPlayer; str r0,[r7,#oAIAttackVars_TargetObjectPtr] targets the opposing side; mov r0,#9;
+    bl object_setAttack4 transitions the object to attack mode 9; caller sub_80F7690 is the SpoutMan AI step
   refs:
   - bn6f/asm/asm31.s:134991
   - 0x080F7690 sub_80F7690
@@ -34,16 +32,16 @@ evidence:
   - 0x080103BC battle_findPlayer
   - 0x08011690 object_setAttack4
   reproduce: python3 tools/asmcat.py 0x080F7830
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_spoutmanInitAttack
-  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -87,10 +85,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Starts SpoutMan''s attack: records AI tier, installs a panel-choice callback, computes
-    the attack duration, targets the opposing player, and switches the object into attack state 9.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Starts SpoutMan''s attack: records AI tier, installs a panel-choice callback, computes the attack duration,
+    targets the opposing player, and switches the object into attack state 9.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F7830

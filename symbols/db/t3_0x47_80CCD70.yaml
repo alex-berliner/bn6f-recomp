@@ -2,12 +2,12 @@ name: t3_0x47_80CCD70
 address: '0x080CCD70'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for a battle object: state 0 initialises its sprite and collision,
-  state 1 (CurState 4) runs the collision handler and state 2 (CurState 8) destroys the object. After
-  the state handler it updates the sprite in paused mode.'
-details: 'The summary before the check on recorded calls (2026-12-24): Per-frame state dispatcher for
-  a battle object. It runs a handler for the current state, then updates the sprite in paused mode. State
-  1 handles collisions and state 2 destroys the object.
+summary: 'Per-frame state dispatcher for a battle object: state 0 initialises its sprite and collision, state 1
+  (CurState 4) runs the collision handler and state 2 (CurState 8) destroys the object. After the state handler
+  it updates the sprite in paused mode.'
+details: 'The summary before the check on recorded calls (2026-12-24): Per-frame state dispatcher for a battle object.
+  It runs a handler for the current state, then updates the sprite in paused mode. State 1 handles collisions and
+  state 2 destroys the object.
 
   '
 evidence:
@@ -17,23 +17,23 @@ evidence:
     entry 1 is object_runCollisionHandler, and entry 2 is object_genericDestroy.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the dispatch, the routine always calls object_updateSpritePaused. Unlike the other two
-    dispatchers, it advances the sprite on every frame, including the frame of the handler.
+  detail: After the dispatch, the routine always calls object_updateSpritePaused. Unlike the other two dispatchers,
+    it advances the sprite on every frame, including the frame of the handler.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98. The caller's described purpose
-    does not match this object logic, so it does not confirm the role here.
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98. The caller's described purpose does
+    not match this object logic, so it does not confirm the role here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x47_80CCD70' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x47_80CCD70
-  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 4 5 457 458; scn_n_r11_ai8 1 2 4 5 1309 1310
   predictions:
   - when: '1'
@@ -53,8 +53,8 @@ evidence:
       == 1
     round: 2
 open_questions:
-- The handler at state 0 (sub_80CCD94) has no description, so the exact work in that state is unknown.
-  It is also unclear why this routine pauses the sprite instead of using the normal update.
+- The handler at state 0 (sub_80CCD94) has no description, so the exact work in that state is unknown. It is also
+  unclear why this routine pauses the sprite instead of using the normal update.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -63,8 +63,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a battle object. It runs a handler for the current state,
-    then updates the sprite in paused mode. State 1 handles collisions and state 2 destroys the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a battle object. It runs a handler for the current state, then updates the
+    sprite in paused mode. State 1 handles collisions and state 2 destroys the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

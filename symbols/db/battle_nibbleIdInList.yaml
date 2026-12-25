@@ -2,38 +2,36 @@ name: battle_nibbleIdInList
 address: '0x08102E5C'
 kind: function
 status: confirmed
-summary: Builds a byte ID from two nibbles and reports (0=yes, 1=no) whether it appears in a 0-terminated
-  byte list.
-interface: (r0 = low nibble of ID, r1 = high nibble of ID, r2 = ptr to 0-terminated byte list) -> r0 =
-  0 if ID found in list, 1 if not
-details: r1 is shifted left 4 and orr'd into r0, packing two nibbles into one byte, which is then compared
-  against every entry of the array pointed to by r2 until a 0 terminator is reached. Returns 0 on a match,
-  1 if the terminator is reached without a match, so the return value is inverted relative to a typical
-  'found' boolean. The list entries are bytes, suggesting packed IDs (e.g. two nibble-sized fields stored
-  together). No other registers or memory are touched; the list pointer r2 is clobbered. Only one caller
-  (sub_8102CF8) is known and undocumented, so what list is being searched and what the ID means is not
-  determinable from this function alone.
+summary: Builds a byte ID from two nibbles and reports (0=yes, 1=no) whether it appears in a 0-terminated byte list.
+interface: (r0 = low nibble of ID, r1 = high nibble of ID, r2 = ptr to 0-terminated byte list) -> r0 = 0 if ID found
+  in list, 1 if not
+details: r1 is shifted left 4 and orr'd into r0, packing two nibbles into one byte, which is then compared against
+  every entry of the array pointed to by r2 until a 0 terminator is reached. Returns 0 on a match, 1 if the terminator
+  is reached without a match, so the return value is inverted relative to a typical 'found' boolean. The list entries
+  are bytes, suggesting packed IDs (e.g. two nibble-sized fields stored together). No other registers or memory
+  are touched; the list pointer r2 is clobbered. Only one caller (sub_8102CF8) is known and undocumented, so what
+  list is being searched and what the ID means is not determinable from this function alone.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'lsl r1, r1, #4 / orr r0, r1: packs r1 into the high nibble of r0 (asm at 8102E5C); loc_8102E62
-    loop: ldrb r1,[r2]; cmp r1,#0 beq exit; cmp r1,r0 bne loop — linear scan for the packed byte; mov
-    r3,#1 on entry, mov r3,#0 on match, mov r0,r3 at end: returns 0 when found, 1 when not; sole caller
-    sub_8102CF8 is itself undocumented, giving no higher-level context'
+  detail: 'lsl r1, r1, #4 / orr r0, r1: packs r1 into the high nibble of r0 (asm at 8102E5C); loc_8102E62 loop:
+    ldrb r1,[r2]; cmp r1,#0 beq exit; cmp r1,r0 bne loop — linear scan for the packed byte; mov r3,#1 on entry,
+    mov r3,#0 on match, mov r0,r3 at end: returns 0 when found, 1 when not; sole caller sub_8102CF8 is itself undocumented,
+    giving no higher-level context'
   refs:
   - bn6f/asm/asm31.s:159494
   - 0x08102CF8 sub_8102CF8
   reproduce: python3 tools/asmcat.py 0x08102E5C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_nibbleIdInList
-  result: 4 predictions held on every call that met their condition (20 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (20 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 17 18 32; beastsp_r4 1 17 18 31; beastsp_r9 11; scn_hp_r11_bass 1 11 12 16; scn_l_r11_f13_2
     1 14 15 26; scn_r4_boss1 1 12 13
   predictions:
@@ -46,17 +44,16 @@ evidence:
   - when: u8(r2) == 0
     then: out(r0) == 1
     round: 1
-  - when: u8(r2) != 0 and u8(r2) != ((r1 << 4) | r0) and u8(r2 + 1) != 0 and u8(r2 + 1) != ((r1 << 4)
-      | r0) and u8(r2 + 2) == 0
+  - when: u8(r2) != 0 and u8(r2) != ((r1 << 4) | r0) and u8(r2 + 1) != 0 and u8(r2 + 1) != ((r1 << 4) | r0) and
+      u8(r2 + 2) == 0
     then: out(r0) == 1
     round: 1
 coverage:
 - battlesweep
 open_questions:
-- what list sub_8102CF8 passes in r2 and what the nibble-packed byte identifies (enemy ID, chip flag,
-  battle flag?)
-- why the ID is passed as two separate nibble arguments rather than one byte — likely two small fields
-  at the call site
+- what list sub_8102CF8 passes in r2 and what the nibble-packed byte identifies (enemy ID, chip flag, battle flag?)
+- why the ID is passed as two separate nibble arguments rather than one byte — likely two small fields at the call
+  site
 - whether the inverted return (0=found) is treated as success by the caller
 sources:
 - wf investigate investigate-20261018-212108
@@ -73,5 +70,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_8102E5C

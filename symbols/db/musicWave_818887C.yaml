@@ -1,0 +1,89 @@
+name: musicWave_818887C
+address: '0x0818887C'
+kind: data
+status: confirmed
+summary: 'Proposed name: musicWave_818887C. m4a wave data (DirectSound sample) of voice 0 of dword_8157EDC
+  and 3 more voices: 1265 samples, 10512 Hz.'
+details: 'Earlier reading by a model, not checked: Signed sine-shaped lookup table, probably the per-line
+  or per-column offsets for a wave effect.
+
+  Earlier reading, before the runs: m4a wave data (DirectSound sample) of voice 0 of dword_8157E7C and
+  2 more voices: 1265 samples, 10512 Hz, not looped.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The contents rise smoothly from 0 to a peak near 0x3C, fall to a trough near 0xC2, and rise
+    again, which is the shape of a sine wave with an amplitude of about 60.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_818887C|effectSineWaveTable_818887C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_818887C:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0xF9, 0xF6, 0xFB, 0xFD, 0xFD, 0x6, 0xD, 0xFD, 0xFE,
+    0x'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_8157E7C, dword_8157EDC and dword_8157FB4 all pair it with the same 0x3C00 or 0x3C08 header
+    and 0xFF00FF mask, so it is a shared effect table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818887C|effectSineWaveTable_818887C' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157E7C, dword_8157EDC, dword_8157FB4;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x08157E80 in dword_8157E7C. 3 pointers lead to it; every one is followed and gives it
+    this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_818887C
+  result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_battles1_virus4 replayed with every value traced back to the ROM
+    byte it came from: the mixer reads the header and 1265 of its 1265 samples, reached through the pointer
+    at 0x08157EE0.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_battles1_virus4 && python3 tools/confirm_data.py check
+    --route scn_battles1_virus4 byte_818887C
+  result: 'confirmed by the rule for: wave data'
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_818887C -> musicWave_818887C
+  where: bn6f 7127731e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_818887C

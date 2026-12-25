@@ -2,16 +2,16 @@ name: ai_chargeAttackCountdown
 address: '0x080F5D3E'
 kind: function
 status: confirmed
-summary: 'AI attack charge state: initializes a countdown (with element, animation and counter time) and
-  sets HitElement 0x10 when it expires.'
+summary: 'AI attack charge state: initializes a countdown (with element, animation and counter time) and sets HitElement
+  0x10 when it expires.'
 interface: (r0 = battle object via registers r5/r7, no args) -> r0 = clobbered; updates oAIAttackVars_AttackElement,
   CurAnim, counter time, StepTimer, HitElement
-details: 'When oAIAttackVars_AttackElement is 0 (attack not started), the function sets it to 4, switches
-  the object to animation 0x13, arms object_setCounterTime with 0x28, and loads oAIAttackVars_StepTimer
-  from a 4-entry table dword_80F5D70 indexed by AiDifficultyTier (values 0x19, 0x1E, 0x23, 0x28 — longer
-  wait at higher tiers). On later invocations it decrements StepTimer each frame; when it reaches 0 it
-  writes 0x10 into oAIAttackVars_HitElement, presumably the flag that makes the queued attack fire. The
-  table indexing suggests the same enemy behaves differently per AI difficulty tier.
+details: 'When oAIAttackVars_AttackElement is 0 (attack not started), the function sets it to 4, switches the object
+  to animation 0x13, arms object_setCounterTime with 0x28, and loads oAIAttackVars_StepTimer from a 4-entry table
+  dword_80F5D70 indexed by AiDifficultyTier (values 0x19, 0x1E, 0x23, 0x28 — longer wait at higher tiers). On later
+  invocations it decrements StepTimer each frame; when it reaches 0 it writes 0x10 into oAIAttackVars_HitElement,
+  presumably the flag that makes the queued attack fire. The table indexing suggests the same enemy behaves differently
+  per AI difficulty tier.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: the countdown is difficulty-scaled.
@@ -20,27 +20,27 @@ details: 'When oAIAttackVars_AttackElement is 0 (attack not started), the functi
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne skips initialization, so zero means ''not
-    yet charging''; strb #4,[r7,#AttackElement] + strb #0x13,[r5,#oBattleObject_CurAnim] + bl object_setCounterTime(0x28)
-    is a typical attack-start setup; ldrb r0,[r1,r0] off dword_80F5D70 indexes by AiDifficultyTier into
-    {0x19,0x1E,0x23,0x28} for StepTimer; StepTimer decremented per call; on underflow strh #0x10,[r7,#oAIAttackVars_HitElement]
-    signals the next AI stage; Values rising with tier (0x19→0x28) and object_setCounterTime match a telegraph/charge
-    delay before an enemy attack'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne skips initialization, so zero means ''not yet charging'';
+    strb #4,[r7,#AttackElement] + strb #0x13,[r5,#oBattleObject_CurAnim] + bl object_setCounterTime(0x28) is a typical
+    attack-start setup; ldrb r0,[r1,r0] off dword_80F5D70 indexes by AiDifficultyTier into {0x19,0x1E,0x23,0x28}
+    for StepTimer; StepTimer decremented per call; on underflow strh #0x10,[r7,#oAIAttackVars_HitElement] signals
+    the next AI stage; Values rising with tier (0x19→0x28) and object_setCounterTime match a telegraph/charge delay
+    before an enemy attack'
   refs:
   - bn6f/asm/asm31.s:132210
   - 0x0800E9DC object_setCounterTime
   reproduce: python3 tools/asmcat.py 0x080F5D3E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_chargeAttackCountdown
-  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2 3 41 42 82; scn_w4b_r11_erase 1 2 3 41 42 82
   predictions:
   - when: calls(object_setCounterTime) == 1
@@ -67,8 +67,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- No known caller, so what sets AttackElement back to 0 and what consumes HitElement 0x10 (the actual
-  attack firing) is unseen
+- No known caller, so what sets AttackElement back to 0 and what consumes HitElement 0x10 (the actual attack firing)
+  is unseen
 - Exact meaning of element value 4 and anim 0x13 for this enemy is unconfirmed
 sources:
 - wf investigate investigate-20261018-203615
@@ -82,10 +82,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack charge state: initializes a difficulty-scaled countdown (with element and animation)
-    and sets HitElement 0x10 when it expires'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack charge state: initializes a difficulty-scaled countdown (with element and animation) and sets
+    HitElement 0x10 when it expires'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F5D3E

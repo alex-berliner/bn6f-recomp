@@ -4,10 +4,8 @@ kind: function
 previous_names:
 - sub_80A8FE4
 status: confirmed
-summary: 'Tornado state 0xC: frees the object when its animation''s frame parameters have bit 0x80 (the
-  end).'
-interface: r5 = the map object, r6 = eWeatherCompState (set by owMapObject_weatherTornado_80A8E74), r10
-  = toolkit
+summary: 'Tornado state 0xC: frees the object when its animation''s frame parameters have bit 0x80 (the end).'
+interface: r5 = the map object, r6 = eWeatherCompState (set by owMapObject_weatherTornado_80A8E74), r10 = toolkit
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -15,13 +13,13 @@ evidence:
   reproduce: grep -n -A60 '^owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4:' bn6f/asm/asm29.s
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owMapObject_weatherTornado_freeWhenAnimEnds_80A8FE4
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2 52 104; beastsp_r2b 1 2 52 104
   predictions:
   - when: result(sprite_getFrameParameters,0) & 0x80
@@ -59,3 +57,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

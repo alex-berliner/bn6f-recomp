@@ -2,49 +2,49 @@ name: ai_attackSpawnEffectStep
 address: '0x080F5D74'
 kind: function
 status: confirmed
-summary: 'AI attack state machine: winds up (animation + sound), then on frame 5 of the timer spawns the
-  attack effect two panels in front of the enemy and marks the hit element when the timer runs out.'
+summary: 'AI attack state machine: winds up (animation + sound), then on frame 5 of the timer spawns the attack
+  effect two panels in front of the enemy and marks the hit element when the timer runs out.'
 interface: (r7 = battle object's oAIAttackVars, r5 = battle object) -> r0 = destroyed; updates oAIAttackVars_AttackElement,
   _StepTimer, _HitElement
 details: 'On the first invocation (AttackElement == 0) it commits the attack: stores element 4 into AttackElement,
-  sets the battle object''s current animation to 0x14, plays sound effect 0xC7, and loads StepTimer with
-  10. On subsequent invocations it decrements StepTimer; when it reaches 5 it calls sub_80F622A and battle_spawnEffectInFrontOfSelf
-  to place the actual attack effect on the panel two ahead, and when it hits 0 it stores 0x14 into HitElement,
-  presumably telling the hit/damage code which element the attack carries. It is a per-frame ''step''
-  handler of the generic AI attack framework rather than a standalone attack.'
+  sets the battle object''s current animation to 0x14, plays sound effect 0xC7, and loads StepTimer with 10. On
+  subsequent invocations it decrements StepTimer; when it reaches 5 it calls sub_80F622A and battle_spawnEffectInFrontOfSelf
+  to place the actual attack effect on the panel two ahead, and when it hits 0 it stores 0x14 into HitElement, presumably
+  telling the hit/damage code which element the attack carries. It is a per-frame ''step'' handler of the generic
+  AI attack framework rather than a standalone attack.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst; bne — first-entry vs. in-progress attack branches
-    (sub_80F5D74 start); mov r0,#0x14; strb r0,[r5,#oBattleObject_CurAnim] plus PlaySoundEffect(0xC7)
-    — wind-up animation and sound; cmp r0,#5; beq loc_80F5DA4 followed by bl battle_spawnEffectInFrontOfSelf
-    — attack effect fires 5 frames in; cmp r0,#0; bgt ...; mov r0,#0x14; strh r0,[r7,#oAIAttackVars_HitElement]
-    — end of attack sets hit element; callee battle_spawnEffectInFrontOfSelf spawns a type-4 effect on
-    the panel two steps in front of the acting battle object
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst; bne — first-entry vs. in-progress attack branches (sub_80F5D74
+    start); mov r0,#0x14; strb r0,[r5,#oBattleObject_CurAnim] plus PlaySoundEffect(0xC7) — wind-up animation and
+    sound; cmp r0,#5; beq loc_80F5DA4 followed by bl battle_spawnEffectInFrontOfSelf — attack effect fires 5 frames
+    in; cmp r0,#0; bgt ...; mov r0,#0x14; strh r0,[r7,#oAIAttackVars_HitElement] — end of attack sets hit element;
+    callee battle_spawnEffectInFrontOfSelf spawns a type-4 effect on the panel two steps in front of the acting
+    battle object
   refs:
   - bn6f/asm/asm31.s:132243
   - 0x080005CC PlaySoundEffect
   - 0x080F6254 battle_spawnEffectInFrontOfSelf
   - 0x080F622A sub_80F622A
   reproduce: python3 tools/asmcat.py 0x080F5D74
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackSpawnEffectStep
-  result: 7 predictions held on every call that met their condition (16 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (16 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_n_r11_ai4 1 2 3 6 11 12 17 22; scn_w4b_r11_erase 1 2 3 6 11 12 17 22
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: calls(PlaySoundEffect) >= 1 and after(AIAttackVars(r7).AttackElement) != 0
     round: 1
   - when: AIAttackVars(r7).AttackElement == 0
-    then: changed(BattleObject(r5).CurAnim) or after(BattleObject(r5).CurAnim) == BattleObject(r5).CurAnim
-      and after(AIAttackVars(r7).StepTimer) > 5
+    then: changed(BattleObject(r5).CurAnim) or after(BattleObject(r5).CurAnim) == BattleObject(r5).CurAnim and after(AIAttackVars(r7).StepTimer)
+      > 5
     round: 1
   - when: calls(object_getCoordinatesForPanels) > 0
     then: (arg(object_getCoordinatesForPanels, 0) & 0xFF) == ((BattleObject(r5).PanelX + 2 * signed(result(object_getFrontDirection,
@@ -84,5 +84,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F5D74

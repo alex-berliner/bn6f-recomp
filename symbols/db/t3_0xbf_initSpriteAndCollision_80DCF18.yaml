@@ -2,40 +2,38 @@ name: t3_0xbf_initSpriteAndCollision_80DCF18
 address: '0x080DCF18'
 kind: function
 status: confirmed
-summary: 'Proposed name: t3_0xbf_initSpriteAndCollision_80DCF18. Initialises a new object of this type:
-  places it on its panel, sets Z height, loads its sprite, shadow, animation, palette and flip, creates
-  and sets up its collision data, gives it hit points, and sets its state to update.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: hit points from a
-  table indexed by Param1 (only HP > 0 was tested); If collision data cannot be created, it frees the
-  object''s memory and stops.
+summary: 'Proposed name: t3_0xbf_initSpriteAndCollision_80DCF18. Initialises a new object of this type: places it
+  on its panel, sets Z height, loads its sprite, shadow, animation, palette and flip, creates and sets up its collision
+  data, gives it hit points, and sets its state to update.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: hit points from a table indexed
+  by Param1 (only HP > 0 was tested); If collision data cannot be created, it frees the object''s memory and stops.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0xbf_80DCEF4 is a three-state routine, and this function sets the state to CUR_STATE_UPDATE
-    at the end, which fits an init step that runs before the update state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCF18|t3_0xbf_initSpriteAndCollision_80DCF18'
-    bn6f | grep -v '// symdb:'
+  detail: t3_0xbf_80DCEF4 is a three-state routine, and this function sets the state to CUR_STATE_UPDATE at the
+    end, which fits an init step that runs before the update state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCF18|t3_0xbf_initSpriteAndCollision_80DCF18' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine calls object_setCoordinatesFromPanels, sprite_load, sprite_setAnimation with 0x2b,
-    sprite_setFlip, object_createCollisionData and object_setupCollisionData. It then reads HP from a
-    table indexed by Param1 and writes it to HP and MaxHP.
+  detail: The routine calls object_setCoordinatesFromPanels, sprite_load, sprite_setAnimation with 0x2b, sprite_setFlip,
+    object_createCollisionData and object_setupCollisionData. It then reads HP from a table indexed by Param1 and
+    writes it to HP and MaxHP.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first call is object_setCoordinatesFromPanels, followed by sprite_load, sprite_hasShadow,
-    the animation calls and sprite_setPalette and sprite_setFlip. This is the sprite and placement setup
-    the summary describes.
+  detail: The first call is object_setCoordinatesFromPanels, followed by sprite_load, sprite_hasShadow, the animation
+    calls and sprite_setPalette and sprite_setFlip. This is the sprite and placement setup the summary describes.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCF18' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_createCollisionData is tested. On failure the code calls object_freeMemory and returns.
-    On success it calls object_setupCollisionData, object_setCollisionHitEffect and object_presentCollisionData.
+  detail: object_createCollisionData is tested. On failure the code calls object_freeMemory and returns. On success
+    it calls object_setupCollisionData, object_setCollisionHitEffect and object_presentCollisionData.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -46,26 +44,26 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The name tag t3_0xbf is not confirmed by the context. sub_80DCEC6 spawns object ID 0xBE, so
-    the 0xbf tag should be checked against the real object ID.
+  detail: The name tag t3_0xbf is not confirmed by the context. sub_80DCEC6 spawns object ID 0xBE, so the 0xbf tag
+    should be checked against the real object ID.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0xbf_initSpriteAndCollision_80DCF18
-  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
     then: calls(object_setCoordinatesFromPanels) >= 1
     round: 1
   - when: '1'
-    then: calls(sprite_load) >= 1 and calls(sprite_hasShadow) >= 1 and calls(sprite_setPalette) >= 1 and
-      calls(sprite_setFlip) >= 1
+    then: calls(sprite_load) >= 1 and calls(sprite_hasShadow) >= 1 and calls(sprite_setPalette) >= 1 and calls(sprite_setFlip)
+      >= 1
     round: 1
   - when: result(object_createCollisionData,0) != 0
     then: calls(object_setupCollisionData) == 1
@@ -105,12 +103,16 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: t3_0xbf_initSpriteAndCollision_80DCF18. Initialises a new object of this
-    type: places it on its panel, sets Z height, loads its sprite, shadow, animation, palette and flip,
-    creates and sets up its collision data, sets its hit points from a table indexed by Param1, and sets
-    its state to update. If collision data cannot be created, it frees the object''s memory and stops.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: t3_0xbf_initSpriteAndCollision_80DCF18. Initialises a new object of this type: places it
+    on its panel, sets Z height, loads its sprite, shadow, animation, palette and flip, creates and sets up its
+    collision data, sets its hit points from a table indexed by Param1, and sets its state to update. If collision
+    data cannot be created, it frees the object''s memory and stops.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DCF18

@@ -2,48 +2,47 @@ name: shellSortByKey
 address: '0x030069A8'
 kind: function
 status: confirmed
-summary: Sorts in place, into ascending order, an array of 32-byte records keyed by one signed 32-bit
-  word chosen by index.
-interface: (r0 = array base, r1 = element count, r2 = key word index within each 32-byte element) -> r0
-  = 0; array sorted ascending in place, no flags meaningful.
-details: 'Computes a Knuth 3h+1 gap starting at 1 (loc_30069C2: gap = gap*3+1 while gap <= n), then repeatedly
-  gap /= 3 using divsi3 and runs an insertion pass per gap: for i from gap to n-1, the 32-byte element
-  at index i is copied to a 0x24-byte stack buffer, and while arr[i-gap] > buffer key (signed compare
-  on the word at byte offset keyIndex*4) elements are shifted up by gap slots. Each element is copied
-  with eight-word ldmia/stmia pairs (0x20 bytes + 4-byte key field saved at sp+0x20), so records are exactly
-  32 bytes. Sorts strictly ascending; count 0 or 1 is handled by the gap/div loops falling through. No
-  subsystem prefix is evident since no callers are known.
+summary: Sorts in place, into ascending order, an array of 32-byte records keyed by one signed 32-bit word chosen
+  by index.
+interface: (r0 = array base, r1 = element count, r2 = key word index within each 32-byte element) -> r0 = 0; array
+  sorted ascending in place, no flags meaningful.
+details: 'Computes a Knuth 3h+1 gap starting at 1 (loc_30069C2: gap = gap*3+1 while gap <= n), then repeatedly gap
+  /= 3 using divsi3 and runs an insertion pass per gap: for i from gap to n-1, the 32-byte element at index i is
+  copied to a 0x24-byte stack buffer, and while arr[i-gap] > buffer key (signed compare on the word at byte offset
+  keyIndex*4) elements are shifted up by gap slots. Each element is copied with eight-word ldmia/stmia pairs (0x20
+  bytes + 4-byte key field saved at sp+0x20), so records are exactly 32 bytes. Sorts strictly ascending; count 0
+  or 1 is handled by the gap/div loops falling through. No subsystem prefix is evident since no callers are known.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: shellsort (the algorithm);
-  whole 32-byte records are moved together with their keys.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: shellsort (the algorithm); whole 32-byte
+  records are moved together with their keys.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'loc_30069C2: r5 = 3*r5+1 loop while r5 <= r1 is the Knuth gap sequence for shellsort; loc_3006A40:
-    loads off_3006B14 = divsi3 and divides r0 (= gap) by 3, looping while quotient > 0; loc_30069D4-loc_3006A26:
-    copies a 32-byte element to sp, then shifts arr[i-gap] up while arr[i-gap] > temp key — classic insertion-sort
-    inner loop with stride gap; r4 = r9<<2 and ldr at [r3<<5 + r4 + base] show the comparison key is the
-    word at offset keyIndex*4 of each 0x20-byte element; Final store at loc_3006A26 writes the buffered
-    element to slot i (or last shifted position), leaving the array sorted in place; returns 0'
+  detail: 'loc_30069C2: r5 = 3*r5+1 loop while r5 <= r1 is the Knuth gap sequence for shellsort; loc_3006A40: loads
+    off_3006B14 = divsi3 and divides r0 (= gap) by 3, looping while quotient > 0; loc_30069D4-loc_3006A26: copies
+    a 32-byte element to sp, then shifts arr[i-gap] up while arr[i-gap] > temp key — classic insertion-sort inner
+    loop with stride gap; r4 = r9<<2 and ldr at [r3<<5 + r4 + base] show the comparison key is the word at offset
+    keyIndex*4 of each 0x20-byte element; Final store at loc_3006A26 writes the buffered element to slot i (or last
+    shifted position), leaving the array sorted in place; returns 0'
   refs:
   - bn6f/asm/asm38.s:2112
   - 0x0814DA9C divsi3_814DA9C
   reproduce: python3 tools/asmcat.py 0x030069A8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check shellSortByKey
-  result: 7 predictions held on every call that met their condition (15 different calls from 8 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: battles1 1; beastsp_r1 1 2 9; beastsp_r2b 1 3; beastsp_r6 1 34; beastsp_r8 1; beastsp_r9 11 23;
-    scn_w4m_mail 1; story8 1 2 3
+  result: 7 predictions held on every call that met their condition (15 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: battles1 1; beastsp_r1 1 2 9; beastsp_r2b 1 3; beastsp_r6 1 34; beastsp_r8 1; beastsp_r9 11 23; scn_w4m_mail
+    1; story8 1 2 3
   predictions:
   - when: r1 >= 2
     then: after(s32(r0 + r2 * 4)) <= after(s32(r0 + 32 + r2 * 4))
@@ -77,8 +76,8 @@ coverage:
 - story8
 - story9
 open_questions:
-- Which game subsystem owns the 32-byte record and its key field (callers unknown), so a subsystem prefix
-  and a more semantic name are not yet determinable
+- Which game subsystem owns the 32-byte record and its key field (callers unknown), so a subsystem prefix and a
+  more semantic name are not yet determinable
 - Whether the key field offset argument is ever passed nonzero in practice
 sources:
 - wf investigate investigate-20261018-212108
@@ -92,10 +91,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: In-place ascending shellsort of an array of 32-byte records, keyed by one signed 32-bit
-    word chosen by index.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: In-place ascending shellsort of an array of 32-byte records, keyed by one signed 32-bit word chosen by
+    index.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_30069A8

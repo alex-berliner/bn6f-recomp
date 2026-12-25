@@ -2,21 +2,20 @@ name: battle_moveAcrossPanelsThenDestroy
 address: '0x080CEA42'
 kind: function
 status: confirmed
-summary: Battle-object state handler that slides the object along X in 8-frame bursts, updating its panel
-  and collision region as it crosses panels, and eventually sets its own state to destroy.
+summary: Battle-object state handler that slides the object along X in 8-frame bursts, updating its panel and collision
+  region as it crosses panels, and eventually sets its own state to destroy.
 interface: (r5 = battle object ptr, fields read/written in place) -> r0 = 0; destroys object when done
-details: 'Each frame it decrements oBattleObject_Timer; while the timer runs it advances X by XVelocity,
-  converts screen XY to panel coords, and when the panel column changes it writes the new PanelX into
-  both the object and its CollisionDataPtr and calls object_setCollisionRegion to reregister in the new
-  region. When the timer expires it snaps position via object_setCoordinatesFromPanels and decrements
-  ExtraVars, which acts as a repeat counter: >0 reloads Timer with 8, otherwise it sets state CUR_STATE_DESTROY
-  and clears the collision region. So the object moves in discrete 8-frame hops of constant XVelocity,
-  one per ExtraVars count.
+details: 'Each frame it decrements oBattleObject_Timer; while the timer runs it advances X by XVelocity, converts
+  screen XY to panel coords, and when the panel column changes it writes the new PanelX into both the object and
+  its CollisionDataPtr and calls object_setCollisionRegion to reregister in the new region. When the timer expires
+  it snaps position via object_setCoordinatesFromPanels and decrements ExtraVars, which acts as a repeat counter:
+  >0 reloads Timer with 8, otherwise it sets state CUR_STATE_DESTROY and clears the collision region. So the object
+  moves in discrete 8-frame hops of constant XVelocity, one per ExtraVars count.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object state handler that slides
-  the object along X, updating its panel/collision region as it crosses panels, repeating a fixed number
-  of 8-frame bursts before destroying itself.
+  The summary before the check on recorded calls (2026-12-25): Battle-object state handler that slides the object
+  along X, updating its panel/collision region as it crosses panels, repeating a fixed number of 8-frame bursts
+  before destroying itself.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: in a fixed number of bursts.
@@ -25,31 +24,30 @@ details: 'Each frame it decrements oBattleObject_Timer; while the timer runs it 
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: sub r0,#1 / strh oBattleObject_Timer with bne skipping to the X-move block shows a per-frame
-    timer driving motion; ldr XVelocity / add to X / str X then convertXYToPanelXY shows horizontal movement
-    converted to panel coords; cmp new panel vs oBattleObject_PanelX, then strb to PanelX and CollisionDataPtr
-    + object_setCollisionRegion(1) updates collision on panel change; ExtraVars decrement with ble loc_80CEA7E
-    and Timer reset to 8 shows a burst-repeat counter; mov r0,#CUR_STATE_DESTROY into state field + object_clearCollisionRegion
-    is the self-destroy path
+  detail: sub r0,#1 / strh oBattleObject_Timer with bne skipping to the X-move block shows a per-frame timer driving
+    motion; ldr XVelocity / add to X / str X then convertXYToPanelXY shows horizontal movement converted to panel
+    coords; cmp new panel vs oBattleObject_PanelX, then strb to PanelX and CollisionDataPtr + object_setCollisionRegion(1)
+    updates collision on panel change; ExtraVars decrement with ble loc_80CEA7E and Timer reset to 8 shows a burst-repeat
+    counter; mov r0,#CUR_STATE_DESTROY into state field + object_clearCollisionRegion is the self-destroy path
   refs:
   - bn6f/asm/asm31.s:49276
   - 0x0800E258 convertXYToPanelXY_800E258
   - 0x0801A074 object_clearCollisionRegion
   - 0x0801A07C object_setCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080CEA42
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_moveAcrossPanelsThenDestroy
-  result: 9 predictions held on every call that met their condition (18 different calls from 6 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r6 1 5 8 16; scn_n_r11_ai3 8 16; scn_n_r11_ai4 1 5 8 16; scn_n_r11_ai5 5 8; scn_n_r11_aib
-    1 16; scn_n_r11_aie 1 5 8 16
+  result: 9 predictions held on every call that met their condition (18 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r6 1 5 8 16; scn_n_r11_ai3 8 16; scn_n_r11_ai4 1 5 8 16; scn_n_r11_ai5 5 8; scn_n_r11_aib 1 16;
+    scn_n_r11_aie 1 5 8 16
   predictions:
   - when: calls(convertXYToPanelXY_800E258) >= 1 and calls(object_setCoordinatesFromPanels) == 0
     then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
@@ -57,8 +55,7 @@ evidence:
   - when: '1'
     then: unchanged(BattleObject(r5).YCoord)
     round: 2
-  - when: after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX and after(BattleObject(r5).PanelX)
-      in [1,2,3,4,5,6]
+  - when: after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX and after(BattleObject(r5).PanelX) in [1,2,3,4,5,6]
     then: calls(object_setCollisionRegion) >= 1 or calls(object_updateCollisionPanels) >= 1
     round: 2
   - when: after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX
@@ -80,8 +77,8 @@ evidence:
     then: unchanged(BattleObject(r5).CurState)
     round: 2
 open_questions:
-- Which attack/attack card or enemy spawns this state (no known callers), so the exact game context and
-  what ExtraVars originally held are unconfirmed
+- Which attack/attack card or enemy spawns this state (no known callers), so the exact game context and what ExtraVars
+  originally held are unconfirmed
 - Whether the 8-frame Timer value is fixed by design or patched by a caller before entry
 sources:
 - wf investigate investigate-20261018-230610
@@ -95,10 +92,14 @@ changes:
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object state handler that slides the object along X, updating its panel/collision
-    region as it crosses panels, repeating a fixed number of 8-frame bursts before destroying itself.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object state handler that slides the object along X, updating its panel/collision region as it crosses
+    panels, repeating a fixed number of 8-frame bursts before destroying itself.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CEA42

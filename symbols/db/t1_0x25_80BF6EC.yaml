@@ -2,33 +2,32 @@ name: t1_0x25_80BF6EC
 address: '0x080BF6EC'
 kind: function
 status: confirmed
-summary: Per-frame handler for type 1 object 0x25. It runs a state handler picked by the current state,
-  then updates the object's sprite.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: three state handlers
-  (the state 0 handler was not tested under its condition).
+summary: Per-frame handler for type 1 object 0x25. It runs a state handler picked by the current state, then updates
+  the object's sprite.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: three state handlers (the state
+  0 handler was not tested under its condition).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads CurState and uses it to index a three-entry pointer table. The handlers are
-    battle_setupObjectSpriteAtRelated, battle_objectDispatchAction and object_freeEnemyActor. After the
-    handler returns, it always calls object_updateSprite.
+  detail: The function loads CurState and uses it to index a three-entry pointer table. The handlers are battle_setupObjectSpriteAtRelated,
+    battle_objectDispatchAction and object_freeEnemyActor. After the handler returns, it always calls object_updateSprite.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is sub_8003C7A, which has no description, so the calling context is not known
-    from this input.
+  detail: The only caller is sub_8003C7A, which has no description, so the calling context is not known from this
+    input.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x25_80BF6EC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t1_0x25_80BF6EC
-  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 235 611 643; scn_w4b_r9_c111 1 2 3 235 611 643
   predictions:
   - when: '1'
@@ -51,8 +50,8 @@ evidence:
     then: calls(object_freeEnemyActor) == 1
     round: 2
 open_questions:
-- The table is indexed by CurState as a raw byte offset, so the valid state values are probably 0, 4 and
-  8, but this is not confirmed. The exact meaning of each state is inferred from the callee names only.
+- The table is indexed by CurState as a raw byte offset, so the valid state values are probably 0, 4 and 8, but
+  this is not confirmed. The exact meaning of each state is inferred from the callee names only.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -61,8 +60,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame handler for type 1 object 0x25. It runs one of three state handlers picked
-    by the current state, then updates the object''s sprite.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame handler for type 1 object 0x25. It runs one of three state handlers picked by the current state,
+    then updates the object''s sprite.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

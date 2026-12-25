@@ -2,30 +2,30 @@ name: battleObject_dispatchTimeFreezeState_80E64A0
 address: '0x080E64A0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchTimeFreezeState_80E64A0. Dispatches the time freeze object''s
-  current action to a handler: screen dim, middle step (sub_80E64C4) or screen undim, with the second
-  action running none of these three.'
+summary: 'Proposed name: battleObject_dispatchTimeFreezeState_80E64A0. Dispatches the time freeze object''s current
+  action to a handler: screen dim, middle step (sub_80E64C4) or screen undim, with the second action running none
+  of these three.'
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: chip name banner.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its listed caller is a state dispatcher for a time freeze battle object, which matches a function
-    that routes by state.
+  detail: Its listed caller is a state dispatcher for a time freeze battle object, which matches a function that
+    routes by state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E64A0|battleObject_dispatchTimeFreezeState_80E64A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It indexes a four-entry handler table by oBattleObject_CurAction and calls the chosen routine,
-    and those routines are object_dimScreen, object_drawChipName, sub_80E64C4 and object_undimScreen,
-    which together form a screen dim, banner, and undim sequence.
+  detail: It indexes a four-entry handler table by oBattleObject_CurAction and calls the chosen routine, and those
+    routines are object_dimScreen, object_drawChipName, sub_80E64C4 and object_undimScreen, which together form
+    a screen dim, banner, and undim sequence.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: CurAction is used directly as a byte offset into the word table at off_80E64B4. The four entries
-    are object_dimScreen, object_drawChipName, sub_80E64C4 and object_undimScreen, so CurAction values
-    0, 4, 8 and 12 select them in that order.
+  detail: CurAction is used directly as a byte offset into the word table at off_80E64B4. The four entries are object_dimScreen,
+    object_drawChipName, sub_80E64C4 and object_undimScreen, so CurAction values 0, 4, 8 and 12 select them in that
+    order.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E64A0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,16 +34,16 @@ evidence:
     This supports the order given in the summary.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The handler is called with mov lr, pc followed by bx r1, so it runs as a normal subroutine and
-    returns to the dispatcher, which then pops lr.
+  detail: The handler is called with mov lr, pc followed by bx r1, so it runs as a normal subroutine and returns
+    to the dispatcher, which then pops lr.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dispatchTimeFreezeState_80E64A0
-  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 2 18 19 78 79 137; scn_pg_r9_1 1 2 18 78 136
   predictions:
   - when: BattleObject(r5).CurAction == 0
@@ -87,11 +87,14 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_dispatchTimeFreezeState_80E64A0. Dispatches the time freeze
-    object''s current action to one of four handlers: screen dim, chip name banner, middle step (sub_80E64C4),
-    or screen undim.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_dispatchTimeFreezeState_80E64A0. Dispatches the time freeze object''s current
+    action to one of four handlers: screen dim, chip name banner, middle step (sub_80E64C4), or screen undim.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E64A0

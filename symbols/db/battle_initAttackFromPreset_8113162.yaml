@@ -3,32 +3,31 @@ address: '0x08113162'
 kind: function
 previous_names: []
 status: confirmed
-summary: 'Attack init: calls battle_pickRandomRowObjectFields_810971A and, when that pick yields an attack,
-  arms it with object_setAttack0, consuming randomness. Otherwise the call leaves memory unchanged.'
+summary: 'Attack init: calls battle_pickRandomRowObjectFields_810971A and, when that pick yields an attack, arms
+  it with object_setAttack0, consuming randomness. Otherwise the call leaves memory unchanged.'
 details: 'The summary before the check on recorded calls (2026-12-24): Gunner attack init: picks the row/object
   fields with battle_pickRandomRowObjectFields_810971A (the RNG lives there) and arms the attack (object_setAttack0).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: Gunner; the RNG lives there;
-  the picked values are row/object fields.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: Gunner; the RNG lives there; the picked
+  values are row/object fields.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body lines checked.
-  reproduce: awk 'index($0,"battle_initAttackFromPreset_8113162:")==1{f=1} f{print} f&&/thumb_func_end/{exit}'
-    bn6f/asm/asm32.s
+  reproduce: awk 'index($0,"battle_initAttackFromPreset_8113162:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm32.s
   result: bl battle_pickRandomRowObjectFields_810971A at body line 4, cmp r0,#0, later object_setAttack0
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initAttackFromPreset_8113162
-  result: 8 predictions held on every call that met their condition (11 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (11 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 34; beastsp_r2b 1 169; beastsp_r6 1 67; scn_vm_1 1 5; story5 1 2; story8 1
   predictions:
   - when: '1'
@@ -68,11 +67,15 @@ changes:
   where: bn6f af907472
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Gunner attack init: picks the row/object fields with battle_pickRandomRowObjectFields_810971A
-    (the RNG lives there) and arms the attack (object_setAttack0).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Gunner attack init: picks the row/object fields with battle_pickRandomRowObjectFields_810971A (the RNG
+    lives there) and arms the attack (object_setAttack0).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 stamp:
   rom: rom:62b8f0d737a1285a
   range: 0x08113162-0x081131A2

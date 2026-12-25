@@ -2,11 +2,10 @@ name: menu_lookupSubIndexTableByte_81322D8
 address: '0x081322D8'
 kind: function
 status: confirmed
-summary: 'Proposed name: menu_lookupSubIndexTableByte_81322D8. Reads the byte at +0x12 of the object in
-  r5, uses it as an index into the 4-entry constant byte table byte_81322E4 (0x28, 0x2C, 0x30, 0x00),
-  and returns the selected entry in r0 and the table address in r1.'
-interface: void getUnknownField0x12_81322D8(const void* r5 /*= object*/) -> (u8 r0 tableByte, const u8*
-  r1 tableBase)
+summary: 'Proposed name: menu_lookupSubIndexTableByte_81322D8. Reads the byte at +0x12 of the object in r5, uses
+  it as an index into the 4-entry constant byte table byte_81322E4 (0x28, 0x2C, 0x30, 0x00), and returns the selected
+  entry in r0 and the table address in r1.'
+interface: void getUnknownField0x12_81322D8(const void* r5 /*= object*/) -> (u8 r0 tableByte, const u8* r1 tableBase)
 details: 'Takes an object pointer in r5, reads an unsigned byte from offset 0x12 of that object
 
   (likely a small sub-index/state field), and uses it as an index into a hard-coded 4-entry
@@ -15,14 +14,13 @@ details: 'Takes an object pointer in r5, reads an unsigned byte from offset 0x12
 
   in r0 and the table''s base address in r1 (so the caller can address nearby entries).
 
-  No memory writes; no registers besides r0/r1 are r1 = r5''s object data. Constants 0x28/0x2C/0x30/0x00
-  are multiples of 4, suggesting the table may encode byte counts, stride, or offsets
+  No memory writes; no registers besides r0/r1 are r1 = r5''s object data. Constants 0x28/0x2C/0x30/0x00 are multiples
+  of 4, suggesting the table may encode byte counts, stride, or offsets
 
   rather than ASCII/IDs.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -38,8 +36,8 @@ evidence:
   reproduce: './wf capture --function sub_81322D8
 
     ./wf verify --function sub_81322D8 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    177 out of domain (verify run convert-20261011-205830-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 177 out
+    of domain (verify run convert-20261011-205830-verify-2)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -60,35 +58,34 @@ evidence:
   reproduce: grep -l '^081322d8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads the byte at [r5+0x12], uses it as an index into the constant table byte_81322E4
-    (values 0x28, 0x2C, 0x30, 0x00), and returns the entry in r0 with the table address in r1.
+  detail: The function loads the byte at [r5+0x12], uses it as an index into the constant table byte_81322E4 (values
+    0x28, 0x2C, 0x30, 0x00), and returns the entry in r0 with the table address in r1.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only listed caller is menu_dispatchStateHandler, which suggests the lookup is used by menu
-    code, but that caller is not confirmed to be the only user.
+  detail: The only listed caller is menu_dispatchStateHandler, which suggests the lookup is used by menu code, but
+    that caller is not confirmed to be the only user.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322D8|menu_lookupSubIndexTableByte_81322D8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322D8|menu_lookupSubIndexTableByte_81322D8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 10016; null deterministic): return:0:
-    display_io@10018 x132, sound_io@10018 x22; return:1: display_io@10018 x132, sound_io@10018 x22; skip:
-    display_io@10018 x1068, sound_io@10018 x178. Screenshots: no screenshots Verdict hypothesis: Only
-    display_io and sound_io registers differ, and the screen does not change, so the picture says nothing
-    about the table lookup.'
+  detail: 'interventions on menus3 (first executed at game frame 10016; null deterministic): return:0: display_io@10018
+    x132, sound_io@10018 x22; return:1: display_io@10018 x132, sound_io@10018 x22; skip: display_io@10018 x1068,
+    sound_io@10018 x178. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io registers
+    differ, and the screen does not change, so the picture says nothing about the table lookup.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_81322D8 --intervention skip --route menus3 --frames 120
   result: 'skip: display_io@10018 x1068, sound_io@10018 x178'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The assembly is ldrb r0,[r5,#0x12], then loads the table base into r1 and does ldrb r0,[r1,r0].
-    The table is four bytes: 0x28, 0x2C, 0x30, 0x00. The r0 result is the selected entry and r1 still
-    holds the table address, so both outputs match the meaning.'
+  detail: 'The assembly is ldrb r0,[r5,#0x12], then loads the table base into r1 and does ldrb r0,[r1,r0]. The table
+    is four bytes: 0x28, 0x2C, 0x30, 0x00. The r0 result is the selected entry and r1 still holds the table address,
+    so both outputs match the meaning.'
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322D8' bn6f | grep -v '// symdb:'
@@ -100,24 +97,24 @@ evidence:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The readable C names the +0x12 byte PanelX. That name is a guess from the summary and is not
-    confirmed, so the meaning should describe it only as the object's +0x12 sub-index byte.
+  detail: The readable C names the +0x12 byte PanelX. That name is a guess from the summary and is not confirmed,
+    so the meaning should describe it only as the object's +0x12 sub-index byte.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The only caller, menu_dispatchStateHandler, is a probable menu state dispatcher, which is consistent
-    with a small menu-side table lookup. The caller does not prove the purpose of the table.
+  detail: The only caller, menu_dispatchStateHandler, is a probable menu state dispatcher, which is consistent with
+    a small menu-side table lookup. The caller does not prove the purpose of the table.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check menu_lookupSubIndexTableByte_81322D8
-  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: menus3 1 2
   predictions:
   - when: '1'
@@ -127,8 +124,7 @@ evidence:
     then: out(r1) == 0x81322E4
     round: 1
   - when: '1'
-    then: u8(0x81322E4) == 0x28 and u8(0x81322E5) == 0x2C and u8(0x81322E6) == 0x30 and u8(0x81322E7)
-      == 0
+    then: u8(0x81322E4) == 0x28 and u8(0x81322E5) == 0x2C and u8(0x81322E6) == 0x30 and u8(0x81322E7) == 0
     round: 1
   - when: u8(r5 + 0x12) < 4
     then: out(r0) in [0x28, 0x2C, 0x30, 0]
@@ -162,17 +158,20 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:
 - menus3
 open_questions:
 - What struct is r5 pointing to (likely a sub-state / small-object record given the small table)?
-- 'What do the returned bytes (0x28, 0x2C, 0x30, 0x00) represent: byte sizes, offsets, frame counts, or
-  flags?'
+- 'What do the returned bytes (0x28, 0x2C, 0x30, 0x00) represent: byte sizes, offsets, frame counts, or flags?'
 - Why does the function also return the table base in r1 - does the caller index further into it?
 - Is the 4th entry (0x00) a sentinel for an out-of-bounds index, or a legitimate "no value" case?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-205830
 - recomp 1b62f8a
@@ -193,8 +192,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
   - 'result: captures at exit: r0 int 0x28, 0x30'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:dc9929fdb7fa02f2

@@ -2,56 +2,52 @@ name: object_screenDimUpdate
 address: '0x080E34E0'
 kind: function
 status: confirmed
-summary: Per-frame update routine for a battle screen-dim effect object. It dispatches on the object's
-  CurAction to dim the screen (0), run the chip use step (4), wait and then end the phase (8), or undim
-  the screen (12).
-interface: (r5 = battle object, no args via r0-r3) -> r0 = value returned by the dispatched handler; called
-  via bl so lr must be set
-details: 'A tiny dispatcher: it reads the object''s oBattleObject_CurAction from r5 and tail-calls one
-  of four Thumb handlers from off_80E34F4: object_dimScreen (dim the screen), sub_800BBA8 (unknown step),
-  battle_wait60ThenEndPhase (wait 60 frames then advance the battle phase), object_undimScreen (restore
-  the screen). It uses the bl-style ''mov lr, pc; bx r1'' tail-call so the dispatched routine''s return
-  goes straight back to this function''s caller. The four actions form a dim -> (something) -> timed wait
-  -> undim sequence, consistent with a scripted screen-darkening cut-in (e.g. dark power/big attack intro)
-  implemented as a standard battle object.
+summary: Per-frame update routine for a battle screen-dim effect object. It dispatches on the object's CurAction
+  to dim the screen (0), run the chip use step (4), wait and then end the phase (8), or undim the screen (12).
+interface: (r5 = battle object, no args via r0-r3) -> r0 = value returned by the dispatched handler; called via
+  bl so lr must be set
+details: 'A tiny dispatcher: it reads the object''s oBattleObject_CurAction from r5 and tail-calls one of four Thumb
+  handlers from off_80E34F4: object_dimScreen (dim the screen), sub_800BBA8 (unknown step), battle_wait60ThenEndPhase
+  (wait 60 frames then advance the battle phase), object_undimScreen (restore the screen). It uses the bl-style
+  ''mov lr, pc; bx r1'' tail-call so the dispatched routine''s return goes straight back to this function''s caller.
+  The four actions form a dim -> (something) -> timed wait -> undim sequence, consistent with a scripted screen-darkening
+  cut-in (e.g. dark power/big attack intro) implemented as a standard battle object.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: hold (action 4 is only shown
-  to call battle_chipUseStep).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: hold (action 4 is only shown to call
+  battle_chipUseStep).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r5,#oBattleObject_CurAction]; ldr r1,[r1,r0]; bx r1 — classic state-machine dispatch
-    on the object's current action; off_80E34F4 entries are exactly object_dimScreen, sub_800BBA8, battle_wait60ThenEndPhase,
-    object_undimScreen; battle_wait60ThenEndPhase implies this runs inside the battle object update loop
-    during a phase; the dim/undim pair bracketing the sequence indicates a temporary screen-darkening
-    effect object
+  detail: ldrb r0,[r5,#oBattleObject_CurAction]; ldr r1,[r1,r0]; bx r1 — classic state-machine dispatch on the object's
+    current action; off_80E34F4 entries are exactly object_dimScreen, sub_800BBA8, battle_wait60ThenEndPhase, object_undimScreen;
+    battle_wait60ThenEndPhase implies this runs inside the battle object update loop during a phase; the dim/undim
+    pair bracketing the sequence indicates a temporary screen-darkening effect object
   refs:
   - bn6f/asm/asm31.s:95404
   reproduce: python3 tools/asmcat.py 0x080E34E0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_screenDimUpdate
-  result: 7 predictions held on every call that met their condition (13 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r11 1 18; beastsp_r9 18; scn_anti_r9_1 1 18 78; scn_c12_1 18 139; scn_n_r4_ai18 18 78;
-    scn_w4b_r9_c121 1 18 78
+  result: 7 predictions held on every call that met their condition (13 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 18; beastsp_r9 18; scn_anti_r9_1 1 18 78; scn_c12_1 18 139; scn_n_r4_ai18 18 78; scn_w4b_r9_c121
+    1 18 78
   predictions:
   - when: BattleObject(r5).CurAction == 0
-    then: calls(object_dimScreen) == 1 and calls(object_undimScreen) == 0 and calls(battle_chipUseStep)
-      == 0
+    then: calls(object_dimScreen) == 1 and calls(object_undimScreen) == 0 and calls(battle_chipUseStep) == 0
     round: 2
   - when: BattleObject(r5).CurAction == 4
-    then: calls(battle_chipUseStep) == 1 and calls(battle_wait60ThenEndPhase) == 0 and calls(object_dimScreen)
-      == 0
+    then: calls(battle_chipUseStep) == 1 and calls(battle_wait60ThenEndPhase) == 0 and calls(object_dimScreen) ==
+      0
     round: 2
   - when: BattleObject(r5).CurAction == 8
     then: calls(battle_wait60ThenEndPhase) == 1 and calls(battle_chipUseStep) == 0 and calls(object_undimScreen)
@@ -85,10 +81,14 @@ changes:
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update routine for a battle screen-dim effect object, dispatching on the object''s
-    CurAction to dim, hold, wait-and-end, or undim the screen.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update routine for a battle screen-dim effect object, dispatching on the object''s CurAction
+    to dim, hold, wait-and-end, or undim the screen.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E34E0

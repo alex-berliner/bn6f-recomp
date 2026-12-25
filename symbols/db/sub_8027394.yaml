@@ -2,21 +2,19 @@ name: sub_8027394
 address: '0x08027394'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleState_resetIndexAndPhase_8027394. Sets the custom screen menu state (byte
-  +1 of the S20364C0 structure at r5) to 4 and zeroes the halfword at +2 (StateHandled and CustMenuStep),
-  returning 0 with Z set.'
-interface: void sub_8027394(battle_obj_t* obj /* r5 */); returns r0 = 0 with N/Z flags set from that 0
-  (Z=1)
-details: "Very small state-transition helper on a battle object/state struct passed in r5:\n  - obj+1\
-  \ (byte)  = 4      (state/mode field set to 4)\n  - obj+2 (halfword) = 0   (cleared; likely a timer,\
-  \ cooldown, or animation counter)\nr0 is left holding 0 and the N/Z flags are set from it, so callers\
-  \ can branch on the zero\nresult immediately after the call. No other registers or flags are meaningful\
-  \ on exit.\nThe listing shows a literal pool word (dword_20349A0) after the return; it is data, not\
-  \ code.\nIn BN6-style battle object structs, byte +1 behaving as a state/mode selector and halfword\
-  \ +2\nas a counter fits the usual obj-work pattern, but which state 4 means (e.g. inactive, custom\n\
-  phase, waiting) is not confirmed from this snippet alone.\n\nThe summary before the check on recorded\
-  \ calls (2026-12-25): Proposed name: battleState_resetIndexAndPhase_8027394. Puts the battle object\
-  \ at r5 into state 4 and zeroes its halfword field (likely a timer/counter), returning 0.\n"
+summary: 'Proposed name: battleState_resetIndexAndPhase_8027394. Sets the custom screen menu state (byte +1 of the
+  S20364C0 structure at r5) to 4 and zeroes the halfword at +2 (StateHandled and CustMenuStep), returning 0 with
+  Z set.'
+interface: void sub_8027394(battle_obj_t* obj /* r5 */); returns r0 = 0 with N/Z flags set from that 0 (Z=1)
+details: "Very small state-transition helper on a battle object/state struct passed in r5:\n  - obj+1 (byte)  =\
+  \ 4      (state/mode field set to 4)\n  - obj+2 (halfword) = 0   (cleared; likely a timer, cooldown, or animation\
+  \ counter)\nr0 is left holding 0 and the N/Z flags are set from it, so callers can branch on the zero\nresult\
+  \ immediately after the call. No other registers or flags are meaningful on exit.\nThe listing shows a literal\
+  \ pool word (dword_20349A0) after the return; it is data, not code.\nIn BN6-style battle object structs, byte\
+  \ +1 behaving as a state/mode selector and halfword +2\nas a counter fits the usual obj-work pattern, but which\
+  \ state 4 means (e.g. inactive, custom\nphase, waiting) is not confirmed from this snippet alone.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Proposed name: battleState_resetIndexAndPhase_8027394. Puts\
+  \ the battle object at r5 into state 4 and zeroes its halfword field (likely a timer/counter), returning 0.\n"
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -24,16 +22,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
-    sub_8027394
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_8027394
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8027394
 
     ./wf verify --function sub_8027394 --snapshots build-snapshots'
-  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    182 out of domain (verify run convert-20261008-230952-verify-9)'
+  result: 'captured calls: 3 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 182 out of
+    domain (verify run convert-20261008-230952-verify-9)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,42 +51,41 @@ evidence:
   reproduce: grep -l '^08027394 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function stores the constant 4 into the byte at [r5+1] and zero into the halfword at [r5+2],
-    with no other work, which is a plain state reset.
+  detail: The function stores the constant 4 into the byte at [r5+1] and zero into the halfword at [r5+2], with
+    no other work, which is a plain state reset.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its only known caller is chatbox_dispatchStateHandler_802728C, a battle chat window dispatcher
-    that selects state handlers by a state byte, so the reset likely belongs to the same state machine.
+  detail: Its only known caller is chatbox_dispatchStateHandler_802728C, a battle chat window dispatcher that selects
+    state handlers by a state byte, so the reset likely belongs to the same state machine.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027394|battleState_resetIndexAndPhase_8027394'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027394|battleState_resetIndexAndPhase_8027394' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus2 (first executed at game frame 11360; null deterministic): return:0:
-    oam@11363 x117, display_io@11362 x828, sound_io@11362 x138, screen@36 x59; return:1: oam@11363 x117,
-    display_io@11362 x828, sound_io@11362 x138, screen@36 x59; skip: oam@11363 x117, display_io@11362
-    x864, sound_io@11362 x144, screen@36 x59. Screenshots: Baseline and patched show the same chip-select
-    screen, but the red cursor marker sits in a different slot in the patched frames, and the diff marks
-    the cursor box. Verdict probable: The chip-select cursor position changes, which is consistent with
-    resetting a battle index and phase. Any state change that moves the cursor would look the same, so
-    the meaning is not singled out.'
+  detail: 'interventions on menus2 (first executed at game frame 11360; null deterministic): return:0: oam@11363
+    x117, display_io@11362 x828, sound_io@11362 x138, screen@36 x59; return:1: oam@11363 x117, display_io@11362
+    x828, sound_io@11362 x138, screen@36 x59; skip: oam@11363 x117, display_io@11362 x864, sound_io@11362 x144,
+    screen@36 x59. Screenshots: Baseline and patched show the same chip-select screen, but the red cursor marker
+    sits in a different slot in the patched frames, and the diff marks the cursor box. Verdict probable: The chip-select
+    cursor position changes, which is consistent with resetting a battle index and phase. Any state change that
+    moves the cursor would look the same, so the meaning is not singled out.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_8027394 --intervention skip --route menus2 --frames 120
   result: 'skip: oam@11363 x117, display_io@11362 x864, sound_io@11362 x144, screen@36 x59'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8027394
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; menus2 1 2
   predictions:
   - when: '1'
@@ -114,8 +110,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0.c by tools/layout.py (the
-    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0.c by tools/layout.py (the regroup of
+    the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-15'
@@ -127,11 +123,15 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleState_resetIndexAndPhase_8027394. Puts the battle object at r5 into
-    state 4 and zeroes its halfword field (likely a timer/counter), returning 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleState_resetIndexAndPhase_8027394. Puts the battle object at r5 into state 4 and zeroes
+    its halfword field (likely a timer/counter), returning 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0.c
 coverage:
 - battlesweep
@@ -158,8 +158,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 3 calls, struct eS20364C0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:65cde94dd17436a0

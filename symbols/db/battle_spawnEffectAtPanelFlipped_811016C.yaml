@@ -2,32 +2,31 @@ name: battle_spawnEffectAtPanelFlipped_811016C
 address: '0x0811016C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnEffectAtPanelFlipped_811016C. Spawns effect 0x14 at the screen position
-  of the panel given by the arguments, with bit 0x100 set when the object''s alliance and direction flip
-  differ.'
+summary: 'Proposed name: battle_spawnEffectAtPanelFlipped_811016C. Spawns effect 0x14 at the screen position of
+  the panel given by the arguments, with bit 0x100 set when the object''s alliance and direction flip differ.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: The function converts the incoming panel column and row to screen coordinates with object_getCoordinatesForPanels,
-    then passes them to spawn_t1_0x0_EffectObject. The flag value combines the alliance XOR direction
-    flip, shifted left by 8, with a constant 0x14.
+    then passes them to spawn_t1_0x0_EffectObject. The flag value combines the alliance XOR direction flip, shifted
+    left by 8, with a constant 0x14.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_810F660, which takes the same kind of panel-based effect path. This suggests
-    it is a helper for placing effects on the battle field.
+  detail: Its only caller is sub_810F660, which takes the same kind of panel-based effect path. This suggests it
+    is a helper for placing effects on the battle field.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811016C|battle_spawnEffectAtPanelFlipped_811016C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code matches sub_811013C almost line for line. The only difference is the effect id, 0x14
-    instead of 0x15, loaded from a literal pool entry.
+  detail: The code matches sub_811013C almost line for line. The only difference is the effect id, 0x14 instead
+    of 0x15, loaded from a literal pool entry.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811016C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The alliance XOR direction flip is shifted left by 8 and ORed into the effect id. The XOR is
-    zero only when the two values are equal, so the bit is set exactly when they differ.
+  detail: The alliance XOR direction flip is shifted left by 8 and ORed into the effect id. The XOR is zero only
+    when the two values are equal, so the bit is set exactly when they differ.
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_getCoordinatesForPanels converts the panel arguments to screen x and y, and spawn_t1_0x0_EffectObject
@@ -37,12 +36,12 @@ evidence:
   detail: The only caller, sub_810F660, has no entry, so the use of this function cannot be checked further.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnEffectAtPanelFlipped_811016C
-  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r6 1 2; scn_st2_r11_ed 1 2; scn_st_r11_ed 1 2
   predictions:
   - when: '1'
@@ -84,5 +83,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_811016C

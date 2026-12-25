@@ -2,21 +2,21 @@ name: battleObject_beastSp_initSprite_80A8674
 address: '0x080A8674'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_beastSp_initSprite_80A8674. Sets up the beast SP object: loads its
-  sprite and animation, turns off the shadow, sets its state to 4 and runs the first battle update.'
+summary: 'Proposed name: battleObject_beastSp_initSprite_80A8674. Sets up the beast SP object: loads its sprite
+  and animation, turns off the shadow, sets its state to 4 and runs the first battle update.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm29.c, installed by recomp ea6a29c6; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm29.c
   reproduce: git log -1 --format=%h -S'Next sub_80A8674(' -- cport/src/game
   result: ea6a29c6
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is battleObject_dispatchUpdateByCurAction_80A8654, a per-action battle
-    object dispatcher, so this is a one-time setup path for a battle object of the beast SP kind.
+  detail: Its only listed caller is battleObject_dispatchUpdateByCurAction_80A8654, a per-action battle object dispatcher,
+    so this is a one-time setup path for a battle object of the beast SP kind.
   refs:
   - cport/src/game/asm29.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A8674|battleObject_beastSp_initSprite_80A8674'
@@ -24,20 +24,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm29.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls beastSP_initOrUpdate, then sprite_load with gfx 0x80, palette 0x10 and sprite 0x27,
-    starts animation 0, loads animation data, disables the shadow, writes 4 to the state byte at +8, clears
-    the word at +0x24, and finishes with battle_beastSP_updateOrInit.
+  detail: It calls beastSP_initOrUpdate, then sprite_load with gfx 0x80, palette 0x10 and sprite 0x27, starts animation
+    0, loads animation data, disables the shadow, writes 4 to the state byte at +8, clears the word at +0x24, and
+    finishes with battle_beastSP_updateOrInit.
   refs:
   - cport/src/game/asm29.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_beastSp_initSprite_80A8674
-  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -73,5 +73,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A8674

@@ -2,53 +2,52 @@ name: ai_lookupDifficultyTierByteA_81014E8
 address: '0x081014E8'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_lookupDifficultyTierByteA_81014E8. Looks up one byte from a fixed four-entry
-  table {2, 3, 3, 4} through sub_800FE28, for the object in r5, and returns it.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: using the object in
-  r5 as the index (r5 is passed on, but the held prediction shows the byte is selected by the result of
-  battle_getAiDifficultyTier_800FE36).
+summary: 'Proposed name: ai_lookupDifficultyTierByteA_81014E8. Looks up one byte from a fixed four-entry table {2,
+  3, 3, 4} through sub_800FE28, for the object in r5, and returns it.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: using the object in r5 as the
+  index (r5 is passed on, but the held prediction shows the byte is selected by the result of battle_getAiDifficultyTier_800FE36).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only loads a pointer to a constant word (0x04030302) and tail-calls sub_800FE28
-    with it, so it is a thin wrapper that selects one data table for the shared lookup routine.
+  detail: The function only loads a pointer to a constant word (0x04030302) and tail-calls sub_800FE28 with it,
+    so it is a thin wrapper that selects one data table for the shared lookup routine.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_800FE28 is described as a lookup into the AI difficulty tier table, and sub_810168C calls
-    this function alongside sub_8101510, which suggests the two are sibling table selectors.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81014E8|ai_lookupDifficultyTierByteA_81014E8'
-    bn6f | grep -v '// symdb:'
+  detail: sub_800FE28 is described as a lookup into the AI difficulty tier table, and sub_810168C calls this function
+    alongside sub_8101510, which suggests the two are sibling table selectors.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81014E8|ai_lookupDifficultyTierByteA_81014E8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The word at dword_81014F8 is 0x4030302, which in little-endian byte order is 02, 03, 03, 04,
-    matching the readable C comment.
+  detail: The word at dword_81014F8 is 0x4030302, which in little-endian byte order is 02, 03, 03, 04, matching
+    the readable C comment.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81014E8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function loads the table address into r0, calls sub_800FE28 with the object in r5, and returns
-    the callee's r0. It has no other logic.
+  detail: The function loads the table address into r0, calls sub_800FE28 with the object in r5, and returns the
+    callee's r0. It has no other logic.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The 'difficulty tier' wording depends on sub_800FE28, which is only a hypothesis here. The C
-    for sub_800FE28 is not in the context, so the table's meaning rests on that callee's summary.
+  detail: The 'difficulty tier' wording depends on sub_800FE28, which is only a hypothesis here. The C for sub_800FE28
+    is not in the context, so the table's meaning rests on that callee's summary.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_lookupDifficultyTierByteA_81014E8
-  result: 5 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r5 1
   predictions:
   - when: '1'
@@ -89,10 +88,14 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_lookupDifficultyTierByteA_81014E8. Looks up one byte from a fixed four-entry
-    table {2, 3, 3, 4} through sub_800FE28, using the object in r5 as the index.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_lookupDifficultyTierByteA_81014E8. Looks up one byte from a fixed four-entry table {2,
+    3, 3, 4} through sub_800FE28, using the object in r5 as the index.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_81014E8

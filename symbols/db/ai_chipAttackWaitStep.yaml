@@ -2,42 +2,41 @@ name: ai_chipAttackWaitStep
 address: '0x080EE604'
 kind: function
 status: confirmed
-summary: 'AI chip-attack state step: on first run decrements a counter on the temp attack object and starts
-  a 6-frame wait timer, then clears the attack links and exits the attack state when the timer expires.'
+summary: 'AI chip-attack state step: on first run decrements a counter on the temp attack object and starts a 6-frame
+  wait timer, then clears the attack links and exits the attack state when the timer expires.'
 interface: (r7 = AI attack vars struct, r5 = battle object) -> updates StepTimer, AttackElement, TempAttackObjectPtr->0x10;
-  on expiry clears RelatedObject1Ptr and AIData TempAttackObjectPtr and calls object_exitAttackState;
-  no return value
+  on expiry clears RelatedObject1Ptr and AIData TempAttackObjectPtr and calls object_exitAttackState; no return
+  value
 details: 'Uses oAIAttackVars_AttackElement as a phase flag: when it is 0, the function reads AIData_TempAttackObjectPtr
-  from the battle object, decrements byte 0x10 of that temp attack object (likely remaining shots/uses),
-  sets StepTimer to 6, and sets AttackElement to 4 so the init runs only once. Every call then decrements
-  StepTimer; while it stays >= 0 the function just returns. Once the timer goes negative, it nulls oBattleObject_RelatedObject1Ptr
-  and AIData_TempAttackObjectPtr and calls object_exitAttackState to end the attack. This matches an AI-driven
-  chip attack that fires (count tracked in the temp object) then waits briefly before releasing the spawned
-  attack object.'
+  from the battle object, decrements byte 0x10 of that temp attack object (likely remaining shots/uses), sets StepTimer
+  to 6, and sets AttackElement to 4 so the init runs only once. Every call then decrements StepTimer; while it stays
+  >= 0 the function just returns. Once the timer goes negative, it nulls oBattleObject_RelatedObject1Ptr and AIData_TempAttackObjectPtr
+  and calls object_exitAttackState to end the attack. This matches an AI-driven chip attack that fires (count tracked
+  in the temp object) then waits briefly before releasing the spawned attack object.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne guards one-time init with strb #4 back to
-    AttackElement; ldr r0,[r5,#oBattleObject_AIDataPtr]; ldr TempAttackObjectPtr; dec r0,#0x10 — modifies
-    the spawned attack object''s counter; mov r0,#6; strh StepTimer, then sub/bge loop implements the
-    frame-wait; str #0 to RelatedObject1Ptr and AIData TempAttackObjectPtr plus bl object_exitAttackState
-    shows teardown on expiry; Recorded route is ''chips'', consistent with a chip-driven AI attack sequence'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne guards one-time init with strb #4 back to AttackElement;
+    ldr r0,[r5,#oBattleObject_AIDataPtr]; ldr TempAttackObjectPtr; dec r0,#0x10 — modifies the spawned attack object''s
+    counter; mov r0,#6; strh StepTimer, then sub/bge loop implements the frame-wait; str #0 to RelatedObject1Ptr
+    and AIData TempAttackObjectPtr plus bl object_exitAttackState shows teardown on expiry; Recorded route is ''chips'',
+    consistent with a chip-driven AI attack sequence'
   refs:
   - bn6f/asm/asm31.s:117015
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080EE604
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_chipAttackWaitStep
-  result: 5 predictions held on every call that met their condition (14 different calls from 6 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: scn_r4_boss1 1 2 7; scn_st2_r11_ed 1; scn_st2_r11_gn 1 2 7; scn_st_r11_ed 1 2 7; scn_st_r11_gs
-    1; scn_w4p_cs5 1 2 7
+  result: 5 predictions held on every call that met their condition (14 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: scn_r4_boss1 1 2 7; scn_st2_r11_ed 1; scn_st2_r11_gn 1 2 7; scn_st_r11_ed 1 2 7; scn_st_r11_gs 1; scn_w4p_cs5
+    1 2 7
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(u8(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr + 0x10)) == (u8(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr
@@ -76,5 +75,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE604

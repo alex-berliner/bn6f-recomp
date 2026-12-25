@@ -2,52 +2,50 @@ name: battle_spawnPanelBreakEffect
 address: '0x080D6EB0'
 kind: function
 status: confirmed
-summary: Spawns a battle effect object (type 0x8E) on a panel and initializes its position, element, damage
-  and effect flag.
-interface: (r0..r3 = args copied to fields, r6 = damage value) -> r0 = spawned object or 0 on failure;
-  flags from object_spawnType3 used for the success branch
-details: 'Calls object_spawnType3 with spawn type 0x8E, and if the spawn succeeded fills the new battle
-  object: PanelX, PanelY and Element bytes from the caller''s arguments, the DamageAndStaminaDamageCounterDisabler
-  field from r6, and copies AllianceAndDirectionFlip from another object (r5). It then sets bit 0x10 in
-  oObjectHeader_Flags, likely marking this as a non-attacking effect/one-shot object. A small constant
-  table (2,0,4,0,6,0,0xA,0) follows the function, plausibly animation or frame data for the effect.
+summary: Spawns a battle effect object (type 0x8E) on a panel and initializes its position, element, damage and
+  effect flag.
+interface: (r0..r3 = args copied to fields, r6 = damage value) -> r0 = spawned object or 0 on failure; flags from
+  object_spawnType3 used for the success branch
+details: 'Calls object_spawnType3 with spawn type 0x8E, and if the spawn succeeded fills the new battle object:
+  PanelX, PanelY and Element bytes from the caller''s arguments, the DamageAndStaminaDamageCounterDisabler field
+  from r6, and copies AllianceAndDirectionFlip from another object (r5). It then sets bit 0x10 in oObjectHeader_Flags,
+  likely marking this as a non-attacking effect/one-shot object. A small constant table (2,0,4,0,6,0,0xA,0) follows
+  the function, plausibly animation or frame data for the effect.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the effect is a panel-break
-  effect.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the effect is a panel-break effect.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: caller battle_breakFrontPanels marks front panels as type 7 and 'spawns a panel effect on them'
-    at 0x080BAE7A; bl object_spawnType3 with mov r0,#0x8e selects the effect object type; stores to oBattleObject_PanelX/PanelY/Element
-    and Damage field right after the spawn-success branch; orr with 0x10 into oObjectHeader_Flags marks
-    the spawned object's header flag; beq locret_80D6ED4 skips all field writes when the spawn failed
+  detail: caller battle_breakFrontPanels marks front panels as type 7 and 'spawns a panel effect on them' at 0x080BAE7A;
+    bl object_spawnType3 with mov r0,#0x8e selects the effect object type; stores to oBattleObject_PanelX/PanelY/Element
+    and Damage field right after the spawn-success branch; orr with 0x10 into oObjectHeader_Flags marks the spawned
+    object's header flag; beq locret_80D6ED4 skips all field writes when the spawn failed
   refs:
   - bn6f/asm/asm31.s:67517
   - 0x080BAE7A battle_breakFrontPanels
   - 0x081010A0 sub_81010A0
   - 0x08003358 object_spawnType3
   reproduce: python3 tools/asmcat.py 0x080D6EB0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-010606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-010606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnPanelBreakEffect
-  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2; scn_c11_2 1 2; scn_c11_5 1 2
   predictions:
   - when: '1'
     then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x8e
     round: 1
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == r0 & 0xff and after(BattleObject(out(r0)).PanelY) ==
-      r1 & 0xff
+    then: after(BattleObject(out(r0)).PanelX) == r0 & 0xff and after(BattleObject(out(r0)).PanelY) == r1 & 0xff
     round: 1
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Element) == r2 & 0xff
@@ -64,8 +62,8 @@ evidence:
     round: 1
 open_questions:
 - exact meaning of spawn type 0x8E and header flag 0x10
-- which argument carries which field is slightly ambiguous because the push/pop register dump looks garbled;
-  a cleaner read of the prologue would confirm the argument order
+- which argument carries which field is slightly ambiguous because the push/pop register dump looks garbled; a cleaner
+  read of the prologue would confirm the argument order
 sources:
 - wf investigate investigate-20261019-010606
 changes:
@@ -78,10 +76,14 @@ changes:
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns the panel-break battle effect object (type 0x8E) on a panel and initializes its
-    position, element, damage and effect flag.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns the panel-break battle effect object (type 0x8E) on a panel and initializes its position, element,
+    damage and effect flag.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D6EB0

@@ -2,48 +2,43 @@ name: ai_setWoodCharge
 address: '0x080EF990'
 kind: function
 status: confirmed
-summary: Stores ChargeCycles=1 and HitElement=4 (Wood) into the AI attack vars struct at r7 and returns
-  4 in r0.
+summary: Stores ChargeCycles=1 and HitElement=4 (Wood) into the AI attack vars struct at r7 and returns 4 in r0.
 interface: (r0 = unused despite being set, r7 = oAIAttackVars struct) -> stores ChargeCycles=1 and HitElement=4
   into [r7]; returns r0=4, clobbers r1
-details: 'Loads the AI difficulty tier from [r7,#oAIAttackVars_AttackVariant] and compares to 0, but both
-  branch paths set r0=1, so the check is dead code and the stored charge is always 1. It stores 1 as a
-  halfword into oAIAttackVars_ChargeCycles and 4 into oAIAttackVars_HitElement (element id 4 = wood).
-  Returns 4 in r0, likely incidental from the last immediate load. The AiDifficultyTier read hints an
-  unfinished per-difficulty charge value. No callers known, so the choice of element/charge pairing (which
-  attack this configures) is inferred only from the element table.
+details: 'Loads the AI difficulty tier from [r7,#oAIAttackVars_AttackVariant] and compares to 0, but both branch
+  paths set r0=1, so the check is dead code and the stored charge is always 1. It stores 1 as a halfword into oAIAttackVars_ChargeCycles
+  and 4 into oAIAttackVars_HitElement (element id 4 = wood). Returns 4 in r0, likely incidental from the last immediate
+  load. The AiDifficultyTier read hints an unfinished per-difficulty charge value. No callers known, so the choice
+  of element/charge pairing (which attack this configures) is inferred only from the element table.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: with a dead AiDifficultyTier
-  branch.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: with a dead AiDifficultyTier branch.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: strh r0, [r7,#oAIAttackVars_ChargeCycles] with r0=1 on both paths sets charge to 1; mov r0,#4
-    / strh r0,[r7,#oAIAttackVars_HitElement] sets element id 4 (wood); ldrb r1,[r7,#oAIAttackVars_AttackVariant]
-    / cmp/beq is a no-op branch, both paths yield r0=1; field offsets are already named oAIAttackVars_*,
-    so r7 is the AI attack-vars struct
+  detail: strh r0, [r7,#oAIAttackVars_ChargeCycles] with r0=1 on both paths sets charge to 1; mov r0,#4 / strh r0,[r7,#oAIAttackVars_HitElement]
+    sets element id 4 (wood); ldrb r1,[r7,#oAIAttackVars_AttackVariant] / cmp/beq is a no-op branch, both paths
+    yield r0=1; field offsets are already named oAIAttackVars_*, so r7 is the AI attack-vars struct
   refs:
   - bn6f/asm/asm31.s:122065
   reproduce: python3 tools/asmcat.py 0x080EF990
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches: r0 is set to 1, compared against AiDifficultyTier with both paths setting r0=1
-    (dead branch), then stores 1 to ChargeCycles and 4 to HitElement, returning 4. However, the proposed
-    name ''ai_setWoodChargeAttack'' assumes a specific attack configures this. The function merely sets
-    charge cycles and element on oAIAttackVars, with no attack ID written, so the name overstates what
-    the code does. A more accurate name would just reflect setting element and charge.; run wf investigate
-    investigate-20261019-033611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches: r0 is set to 1, compared against AiDifficultyTier with both paths setting r0=1 (dead branch), then
+    stores 1 to ChargeCycles and 4 to HitElement, returning 4. However, the proposed name ''ai_setWoodChargeAttack''
+    assumes a specific attack configures this. The function merely sets charge cycles and element on oAIAttackVars,
+    with no attack ID written, so the name overstates what the code does. A more accurate name would just reflect
+    setting element and charge.; run wf investigate investigate-20261019-033611; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_setWoodCharge
-  result: 5 predictions held on every call that met their condition (3 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (3 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_7 1 2 4
   predictions:
   - when: '1'
@@ -65,11 +60,11 @@ open_questions:
 - 'No callers known: which enemy/attack this configures and when it runs is unknown'
 - Whether HitElement=4 maps to wood in the element table should be confirmed
 - Whether the dead difficulty branch was meant to vary ChargeCycles
-- 'The code matches: r0 is set to 1, compared against AiDifficultyTier with both paths setting r0=1 (dead
-  branch), then stores 1 to ChargeCycles and 4 to HitElement, returning 4. However, the proposed name
-  ''ai_setWoodChargeAttack'' assumes a specific attack configures this. The function merely sets charge
-  cycles and element on oAIAttackVars, with no attack ID written, so the name overstates what the code
-  does. A more accurate name would just reflect setting element and charge.'
+- 'The code matches: r0 is set to 1, compared against AiDifficultyTier with both paths setting r0=1 (dead branch),
+  then stores 1 to ChargeCycles and 4 to HitElement, returning 4. However, the proposed name ''ai_setWoodChargeAttack''
+  assumes a specific attack configures this. The function merely sets charge cycles and element on oAIAttackVars,
+  with no attack ID written, so the name overstates what the code does. A more accurate name would just reflect
+  setting element and charge.'
 sources:
 - wf investigate investigate-20261019-033611
 changes:
@@ -82,10 +77,14 @@ changes:
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Stores ChargeCycles=1 and HitElement=4 (Wood) into the AI attack vars struct at r7, with
-    a dead AiDifficultyTier branch; returns 4 in r0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Stores ChargeCycles=1 and HitElement=4 (Wood) into the AI attack vars struct at r7, with a dead AiDifficultyTier
+    branch; returns 4 in r0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EF990

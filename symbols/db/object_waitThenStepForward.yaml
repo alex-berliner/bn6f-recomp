@@ -2,65 +2,59 @@ name: object_waitThenStepForward
 address: '0x080C2804'
 kind: function
 status: confirmed
-summary: 'Battle-object update: waits 30 frames on its panel, then, if the panel check passes, starts
-  action 4 with FuturePanelX one panel forward and FuturePanelY set to 1.'
-interface: (r0 = battle object (r5 preserved by caller convention), unused on entry) -> r0 = clobbered
-  by calls; updates Timer, PhaseInitialized, CurStateActionPhaseAndPhaseInitialized, FuturePanelX/Y, ExtraVars,
-  CurAction
-details: 'On first run (PhaseInitialized==0) it initializes a 30-frame timer (0x1E) and marks phase 4
-  as initialized, then returns. Once the timer counts down to zero, it reads the object''s PanelX/PanelY
-  and calls object_checkPanelParameters with required-mask 0x10 and clear-mask 0; if the panel no longer
-  satisfies that flag (e.g. became a hole/broken panel), the object''s state is set to CUR_STATE_DESTROY.
-  Otherwise it takes object_getFrontDirection (+1/-1), stores PanelX+dir into FuturePanelX, writes 1 into
-  the FuturePanelY field, sets ExtraVars+8 = 1 and ExtraVars+0xC = object_getFlip (facing/alliance XOR
-  override), and finally sets CurAction = 4 with CurPhaseAndPhaseInitialized = 0 to begin the next action
-  phase.
+summary: 'Battle-object update: waits 30 frames on its panel, then, if the panel check passes, starts action 4 with
+  FuturePanelX one panel forward and FuturePanelY set to 1.'
+interface: (r0 = battle object (r5 preserved by caller convention), unused on entry) -> r0 = clobbered by calls;
+  updates Timer, PhaseInitialized, CurStateActionPhaseAndPhaseInitialized, FuturePanelX/Y, ExtraVars, CurAction
+details: 'On first run (PhaseInitialized==0) it initializes a 30-frame timer (0x1E) and marks phase 4 as initialized,
+  then returns. Once the timer counts down to zero, it reads the object''s PanelX/PanelY and calls object_checkPanelParameters
+  with required-mask 0x10 and clear-mask 0; if the panel no longer satisfies that flag (e.g. became a hole/broken
+  panel), the object''s state is set to CUR_STATE_DESTROY. Otherwise it takes object_getFrontDirection (+1/-1),
+  stores PanelX+dir into FuturePanelX, writes 1 into the FuturePanelY field, sets ExtraVars+8 = 1 and ExtraVars+0xC
+  = object_getFlip (facing/alliance XOR override), and finally sets CurAction = 4 with CurPhaseAndPhaseInitialized
+  = 0 to begin the next action phase.
 
 
-  The summary before the check on recorded calls (2026-12-24): Battle-object update: waits 30 frames on
-  its panel, destroys itself if the panel became invalid, otherwise starts action 4 stepping one panel
-  forward.
+  The summary before the check on recorded calls (2026-12-24): Battle-object update: waits 30 frames on its panel,
+  destroys itself if the panel became invalid, otherwise starts action 4 stepping one panel forward.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: destroys itself if the panel
-  became invalid.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: destroys itself if the panel became
+  invalid.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'init branch: mov r0,#0x1e; strh [Timer]; mov r0,#4; strb [PhaseInitialized] — one-time 30-frame
-    delay; bl object_checkPanelParameters (mask 0x10) followed by mov r0,#CUR_STATE_DESTROY — self-destruct
-    when panel flag lost; bl object_getFrontDirection; add r0,PanelX; strb [FuturePanelX] — forward panel
-    target computed from facing; bl object_getFlip; str [ExtraVars+0xc] — facing flip recorded for the
-    following action; mov r0,#4; strb [CurAction]; mov r0,#0; strh [CurPhaseAndPhaseInitialized] — hands
-    off to action 4'
+  detail: 'init branch: mov r0,#0x1e; strh [Timer]; mov r0,#4; strb [PhaseInitialized] — one-time 30-frame delay;
+    bl object_checkPanelParameters (mask 0x10) followed by mov r0,#CUR_STATE_DESTROY — self-destruct when panel
+    flag lost; bl object_getFrontDirection; add r0,PanelX; strb [FuturePanelX] — forward panel target computed from
+    facing; bl object_getFlip; str [ExtraVars+0xc] — facing flip recorded for the following action; mov r0,#4; strb
+    [CurAction]; mov r0,#0; strh [CurPhaseAndPhaseInitialized] — hands off to action 4'
   refs:
   - bn6f/asm/asm31.s:23002
   - 0x0800CC86 object_checkPanelParameters
   - 0x0800E456 object_getFlip
   - 0x0800E2CA object_getFrontDirection
   reproduce: python3 tools/asmcat.py 0x080C2804
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-235109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-235109'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_waitThenStepForward
-  result: 7 predictions held on every call that met their condition (9 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_n_r11_ai3 31; scn_n_r11_ai4 31; scn_n_r11_aib 31; scn_n_r11_aie 1 2 31; scn_w4b_r9_c113 1
-    2 31
+  result: 7 predictions held on every call that met their condition (9 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 31; scn_n_r11_ai4 31; scn_n_r11_aib 31; scn_n_r11_aie 1 2 31; scn_w4b_r9_c113 1 2 31
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).Timer) in [29, 30] and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurAction)
-      == BattleObject(r5).CurAction
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and result(object_checkPanelParameters,
       0) != 0
@@ -68,8 +62,8 @@ evidence:
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and after(BattleObject(r5).CurAction)
       == 4
-    then: after(BattleObject(r5).FuturePanelX) == (BattleObject(r5).PanelX + result(object_getFrontDirection,
-      0)) & 0xFF
+    then: after(BattleObject(r5).FuturePanelX) == (BattleObject(r5).PanelX + result(object_getFrontDirection, 0))
+      & 0xFF
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1 and after(BattleObject(r5).CurAction)
       == 4
@@ -83,10 +77,10 @@ evidence:
     then: (calls(object_genericDestroy) == 1) == (result(object_checkPanelParameters, 0) == 0)
     round: 2
 open_questions:
-- Which specific battle object/entity uses this update (no caller known) — identity of the 0x10 panel
-  flag (hole vs occupied vs broken) depends on object_checkPanelParameters' flag table
-- Why 1 is stored into oBattleObject_FuturePanelY (constant row 1, or the offset may actually be a different
-  flag field); caller context or the action-4 handler would confirm
+- Which specific battle object/entity uses this update (no caller known) — identity of the 0x10 panel flag (hole
+  vs occupied vs broken) depends on object_checkPanelParameters' flag table
+- Why 1 is stored into oBattleObject_FuturePanelY (constant row 1, or the offset may actually be a different flag
+  field); caller context or the action-4 handler would confirm
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -99,10 +93,14 @@ changes:
   where: bn6f dae34366
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object update: waits 30 frames on its panel, destroys itself if the panel became
-    invalid, otherwise starts action 4 stepping one panel forward.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object update: waits 30 frames on its panel, destroys itself if the panel became invalid, otherwise
+    starts action 4 stepping one panel forward.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C2804

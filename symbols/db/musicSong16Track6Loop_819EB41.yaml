@@ -1,0 +1,80 @@
+name: musicSong16Track6Loop_819EB41
+address: '0x0819EB40'
+kind: data
+status: confirmed
+summary: 'Proposed name: musicSong16Track6Loop_819EB41. The point where the track loops: track 6 of song
+  0x16, inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: Music sequence section that loops back to its own start
+  through a jump command.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The label is referenced inside its own body through a 0xB2 command and a .word pointer to byte_819EB41,
+    which is a loop back to the start of the section.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819EB41|bgmTrackLoopSection_819EB41' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_819EB41; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 283 bytes contain repeated note and rest commands and 0xBF and 0xBD setup values, and the
+    section sits directly after the track data entries in dat37.s.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_819EB41|bgmTrackLoopSection_819EB41)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_819EB41:: / .byte 0xBD, 0x2E, 0xE7, 0x41, 0x70, 0x98, 0x41,
+    0x34, 0x98 / .byte 0x41, 0x20, 0x9C, 0xB0, 0xB0, 0xB0, 0xB0, 0xB0, 0xB0 / .byte 0xB0, 0xB0, 0xB0,
+    0x8C, 0xBD, 0x2D, 0xAC, 0xB0, 0x8B / .byte 0xBF, 0x64, 0x81, 0xEF, 0x43, 0x5C, 0xA0, 0xE7, 0x41'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x0819EC40 in bgmTrackChannelStream_819EB25. It is the only pointer
+    to it in the ROM. The 283 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_819EB41
+  result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
+    from: while song 0x16 plays, MPlayMain reads its commands here (the player reads the jump at 0x0819EC40
+    and goes on here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
+    byte_819EB41
+  result: 'confirmed by the rule for: track'
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_819EB41 -> musicSong16Track6Loop_819EB41
+  where: bn6f 7127731e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_819EB41

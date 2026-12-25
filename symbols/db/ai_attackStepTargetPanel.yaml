@@ -2,19 +2,17 @@ name: ai_attackStepTargetPanel
 address: '0x080F3472'
 kind: function
 status: confirmed
-summary: 'AI attack state-machine step: obtains a target panel, reserves it, sets an object flag and arms
-  the attack (animation 4, step timer 4, HitElement 8).'
-interface: (r5 = battle object, r7 = oAIAttackVars) -> r0 = destroyed; on success sets FuturePanelX/Y,
-  reserves panel, sets flag OBJECT_FLAGS_CANNOT_SLIDE, CurAnim=4, StepTimer=4, HitElement=8; on failure
-  HitElement=0x18
-details: 'Increments oAIAttackVars_SubStepIndex, bails to HitElement=0x18 if object_canMove says the object
-  can''t act. It then indexes byte_80F34DC by Alliance*8 to fetch two words (r2/r3) and calls the stored
-  oAIAttackVars_PanelChooseCallback (via mov lr,pc/bx), which returns success in r0 with r0/r1 = target
-  panel X/Y. On success those are written to oBattleObject_FuturePanelX/Y, object_reservePanel claims
-  the panel, OBJECT_FLAGS_CANNOT_SLIDE is set via object_setFlag1, CurAnim=4 and StepTimer=4 run a short
-  windup, and HitElement=8 records the attack element/type. Once SubStepIndex > 1, a struct pointer in
-  oAIAttackVars_ScratchVar (if non-null) gets [0xB]=1 plus the target X/Y at offsets 6/7 — likely activating
-  a target marker/warning for the upcoming attack.
+summary: 'AI attack state-machine step: obtains a target panel, reserves it, sets an object flag and arms the attack
+  (animation 4, step timer 4, HitElement 8).'
+interface: (r5 = battle object, r7 = oAIAttackVars) -> r0 = destroyed; on success sets FuturePanelX/Y, reserves
+  panel, sets flag OBJECT_FLAGS_CANNOT_SLIDE, CurAnim=4, StepTimer=4, HitElement=8; on failure HitElement=0x18
+details: 'Increments oAIAttackVars_SubStepIndex, bails to HitElement=0x18 if object_canMove says the object can''t
+  act. It then indexes byte_80F34DC by Alliance*8 to fetch two words (r2/r3) and calls the stored oAIAttackVars_PanelChooseCallback
+  (via mov lr,pc/bx), which returns success in r0 with r0/r1 = target panel X/Y. On success those are written to
+  oBattleObject_FuturePanelX/Y, object_reservePanel claims the panel, OBJECT_FLAGS_CANNOT_SLIDE is set via object_setFlag1,
+  CurAnim=4 and StepTimer=4 run a short windup, and HitElement=8 records the attack element/type. Once SubStepIndex
+  > 1, a struct pointer in oAIAttackVars_ScratchVar (if non-null) gets [0xB]=1 plus the target X/Y at offsets 6/7
+  — likely activating a target marker/warning for the upcoming attack.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: else fail with HitElement=0x18.
@@ -23,33 +21,33 @@ details: 'Increments oAIAttackVars_SubStepIndex, bails to HitElement=0x18 if obj
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl object_canMove + beq loc_80F34D0 sets HitElement=0x18 on failure (attack step abort path);
-    ldr r1,[r7,#oAIAttackVars_PanelChooseCallback]; mov lr,pc; bx r1 — per-alliance callback from off_80F34D8
-    table returns panel X/Y stored into FuturePanelX/FuturePanelY; bl object_reservePanel then mov r0,#OBJECT_FLAGS_CANNOT_SLIDE;
-    bl object_setFlag1 — object commits to the chosen panel; CurAnim=4 / StepTimer=4 / HitElement=8 writes
-    are the attack windup state; HitElement=0x18 is the failure value; ScratchVar deref writes [0xB]=1
-    and offsets 6/7 = target X/Y only when SubStepIndex>1, matching a target-indicator struct being armed
+  detail: bl object_canMove + beq loc_80F34D0 sets HitElement=0x18 on failure (attack step abort path); ldr r1,[r7,#oAIAttackVars_PanelChooseCallback];
+    mov lr,pc; bx r1 — per-alliance callback from off_80F34D8 table returns panel X/Y stored into FuturePanelX/FuturePanelY;
+    bl object_reservePanel then mov r0,#OBJECT_FLAGS_CANNOT_SLIDE; bl object_setFlag1 — object commits to the chosen
+    panel; CurAnim=4 / StepTimer=4 / HitElement=8 writes are the attack windup state; HitElement=0x18 is the failure
+    value; ScratchVar deref writes [0xB]=1 and offsets 6/7 = target X/Y only when SubStepIndex>1, matching a target-indicator
+    struct being armed
   refs:
   - bn6f/asm/asm31.s:126901
   - 0x0800E5E2 object_canMove
   - 0x0801BB1C object_reservePanel
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x080F3472
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepTargetPanel
-  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai1 1 2 3 4
   predictions:
   - when: after(AIAttackVars(r7).HitElement) == 8
-    then: calls(object_reservePanel) == 1 and after(BattleObject(r5).FuturePanelX) in [1,2,3,4,5,6] and
-      after(BattleObject(r5).FuturePanelY) in [1,2,3]
+    then: calls(object_reservePanel) == 1 and after(BattleObject(r5).FuturePanelX) in [1,2,3,4,5,6] and after(BattleObject(r5).FuturePanelY)
+      in [1,2,3]
     round: 1
   - when: calls(object_reservePanel) == 1
     then: after(BattleObject(r5).CurAnim) == 4 and after(AIAttackVars(r7).StepTimer) == 4 and after(AIAttackVars(r7).HitElement)
@@ -62,8 +60,8 @@ coverage:
 - battlesweep
 open_questions:
 - No caller known, so which enemies/AI dispatch table route here is unconfirmed
-- Meaning of the two words passed (r2/r3) from byte_80F34DC per alliance, and the exact schema of the
-  ScratchVar struct (offsets 6/7/0xB)
+- Meaning of the two words passed (r2/r3) from byte_80F34DC per alliance, and the exact schema of the ScratchVar
+  struct (offsets 6/7/0xB)
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -76,11 +74,15 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack state-machine step: ask a per-alliance callback for a target panel, reserve
-    it, lock the object onto it and arm the attack (anim/timer/element), else fail with HitElement=0x18.;
-    taken out as wrong against the assembly: ask a per-alliance callback for a target panel'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack state-machine step: ask a per-alliance callback for a target panel, reserve it, lock the object
+    onto it and arm the attack (anim/timer/element), else fail with HitElement=0x18.; taken out as wrong against
+    the assembly: ask a per-alliance callback for a target panel'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F3472

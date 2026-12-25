@@ -3,45 +3,45 @@ address: '0x0813C870'
 kind: function
 status: confirmed
 summary: Reads the navi stat byte at offset 0x0B of the current PET navi, adds 2, and writes it back.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: clamps the result
-  to at most 10.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: clamps the result to at most
+  10.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the byte at offset 0x0B, adds 2, clamps the result to a maximum of 10 (0x0A),
-    and writes it back. It is the same as navicust_NCP_MegFldr1 except for the increment.
+  detail: The function reads the byte at offset 0x0B, adds 2, clamps the result to a maximum of 10 (0x0A), and writes
+    it back. It is the same as navicust_NCP_MegFldr1 except for the increment.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: navicust_NCP_FldrPak2 calls this function, and applyNavicustPrograms_813C684 dispatches it as
-    one of the active NaviCust program handlers.
+  detail: navicust_NCP_FldrPak2 calls this function, and applyNavicustPrograms_813C684 dispatches it as one of the
+    active NaviCust program handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_MegFldr2' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly reads offset 0x0B, computes r0+2, compares with 0xA and stores 10 when the sum
-    is above 10, then writes back to offset 0x0B. This matches the existing summary and differs from MegFldr1
-    only by the added amount.
+  detail: The assembly reads offset 0x0B, computes r0+2, compares with 0xA and stores 10 when the sum is above 10,
+    then writes back to offset 0x0B. This matches the existing summary and differs from MegFldr1 only by the added
+    amount.
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_MegFldr2' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The clamp applies to values already above 10 as well, lowering them to 10. The folder meaning
-    is inferred from the name and the shared offset with MegFldr1. navicust_NCP_FldrPak2 calls it as the
-    family 2 slot, but that caller is only a hypothesis.
+  detail: The clamp applies to values already above 10 as well, lowering them to 10. The folder meaning is inferred
+    from the name and the shared offset with MegFldr1. navicust_NCP_FldrPak2 calls it as the family 2 slot, but
+    that caller is only a hypothesis.
   refs:
   - cport/src/game/asm37_0.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_NCP_MegFldr2
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_nc_2 1 2; scn_nc_3 1 2
   predictions:
   - when: '1'
@@ -57,8 +57,8 @@ evidence:
     then: stores() <= 1
     round: 1
 open_questions:
-- The meaning of offset 0x0B is not confirmed. Its use by both MegFldr handlers points to a Mega Folder
-  related stat, but that is a guess from the name.
+- The meaning of offset 0x0B is not confirmed. Its use by both MegFldr handlers points to a Mega Folder related
+  stat, but that is a guess from the name.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -75,8 +75,12 @@ changes:
   where: bn6f 8622f93e
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Reads the navi stat byte at offset 0x0B of the selected PET navi, adds 2, clamps the
-    result to at most 10, and writes it back.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Reads the navi stat byte at offset 0x0B of the selected PET navi, adds 2, clamps the result to at most
+    10, and writes it back.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py

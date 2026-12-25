@@ -1,0 +1,75 @@
+name: musicSong24Header_81AABA0
+address: '0x081AABA0'
+kind: data
+status: confirmed
+summary: 'Proposed name: musicSong24Header_81AABA0. m4a song header of song 0x24: 5 tracks, priority 20,
+  reverb 168, then the voice group and the track pointers.'
+evidence:
+- method: data-inspection
+  date: '2026-12-11'
+  detail: 'unk_81AABA0 sits at 0x081AABA0 in bn6f/data/dat37.s, 28 bytes up to byte_81AABBC; 1 x .word;
+    names dword_81568BC, byte_81A9928, byte_81A9E7F, byte_81AA131, byte_81AA3D1. Neighbours: byte_81AA901
+    (Unidentified 672-byte data block (21 x .word, 3 x .byte) that no code ) before, byte_81AABBC (Proposed
+    name: bgmTrackHeaderCommands_81AABBC. Header commands that se) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^unk_81AABA0::?' bn6f/data/dat37.s
+  result: 'definition and first lines: unk_81AABA0: / .word 0xA8140005, dword_81568BC, byte_81A9928, byte_81A9E7F,
+    / // symdb: Proposed name: bgmTrackHeaderCommands_81AABBC. Hea / // symdb: hypothesis; evidence and
+    how to reproduce it: reco / byte_81AABBC::'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 1 reference lines name it, from sound_MusicTable.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'unk_81AABA0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'm4a_SongNumStart, sound_814F104 read it. Role: song header. The walk of the music format gets
+    here from the pointer at 0x08158518 in sound_MusicTable. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why unk_81AABA0
+  result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r11 replayed with every value traced back to the ROM byte
+    it came from: m4a_SongNumStart(0x24) makes the player read its 28 bytes, and the player goes through
+    all 5 track pointers.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r11 && python3 tools/confirm_data.py check --route
+    beastsp_r11 unk_81AABA0
+  result: 'confirmed by the rule for: song header'
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename unk_81AABA0 -> musicSong24Header_81AABA0
+  where: bn6f 7127731e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261211-085247 (mechanical facts; no name proposed)
+previous_names:
+- unk_81AABA0
