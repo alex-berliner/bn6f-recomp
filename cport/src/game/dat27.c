@@ -201,7 +201,7 @@ Next sub_8095C58(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80963C4 ── */
+/* ── event_setFlagsByByte200AD04_80963C4 ── */
 EventFlagByte story_flag_set_from_immediate(u32 high, u32 low);
 u32 read_event_byte_200AD04(void);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
@@ -233,8 +233,8 @@ static Byte200AD04FlagUpdate update_event_flags_for_byte200AD04(void) {
     return update;
 }
 
-/* sub_80963C4() -> Z set (r0 = 0); r1, r3 left over from the callees */
-Next sub_80963C4(void) {
+/* event_setFlagsByByte200AD04_80963C4() -> Z set (r0 = 0); r1, r3 left over from the callees */
+Next event_setFlagsByByte200AD04_80963C4(void) {
     Byte200AD04FlagUpdate update = update_event_flags_for_byte200AD04();
     R0 = update.result;
     R1 = update.mask_or_address;

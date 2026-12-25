@@ -1,0 +1,67 @@
+name: rfu_stopAdapterOrResetAndFadeState_812E678
+address: '0x0812E678'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_stopAdapterOrResetAndFadeState_812E678. Link state handler: if flag 0x80
+  is set and flag 8 is clear, does nothing. If both are set and eStruct200BC30 byte +0xE is 2, sets [r5+0xC]
+  to 0xC, stops the wireless adapter and waits. Otherwise clears eStruct200BC30 (keeping the jump offset),
+  stores the rfu_shouldRestartWirelessLink result in byte 1, sets [r5+0xC] to 8 and starts a screen fade.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812E678 sits at 0x0812E678 in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812E678::?' bn6f/data/dat34.s
+  result: 'definition and lines around it: thumb_func_end sub_812E650 /  / thumb_local_start / sub_812E678::
+    / push {r4-r7,lr} / mov r0, #0x80'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812E668, locret_812E6CA.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E678' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'chatbox_mask_eFlags2009F38(0x80) with beq goes to loc_812E6A2. The same call with 8 and beq
+    goes to the return. ldrb r0,[r0,#0xe] and cmp r0,#2: when equal, strb 0xC to [r5,#0xc], then rfu_REQ_stopMode
+    and rfu_waitREQComplete. loc_812E6A2 saves the jump offset in r4 and the restart check in r6, calls
+    clearStruct200BC30_803EBAC, restores the offset, sets byte 1, writes 8 to [r5,#0xc] and calls SetScreenFade(0xC,
+    0x10). off_812E668, a data block read by altStateDispatchTablePtr_812E664, refers to this routine.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The beq after the 0x80 test goes to loc_812E6A2 when the flag is clear. The beq after the 8
+    test returns. When byte +0xE equals 2 it stores 0xC at [r5+0xC], then calls rfu_REQ_stopMode and rfu_waitREQComplete.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E678' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: loc_812E6A2 saves the jump offset, calls clearStruct200BC30_803EBAC, restores the offset, stores
+    the restart result with setByte01, writes 8 to [r5+0xC] and calls SetScreenFade(0xC, 0x10).
+open_questions:
+- The context does not show what flags 0x80 and 8, byte +0xE value 2, or the states 8 and 0xC stand for.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812E678 -> rfu_stopAdapterOrResetAndFadeState_812E678
+  where: bn6f 364c52fd
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_812E678

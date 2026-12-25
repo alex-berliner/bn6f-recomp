@@ -679,9 +679,9 @@ static inline call_sio_processMultiPayloads_result call_sio_processMultiPayloads
 }
 
 typedef struct { u32 r12; } call_sub_8144AFC_result;
-/* register form: generated wrapper: sub_8144AFC has no typed C interface yet */
+/* register form: generated wrapper: sio_sendNextWord_8144AFC has no typed C interface yet */
 static inline call_sub_8144AFC_result call_sub_8144AFC(void) {
-    GUEST_CALL(sub_8144AFC);
+    GUEST_CALL(sio_sendNextWord_8144AFC);
     return (call_sub_8144AFC_result){ R12 };
 }
 
@@ -1063,7 +1063,7 @@ Next sio_processMultiPayloads(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8144AFC ── */
+/* ── sio_sendNextWord_8144AFC ── */
 /* Timer block (eTimerEnable200F460) offsets used by the serial/link update. */
 #define TIMER_BLOCK           A_eTimerEnable200F460
 #define TIMER_PHASE_OFF       0x28          /* phase byte, 0..8 and beyond */
@@ -1117,8 +1117,8 @@ u32 update_timer_link_state(void) {
     return (u32)(uintptr_t)base;
 }
 
-/* sub_8144AFC: no inputs, r12 = timer block base */
-Next sub_8144AFC(void) {
+/* sio_sendNextWord_8144AFC: no inputs, r12 = timer block base */
+Next sio_sendNextWord_8144AFC(void) {
     R12 = update_timer_link_state();
     RETURN_TO_CALLER();
 }
@@ -5878,7 +5878,7 @@ Next rfu_checkStateChanged(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814695C ── */
+/* ── rfu_copy8BytesAndStoreLength_814695C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 copy_peer_buffer_bytes(u8 *src, u8 *dst, u32 byteCount);
 /* generated wrapper: rfu_copyPeerBufferBytes_81469F0 calls its typed function copy_peer_buffer_bytes directly (C values, no guest registers) */
@@ -5911,8 +5911,8 @@ void receive_peer_string(u8 *source) {
     byte_200FE60 = 1;
 }
 
-/* sub_814695C(r0 = peer data source); r4 is preserved */
-Next sub_814695C(void) {
+/* rfu_copy8BytesAndStoreLength_814695C(r0 = peer data source); r4 is preserved */
+Next rfu_copy8BytesAndStoreLength_814695C(void) {
     receive_peer_string(G(u8, R0));
     RETURN_TO_CALLER();
 }
@@ -10929,7 +10929,7 @@ static u32 init_wireless_session_inner(u32 entry_r8, u32 entry_r9) {
     ST8(A_byte_2010274, LD8(A_byte_2010292));
     ST8(A_byte_201039C, 0);
 
-    call_rfu_setCallbackArg(A_sub_8148E74 + 1);
+    call_rfu_setCallbackArg(A_rfu_handleLinkCallbackCode_8148E74 + 1);
     call_rfu_setMscCallbackArg(A_rfu_recvData + 1);
     call_rfu_setRecvBuffer_rfu_initWirelessSession(0x10, LD8(A_rfuSlotId), A_unk_20103A0, 0x40);
 
@@ -10980,7 +10980,7 @@ Next rfu_initWirelessSession(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8148E74 ── */
+/* ── rfu_handleLinkCallbackCode_8148E74 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_rfu_readyUniSendIfFlagged_result;
 /* register form: generated wrapper: rfu_readyUniSendIfFlagged has no typed C interface yet */
@@ -11002,7 +11002,7 @@ static inline call_rfu_setLinkCommand_result call_rfu_setLinkCommand(u32 r0) {
     return (call_rfu_setLinkCommand_result){ R1, R2, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Link command dispatcher (sub_8148E74). Maps the command byte to the RFU call it
+/* Link command dispatcher (rfu_handleLinkCallbackCode_8148E74). Maps the command byte to the RFU call it
  * needs and the value it stages in the link command slot. The result carries the
  * r1/r2 values and the flags the original leaves behind.
  *
@@ -11159,9 +11159,9 @@ static LinkCmdOutcome handle_link_command(u32 command, u32 r2_in,
                         flags_from_compare(command, idle_compare_value(command)));
 }
 
-/* sub_8148E74(r0 = command, r2, r7, r8, r9, r11, r12) -> r0 = return address,
+/* rfu_handleLinkCallbackCode_8148E74(r0 = command, r2, r7, r8, r9, r11, r12) -> r0 = return address,
  * r1, r2, flags. The final pop in the original puts the saved LR into r0. */
-Next sub_8148E74(void) {
+Next rfu_handleLinkCallbackCode_8148E74(void) {
     u32 return_address = LR;
     LinkCmdOutcome out = handle_link_command(R0 & 0xFF, R2, R7, R8, R9, R11, R12);
     R0 = return_address;

@@ -1,0 +1,80 @@
+name: aiAttack_stepTimedFrontHit_80F0FF8
+address: '0x080F0FF8'
+kind: function
+status: probable
+summary: 'Proposed name: aiAttack_stepTimedFrontHit_80F0FF8. Timed AI attack step: on first entry it sets
+  a step flag, sets animation 0x14, plays sound 0xC7 and sets a 10 tick timer. Later ticks count down,
+  at 5 it calls sub_80F10F2 and spawns an effect two panels ahead, and at 0 or less it writes 8 to the
+  HitElement halfword.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_dispatchHitElement dispatches to this function based on the current AI attack's hit element,
+    so it is one of three per-element step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0FF8|aiAttack_stepTimedHitSequence_80F0FF8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets the attack element to 4, sets the animation to 0x14, plays sound 0xC7
+    and loads a 10-frame step timer. Later calls decrement the timer, call sub_80F10F2 and sub_80F111C
+    when the timer reaches 5, and set the hit element to 8 when it drops to 0.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: If the byte at oAIAttackVars_AttackElement is 0, it stores 4 there, sets CurAnim to 0x14, calls
+    PlaySoundEffect(0xC7), sets StepTimer to 0xA and returns. Otherwise it decrements StepTimer. At 5
+    it calls sub_80F10F2 and then battleObject_spawnEffectTwoPanelsAhead_80F111C. When the decremented
+    value is not greater than 0, it does strh of 8 to oAIAttackVars_HitElement. battle_dispatchHitElement
+    refers to it. The C comment says it is Gregar-only code that a Falzar player does not run.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'A zero byte at AttackElement leads to the setup: it stores 4 there, sets CurAnim to 0x14, plays
+    sound 0xC7 and stores 10 in StepTimer.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F0FF8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Otherwise StepTimer is decremented. A value of 5 calls sub_80F10F2 and then the effect spawner,
+    and a value of 0 or less stores halfword 8 at HitElement.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The front panel collision part rests on sub_80F10F2, which is still a hypothesis.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- Which attack this is is not shown. The field names AttackElement and HitElement look like they may act
+  as a first-entry flag and a step selector here.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80F0FF8 -> aiAttack_stepTimedFrontHit_80F0FF8
+  where: bn6f 364c52fd
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs a timed attack sequence for hit element
+  0: on first entry it starts the attack animation and sound, then counts down, fires two sub-steps at
+  the midpoint, and moves the hit element on when the timer ends.'
+previous_names:
+- sub_80F0FF8

@@ -3495,7 +3495,7 @@ Next object_calcStepDeltas(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80012C6 ── */
+/* ── math_calcStepToPointAndArcTerms_80012C6 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_calcAngle_800117C_result_sub_80012C6;
 /* register form: generated wrapper: calcAngle_800117C has no typed C interface yet */
@@ -3568,8 +3568,8 @@ static void aim_step(Rec_aim_step_ref_pos *ref_pos, u32 pos_x, u32 pos_y, u32 sc
     call_SWI_Div_sub_80012C6(scale_in << 17, speed * speed);
 }
 
-/* sub_80012C6(r0 = ref_pos, r1 = pos_x, r2 = pos_y, r4 = scale_in, r6 = speed); r5, r8 preserved. */
-Next sub_80012C6(void) {
+/* math_calcStepToPointAndArcTerms_80012C6(r0 = ref_pos, r1 = pos_x, r2 = pos_y, r4 = scale_in, r6 = speed); r5, r8 preserved. */
+Next math_calcStepToPointAndArcTerms_80012C6(void) {
     aim_step(G(Rec_aim_step_ref_pos, R0), R1, R2, R4, R6);
     RETURN_TO_CALLER();
 }
@@ -4560,7 +4560,7 @@ Next CopyBackgroundTiles(void) {
 /* ── call_sub_3005EBA ── */
 /* call_sub_3005EBA: 080018D0-080018E0 THUMB, bn6f asm00_0.s:3462.
  * Pure call-through: saves r6, r7 and the return address on the guest stack, calls
- * sub_3005EBA with the caller's registers untouched, then restores r6/r7 and returns
+ * bg_fillTilemapRect_3005EBA with the caller's registers untouched, then restores r6/r7 and returns
  * to the saved return address. */
 
 /* Fill a rectangle of a background's tilemap with one tile: WIDTH by HEIGHT tiles from (x, y), clipped to 32 by 32. */
@@ -4573,7 +4573,7 @@ u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 
     R3 = tile;
     R4 = width;
     R5 = height;
-    GUEST_CALL_ADDR(A_sub_3005EBA + 1);
+    GUEST_CALL_ADDR(A_bg_fillTilemapRect_3005EBA + 1);
     R4 = kept_r4;
     R5 = kept_r5;
     R6 = kept_r6;

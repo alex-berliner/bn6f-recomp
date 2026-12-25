@@ -947,7 +947,7 @@ Next goldMysteryData_GetEntryDataIfIdMatches_809FE44(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809FE5E ── */
+/* ── chatbox_setTextParamsFromBcdByte_809FE5E ── */
 void chatbox_set_text_params(u32 text_param1, u32 text_param2, u32 param_c, u32 text_param4);
 
 /* layout as this function uses it */
@@ -981,8 +981,8 @@ static ChatboxExtraParams set_chatbox_params_from_bcd(const ChatboxBcdParamRecor
     return params;
 }
 
-/* sub_809FE5E(): no register arguments */
-Next sub_809FE5E(void) {
+/* chatbox_setTextParamsFromBcdByte_809FE5E(): no register arguments */
+Next chatbox_setTextParamsFromBcdByte_809FE5E(void) {
     ChatboxExtraParams params = set_chatbox_params_from_bcd(G(ChatboxBcdParamRecord, A_byte_2000210));
     R1 = params.text_param2;
     R2 = params.param_c;

@@ -50,6 +50,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d19409d5
+  tool: tools/symdoc.py
 open_questions:
 - Whether byte_8160BF8 is really a graphics record that happens to point here, or the record is a sound entry. The
   sequence format of the 0x86 and 0xB0 commands is not confirmed.

@@ -151,13 +151,13 @@ static void run_handler(u32 handler, u32 offset) { /* register form: calls throu
 
 /* The code that directly follows the dispatcher, which it falls through into.
  * r0 still holds the popped return address at that point. */
-static void run_following_routine(u32 return_address) { /* register form: calls sub_3005CF0, which has no typed C interface yet (noted by the tool) */
+static void run_following_routine(u32 return_address) { /* register form: calls main_processDmaRequestAndIncFrameCounter_3005CF0, which has no typed C interface yet (noted by the tool) */
     R0 = return_address;
-    GUEST_CALL(sub_3005CF0);
+    GUEST_CALL(main_processDmaRequestAndIncFrameCounter_3005CF0);
 }
 
 /* Pick the handler for the current eStruct200BC30 state from iJumpTable3005D10,
- * run it, then continue into sub_3005CF0.
+ * run it, then continue into main_processDmaRequestAndIncFrameCounter_3005CF0.
  * Returns the caller's return address, which the calls above would otherwise overwrite. */
 static u32 dispatch_jump_table(u32 return_address) {
     u32 offset = get_jump_offset();
@@ -174,7 +174,7 @@ Next t1_dispatchJumpTable(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_3005CF0 ── */
+/* ── main_processDmaRequestAndIncFrameCounter_3005CF0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void dma0_process_pending_request(void);
 /* generated wrapper: dma0_processPendingRequest calls its typed function dma0_process_pending_request directly (C values, no guest registers) */
@@ -192,8 +192,8 @@ static u32 advance_frame_counter(void) {
     return previous;
 }
 
-/* sub_3005CF0(lr = return address) -> nz c v (preserved lr) */
-Next sub_3005CF0(void) {
+/* main_processDmaRequestAndIncFrameCounter_3005CF0(lr = return address) -> nz c v (preserved lr) */
+Next main_processDmaRequestAndIncFrameCounter_3005CF0(void) {
     u32 previous = advance_frame_counter();
     SET_FLAGS_ADD(previous, 1);
     RETURN_TO_CALLER();
@@ -291,7 +291,7 @@ Next nullsub_24(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_3005DA0 ── */
+/* ── irq_initCallbackTableAndEnable_3005DA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_flag_with_irqs_masked(void);
 /* generated wrapper: sub_3005E18 calls its typed function clear_flag_with_irqs_masked directly (C values, no guest registers) */
@@ -331,12 +331,12 @@ static InterruptSetupResult setup_interrupt_callbacks(const u32 *default_callbac
     return result;
 }
 
-/* sub_3005DA0: no arguments.
+/* irq_initCallbackTableAndEnable_3005DA0: no arguments.
  * Leaves r0 = 1, r1 = 0x2005, r2 = end of callback table, r3 = last copied word.
  * r4-r7 and lr are restored by the original's pop, so they are not written here.
  * Flags: the original's last flag-setting op is MOVS r0,#1 (N=0, Z=0), and the
  * loop's exit CMP r0,#14 left C=1, V=0. CMP 2,1 gives exactly N=0 Z=0 C=1 V=0. */
-Next sub_3005DA0(void) {
+Next irq_initCallbackTableAndEnable_3005DA0(void) {
     InterruptSetupResult r = setup_interrupt_callbacks(G(u32, IWRAM_ROM(A_off_3005CA0)));
     R0 = 1;
     R1 = INTERRUPT_ENABLE_MASK;
@@ -571,7 +571,7 @@ Next iCopyBackgroundTiles(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_3005EBA ── */
+/* ── bg_fillTilemapRect_3005EBA ── */
 /* Tilemap base pointer lives in the toolkit at +0x28; layers are 2 KB apart. */
 #define TILEMAP_LAYER_STRIDE 0x800
 
@@ -622,9 +622,9 @@ static FillRectResult fill_tilemap_rect(u32 x0, u32 y0, u32 layer, u32 tile,
     return out;
 }
 
-/* sub_3005EBA(r0 = x0, r1 = y0, r2 = layer, r3 = tile, r4 = width, r5 = height)
+/* bg_fillTilemapRect_3005EBA(r0 = x0, r1 = y0, r2 = layer, r3 = tile, r4 = width, r5 = height)
  * Outputs: r1 r2 r4 r5 r6 r7, flags from cmp(final y, y_end); r0 is unchanged. */
-Next sub_3005EBA(void) {
+Next bg_fillTilemapRect_3005EBA(void) {
     FillRectResult f = fill_tilemap_rect(R0, R1, R2, R3, R4, R5);
     R1 = f.y;
     R2 = f.cell;
@@ -635,7 +635,7 @@ Next sub_3005EBA(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_3005F34 ── */
+/* ── palette_combineColorsCarryMask_3005F34 ── */
 /* Mixes two values with a bit-sliced sum, masks and shifts the result down to
  * an 11-bit index, offsets it by k, and returns the combined value.
  * The bit meaning of the inputs is not known from this function alone. */
@@ -653,14 +653,14 @@ static u32 mix_values(u32 a, u32 b, u32 m, u32 mask, u32 k) {
     return ((a + b) - index) | index;
 }
 
-/* sub_3005F34(r0 = a, r1 = b, r2 = m, r3 = mask, r8 = k) -> r0 */
-Next sub_3005F34(void) {
+/* palette_combineColorsCarryMask_3005F34(r0 = a, r1 = b, r2 = m, r3 = mask, r8 = k) -> r0 */
+Next palette_combineColorsCarryMask_3005F34(void) {
     R0 = mix_values(R0, R1, R2, R3, R8);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_3005F56 ── */
-/* sub_3005F56: 03005F56-03005F78 THUMB, bn6f asm38.s:628
+/* ── palette_subtractColorsWithCarryMask_3005F56 ── */
+/* palette_subtractColorsWithCarryMask_3005F56: 03005F56-03005F78 THUMB, bn6f asm38.s:628
  * r0 = a, r1 = b, r2 = c, r3 = mask, r8 = offset.
  * Returns (b | t) - (a | t), where t is an 11-bit value built from a, b, c, mask and offset.
  * The flags from the final SUBS are not read by callers, so the adapter does not set them. */
@@ -686,8 +686,8 @@ static u32 masked_mix_difference(u32 a, u32 b, u32 c, u32 mask, u32 offset) {
     return b_with_t - a_with_t;
 }
 
-/* sub_3005F56(r0 = a, r1 = b, r2 = c, r3 = mask, r8 = offset) -> r0 */
-Next sub_3005F56(void) {
+/* palette_subtractColorsWithCarryMask_3005F56(r0 = a, r1 = b, r2 = c, r3 = mask, r8 = offset) -> r0 */
+Next palette_subtractColorsWithCarryMask_3005F56(void) {
     R0 = masked_mix_difference(R0, R1, R2, R3, R8);
     RETURN_TO_CALLER();
 }
@@ -731,7 +731,7 @@ Next color_lerpTowardWhite(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_3005FFA ── */
+/* ── palette_subtractScaledColor_3005FFA ── */
 /* One 5-bit colour channel: red at bit 0, green at bit 5, blue at bit 10 of a BGR555 colour. */
 enum {
     CHANNEL_MASK = 0x1F,
@@ -755,8 +755,8 @@ static u32 subtract_scaled_color(u32 color, u32 red_scale, u32 green_scale, u32 
     return color - scaled;
 }
 
-/* sub_3005FFA(r1, r2, r3 = channel scales, r5 = colour) -> r0 = colour - scaled colour, r8 = colour */
-Next sub_3005FFA(void) {
+/* palette_subtractScaledColor_3005FFA(r1, r2, r3 = channel scales, r5 = colour) -> r0 = colour - scaled colour, r8 = colour */
+Next palette_subtractScaledColor_3005FFA(void) {
     R0 = subtract_scaled_color(R5, R1, R2, R3);
     R8 = R5;
     RETURN_TO_CALLER();
@@ -777,7 +777,7 @@ static inline call_palette_addOrSubtractColor_result call_palette_addOrSubtractC
 
 ThresholdCompare compare_with_threshold(s32 value);
 typedef struct { u32 at_or_above; bool v; } call_sub_3006428_result;
-/* generated wrapper: sub_3006428 calls its typed function compare_with_threshold directly (C values, no guest registers) */
+/* generated wrapper: sprite_isAtOrAboveByte20098A8_3006428 calls its typed function compare_with_threshold directly (C values, no guest registers) */
 static inline call_sub_3006428_result call_sub_3006428(u32 r1) {
     ThresholdCompare result = compare_with_threshold((s32)r1);
     return (call_sub_3006428_result){ result.at_or_above, ((((u32)r1 ^ (u32)result.threshold) & ((u32)r1 ^ ((u32)r1 - (u32)result.threshold))) >> 31) != 0 };
@@ -932,7 +932,7 @@ Next sprite_acquireObjPaletteSlot(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_30061A8 ── */
+/* ── sprite_findTableValueByKey_30061A8 ── */
 typedef struct {
     u32 value;
     u32 last_key;
@@ -964,7 +964,7 @@ static TableLookup find_table_entry(u32 key, u32 last_key) {
     };
 }
 
-Next sub_30061A8(void) {
+Next sprite_findTableValueByKey_30061A8(void) {
     TableLookup result = find_table_entry(R7, R3);
     R0 = result.value;
     R3 = result.last_key;
@@ -993,8 +993,8 @@ Next sprite_pushGfxRequest(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_300631C ── */
-/* Sprite-struct offsets written by sub_300631C. */
+/* ── sprite_projectWorldToScreen_300631C ── */
+/* Sprite-struct offsets written by sprite_projectWorldToScreen_300631C. */
 #define SPRITE_FLAGS_OFFSET     3      /* byte: bit 2 selects the raw-Z path */
 #define SPRITE_FLAG_RAW_Z       0x04
 #define CAMERA_Z_BIAS           0x00800000   /* 0x80 << 16 */
@@ -1074,8 +1074,8 @@ static SpriteProjection project_sprite_to_screen(Rec_project_sprite_to_screen_ob
     return out;
 }
 
-/* sub_300631C(r0 = object position ptr, r5 = sprite ptr) -> r1 r2 r6 r7 r8 r9 */
-Next sub_300631C(void) {
+/* sprite_projectWorldToScreen_300631C(r0 = object position ptr, r5 = sprite ptr) -> r1 r2 r6 r7 r8 r9 */
+Next sprite_projectWorldToScreen_300631C(void) {
     SpriteProjection p = project_sprite_to_screen(G(Rec_project_sprite_to_screen_obj_pos, R0), G(Rec_project_sprite_to_screen_sprite, R5));
     R1 = p.screen_x;
     R2 = p.cam_z;
@@ -1198,8 +1198,8 @@ Next sprite_checkTileIndexInRange(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_3006428 ── */
-/* Threshold for sub_3006428: the byte at 0x020098A8 and the result of comparing
+/* ── sprite_isAtOrAboveByte20098A8_3006428 ── */
+/* Threshold for sprite_isAtOrAboveByte20098A8_3006428: the byte at 0x020098A8 and the result of comparing
  * a signed value against it. The adapter needs the threshold to set the flags. */
 
 ThresholdCompare compare_with_threshold(s32 value) {
@@ -1212,8 +1212,8 @@ ThresholdCompare compare_with_threshold(s32 value) {
     return result;
 }
 
-/* sub_3006428(r1 = value) -> r3 = 1 if value >= threshold, else 0; V flag from CMP r1, threshold */
-Next sub_3006428(void) {
+/* sprite_isAtOrAboveByte20098A8_3006428(r1 = value) -> r3 = 1 if value >= threshold, else 0; V flag from CMP r1, threshold */
+Next sprite_isAtOrAboveByte20098A8_3006428(void) {
     ThresholdCompare cmp = compare_with_threshold((s32)R1);
     R3 = cmp.at_or_above;
     SET_FLAGS_CMP(R1, cmp.threshold);
@@ -1847,7 +1847,7 @@ Next sub_3006C38(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_3006C3C ── */
+/* ── chatbox_takePendingValueOrPadRows_3006C3C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r4, r5, r6, r7; } call_chatbox_addOffsetToRow_result_sub_3006C3C;
 /* register form: generated wrapper: chatbox_addOffsetToRow has no typed C interface yet */
@@ -1861,7 +1861,7 @@ static inline call_chatbox_addOffsetToRow_result_sub_3006C3C call_chatbox_addOff
     return (call_chatbox_addOffsetToRow_result_sub_3006C3C){ R0, R2, R4, R5, R6, R7 };
 }
 
-/* Chatbox row skip (sub_3006C3C). Reads the battle state the toolkit points to.
+/* Chatbox row skip (chatbox_takePendingValueOrPadRows_3006C3C). Reads the battle state the toolkit points to.
  * If the pending-skip counter (state+0x30) is set, consume one and return the saved
  * value at state+0x2C in r0. Otherwise advance rows with chatbox_addOffsetToRow until
  * the row counter r5 reaches the state's row count (state+1, signed compare).
@@ -1910,8 +1910,8 @@ static SkipRowsResult chatbox_skip_rows_sub_3006C3C(u32 r0, u32 r2, u32 r3, u32 
     return out;
 }
 
-/* sub_3006C3C(r0, r2, r5, r6, r10 = toolkit, lr) -> r0 r2 r3 r4 r5 r6 r7 r8 */
-Next sub_3006C3C(void) {
+/* chatbox_takePendingValueOrPadRows_3006C3C(r0, r2, r5, r6, r10 = toolkit, lr) -> r0 r2 r3 r4 r5 r6 r7 r8 */
+Next chatbox_takePendingValueOrPadRows_3006C3C(void) {
     SkipRowsResult res = chatbox_skip_rows_sub_3006C3C(R0, R2, R3, R5, R6, R7, R8);
     R0 = res.r0, R2 = res.r2, R3 = res.r3, R4 = res.r4,
     R5 = res.r5, R6 = res.r6, R7 = res.r7, R8 = res.r8;
@@ -2168,7 +2168,7 @@ Next chatbox_printNumber(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_3006DC8 ── */
+/* ── copyTableBlockToNextSlot_3006DC8 ── */
 /* CopyBytes is reached through a literal-pool pointer (mov lr, pc; bx r3), so no
  * generated wrapper covers it. Arguments: r0 = source, r1 = destination, r2 = byte count.
  * The original pushes r1-r7 on entry and pops them on return, so the helper saves
@@ -2222,8 +2222,8 @@ static u32 copy_table_block(Rec_copy_table_block_request *request) {
     return slot;
 }
 
-/* sub_3006DC8(r0 = request) -> r0 = copy slot address. Flags are clobbered; callers do not use them. */
-Next sub_3006DC8(void) {
+/* copyTableBlockToNextSlot_3006DC8(r0 = request) -> r0 = copy slot address. Flags are clobbered; callers do not use them. */
+Next copyTableBlockToNextSlot_3006DC8(void) {
     R0 = copy_table_block(G(Rec_copy_table_block_request, R0));
     RETURN_TO_CALLER();
 }
@@ -2453,7 +2453,7 @@ Next sprite_skipDescriptorHeader_3006F20(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_3006F24 ── */
+/* ── getOffsetTableEntryOrInlinePtr_3006F24 ── */
 /* Entry layout: byte +2 is an index into a table of 16-bit offsets, found at
  * BattleState+0x40 via the toolkit. Index 0xFF means "no table entry". */
 #define TOOLKIT_BATTLE_STATE_PTR    0x38
@@ -2492,9 +2492,9 @@ static EntryAddress resolve_entry_address(Rec_resolve_entry_address_entry *entry
     return out;
 }
 
-/* sub_3006F24(r0 = entry pointer, r10 = toolkit) -> r0 = resolved address.
+/* getOffsetTableEntryOrInlinePtr_3006F24(r0 = entry pointer, r10 = toolkit) -> r0 = resolved address.
  * Flags come from the final ADDS, as in the original. */
-Next sub_3006F24(void) {
+Next getOffsetTableEntryOrInlinePtr_3006F24(void) {
     EntryAddress resolved = resolve_entry_address(G(Rec_resolve_entry_address_entry, R0));
     R0 = resolved.address;
     SET_FLAGS_ADD(resolved.lhs, resolved.rhs);
@@ -2874,7 +2874,7 @@ Next chatbox_drawCustomBoxTiles_30070B4(void) {
 /* ── battle_processCollisionHit ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void convert_panel_on_collision(CollisionData *collision, CollisionData *object);
-/* generated wrapper: sub_3007460 calls its typed function convert_panel_on_collision directly (C values, no guest registers) */
+/* generated wrapper: battle_collisionElement2ConvertType7Panel_3007460 calls its typed function convert_panel_on_collision directly (C values, no guest registers) */
 static inline void call_sub_3007460(u32 collision, u32 object) {
     convert_panel_on_collision(G(CollisionData, collision), G(CollisionData, object));
 }
@@ -3123,7 +3123,7 @@ Next getPrimaryElementWeaknessMultipler_3007432(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_3007460 ── */
+/* ── battle_collisionElement2ConvertType7Panel_3007460 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { PanelData *r0; } call__object_getPanelDataOffset_result_sub_3007460;
 /* register form: generated wrapper: _object_getPanelDataOffset has no typed C interface yet */
@@ -3171,8 +3171,8 @@ void convert_panel_on_collision(CollisionData *collision, CollisionData *object)
     set.r7->unk_11 = 0x50;
 }
 
-/* sub_3007460(r6 = collision, r7 = object) */
-Next sub_3007460(void) {
+/* battle_collisionElement2ConvertType7Panel_3007460(r6 = collision, r7 = object) */
+Next battle_collisionElement2ConvertType7Panel_3007460(void) {
     convert_panel_on_collision(G(CollisionData, R6), G(CollisionData, R7));
     RETURN_TO_CALLER();
 }
@@ -3568,7 +3568,7 @@ Next applyHeatOnGrassDamage_300766c(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_3007692 ── */
+/* ── battle_applyCollisionHitDamage_3007692 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 HeatOnGrassDamage heat_on_grass_self_damage(CollisionData *collision, CollisionData *attack);
 typedef struct { u32 damage; u32 checkedIndex; } call_applyHeatOnGrassDamage_300766c_result;
@@ -3636,8 +3636,8 @@ u32 collide_heat_on_grass(CollisionData *self, CollisionData *other) {
     return heat.checkedIndex;
 }
 
-/* sub_3007692(r0 = self, r1 = other) -> r3 */
-Next sub_3007692(void) {
+/* battle_applyCollisionHitDamage_3007692(r0 = self, r1 = other) -> r3 */
+Next battle_applyCollisionHitDamage_3007692(void) {
     R3 = collide_heat_on_grass(G(CollisionData, R0), G(CollisionData, R1));
     RETURN_TO_CALLER();
 }

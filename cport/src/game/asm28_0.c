@@ -4407,7 +4407,7 @@ Next ow_periodicObjectSpawner(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_809B130 ── */
+/* ── ow_startCutsceneOnTriggerC0toCF_809B130 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_checkCoordinateTrigger_8031a7a_result_sub_809B130;
 /* register form: generated wrapper: checkCoordinateTrigger_8031a7a has no typed C interface yet */
@@ -4457,8 +4457,8 @@ static u32 start_copybot_trigger_cutscene(void) {
     return 0;
 }
 
-/* sub_809B130(r10 = context base) -> r0 = 0 */
-Next sub_809B130(void) {
+/* ow_startCutsceneOnTriggerC0toCF_809B130(r10 = context base) -> r0 = 0 */
+Next ow_startCutsceneOnTriggerC0toCF_809B130(void) {
     R0 = start_copybot_trigger_cutscene();
     RETURN_TO_CALLER();
 }

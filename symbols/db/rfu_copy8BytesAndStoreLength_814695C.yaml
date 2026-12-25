@@ -1,0 +1,68 @@
+name: rfu_copy8BytesAndStoreLength_814695C
+address: '0x0814695C'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_copy8BytesAndStoreLength_814695C. Copies 8 bytes from r0 to 0x200FE63, stores
+  at 0x200FE62 the index (1 or higher) of the first zero byte in that buffer, then sets the byte at 0x200FE60
+  to 1.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Three of its callers are link or wireless session setup routines (rfu_tryStartLinkSession, start_wirelessLinkSession,
+    rfu_initLinkSessionState), so it runs as part of link session initialization.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814695C|rfu_initLinkSlotBuffers_814695C'
+    bn6f | grep -v '// symdb:'
+  result: '10 lines in 4 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls sub_81469F0 with an 8-byte size to clear a buffer at unk_200FE63, sets the flag byte_200FE60
+    to 1, and loops over the buffer incrementing an index in byte_200FE62 until it finds a zero byte.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r1 = 0x200FE63 and r2 = 8 are set before bl rfu_copyPeerBufferBytes_81469F0, and r0 is passed
+    through unchanged as the source. 0x200FE62 starts at 1. If the byte at 0x200FE64 is nonzero, the loop
+    increments the count until the byte at 0x200FE63 plus the count is zero. The loop has no limit of
+    8. At loc_814698A it stores 1 to byte_200FE60. No value is returned.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r1 is set to 0x200FE63 and r2 to 8 before the call to the byte copy helper, and r0 passes through
+    as the source.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814695C' bn6f | grep -v '// symdb:'
+  result: '10 lines in 4 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s, bn6f/asm/asm33.s, bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The byte at 0x200FE62 starts at 1 and is incremented while buffer[index] is not zero. Byte 0
+    is never tested and the scan has no bound at 8.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The byte at 0x200FE60 is then set to 1. The callers are wireless link session start steps, which
+    supports the rfu prefix.
+open_questions:
+- The context does not show what the 8 bytes hold or what reads the count and the flag.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_814695C -> rfu_copy8BytesAndStoreLength_814695C
+  where: bn6f 364c52fd
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Clears the link buffer area, sets the link-ready
+  flag, and scans for a free slot in the buffer before a link session starts.'
+previous_names:
+- sub_814695C

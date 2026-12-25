@@ -10496,7 +10496,7 @@ Next sprite_setPositionById_811C23C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811C25C ── */
+/* ── object_runCurStateHandler_811C25C ── */
 /* Call a state handler through its code address. The handler address and the
  * state index are left in the first two argument registers, as the original does at the call. */
 static void call_state_handler_sub_811C25C(u32 handler, u32 state) { /* register form: calls through a guest code address (noted by the tool) */
@@ -10515,8 +10515,8 @@ static void run_state_handler_sub_811C25C(BattleObject *object) {
     call_state_handler_sub_811C25C(handler, state);
 }
 
-/* sub_811C25C(r5 = object); registers and flags are whatever the handler leaves */
-Next sub_811C25C(void) {
+/* object_runCurStateHandler_811C25C(r5 = object); registers and flags are whatever the handler leaves */
+Next object_runCurStateHandler_811C25C(void) {
     run_state_handler_sub_811C25C(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }

@@ -1,6 +1,6 @@
 /*
  * sprite_gfx.c — per-frame sprite placement and graphics residency
- * (sprite_projectAndCull, sub_300631C, sprite_projectFromCamera, sprite_ensureGfxResident, sprite_acquireObjPaletteSlot and their
+ * (sprite_projectAndCull, sprite_projectWorldToScreen_300631C, sprite_projectFromCamera, sprite_ensureGfxResident, sprite_acquireObjPaletteSlot and their
  * helpers in bn6f asm38.s; IWRAM routines in the original).
  *
  * For every visible object the overworld calls, in order:
@@ -69,7 +69,7 @@ static inline u32 frame_pieces(Rec_palette_slot_spr *spr) {
 
 typedef struct { s32 x, y, y_first; } ScreenPos;
 
-/* Isometric camera (sub_300631C): screen x from x+y, screen y from (y-x)/2
+/* Isometric camera (sprite_projectWorldToScreen_300631C): screen x from x+y, screen y from (y-x)/2
  * minus height. The first piece may use a separate height (e.g. a shadow on
  * the floor below a jumping object). */
 IWRAM_HELPER static ScreenPos project_iso(u32 pos, Rec_palette_slot_spr *spr) {

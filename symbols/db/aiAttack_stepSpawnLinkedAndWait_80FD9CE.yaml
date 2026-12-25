@@ -1,0 +1,135 @@
+name: aiAttack_stepSpawnLinkedAndWait_80FD9CE
+address: '0x080FD9CE'
+kind: function
+status: confirmed
+summary: 'Proposed name: aiAttack_stepSpawnLinkedAndWait_80FD9CE. Timed attack step: on first run sets
+  the byte at +AttackElement to 4 and animation 0x0A, spawns a linked type 0x1A object, sets counter time
+  0x12 and StepTimer to TimerOrCycles+9. Later runs count StepTimer down.'
+details: 'Earlier reading by a model, judged not quite right: Runs a charge or windup phase: starts a
+  windup animation and counter, switches animation partway through the countdown, then sets the hit element
+  to 0x14 when it finishes.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: r4 = AttackBoost2; set animation
+  0x0C when StepTimer equals TimerOrCycles; at 0 or less write halfword 0x14 to +HitElement, which moves
+  to the next phase.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry it sets AttackElement to 4, CurAnim to 0xA, calls sub_80E2244 with AttackBoost2,
+    sets a counter time of 0x12 through object_setCounterTime, and loads StepTimer from TimerOrCycles
+    plus 9.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On later ticks it counts StepTimer down. When the timer equals TimerOrCycles it sets CurAnim
+    to 0xC, and when it drops to zero or below it sets HitElement to 0x14.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Same caller sub_80FD8D4 and same timer and element fields as the neighbouring phases sub_80FD960
+    and sub_80FD9AA, so it is one step of a multi-phase attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD9CE|aiAttack_runChargeWindupAndSetHit_80FD9CE'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'When the AttackElement byte is 0: stores 4 there and 0x0A to CurAnim, loads AttackBoost2 into
+    r4, calls battleObject_spawnLinkedType1A_80E2244, then object_setCounterTime with r0=0x12, then stores
+    TimerOrCycles+9 to StepTimer. Otherwise StepTimer is decremented. ''beq loc_80FDA08'' stores 0x0C
+    to CurAnim. If the value is not greater than 0, ''strh r0, [r7,#oAIAttackVars_HitElement]'' writes
+    0x14. The caller ai_attackRunHitElementPhase_80FD8D4 uses the HitElement byte as a jump table offset,
+    so the write of 0x14 selects another handler. The C names the halfword HitElementAndAttackElement,
+    so it also clears the AttackElement byte.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The first-run path stores 4 and animation 0x0A, loads r4 from AttackBoost2, calls the spawn
+    function and object_setCounterTime with 0x12, then stores TimerOrCycles+9 in StepTimer.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD9CE' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The later path decrements StepTimer and compares it with TimerOrCycles for animation 0x0C. At
+    0 or less it writes 0x14 to the HitElement offset.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: ai_attackRunHitElementPhase_80FD8D4 uses the HitElement byte as a jump table offset, so writing
+    0x14 selects another handler.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80FD9CE
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2 3 10 131 260
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0x0A
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_spawnType1, 0, 0x1A) or any_arg(object_spawnType3, 0, 0x1A) or any_arg(object_spawnType4,
+      0, 0x1A)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setCounterTime) == 1 and arg(object_setCounterTime, 0) == 0x12
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).TimerOrCycles + 9
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF
+    round: 2
+open_questions:
+- The context does not show what the spawned type 0x1A object is, or which attack uses this step.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_stepSpawnLinkedAndWait_80FD9CE. Timed attack step: on first run
+    sets the byte at +AttackElement to 4 and animation 0x0A, spawns a linked type 0x1A object (r4 = AttackBoost2),
+    sets counter time 0x12 and StepTimer to TimerOrCycles+9. Later runs count down, set animation 0x0C
+    when StepTimer equals TimerOrCycles, and otherwise at 0 or less write halfword 0x14 to +HitElement,
+    which moves to the next phase.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80FD9CE -> aiAttack_stepSpawnLinkedAndWait_80FD9CE
+  where: bn6f 364c52fd
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80FD9CE

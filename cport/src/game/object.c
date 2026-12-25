@@ -7959,7 +7959,7 @@ Next battle_slowTickTimers(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800EABA ── */
+/* ── battleObject_clearFlag2Bits301FE_800EABA ── */
 FlagUpdate clear_object_flags2(u32 clearMask, BattleObject *object);
 
 enum {
@@ -7974,7 +7974,7 @@ u32 clear_object_flag_0x301FE(BattleObject *object) {
     return CLEARED_OBJECT_FLAGS2;
 }
 
-Next sub_800EABA(void) {
+Next battleObject_clearFlag2Bits301FE_800EABA(void) {
     R0 = clear_object_flag_0x301FE(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }

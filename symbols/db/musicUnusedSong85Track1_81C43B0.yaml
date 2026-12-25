@@ -1,0 +1,67 @@
+name: musicUnusedSong85Track1_81C43B0
+address: '0x081C43B0'
+kind: data
+status: probable
+summary: 'Proposed name: musicUnusedSong85Track1_81C43B0. Track 1 of 1 of unused song 133 left in the
+  ROM (header at 0x081C4418, nothing points at it): an m4a command stream (waits, notes, voice, volume,
+  pan).'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C43B0 sits at 0x081C43B0 in bn6f/data/dat37.s, 116 bytes up to byte_81C4424; 11 x .byte,
+    2 x .word; names byte_816023C, byte_81C43B0. Neighbours: byte_81C432C before, byte_81C4424 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C43B0::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C43B0:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xC1, 0xC, 0xC0, 0x0, 0xCF, 0x3C, 0x7F, 0x84, 0xC0, 0x / .byte 0x84, 0x9, 0x84,
+    0xD, 0x84, 0x11, 0x84, 0x15, 0x84, 0x / .byte 0x84, 0x1C, 0x84, 0x20, 0x84, 0x24, 0x84, 0x28, 0x84, '
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C43B0.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C43B0' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The trailing block (0x1, 0x0, 0x80, 0x0) followed by a pointer to a neighbouring table and a
+    self-pointer matches byte_81C432C and byte_81C4424, so these are records of one format.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The body alternates opcode bytes (0xBC, 0xBB, 0xBD, 0xBF, 0xBE, 0xC0, 0xC1, 0xCF, 0x7F) with
+    0x84 and 0x86 value pairs in a descending sequence, similar in shape to a movement or timing curve.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
+    at 0x081C4420 in byte_81C43B0. It is the only pointer to it in the ROM. The 13 bytes after it, up
+    to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81C43B0
+  result: explained by the leftovers walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_81C43B0 -> musicUnusedSong85Track1_81C43B0
+  where: bn6f 364c52fd
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_81C43B0

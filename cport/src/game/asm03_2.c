@@ -6030,7 +6030,7 @@ static inline void call_rfu_initLinkSessionStateVars_sub_804918A(void) {
 }
 
 void receive_peer_string(u8 *source);
-/* generated wrapper: sub_814695C calls its typed function receive_peer_string directly (C values, no guest registers) */
+/* generated wrapper: rfu_copy8BytesAndStoreLength_814695C calls its typed function receive_peer_string directly (C values, no guest registers) */
 static inline void call_sub_814695C_sub_804918A(u32 source) {
     receive_peer_string((u8 *)(uintptr_t)source);
 }
@@ -7361,10 +7361,10 @@ static inline void call_rfu_initLinkSessionStateVars_sub_804946E(void) {
 }
 
 typedef struct { u32 r4; } call_sub_814695C_result_sub_804946E;
-/* register form: generated wrapper: sub_814695C has no typed C interface yet */
+/* register form: generated wrapper: rfu_copy8BytesAndStoreLength_814695C has no typed C interface yet */
 static inline call_sub_814695C_result_sub_804946E call_sub_814695C_sub_804946E(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_814695C);
+    GUEST_CALL(rfu_copy8BytesAndStoreLength_814695C);
     return (call_sub_814695C_result_sub_804946E){ R4 };
 }
 
@@ -7718,7 +7718,7 @@ static inline void call_rfu_initLinkSessionStateVars_sub_804952C(void) {
 }
 
 void receive_peer_string(u8 *source);
-/* generated wrapper: sub_814695C calls its typed function receive_peer_string directly (C values, no guest registers) */
+/* generated wrapper: rfu_copy8BytesAndStoreLength_814695C calls its typed function receive_peer_string directly (C values, no guest registers) */
 static inline void call_sub_814695C_sub_804952C(u32 source) {
     receive_peer_string((u8 *)(uintptr_t)source);
 }
@@ -16992,7 +16992,7 @@ static inline call_map_lookupMapIdByGroupAndNumber_8001708_result call_map_looku
 /* Bits of the DISPCNT shadow (first halfword of RenderInfo) turned off for a map load. */
 #define MAP_LOAD_DISPCNT_OFF 0x2800 /* BG3 and window 0 */
 
-/* Run the map setup routine (sub_8006A5C) through its code address, with the render info
+/* Run the map setup routine (sys_setByte20081B0To80SavingRegs_8006A5C) through its code address, with the render info
  * and the cleared-bits mask as its arguments. Returns the routine's result. */
 static u32 call_map_load_routine(u32 target, u32 render_info, u32 mask) { /* register form: calls through a guest code address (noted by the tool) */
     R0 = target;
@@ -17018,7 +17018,7 @@ static u32 load_current_map(void) {
     u16 dispcnt = render_info->LCDControl;
     render_info->LCDControl = dispcnt & ~MAP_LOAD_DISPCNT_OFF;
 
-    return call_map_load_routine(A_sub_8006A5C + 1, (uintptr_t)render_info, MAP_LOAD_DISPCNT_OFF);
+    return call_map_load_routine(A_sys_setByte20081B0To80SavingRegs_8006A5C + 1, (uintptr_t)render_info, MAP_LOAD_DISPCNT_OFF);
 }
 
 /* ow_loadCurrentMap: load the overworld map of the current game state */

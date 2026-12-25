@@ -1327,19 +1327,19 @@ Next ow_pickNonRepeatingRandomChoice_8084180(void) {
 /* Byte of the overworld object used to index the chosen table (no known struct field name). */
 #define OBJECT_TABLE_INDEX  4
 
-/* Return the table entry for this object. The table is byte_80841D8 when the
- * current map number is 0, byte_80841DE when it is 1, and byte_80841E7 otherwise. */
+/* Return the table entry for this object. The table is ow_avoidedChoiceTableMap0_80841D8 when the
+ * current map number is 0, byte_80841DE when it is 1, and ow_objectByteTableOtherMaps_80841E7 otherwise. */
 u8 lookup_object_table_byte(Rec_lookup_object_table_byte_object *object) {
     GameState *game_state = eToolkit.GameStatePtr;
     u8 map_number = game_state->MapNumber;
     const u8 *table;
 
     if (map_number == 0)
-        table = byte_80841D8;
+        table = ow_avoidedChoiceTableMap0_80841D8;
     else if (map_number == 1)
         table = byte_80841DE;
     else
-        table = byte_80841E7;
+        table = ow_objectByteTableOtherMaps_80841E7;
 
     return table[object->unk_04];
 }
@@ -1961,7 +1961,7 @@ Next dead_8086CF4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8086D9C ── */
+/* ── cutscene_checkStateBytes5And7_8086D9C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4; } call_sub_80871F4_result_sub_8086D9C;
 /* register form: generated wrapper: sub_80871F4 has no typed C interface yet */
@@ -1987,8 +1987,8 @@ static u32 update_area_state_if_idle(void) {
     return 0;
 }
 
-/* sub_8086D9C() -> nz (Z set if the update ran); r5 is preserved */
-Next sub_8086D9C(void) {
+/* cutscene_checkStateBytes5And7_8086D9C() -> nz (Z set if the update ran); r5 is preserved */
+Next cutscene_checkStateBytes5And7_8086D9C(void) {
     u32 savedR5 = R5;
     R0 = update_area_state_if_idle();
     R5 = savedR5;

@@ -1,0 +1,75 @@
+name: ai_gregarGetPackedVersionedParams_81040AC
+address: '0x081040AC'
+kind: function
+status: probable
+summary: 'Proposed name: ai_gregarGetPackedVersionedParams_81040AC. Takes a row number, reads one AI-version
+  halfword from that 8-byte row in each of two tables (byte_81040F0 and byte_8104144), and returns the
+  first in the low half and the second in the high half of r0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller, ai_gregarInitAttackVars, sets up Gregar attack variables and starts
+    attack 0xC, which fits a helper that supplies attack parameters.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81040AC|ai_gregarPackAttackParams_81040AC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls battle_aiGetVersionedTableEntry_800FE12 twice, once per 8-byte table (byte_81040F0
+    and byte_8104144), then combines the results with a shift and an orr. The return value is a packed
+    pair of values.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'r0 * 8 is added to byte_81040F0 and then to byte_8104144, and each pointer goes to battle_aiGetVersionedTableEntry_800FE12.
+    lsl r0, r0, #0x10 then orr r0, r6 packs the second result above the first. The only listed caller
+    is ai_gregarInitAttackVars. The C comment says this is Gregar code that no Falzar player runs.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r0 is saved in r4. For each table the code computes base + r0 * 8 and calls battle_aiGetVersionedTableEntry_800FE12.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81040AC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The second result is shifted left by 16 and ORed with the first, which was kept in r6.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only caller listed is ai_gregarInitAttackVars, which supports the Gregar part of the name.
+    The C header marks the function as dead code on Falzar.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+open_questions:
+- The context does not show what the two values are used for. The second table holds 10 in every entry.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_81040AC -> ai_gregarGetPackedVersionedParams_81040AC
+  where: bn6f 364c52fd
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Looks up two per-AI-version parameter values
+  for the Gregar attack and packs them into one 32-bit word, low halfword from the first table and high
+  halfword from the second.'
+previous_names:
+- sub_81040AC

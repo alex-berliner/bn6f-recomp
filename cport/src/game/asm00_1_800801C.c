@@ -1364,7 +1364,7 @@ Next clearDword_203CA70Record_80084C0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80084F0 ── */
+/* ── battle_runStepHandler203CA70_80084F0 ── */
 /* Note on the last check: it reported 0 failures, but all 10 snapshots were out of domain,
  * so nothing was compared and no specific difference was identified. This version keeps the
  * original's stack frame so the handler runs at the same stack depth. That may not be what
@@ -1397,13 +1397,13 @@ static u32 run_battle_phase(void) {
     return byte_203CA74;
 }
 
-/* sub_80084F0() -> r0; r1-r4 and r6-r12 are left as the phase handler leaves them */
-Next sub_80084F0(void) {
+/* battle_runStepHandler203CA70_80084F0() -> r0; r1-r4 and r6-r12 are left as the phase handler leaves them */
+Next battle_runStepHandler203CA70_80084F0(void) {
     R0 = run_battle_phase();
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8008528 ── */
+/* ── battle_stepInitAndCheckCrossNet_8008528 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4; Rec_winner_countdown_obj *r5; u32 r6, r7; } call_battle_updateNaviAIJoypad_8012DFC_result_sub_8008528;
 /* register form: generated wrapper: battle_updateNaviAIJoypad_8012DFC has no typed C interface yet */
@@ -1466,7 +1466,7 @@ static void update_joypads_and_check_cross_net(Rec_update_joypads_and_check_cros
     }
 }
 
-Next sub_8008528(void) {
+Next battle_stepInitAndCheckCrossNet_8008528(void) {
     update_joypads_and_check_cross_net(G(Rec_update_joypads_and_check_cross_net_state, R5));
     RETURN_TO_CALLER();
 }
@@ -7178,7 +7178,7 @@ static inline call_battle_clearResultStateBlock_8008928_result call_battle_clear
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_80084F0_result;
-/* register form: generated wrapper: sub_80084F0 has no typed C interface yet */
+/* register form: generated wrapper: battle_runStepHandler203CA70_80084F0 has no typed C interface yet */
 static inline call_sub_80084F0_result call_sub_80084F0(u32 r2, u32 r3, u32 r4, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R2 = r2;
     R3 = r3;
@@ -7189,7 +7189,7 @@ static inline call_sub_80084F0_result call_sub_80084F0(u32 r2, u32 r3, u32 r4, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_80084F0);
+    GUEST_CALL(battle_runStepHandler203CA70_80084F0);
     return (call_sub_80084F0_result){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 

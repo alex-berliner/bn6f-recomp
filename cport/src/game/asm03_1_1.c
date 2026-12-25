@@ -780,7 +780,7 @@ Next sub_8038C10(void) {
 /* ── battle_beastOutTickSettleAndEmote_8038C78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_struct_state_if_found(u32 key);
-/* generated wrapper: sub_811DBF0 calls its typed function set_struct_state_if_found directly (C values, no guest registers) */
+/* generated wrapper: battle_setStruct2008450ByteCIfInUse_811DBF0 calls its typed function set_struct_state_if_found directly (C values, no guest registers) */
 static inline void call_sub_811DBF0(u32 key) {
     set_struct_state_if_found(key);
 }
@@ -879,7 +879,7 @@ Next battle_beastOutTickSettleAndEmote_8038C78(void) {
 /* ── battle_scrollLayersTick ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_struct_state_if_found(u32 key);
-/* generated wrapper: sub_811DBF0 calls its typed function set_struct_state_if_found directly (C values, no guest registers) */
+/* generated wrapper: battle_setStruct2008450ByteCIfInUse_811DBF0 calls its typed function set_struct_state_if_found directly (C values, no guest registers) */
 static inline void call_sub_811DBF0_battle_scrollLayersTick(u32 key) {
     set_struct_state_if_found(key);
 }
@@ -3717,7 +3717,7 @@ static inline void call_rfu_initLinkSessionStateVars_rfu_tryStartLinkSession(voi
 }
 
 void receive_peer_string(u8 *source);
-/* generated wrapper: sub_814695C calls its typed function receive_peer_string directly (C values, no guest registers) */
+/* generated wrapper: rfu_copy8BytesAndStoreLength_814695C calls its typed function receive_peer_string directly (C values, no guest registers) */
 static inline void call_sub_814695C_rfu_tryStartLinkSession(u32 source) {
     receive_peer_string((u8 *)(uintptr_t)source);
 }
@@ -5183,10 +5183,10 @@ static inline void call_rfu_initLinkSessionStateVars_start_wirelessLinkSession(v
 }
 
 typedef struct { u32 r4; } call_sub_814695C_result_start_wirelessLinkSession;
-/* register form: generated wrapper: sub_814695C has no typed C interface yet */
+/* register form: generated wrapper: rfu_copy8BytesAndStoreLength_814695C has no typed C interface yet */
 static inline call_sub_814695C_result_start_wirelessLinkSession call_sub_814695C_start_wirelessLinkSession(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_814695C);
+    GUEST_CALL(rfu_copy8BytesAndStoreLength_814695C);
     return (call_sub_814695C_result_start_wirelessLinkSession){ R4 };
 }
 
@@ -5977,10 +5977,10 @@ static inline void call_rfu_initLinkSessionStateVars(void) {
 }
 
 typedef struct { u32 r4; } call_sub_814695C_result;
-/* register form: generated wrapper: sub_814695C has no typed C interface yet */
+/* register form: generated wrapper: rfu_copy8BytesAndStoreLength_814695C has no typed C interface yet */
 static inline call_sub_814695C_result call_sub_814695C(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_814695C);
+    GUEST_CALL(rfu_copy8BytesAndStoreLength_814695C);
     return (call_sub_814695C_result){ R4 };
 }
 
@@ -19337,7 +19337,7 @@ Next ho_803E114(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803E154 ── */
+/* ── link_copyFieldsToRecord60_803E154 ── */
 /* Record type tag stored at offset 0 of a link record (halfword 0x60). */
 enum { LINK_RECORD_TYPE = 0x60 };
 
@@ -19351,7 +19351,7 @@ void copy_record_fields(Rec_copy_record_fields_dst *dst, Rec_copy_record_fields_
     dst->unk_00 = LINK_RECORD_TYPE;
 }
 
-Next sub_803E154(void) {
+Next link_copyFieldsToRecord60_803E154(void) {
     copy_record_fields(G(Rec_copy_record_fields_dst, R5), G(Rec_copy_record_fields_src, R7));
     RETURN_TO_CALLER();
 }
@@ -19912,10 +19912,10 @@ static inline bool call_link_isSlotTimerEnabled_803E78C_sub_803E428(u32 slot) {
 }
 
 typedef struct { u16 *r0; u32 r1, r2, r3, r5, r6; } call_sub_803E8B4_result_sub_803E428;
-/* register form: generated wrapper: sub_803E8B4 has no typed C interface yet */
+/* register form: generated wrapper: link_findOtherEnabledSlotHalfwordAddr_803E8B4 has no typed C interface yet */
 static inline call_sub_803E8B4_result_sub_803E428 call_sub_803E8B4_sub_803E428(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_803E8B4);
+    GUEST_CALL(link_findOtherEnabledSlotHalfwordAddr_803E8B4);
     return (call_sub_803E8B4_result_sub_803E428){ G(u16, R0), R1, R2, R3, R5, R6 };
 }
 
@@ -20243,10 +20243,10 @@ Next e_updateChecksumCopy2(void) {
 /* ── sub_803E628 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u16 *r0; u32 r1, r2, r3, r6; } call_sub_803E8B4_result_sub_803E628;
-/* register form: generated wrapper: sub_803E8B4 has no typed C interface yet */
+/* register form: generated wrapper: link_findOtherEnabledSlotHalfwordAddr_803E8B4 has no typed C interface yet */
 static inline call_sub_803E8B4_result_sub_803E628 call_sub_803E8B4_sub_803E628(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_803E8B4);
+    GUEST_CALL(link_findOtherEnabledSlotHalfwordAddr_803E8B4);
     return (call_sub_803E8B4_result_sub_803E628){ G(u16, R0), R1, R2, R3, R6 };
 }
 
@@ -20960,7 +20960,7 @@ Next link_resetStateAndInit_803E89C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_803E8B4 ── */
+/* ── link_findOtherEnabledSlotHalfwordAddr_803E8B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 slot_timer_enabled(u32 slot);
 /* generated wrapper: link_isSlotTimerEnabled_803E78C calls its typed function slot_timer_enabled directly (C values, no guest registers) */
@@ -20993,8 +20993,8 @@ u32 scan_enabled_slots(u32 base) {
     return base;
 }
 
-/* sub_803E8B4(r0 = base) -> r0 */
-Next sub_803E8B4(void) {
+/* link_findOtherEnabledSlotHalfwordAddr_803E8B4(r0 = base) -> r0 */
+Next link_findOtherEnabledSlotHalfwordAddr_803E8B4(void) {
     R0 = scan_enabled_slots(R0);
     RETURN_TO_CALLER();
 }
@@ -22814,10 +22814,10 @@ static inline call_link_isSlotTimerEnabled_803E78C_result call_link_isSlotTimerE
 }
 
 typedef struct { u32 r0, r1, r2, r3, r5, r6; } call_sub_803E8B4_result;
-/* register form: generated wrapper: sub_803E8B4 has no typed C interface yet */
+/* register form: generated wrapper: link_findOtherEnabledSlotHalfwordAddr_803E8B4 has no typed C interface yet */
 static inline call_sub_803E8B4_result call_sub_803E8B4(u16 *r0) {
     R0 = (u32)(uintptr_t)r0;
-    GUEST_CALL(sub_803E8B4);
+    GUEST_CALL(link_findOtherEnabledSlotHalfwordAddr_803E8B4);
     return (call_sub_803E8B4_result){ R0, R1, R2, R3, R5, R6 };
 }
 

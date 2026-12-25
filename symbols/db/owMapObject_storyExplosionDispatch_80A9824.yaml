@@ -1,0 +1,67 @@
+name: owMapObject_storyExplosionDispatch_80A9824
+address: '0x080A9824'
+kind: function
+status: probable
+summary: 'Proposed name: owMapObject_storyExplosionDispatch_80A9824. Story-explosion map object dispatcher:
+  uses the byte at [r5+8] as a byte offset into off_80A9838 and calls object_storyExplosionBeginPhase4
+  (0), sub_80A9858 (4) or sub_80A98CC (8).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It loads a byte from the object at r5+8, uses it to index a three-entry pointer table, and calls
+    the selected handler. This is a state dispatch.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The three handlers are the story-explosion begin phase, the story-explosion update (sub_80A9858),
+    and the free routine (sub_80A98CC). All three belong to the story-explosion object family.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9824|owMapObject_storyExplosionDispatchState_80A9824'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1,[r5,#8]; ldr r0,[r0,r1]; mov lr,pc; bx r0 is an indirect call through off_80A9838. The
+    table holds object_storyExplosionBeginPhase4, sub_80A9858 and sub_80A98CC, whose meanings describe
+    story-explosion update and free handlers.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It loads off_80A9838, reads the byte at [r5+8], loads the word at that offset and branches to
+    it with a return address set.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9824' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds the three story-explosion handlers in that order. The first switches the object
+    to state 4, which selects the second entry.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The listed referrer npc_clearOverworldNpcStateWord_8004702 has a meaning that does not by itself
+    show how this dispatcher is used.
+open_questions:
+- The listed referrer, npc_clearOverworldNpcStateWord_8004702, does not show how this dispatcher is reached.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80A9824 -> owMapObject_storyExplosionDispatch_80A9824
+  where: bn6f 364c52fd
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs the story-explosion map object handler
+  that matches its current state byte.'
+previous_names:
+- sub_80A9824

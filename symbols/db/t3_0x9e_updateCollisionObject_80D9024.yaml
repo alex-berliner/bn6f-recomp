@@ -1,0 +1,132 @@
+name: t3_0x9e_updateCollisionObject_80D9024
+address: '0x080D9024'
+kind: function
+status: confirmed
+summary: 'Proposed name: t3_0x9e_updateCollisionObject_80D9024. Update step: removes the object''s collision
+  data and, on the first nonzero collision flags, sets DirectionAngle to 1 and switches to action 4. If
+  battle flag bit 0 is set, it presents collision data.'
+details: 'Earlier reading by a model, judged not quite right: Runs the object''s current action while
+  the battle is active, presents its collision data, or otherwise clears its collision and switches it
+  to the destroy state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: runs the current action when
+  battle flag bit 0 is set; otherwise clears the collision region, clears header flag 0x02 and sets the
+  destroy state.
+
+  '
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t3_0x9e_80D8FC4 calls this function for state 1 of the battle object's per-frame state dispatcher,
+    so it is the main per-frame update step of the active state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9024|battleObject_tickActionAndPresentCollision_80D9024'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It removes collision data, then checks a battle flag. If the flag is set it indexes a table
+    by CurAction and calls the handler, then presents the collision data. If the flag is clear it clears
+    the collision region and sets the object's state to CUR_STATE_DESTROY.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: If FlagsFromCollision is nonzero and DirectionAngle is 0, it stores 1 to DirectionAngle, 4 to
+    CurAction and 0 to the phase halfword. battle_getFlags & 1 selects the path that calls off_80D9074
+    indexed by CurAction (battleObject_moveByVelocityDestroyOffPanel_80D907C or sub_80D90AE) and then
+    object_presentCollisionData. loc_80D905E calls object_clearCollisionRegion, does bic with 2 on the
+    header flags and stores CUR_STATE_DESTROY to the state word. The only listed referrer is t3_0x9e_80D8FC4,
+    which runs this as state 1.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: A nonzero FlagsFromCollision with DirectionAngle equal to 0 writes DirectionAngle = 1, CurAction
+    = 4 and clears the phase fields. The nonzero DirectionAngle stops this from happening again.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9024' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: With bit 0 of the battle flags set, it jumps through off_80D9074 by CurAction and then calls
+    object_presentCollisionData. With the bit clear, it clears the region and flag 0x02 and writes CUR_STATE_DESTROY.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: t3_0x9e_80D8FC4 runs this function for state 1.
+  refs:
+  - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80D9024
+  result: 7 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 2 5 6 7
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) == 1
+    round: 1
+  - when: BattleObject(r5).DirectionAngle == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      != 0
+    then: after(BattleObject(r5).DirectionAngle) == 1
+    round: 1
+  - when: BattleObject(r5).DirectionAngle == 0 and after(BattleObject(r5).DirectionAngle) == 1 and calls(object_clearCollisionRegion)
+      == 0
+    then: after(BattleObject(r5).CurAction) == 4
+    round: 1
+  - when: '1'
+    then: calls(object_presentCollisionData) + calls(object_clearCollisionRegion) == 1
+    round: 1
+  - when: BattleState.BattleStateFlags & 1 != 0
+    then: calls(object_presentCollisionData) == 1 and calls(object_clearCollisionRegion) == 0
+    round: 1
+  - when: BattleObject(r5).DirectionAngle != 0
+    then: unchanged(BattleObject(r5).DirectionAngle)
+    round: 1
+  - when: BattleObject(r5).DirectionAngle == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      == 0
+    then: after(BattleObject(r5).DirectionAngle) == 0
+    round: 1
+open_questions:
+- The context does not show what sub_80D90AE (action 4) does or which game object type 0x9E is.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: t3_0x9e_updateCollisionObject_80D9024. Update step: removes the object''s
+    collision data and, on the first nonzero collision flags, sets DirectionAngle to 1 and switches to
+    action 4. If battle flag bit 0 is set, it runs the current action and presents collision data. Otherwise
+    it clears the collision region, clears header flag 0x02 and sets the destroy state.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_80D9024 -> t3_0x9e_updateCollisionObject_80D9024
+  where: bn6f 364c52fd
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_80D9024

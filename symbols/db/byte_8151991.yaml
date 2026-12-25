@@ -73,6 +73,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8d10de41
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d19409d5
+  tool: tools/symdoc.py
 open_questions: []
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)

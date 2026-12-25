@@ -4099,7 +4099,7 @@ Next battle_recordEmotionChange(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811DBF0 ── */
+/* ── battle_setStruct2008450ByteCIfInUse_811DBF0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 StructEntryLookup lookup_struct_entry(u32 index);
 typedef struct { Rec_getStructFrom2008450_result_sub_811DBF0_address *address; bool z; } call_getStructFrom2008450_result_sub_811DBF0;
@@ -4118,8 +4118,8 @@ void set_struct_state_if_found(u32 key) {
     found.address->unk_0C = 0xC;
 }
 
-/* sub_811DBF0(r0 = key) -> no results */
-Next sub_811DBF0(void) {
+/* battle_setStruct2008450ByteCIfInUse_811DBF0(r0 = key) -> no results */
+Next battle_setStruct2008450ByteCIfInUse_811DBF0(void) {
     set_struct_state_if_found(R0);
     RETURN_TO_CALLER();
 }

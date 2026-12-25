@@ -1446,7 +1446,7 @@ static inline void call_call_sub_3005EBA_reqBBS_813E890(u32 x, u32 y, u32 backgr
 
 /* Loads the BBS background: one tile block from the BBS tile list, a second
  * layer whose tile list is reached through the object, and then the
- * sub_3005EBA setup pass. `object` is the caller's r5 on entry. */
+ * bg_fillTilemapRect_3005EBA setup pass. `object` is the caller's r5 on entry. */
 void load_bbs_background(ReqBBSGui *object) {
     /* Main layer: 0x17 x 0x10 tiles from the BBS tile list, block 2. */
     call_CopyBackgroundTiles_reqBBS_813E890(5, 3, 2, A_tileIds_813DBE4, 0x17, 0x10);

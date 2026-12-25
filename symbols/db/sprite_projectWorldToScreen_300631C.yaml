@@ -1,0 +1,86 @@
+name: sprite_projectWorldToScreen_300631C
+address: '0x0300631C'
+kind: function
+status: probable
+summary: 'Proposed name: sprite_projectWorldToScreen_300631C. Projects the object position at r0 (X, Y,
+  Z) against the camera''s next position and writes to the record at r5: screen X at +0xC, a halfword
+  from biased camera Z and half of (dY - dX) at +0xA, and two Y bytes at +0xE (object Z) and +0xF (object
+  Z if flag bit 2 is set, else the checkZCoordModifiers result shifted left 16).'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sprite_projectAndCull is described as projecting an object's world position to the screen through
+    the camera mode and marking which frame pieces are visible, which matches the camera-relative math
+    here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_300631C|sprite_projectToScreenPos_300631C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm38.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the object's x, y and z words, subtracts oCamera_nextX, oCamera_nextY and oCamera_nextZ
+    from the toolkit camera, shifts down by 16 bits, adds offsets like 0x78 and 0x52, and writes halfword
+    and byte results to the output record at offsets 0xa, 0xc, 0xe and 0xf.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When a flag bit is clear it calls checkZCoordModifiers to get a Z modifier, otherwise it reads
+    a z value from offset 8 of the object. This Z adjustment sits in the projection step.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: +0xC = ((dX + dY) >> 16) + 0x78, where dX and dY are the object position minus Camera nextX
+    and nextY. +0xA = (nextZ + 0x800000 + ((dY - dX) >> 1)) >> 16. +0xE = ((((dY - dX) >> 1) - [r0+8]
+    + nextZ) >> 16) + 0x52. +0xF uses the same formula as +0xE with r9 in place of Z. r9 is [r0+8] if
+    bit 2 of byte r5+3 is set, else the checkZCoordModifiers_8031612 result shifted left by 16. The routine
+    also leaves screen X in r1, camera Z plus 0x800000 or the reloaded camera Z in r2, the two Y values
+    in r6 and r7, dX in r8 and the Z term in r9.
+  refs:
+  - cport/src/game/asm38.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It subtracts nextX and nextY from the object X and Y, then stores ((dX + dY) >> 16) + 0x78 at
+    +0xC and (nextZ + 0x800000 + ((dY - dX) >> 1)) >> 16 at +0xA.
+  refs:
+  - cport/src/game/asm38.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_300631C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm38.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The bytes at +0xE and +0xF are ((half difference - Z + nextZ) >> 16) + 0x52. Byte 3 bit 2 of
+    the record selects whether the Z for +0xF is the raw word or the checkZCoordModifiers_8031612 result.
+  refs:
+  - cport/src/game/asm38.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sprite_projectAndCull (confirmed) refers to it and is described as projecting a world position
+    to the screen, which agrees with this reading.
+  refs:
+  - cport/src/game/asm38.c
+open_questions:
+- The context does not show how the halfword at +0xA or the two separate Y bytes at +0xE and +0xF are
+  used.
+sources:
+- tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025611, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025810)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_300631C -> sprite_projectWorldToScreen_300631C
+  where: bn6f 364c52fd
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Converts an object''s world position into
+  screen coordinates relative to the camera and stores the x, y and frame offsets in the sprite record.'
+previous_names:
+- sub_300631C

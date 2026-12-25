@@ -16033,10 +16033,10 @@ static inline void call_sub_812B7C4(u32 r5) {
     GUEST_CALL(sub_812B7C4);
 }
 
-/* register form: generated wrapper: sub_812B7E0 has no typed C interface yet */
+/* register form: generated wrapper: e_incS2001c04CounterAIfState1_812B7E0 has no typed C interface yet */
 static inline void call_sub_812B7E0(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_812B7E0);
+    GUEST_CALL(e_incS2001c04CounterAIfState1_812B7E0);
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_resetAllGraphicsState_8005F40_result;
@@ -16443,7 +16443,7 @@ Next sub_812B7C4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812B7E0 ── */
+/* ── e_incS2001c04CounterAIfState1_812B7E0 ── */
 /* Add 1 to the first counter of the toolkit's S2001c04 block when the submenu's
  * byte RowIndexPrev is 1. The counter saturates at 999: if the new value would
  * exceed that, nothing is stored. */
@@ -16469,8 +16469,8 @@ void bump_counter_if_active_sub_812B7E0(SubMenu *submenu) {
     counters->CounterA = count;
 }
 
-/* sub_812B7E0(r5 = submenu) */
-Next sub_812B7E0(void) {
+/* e_incS2001c04CounterAIfState1_812B7E0(r5 = submenu) */
+Next e_incS2001c04CounterAIfState1_812B7E0(void) {
     bump_counter_if_active_sub_812B7E0(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }

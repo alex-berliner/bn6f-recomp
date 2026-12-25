@@ -3005,7 +3005,7 @@ Next sub_812CC44(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812CD88 ── */
+/* ── submenu_dispatchSubState_812CD88 ── */
 /* The byte at +0xC of the struct in r5 picks one of four handlers from the table at A_off_812CD9C.
  * Calls that handler and returns its r0. The handler's r1 and r5 come from the guest registers. */
 #define ACTIVE_HANDLER_INDEX_OFFSET 0xC
@@ -3026,8 +3026,8 @@ static u32 dispatch_active_handler(SubMenu *struct_ptr) {
     return call_handler_at(handler_addr, index, (uintptr_t)struct_ptr);
 }
 
-/* sub_812CD88(r5 = struct pointer) -> r0 (handler's result); the handler's other registers pass through. */
-Next sub_812CD88(void) {
+/* submenu_dispatchSubState_812CD88(r5 = struct pointer) -> r0 (handler's result); the handler's other registers pass through. */
+Next submenu_dispatchSubState_812CD88(void) {
     R0 = dispatch_active_handler(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }

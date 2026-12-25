@@ -16776,7 +16776,7 @@ Next owMapObject_weatherOrb_recordPlace_80A97F4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80A9824 ── */
+/* ── owMapObject_storyExplosionDispatch_80A9824 ── */
 enum {
     OBJECT_STATE_OFFSET_sub_80A9824 = 8 /* object's current state, stored as a byte offset (0, 4, 8) */
 };
@@ -16799,8 +16799,8 @@ static void update_story_explosion_sub_80A9824(Rec_update_story_explosion_sub_80
     run_state_handler(handler, state);
 }
 
-/* sub_80A9824(r5 = object) */
-Next sub_80A9824(void) {
+/* owMapObject_storyExplosionDispatch_80A9824(r5 = object) */
+Next owMapObject_storyExplosionDispatch_80A9824(void) {
     update_story_explosion_sub_80A9824(G(Rec_update_story_explosion_sub_80A9824_object, R5));
     RETURN_TO_CALLER();
 }

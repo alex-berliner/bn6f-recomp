@@ -831,9 +831,9 @@ static inline SubMenu *call_battle_initBgAndLayers(SubMenu *context) {
 }
 
 typedef struct { u32 r2, r4; SubMenu *r5; u32 r6, r7; } call_sub_8130850_result_sub_812F2D0;
-/* register form: generated wrapper: sub_8130850 has no typed C interface yet */
+/* register form: generated wrapper: callSub3005EBAWithFixedArgs_8130850 has no typed C interface yet */
 static inline call_sub_8130850_result_sub_812F2D0 call_sub_8130850_sub_812F2D0(void) {
-    GUEST_CALL(sub_8130850);
+    GUEST_CALL(callSub3005EBAWithFixedArgs_8130850);
     return (call_sub_8130850_result_sub_812F2D0){ R2, R4, G(SubMenu, R5), R6, R7 };
 }
 
@@ -3703,9 +3703,9 @@ static inline void call_rfu_waitREQComplete_sub_812FDC0(void) {
 }
 
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sub_8130850_result;
-/* register form: generated wrapper: sub_8130850 has no typed C interface yet */
+/* register form: generated wrapper: callSub3005EBAWithFixedArgs_8130850 has no typed C interface yet */
 static inline call_sub_8130850_result call_sub_8130850(void) {
-    GUEST_CALL(sub_8130850);
+    GUEST_CALL(callSub3005EBAWithFixedArgs_8130850);
     return (call_sub_8130850_result){ R2, R3, R4, R5, R6, R7 };
 }
 

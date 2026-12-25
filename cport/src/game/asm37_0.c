@@ -530,7 +530,7 @@ Next textScript_resetBuffers(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813BA80 ── */
+/* ── navicust_copyBuffersToToolkit_813BA80 ── */
 /* Byte counts of the two toolkit buffers. */
 enum {
     TEXT_SCRIPT_BLOCK_SIZE = 0x40,
@@ -547,8 +547,8 @@ void refill_text_script_buffers(void) {
     copy_words_CopyWords(A_byte_201BA40, eToolkit.Unk2004190_Ptr, NAVI_CUST_TABLE_SIZE);
 }
 
-/* sub_813BA80: no arguments, no results. */
-Next sub_813BA80(void) {
+/* navicust_copyBuffersToToolkit_813BA80: no arguments, no results. */
+Next navicust_copyBuffersToToolkit_813BA80(void) {
     u32 kept_value = R3;
     refill_text_script_buffers();
     R3 = kept_value;

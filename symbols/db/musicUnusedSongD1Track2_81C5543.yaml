@@ -1,0 +1,57 @@
+name: musicUnusedSongD1Track2_81C5543
+address: '0x081C5542'
+kind: data
+status: probable
+summary: 'Proposed name: musicUnusedSongD1Track2_81C5543. Track 2 of 2 of unused song 209 left in the
+  ROM (header at 0x081C557C, nothing points at it): an m4a command stream (waits, notes, voice, volume,
+  pan).'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C5543 sits at 0x081C5542 in bn6f/data/dat37.s, 6846 bytes up to byte_81C7000; 491 x
+    .byte, 3 x .word; names byte_8160680, byte_81C550C, byte_81C5543. Neighbours: byte_81C550C before,
+    byte_81C7000 (Unidentified 6328-byte data block (704 x .byte) that no code names) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C5543::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C5543:: / .byte 0xBC, 0x0, 0x84, 0xBD, 0x0, 0xBF, 0x0, 0xBE,
+    0x38, 0xC / .byte 0x8, 0xC0, 0x38, 0xEC, 0x38, 0x7F, 0x85, 0xC0, 0x30, 0 / .byte 0x28, 0x85, 0x20,
+    0x85, 0x18, 0x85, 0x11, 0x85, 0x9, 0 / .byte 0x1, 0x85, 0x38, 0xF3, 0x35, 0x40, 0x85, 0xC0, 0x30,
+    0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C5543.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C5543' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
+    at 0x081C5588 in byte_81C5543. It is the only pointer to it in the ROM. The 6791 bytes after it, up
+    to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81C5543
+  result: explained by the leftovers walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_81C5543 -> musicUnusedSongD1Track2_81C5543
+  where: bn6f 364c52fd
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+previous_names:
+- byte_81C5543

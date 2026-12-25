@@ -3063,7 +3063,7 @@ static inline call_battle_spawnOwnedObject54_result_aiAttack_spawnTetheredAuxObj
 }
 
 void set_object_extra_flag_sub_80C407C(BattleObject *object);
-/* generated wrapper: sub_80C407C calls its typed function set_object_extra_flag_sub_80C407C directly (C values, no guest registers) */
+/* generated wrapper: battleObject_setExtraVar10_80C407C calls its typed function set_object_extra_flag_sub_80C407C directly (C values, no guest registers) */
 static inline void call_sub_80C407C(BattleObject *object) {
     set_object_extra_flag_sub_80C407C(object);
 }
@@ -26851,7 +26851,7 @@ Next ai_attackWaitActionFrame(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81158DC ── */
+/* ── battle_aiAttackStartDurationStep_81158DC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void transition_object_to_state4(BattleObject *object);
 /* generated wrapper: object_transitionToState4 calls its typed function transition_object_to_state4 directly (C values, no guest registers) */
@@ -26892,7 +26892,7 @@ u32 update_attack_step_sub_81158DC(BattleObject *object, AIAttackVars *attackVar
     return extendedDurationFlag;
 }
 
-Next sub_81158DC(void) {
+Next battle_aiAttackStartDurationStep_81158DC(void) {
     R1 = update_attack_step_sub_81158DC(G(BattleObject, R5), G(AIAttackVars, R7), R1);
     RETURN_TO_CALLER();
 }

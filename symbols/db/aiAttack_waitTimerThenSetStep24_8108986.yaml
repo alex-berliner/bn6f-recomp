@@ -1,0 +1,115 @@
+name: aiAttack_waitTimerThenSetStep24_8108986
+address: '0x08108986'
+kind: function
+status: confirmed
+summary: 'Proposed name: aiAttack_waitTimerThenSetStep24_8108986. Timed wait step: on first run it sets
+  the AttackElement byte to 4 and copies the TimerOrCycles byte to StepTimer. Later runs count StepTimer
+  down and, at 0 or less, store halfword 0x24 at HitElement, which sets the step offset to 0x24 and clears
+  AttackElement.'
+details: 'Earlier reading by a model, judged not quite right: Runs a short timed wait for the attack.
+  On first entry it sets the step to 4 and loads the timer from the attack''s cycle count, then counts
+  it down and sets the hit element to 0x24 when it expires.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Only caller is sub_810874A, which is unnamed, so the attack-state role is inferred from the
+    shared oAIAttackVars field layout with the sibling steps sub_81089A6 and sub_8108A3A.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108986|aiAttack_waitTimerThenAdvanceStep_8108986'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The step byte (AttackElement) is set to 4 on entry, StepTimer is loaded from TimerOrCycles,
+    then the timer is decremented each tick and HitElement is written with 0x24 at zero. This is a generic
+    timed-wait-then-transition step.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'When AttackElement is 0: ''mov r0, #4; strb'' followed by a copy of the TimerOrCycles byte
+    to StepTimer, then return. Otherwise ''sub r0, #1; strh; bgt'' returns while the result is positive.
+    Else ''mov r0, #0x24; strh r0, [r7,#oAIAttackVars_HitElement]''. The caller aiAttack_dispatchHitElementStep_810874A
+    uses the HitElement byte as a byte offset into its step table.'
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When AttackElement is 0, the code stores 4 there, loads TimerOrCycles with ldrb, stores it to
+    StepTimer with strh and returns.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108986' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Otherwise StepTimer is decremented and, unless the result is greater than 0, strh writes 0x24
+    at HitElement. This covers HitElement and the AttackElement byte after it.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The dispatcher that refers to this routine uses the HitElement byte as a byte offset into its
+    step table, so 0x24 selects a new step.
+  refs:
+  - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8108986
+  result: 6 predictions held on every call that met their condition (11 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1 2 31; beastsp_r11 1 2 31; scn_n_r11_ai18 1 2 3 31; scn_w4m_cs_ug 3
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).TimerOrCycles
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) % 65536
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: after(AIAttackVars(r7).HitElement) == 0x24
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and signed(AIAttackVars(r7).StepTimer, 16) <= 1
+    then: after(AIAttackVars(r7).AttackElement) == 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and signed(AIAttackVars(r7).StepTimer, 16) > 1
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 1
+open_questions:
+- The context does not show which attack this wait belongs to.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-025253)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8108986 -> aiAttack_waitTimerThenSetStep24_8108986
+  where: bn6f 364c52fd
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8108986

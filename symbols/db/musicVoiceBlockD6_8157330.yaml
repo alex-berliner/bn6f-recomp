@@ -2,18 +2,17 @@ name: musicVoiceBlockD6_8157330
 address: '0x08157330'
 kind: data
 status: probable
-summary: 'Proposed name: musicVoiceBlockD6_8157330. A 12-byte voice or instrument block that song header
-  0xD6 uses as its voice block, holding 0x3C08, a pointer to byte_81746AC and the mask 0xFF00FF.'
+summary: 'Proposed name: musicVoiceBlockD6_8157330. A 12-byte voice or instrument block that song header 0xD6 uses
+  as its voice block, holding 0x3C08, a pointer to byte_81746AC and the mask 0xFF00FF.'
 evidence:
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'dword_8157330 sits at 0x08157330 in bn6f/data/dat37.s, 12 bytes up to byte_815733C; 3 x .word;
-    names byte_81746AC. Neighbours: byte_8157318 before, byte_815733C after.'
+  detail: 'dword_8157330 sits at 0x08157330 in bn6f/data/dat37.s, 12 bytes up to byte_815733C; 3 x .word; names
+    byte_81746AC. Neighbours: byte_8157318 before, byte_815733C after.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^dword_8157330::' bn6f/data/dat37.s
-  result: 'definition and first lines: dword_8157330:: / .word 0x3C08 / .word byte_81746AC / .word 0xFF00FF
-    / byte_815733C::'
+  result: 'definition and first lines: dword_8157330:: / .word 0x3C08 / .word byte_81746AC / .word 0xFF00FF / byte_815733C::'
 - method: caller-analysis
   date: '2026-12-10'
   detail: 2 reference lines name it, from byte_8155E8D, dword_81B94A0.
@@ -21,35 +20,35 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: data-inspection
   date: '2026-12-10'
-  detail: The three words are 0x3C08, a pointer to byte_81746AC, and 0xFF00FF. This mixed content differs
-    from the byte-only records next to it, so it is a word-based record inside the same run.
+  detail: The three words are 0x3C08, a pointer to byte_81746AC, and 0xFF00FF. This mixed content differs from the
+    byte-only records next to it, so it is a word-based record inside the same run.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_8155E8D includes this label in its consecutive entry list. dword_81B94A0 uses it as the
-    second word of a 0x800001-tagged record, the same way dword_81B9484 uses byte_8157318.
+  detail: byte_8155E8D includes this label in its consecutive entry list. dword_81B94A0 uses it as the second word
+    of a 0x800001-tagged record, the same way dword_81B9484 uses byte_8157318.
   refs:
   - bn6f/data/dat37.s
 - method: caller-analysis
   date: '2026-12-10'
-  detail: dword_81B94A0 stores dword_8157330 directly after the 0x800001 marker. The song header description
-    calls that slot a voice or instrument block, so the record is read as the track's voice block.
+  detail: dword_81B94A0 stores dword_8157330 directly after the 0x800001 marker. The song header description calls
+    that slot a voice or instrument block, so the record is read as the track's voice block.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157330' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: byte_8155E8D lists dword_8157330 as one .word entry in its run of record addresses. No loop
-    or index scaling shows the record's own element size.
+  detail: byte_8155E8D lists dword_8157330 as one .word entry in its run of record addresses. No loop or index scaling
+    shows the record's own element size.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The meaning of the 0x3C08 value and the 0xFF00FF mask is unknown. Whether byte_81746AC is a graphics
-  or text pointer is not shown in the context.
-- What byte_8155E8D, dword_81B94A0 do with it (element size and count, what each field means); reading
-  their loops would settle it.
+- The meaning of the 0x3C08 value and the 0xFF00FF mask is unknown. Whether byte_81746AC is a graphics or text pointer
+  is not shown in the context.
+- What byte_8155E8D, dword_81B94A0 do with it (element size and count, what each field means); reading their loops
+  would settle it.
 sources:
 - tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
 changes:
@@ -58,8 +57,8 @@ changes:
   where: bn6f 5baa6728
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-112714)
   tool: tools/name_data.py promote
 - date: '2026-12-10'
@@ -70,5 +69,9 @@ changes:
   what: rename dword_8157330 -> musicVoiceBlockD6_8157330
   where: bn6f ee0d79fa
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d19409d5
+  tool: tools/symdoc.py
 previous_names:
 - dword_8157330

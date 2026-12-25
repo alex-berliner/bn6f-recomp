@@ -1800,9 +1800,9 @@ static inline Rec_unk_2037780 *call_t4_getWork_t4_drawPlayerBox(void) {
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_8130850_result;
-/* register form: generated wrapper: sub_8130850 has no typed C interface yet */
+/* register form: generated wrapper: callSub3005EBAWithFixedArgs_8130850 has no typed C interface yet */
 static inline call_sub_8130850_result call_sub_8130850(void) {
-    GUEST_CALL(sub_8130850);
+    GUEST_CALL(callSub3005EBAWithFixedArgs_8130850);
     return (call_sub_8130850_result){ R1, R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -1887,7 +1887,7 @@ Next t4_drawPlayerBox(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8130850 ── */
+/* ── callSub3005EBAWithFixedArgs_8130850 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2; bool c, v; } call_call_sub_3005EBA_result_sub_8130850;
 /* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
@@ -1902,16 +1902,16 @@ static inline call_call_sub_3005EBA_result_sub_8130850 call_call_sub_3005EBA_sub
     return (call_call_sub_3005EBA_result_sub_8130850){ R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_3005EBA with fixed arguments r0=8, r1=6, r2=2, r3=0, r4=0xF, r5=2.
+/* bg_fillTilemapRect_3005EBA with fixed arguments r0=8, r1=6, r2=2, r3=0, r4=0xF, r5=2.
  * Its results (r1, r2, c, v) stay in the registers for the caller. */
 static void call_sub_3005EBA_fixed_args(void) {
     call_call_sub_3005EBA_sub_8130850(8, 6, 2, 0, 0xF, 2);
 }
 
-/* sub_8130850: push {r4-r7,lr}; load fixed arguments; bl sub_3005EBA; pop {r4-r7,pc}.
+/* callSub3005EBAWithFixedArgs_8130850: push {r4-r7,lr}; load fixed arguments; bl bg_fillTilemapRect_3005EBA; pop {r4-r7,pc}.
  * The call wrapper overwrites r4 and r5 with its arguments, so they are saved on entry
  * and restored before returning, as the original's pop does. */
-Next sub_8130850(void) {
+Next callSub3005EBAWithFixedArgs_8130850(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
     call_sub_3005EBA_fixed_args();
     R4 = saved_r4;
@@ -8627,7 +8627,7 @@ Next sub_81327B0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81327E8 ── */
+/* ── battle_customScreenSlideSpriteStep_81327E8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; } call_sprite_setCoordinatesIfActive_result_sub_81327E8;
 /* register form: generated wrapper: sprite_setCoordinatesIfActive has no typed C interface yet */
@@ -8672,7 +8672,7 @@ void step_object_and_refresh(Rec_step_object_and_refresh_obj *obj) {
     call_battleObject_setupCustomChipCursorState_803C59C_sub_81327E8(0xDA, 2);
 }
 
-Next sub_81327E8(void) {
+Next battle_customScreenSlideSpriteStep_81327E8(void) {
     step_object_and_refresh(G(Rec_step_object_and_refresh_obj, R5));
     RETURN_TO_CALLER();
 }
@@ -19316,7 +19316,7 @@ Next navicust_loadSelectedCellParams(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8135FDC ── */
+/* ── navicust_boardHandleInput_8135FDC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void navicust_board_cursor_up(u32 sound_arg2, SubMenu *board);
 /* generated wrapper: navicust_boardCursorUp calls its typed function navicust_board_cursor_up directly (C values, no guest registers) */
@@ -19466,9 +19466,9 @@ SubMenu *navicust_board_handle_input_sub_8135FDC(u32 r2, SubMenu *board) {
     return board;
 }
 
-/* sub_8135FDC(r2, r5 = board) -> r5
+/* navicust_boardHandleInput_8135FDC(r2, r5 = board) -> r5
  * The original pushes/pops r4-r7, so the callee-clobbered r4/r6/r7 are restored here. */
-Next sub_8135FDC(void) {
+Next navicust_boardHandleInput_8135FDC(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     u32 saved_r7 = R7;
@@ -19697,11 +19697,11 @@ static inline call_sub_8136384_result call_sub_8136384(u32 r5) {
 }
 
 typedef struct { u32 r0, r1, r4, r5, r8, r9, r10, r11, r12; } call_sub_813633C_result;
-/* register form: generated wrapper: sub_813633C has no typed C interface yet */
+/* register form: generated wrapper: navicust_getGridMarginBounds_813633C has no typed C interface yet */
 static inline call_sub_813633C_result call_sub_813633C(u32 r0, u32 r5) {
     R0 = r0;
     R5 = r5;
-    GUEST_CALL(sub_813633C);
+    GUEST_CALL(navicust_getGridMarginBounds_813633C);
     return (call_sub_813633C_result){ R0, R1, R4, R5, R8, R9, R10, R11, R12 };
 }
 
@@ -20097,7 +20097,7 @@ Next navicust_getPlacementGridOffset_8136318(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813633C ── */
+/* ── navicust_getGridMarginBounds_813633C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 beastsp_code_entry_address(u32 index);
 /* generated wrapper: beastsp_getCodeEntry calls its typed function beastsp_code_entry_address directly (C values, no guest registers) */
@@ -20137,8 +20137,8 @@ GridBounds get_code_grid_bounds(u32 position, SubMenu *object) {
     return bounds;
 }
 
-/* sub_813633C(r0 = position, r5 = object) -> r0, r1 = bounds */
-Next sub_813633C(void) {
+/* navicust_getGridMarginBounds_813633C(r0 = position, r5 = object) -> r0, r1 = bounds */
+Next navicust_getGridMarginBounds_813633C(void) {
     GridBounds bounds = get_code_grid_bounds(R0, G(SubMenu, R5));
     R0 = bounds.first;
     R1 = bounds.second;
@@ -21968,7 +21968,7 @@ static inline void call_call_sub_3005EBA_sub_8136B74(u32 x, u32 y, u32 backgroun
 }
 
 /* Look up a byte in the table at dword_8136B9C, indexed by the object's byte at +0xF,
- * then call sub_3005EBA with fixed arguments. The original ignores the callee's result. */
+ * then call bg_fillTilemapRect_3005EBA with fixed arguments. The original ignores the callee's result. */
 static void call_table_handler(SubMenu *object) {
     u32 index = LD8((u32)(uintptr_t)object + 0xF);
     u32 table_value = LD8(A_dword_8136B9C + index);
@@ -25591,7 +25591,7 @@ Next chatbox_runSceneStepAndCopy(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8137A7C ── */
+/* ── battle_cleanUpSubmenuAfterFade_8137A7C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void run_all_update_handlers(void);
 /* generated wrapper: entity_runAllUpdateHandlers_80465BC calls its typed function run_all_update_handlers directly (C values, no guest registers) */
@@ -25701,8 +25701,8 @@ static u32 screen_fade_frame(void) {
     }
 }
 
-/* sub_8137A7C: r0 = 1 if the gate flag was consumed, else 0. */
-Next sub_8137A7C(void) {
+/* battle_cleanUpSubmenuAfterFade_8137A7C: r0 = 1 if the gate flag was consumed, else 0. */
+Next battle_cleanUpSubmenuAfterFade_8137A7C(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;   /* the original pushes and pops r4, r5, r6, r7 */
     R0 = screen_fade_frame();
     R4 = saved_r4;
@@ -28751,7 +28751,7 @@ static inline u32 call_CopyBackgroundTiles_bg_copyTilesetStrip(u32 start_col, u3
 }
 
 /* Build a 2-row strip of 2x2 tile blocks in a stack buffer, upload a palette/tile
- * region via sub_3005EBA, then copy the strip into the background tile map.
+ * region via bg_fillTilemapRect_3005EBA, then copy the strip into the background tile map.
  * Returns r2 from CopyBackgroundTiles. */
 u32 bg_copyTilesetStrip_impl(Rec_bg_copyTilesetStrip_impl_strip *strip, Rec_bg_copyTilesetStrip_impl_tileset *tileset) {
     u32 tile = LD8((u32)(uintptr_t)tileset + 0xD) * 0x30 + 0xD000;

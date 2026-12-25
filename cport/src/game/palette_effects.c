@@ -79,7 +79,7 @@ IWRAM_THUMB Next palette_addOrSubtractColor(void) {
     R4 = mask;
     R6 = (u32)off;
     R8 = 0x3DEF;
-    R9 = subtract ? 0x03005F57u : 0x03005F35u;   /* sub_3005F56 / sub_3005F34 (Thumb) */
+    R9 = subtract ? 0x03005F57u : 0x03005F35u;   /* palette_subtractColorsWithCarryMask_3005F56 / palette_combineColorsCarryMask_3005F34 (Thumb) */
     R12 = color;
     SET_FLAGS_CMP((u32)off + 2, 2);            /* sub r6, #2 */
     RETURN_TO_CALLER();

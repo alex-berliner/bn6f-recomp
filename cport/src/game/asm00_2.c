@@ -7071,7 +7071,7 @@ static inline void call_SetBattleNaviStatsByte_AllianceFromBattleObject(u32 offs
 }
 
 typedef struct { u32 r0, r4; BattleObject *r5; } call_sub_80E90FE_result;
-/* register form: generated wrapper: sub_80E90FE has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnType4Obj79AtPanel_80E90FE has no typed C interface yet */
 static inline call_sub_80E90FE_result call_sub_80E90FE(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -7081,7 +7081,7 @@ static inline call_sub_80E90FE_result call_sub_80E90FE(u32 r0, u32 r1, u32 r2, u
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_80E90FE);
+    GUEST_CALL(battleObject_spawnType4Obj79AtPanel_80E90FE);
     return (call_sub_80E90FE_result){ R0, R4, G(BattleObject, R5) };
 }
 
@@ -7207,7 +7207,7 @@ static inline call_battle_findPlayer_result_battle_applyInvisibleClear_80106C0 c
 }
 
 typedef struct { u32 r0, r4; BattleObject *r5; } call_sub_80E90FE_result_battle_applyInvisibleClear_80106C0;
-/* register form: generated wrapper: sub_80E90FE has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnType4Obj79AtPanel_80E90FE has no typed C interface yet */
 static inline call_sub_80E90FE_result_battle_applyInvisibleClear_80106C0 call_sub_80E90FE_battle_applyInvisibleClear_80106C0(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -7217,7 +7217,7 @@ static inline call_sub_80E90FE_result_battle_applyInvisibleClear_80106C0 call_su
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_80E90FE);
+    GUEST_CALL(battleObject_spawnType4Obj79AtPanel_80E90FE);
     return (call_sub_80E90FE_result_battle_applyInvisibleClear_80106C0){ R0, R4, G(BattleObject, R5) };
 }
 
@@ -7341,7 +7341,7 @@ static inline call_battle_findPlayer_result_battleObject_stealChipFromEnemyNavi_
 }
 
 typedef struct { u32 r0, r4; BattleObject *r5; } call_sub_80E90FE_result_battleObject_stealChipFromEnemyNavi_8010740;
-/* register form: generated wrapper: sub_80E90FE has no typed C interface yet */
+/* register form: generated wrapper: battleObject_spawnType4Obj79AtPanel_80E90FE has no typed C interface yet */
 static inline call_sub_80E90FE_result_battleObject_stealChipFromEnemyNavi_8010740 call_sub_80E90FE_battleObject_stealChipFromEnemyNavi_8010740(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7) {
     R0 = r0;
     R1 = r1;
@@ -7351,7 +7351,7 @@ static inline call_sub_80E90FE_result_battleObject_stealChipFromEnemyNavi_801074
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_80E90FE);
+    GUEST_CALL(battleObject_spawnType4Obj79AtPanel_80E90FE);
     return (call_sub_80E90FE_result_battleObject_stealChipFromEnemyNavi_8010740){ R0, R4, G(BattleObject, R5) };
 }
 
@@ -7377,14 +7377,14 @@ static inline call_battle_queueEffectRequest_result_battleObject_stealChipFromEn
 #define NAVI_STAT_STEAL_BIT       0x01u   /* set while a steal is pending; cleared when it is taken */
 #define CHIP_DATA_FLAGS_OFFSET    0x16u   /* ChipData byte holding the flags */
 #define CHIP_FLAG_STEALABLE       0x02u   /* chip may be stolen */
-#define STEAL_CHIP_EFFECT_ID      0x179u  /* effect id passed to sub_80E90FE */
+#define STEAL_CHIP_EFFECT_ID      0x179u  /* effect id passed to battleObject_spawnType4Obj79AtPanel_80E90FE */
 
 /* Steal a chip from the opposing navi: needs the steal effect enabled, a pending
  * steal bit on the opponent's navi, and a stealable chip. Clears the steal bit
  * and queues the steal effect on the target's panel. Returns 0 on any early exit.
  *
  * Callee-left values are read where the original reads them (r5 after findPlayer,
- * r4 and r5 after sub_80E90FE). Preserved registers are
+ * r4 and r5 after battleObject_spawnType4Obj79AtPanel_80E90FE). Preserved registers are
  * passed in and handed back unchanged.
  *
  * Known difference: on the two exits taken after the "cmp r0, #0xFF" test, the
@@ -15194,7 +15194,7 @@ Next aiAttack_initTenDamageVars_80122F2(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_801230C ── */
+/* ── battle_initAiAttackDamage10Ret0C_801230C ── */
 /* Values written by the 10-damage attack setup. */
 enum {
     AI_SETUP_NEXT_STEP = 0xC,        /* step id returned to the caller (id not yet named) */
@@ -15212,8 +15212,8 @@ static u32 setup_attack_vars(AIAttackVars *attack_vars) {
     return AI_SETUP_NEXT_STEP;
 }
 
-/* sub_801230C(AI attack vars) -> step id */
-Next sub_801230C(void) {
+/* battle_initAiAttackDamage10Ret0C_801230C(AI attack vars) -> step id */
+Next battle_initAiAttackDamage10Ret0C_801230C(void) {
     R0 = setup_attack_vars(G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }

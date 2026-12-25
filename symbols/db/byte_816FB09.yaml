@@ -52,6 +52,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f dbf0c22b
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d19409d5
+  tool: tools/symdoc.py
 open_questions:
 - The uses note gives about 1720 bytes but the definition shows about 2743 bytes, so the true extent should be checked.
   It is also unclear whether all records in byte_816E890 share this block.

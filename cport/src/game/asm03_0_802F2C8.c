@@ -7762,7 +7762,7 @@ Next sub_8031A16(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8031A2E ── */
+/* ── battle_layerRegionHandler16x16_8031A2E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 RelPosResult calc_rel_pos_to_target(u32 source, Rec_calc_rel_pos_to_target_target *target);
 /* generated wrapper: battle_calcRelPosToTarget_803172E calls its typed function calc_rel_pos_to_target directly (C values, no guest registers) */
@@ -7797,8 +7797,8 @@ static u32 find_actor_for_target(u32 target_pos, Rec_calc_rel_pos_to_target_targ
     return call_battle_aiIndexToActorCount_8031980_sub_8031A2E(blink_step);
 }
 
-/* sub_8031A2E(r0 = target position, r5 = slot) -> r0 */
-Next sub_8031A2E(void) {
+/* battle_layerRegionHandler16x16_8031A2E(r0 = target position, r5 = slot) -> r0 */
+Next battle_layerRegionHandler16x16_8031A2E(void) {
     R0 = find_actor_for_target(R0, G(Rec_calc_rel_pos_to_target_target, R5));
     RETURN_TO_CALLER();
 }

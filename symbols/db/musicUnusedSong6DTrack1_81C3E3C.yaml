@@ -1,0 +1,62 @@
+name: musicUnusedSong6DTrack1_81C3E3C
+address: '0x081C3E3C'
+kind: data
+status: probable
+summary: 'Proposed name: musicUnusedSong6DTrack1_81C3E3C. Track 1 of 1 of unused song 109 left in the
+  ROM (header at 0x081C3E60, nothing points at it): an m4a command stream (waits, notes, voice, volume,
+  pan).'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C3E3C sits at 0x081C3E3C in bn6f/data/dat37.s, 48 bytes up to byte_81C3E6C; 4 x .byte,
+    2 x .word; names byte_816008C, byte_81C3E3C. Neighbours: byte_81C3DFC before, byte_81C3E6C after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C3E3C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C3E3C:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD0, 0x5A, 0x60, 0x81, 0x58, 0x7F, 0x81, 0x56, 0x60,  / .byte 0x54, 0x40,
+    0x81, 0x50, 0x30, 0x81, 0x4E, 0x20, 0x81,  / .byte 0x18, 0x81, 0x4A, 0x10, 0x81, 0xB1, 0x1, 0x0, 0x80,
+    0x'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C3E3C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C3E3C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The structure matches the other two blocks: a command header, a stepped run of values, a 0xB1
+    terminator, and a self-pointer word. The sole reference is the block''s own data.'
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
+    at 0x081C3E68 in byte_81C3E3C. It is the only pointer to it in the ROM. The 12 bytes after it, up
+    to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81C3E3C
+  result: explained by the leftovers walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_81C3E3C -> musicUnusedSong6DTrack1_81C3E3C
+  where: bn6f 364c52fd
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_81C3E3C

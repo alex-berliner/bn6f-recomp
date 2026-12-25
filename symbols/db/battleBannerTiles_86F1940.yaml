@@ -1,0 +1,81 @@
+name: battleBannerTiles_86F1940
+address: '0x086F1940'
+kind: data
+status: confirmed
+summary: 'Proposed name: battleBannerTiles_86F1940. One 8x16 tile column (0x40 bytes: upper and lower
+  8x8 tile, 4 bits per pixel) of battle banners, used by kind 0x01.'
+details: 'Earlier reading by a model, not checked: 128 bytes of 8x8 tile pixel data with palette-index
+  nibbles, stored as one entry in a shared list of tile graphics.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Four pointer tables (dword_801F08C, dword_801F1C4, dword_801F1FC, dword_801F514) list it next
+    to other dword_86F1xxx tile blocks, so it is one of a group of graphics entries.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_86F1940|sharedTileGraphics_86F1940' bn6f
+    | grep -v '// symdb:'
+  result: '5 lines in 2 files: bn6f/data/dat00.s, bn6f/data/dat38_85.s; referenced from dword_801F08C,
+    dword_801F1C4, dword_801F1FC, dword_801F514; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The words are packed nibbles such as 0x66666666 and 0x68866886, which looks like 4bpp tile pixels
+    with a small palette-index range.
+  refs:
+  - bn6f/data/dat38_85.s
+  reproduce: grep -n -A8 -E '^(dword_86F1940|sharedTileGraphics_86F1940)::' bn6f/data/dat38_85.s
+  result: 'definition and first lines: dword_86F1940:: / .word 0x0 / .word 0x66666666, 0x68866886, 0x68866886,
+    0x67766776, 0x6776 / .word 0x61166116, 0x61111116, 0x66111166, 0x46611664, 0x4467 / .word 0x44677644,
+    0x55688655, 0x688600, 0x666600, 0x0'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
+    tile column. The walk of the banners format gets here from the pointer at 0x0801F0A8 in dword_801F08C.
+    4 pointers lead to it; every one is followed and gives it this role. The 64 bytes after it, up to
+    the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat38_85.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_86F1940
+  result: explained by the banners walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
+    from: read through the banner record word at 0x0801F0A8; all 0x40 bytes reach OBJ VRAM.'
+  refs:
+  - bn6f/data/dat38_85.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
+    dword_86F1940
+  result: 'confirmed by the rule for: banner tile column'
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename dword_86F1940 -> battleBannerTiles_86F1940
+  where: bn6f 364c52fd
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+previous_names:
+- dword_86F1940

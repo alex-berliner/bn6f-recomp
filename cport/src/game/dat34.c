@@ -3322,7 +3322,7 @@ Next sub_812E650(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812E678 ── */
+/* ── rfu_stopAdapterOrResetAndFadeState_812E678 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1; bool z, n; } call_chatbox_mask_eFlags2009F38_result_sub_812E678;
 /* register form: generated wrapper: chatbox_mask_eFlags2009F38 has no typed C interface yet */
@@ -3437,7 +3437,7 @@ static void wireless_chatbox_update(Rec_reset_link_and_fade_sub_812E678_state *s
 /* Thin adapter: r5 = state block, r6-r9/r11/r12 = request arguments (r10 is the toolkit).
  * The stop-mode wrapper reports r4-r7 as outputs, but the original pops them back to
  * their entry values, so the adapter saves them on entry and restores them on return. */
-Next sub_812E678(void) {
+Next rfu_stopAdapterOrResetAndFadeState_812E678(void) {
     u32 saved[4] = {R4, R5, R6, R7};
     wireless_chatbox_update(G(Rec_reset_link_and_fade_sub_812E678_state, R5), R6, R7, R8, R9, R11, R12);
     R4 = saved[0]; R5 = saved[1]; R6 = saved[2]; R7 = saved[3];

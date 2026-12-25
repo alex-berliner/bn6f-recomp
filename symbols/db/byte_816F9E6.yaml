@@ -52,6 +52,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9fd1e43d
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d19409d5
+  tool: tools/symdoc.py
 open_questions:
 - The compression method and the sprite the block belongs to.
 sources:
