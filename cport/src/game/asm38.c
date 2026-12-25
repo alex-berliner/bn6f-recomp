@@ -606,7 +606,7 @@ static FillRectResult fill_tilemap_rect(u32 x0, u32 y0, u32 layer, u32 tile,
             if ((last_r7 & ~0x1Fu) == 0) {
                 last_r7 = x << 1;
                 cell = (y << 6) + last_r7;   /* 32 entries of 2 bytes per row */
-                ST16(tilemap + cell, (u16)tile);
+                ST16(tilemap + cell, tile);
             }
             x++;
         } while ((s32)x < (s32)x_end);
@@ -1040,7 +1040,7 @@ static SpriteProjection project_sprite_to_screen(Rec_project_sprite_to_screen_ob
     if (sprite->unk_03 & SPRITE_FLAG_RAW_Z)
         z_term = obj_pos->unk_08;
     else
-        z_term = run_zcoord_modifier((u32)(uintptr_t)obj_pos) << 16;
+        z_term = run_zcoord_modifier((uintptr_t)obj_pos) << 16;
 
     Camera *cam = eToolkit.CameraPtr;
     u32 cam_x = cam->nextX_3c;
@@ -2217,7 +2217,7 @@ static u32 copy_table_block(Rec_copy_table_block_request *request) {
     /* Advance the slot counter and record the slot and the request position. */
     block->TextSlotIndex = block->TextSlotIndex + 1;
     ST32((uintptr_t)block + 0x28, slot);
-    ST32((uintptr_t)block + 0x2C, (u32)(uintptr_t)request + 3);
+    ST32((uintptr_t)block + 0x2C, (uintptr_t)request + 3);
 
     return slot;
 }
@@ -3626,12 +3626,12 @@ u32 collide_heat_on_grass(CollisionData *self, CollisionData *other) {
     /* Add the self-damage into the slot picked by other's primary element (2 bytes per entry). */
     u32 elementSlot = (u32)other->PrimaryElement * 2
                     + oCollisionData_PrimaryElementDamages;
-    ST16((u32)(uintptr_t)self + elementSlot,
-         LD16((u32)(uintptr_t)self + elementSlot) + other->SelfDamage);
+    ST16((uintptr_t)self + elementSlot,
+         LD16((uintptr_t)self + elementSlot) + other->SelfDamage);
 
     /* Apply the grass heat damage and add it to the primary-element damage slot. */
     call_applyHeatOnGrassDamage_300766c_result heat =
-        call_applyHeatOnGrassDamage_300766c((u32)(uintptr_t)self, (u32)(uintptr_t)other);
+        call_applyHeatOnGrassDamage_300766c((uintptr_t)self, (uintptr_t)other);
     self->PrimaryElementDamages = self->PrimaryElementDamages + heat.damage;
     return heat.checkedIndex;
 }

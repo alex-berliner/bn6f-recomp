@@ -2830,14 +2830,14 @@ static LinkWaitResult result_after_compare(u32 r0, u32 r1, u32 r2, u32 r3, u32 a
 
 /* Reload one of the two sprites from the 9-bit id in the given object field. */
 static void reload_link_sprite(SubMenu *object, u32 idOffset, u32 slot) {
-    u32 spriteId = LD16((u32)(uintptr_t)object + idOffset) & 0x1FF;
+    u32 spriteId = LD16((uintptr_t)object + idOffset) & 0x1FF;
     object->PageScroll = call_sub_812D934_sub_812CC44(spriteId, slot).r0;
-    call_sub_812D954(slot, (u32)(uintptr_t)object);
+    call_sub_812D954(slot, (uintptr_t)object);
 }
 
 /* Slide the two sprites in from opposite sides, swapping in each new sprite at the screen edge. */
 static void slide_link_sprites(SubMenu *object) {
-    u32 offset = (u32)object->ListTop + 8;
+    u32 offset = object->ListTop + 8;
     object->ListTop = offset;
 
     s32 risingX = 0x30 + offset;
@@ -2847,7 +2847,7 @@ static void slide_link_sprites(SubMenu *object) {
     }
     call_sprite_setPositionForIdRange3_8119854(risingX, 0x58, 0);
 
-    s32 fallingX = 0xC0 - (u32)object->ListTop;
+    s32 fallingX = 0xC0 - object->ListTop;
     if (fallingX <= 0x30) {
         reload_link_sprite(object, 0x2A, 1);
         fallingX = 0x30;
@@ -2857,7 +2857,7 @@ static void slide_link_sprites(SubMenu *object) {
 
 /* Count down the object's animation timer and update the last link state entry to match. */
 static void step_link_animation(SubMenu *object, Rec_step_link_animation_linkEntry *linkEntry) {
-    u32 timer = (u32)object->PieceXOrCount - 1;
+    u32 timer = object->PieceXOrCount - 1;
 
     if (timer == 0) {
         object->CursorBPrev = 0x20;
@@ -2882,39 +2882,39 @@ static void step_link_animation(SubMenu *object, Rec_step_link_animation_linkEnt
 /* Once both link state entries are ready and both sides report 0x20, advance the object's state. */
 static LinkWaitResult check_both_players_ready(SubMenu *object) {
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812CC44();
-    call_sub_81323B0_result_sub_812CC44 found = call_sub_81323B0_sub_812CC44(call_get_eLinkStateUnk38_sub_812CC44(), (u32)(uintptr_t)object);
+    call_sub_81323B0_result_sub_812CC44 found = call_sub_81323B0_sub_812CC44(call_get_eLinkStateUnk38_sub_812CC44(), (uintptr_t)object);
     Rec_link_players_ready_records *firstEntry = found.r0;
 
-    if ((u32)(uintptr_t)firstEntry == 0xFFFFFFFF)
-        return result_after_compare((u32)(uintptr_t)firstEntry, 0xFFFFFFFF, found.r2, found.r3,
-                                    (u32)(uintptr_t)firstEntry, 0xFFFFFFFF);
+    if (firstEntry == 0xFFFFFFFF)
+        return result_after_compare((uintptr_t)firstEntry, 0xFFFFFFFF, found.r2, found.r3,
+                                    (uintptr_t)firstEntry, 0xFFFFFFFF);
 
-    u32 entry = (u32)(uintptr_t)firstEntry;
-    u32 lastEntry = (u32)(uintptr_t)firstEntry + 0x10;
+    u32 entry = (uintptr_t)firstEntry;
+    u32 lastEntry = (uintptr_t)firstEntry + 0x10;
     u32 pending = 8;    /* halved by each passed check; 0 once both entries match */
     do {
         u32 entryFrame = LD32(entry + 4);
         u32 linkFrame = linkState->Unk_1c;
         if (entryFrame != linkFrame)
-            return result_after_compare((u32)(uintptr_t)firstEntry, entryFrame, linkFrame, pending,
+            return result_after_compare((uintptr_t)firstEntry, entryFrame, linkFrame, pending,
                                         entryFrame, linkFrame);
         pending >>= 1;
 
         u32 entryId = LD16(entry + 2);
         u32 linkId = linkState->LinkModeId;
         if (entryId != linkId)
-            return result_after_compare((u32)(uintptr_t)firstEntry, entryId, linkId, pending, entryId, linkId);
+            return result_after_compare((uintptr_t)firstEntry, entryId, linkId, pending, entryId, linkId);
 
         u32 marker = LD16(entry + 0xA);
         if (marker != LINK_EMPTY_ID)
-            return result_after_compare((u32)(uintptr_t)firstEntry, marker, LINK_EMPTY_ID, pending,
+            return result_after_compare((uintptr_t)firstEntry, marker, LINK_EMPTY_ID, pending,
                                         marker, LINK_EMPTY_ID);
         pending >>= 1;
         entry += 0x10;
     } while ((s32)entry <= (s32)lastEntry);
 
     if (pending != 0) {
-        LinkWaitResult result = result_after_compare((u32)(uintptr_t)firstEntry, LD16(entry - 0x10 + 0xA),
+        LinkWaitResult result = result_after_compare((uintptr_t)firstEntry, LD16(entry - 0x10 + 0xA),
                                                      LINK_EMPTY_ID, pending, entry, lastEntry);
         result.nzValue = pending;
         return result;
@@ -2985,7 +2985,7 @@ static LinkWaitResult update_link_wait(u32 r3, u32 r4, SubMenu *object, u32 r6,
         if (status & 8) {
             call_eStruct200BC30_getJumpOffset00_result_sub_812CC44 jump = call_eStruct200BC30_getJumpOffset00_sub_812CC44();
             if (jump.offset_byte == 0)
-                return result_after_compare((u32)(uintptr_t)linkEntry, jump.table_base, mode.r2, mode.r3, jump.offset_byte, 0);
+                return result_after_compare((uintptr_t)linkEntry, jump.table_base, mode.r2, mode.r3, jump.offset_byte, 0);
         }
         step_link_animation(object, linkEntry);
     }

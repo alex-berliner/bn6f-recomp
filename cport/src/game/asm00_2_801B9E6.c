@@ -2383,71 +2383,71 @@ static inline u32 call_count_hex_digits(u32 value) {
     return count_hex_digits_countHexDigits_8000C5C(value);
 }
 
-/* Render an HP-style 4-nibble readout derived from the object at src_obj
- * into the struct at dst_readout.
- *
- * The function preserves r3 (it is both an input and an output of the
- * original), so the typed wrapper takes it and returns it unchanged. r4,
- * r6 and r7 are also preserved by the original; they are passed in for the
- * memory operands but not modified by the typed code.
- *
- * Source object (r4):
- *   +0    u8  flags; bit 4 set => use "max - current" mode
- *   +2    u16 current HP (always read)
- *   +0xC  ptr whose +0x26 (u16) is the max-HP reference
- *   +0x10 u32 previously-rendered nibbles (snapshot for diff)
- *
- * Destination readout (r7):
- *   +0..+3  four nibble bytes (one 4-bit glyph each)
- *   +4      s32 pre-blit x-pixel offset from the digit count */
-u32 render_hp_digits(u32 r3_in, Rec_render_hp_digits_r4 *r4, u32 r6, u32 r7) {
-    (void)r6;
-    u32 flags = r4->unk_00;
-    u32 hp    = r4->unk_02;
+enum {
+    HP_FLAG_SHOW_MISSING = 0x10, /* show max HP minus current HP */
+    HP_DIGIT_COUNT = 4,
+    HP_DIGIT_BITS = 4,
+    HP_DIGIT_MASK = 0xF,
+    HP_X_OFFSET_BASE = 0x20,     /* pixels; each digit adds 4 */
+    HP_GLYPH_BLANK = 0xA,
+    HP_GLYPH_UNCHANGED = 0xB,
+};
 
-    u32 bcd_in = hp;
-    if (flags & 0x10) {
-        Rec_render_hp_digits_ref *ref = r4->unk_0C;
-        u32 max_hp = ref->unk_26;
-        bcd_in = max_hp - hp;
+/* word indices of the readout buffer */
+enum {
+    HP_READOUT_GLYPHS_WORD = 0,   /* four glyph bytes */
+    HP_READOUT_X_OFFSET_WORD = 1, /* x-pixel offset */
+};
+
+/* Render a 4-digit HP readout for `source`.
+ * Leading positions are blanked, and digits that match the previous
+ * render are marked as unchanged. */
+static void render_hp_digits(Rec_render_hp_digits_r4 *source, u32 *readout) {
+    u8 *glyphs = (u8 *)&readout[HP_READOUT_GLYPHS_WORD];
+    u32 flags = source->unk_00;
+    u32 current_hp = source->unk_02;
+
+    u32 shown_hp = current_hp;
+    if (flags & HP_FLAG_SHOW_MISSING) {
+        Rec_render_hp_digits_ref *max_hp_ref = source->unk_0C;
+        u32 max_hp = max_hp_ref->unk_26;
+        shown_hp = max_hp - current_hp;
     }
 
-    u32 bcd = call_bcd_convert(bcd_in);
+    u32 bcd = call_bcd_convert(shown_hp);
 
-    ST8(r7 + 0, bcd & 0xF);
-    ST8(r7 + 1, (bcd >> 4)  & 0xF);
-    ST8(r7 + 2, (bcd >> 8)  & 0xF);
-    ST8(r7 + 3, (bcd >> 12) & 0xF);
-
-    u32 digits = call_count_hex_digits(bcd);
-    s32 x_offset = -(0x20 - (digits << 2));
-    ST32(r7 + 4, x_offset);
-
-    /* Right-justify: blank the high (leftmost) nibble positions with 0xA. */
-    for (u32 i = digits; i < 4; i++) {
-        ST8(r7 + i, 0xA);
+    /* one glyph per digit, lowest digit first */
+    for (u32 i = 0; i < HP_DIGIT_COUNT; i++) {
+        glyphs[i] = (bcd >> (i * HP_DIGIT_BITS)) & HP_DIGIT_MASK;
     }
 
-    /* Snapshot the previous value first, store the new value, then diff. */
-    u32 prev = r4->unk_10;
-    u32 cur  = LD32(r7);
-    r4->unk_10 = cur;
+    u32 digit_count = call_count_hex_digits(bcd);
+    s32 x_offset = (digit_count << 2) - HP_X_OFFSET_BASE;
+    readout[HP_READOUT_X_OFFSET_WORD] = x_offset;
 
-    for (u32 i = 0; i < 4; i++) {
-        u32 cur_nib = cur  & 0xF;
-        u32 old_nib = prev & 0xF;
-        u32 out = (cur_nib == old_nib) ? 0xB : cur_nib;
-        ST8(r7 + i, out);
-        cur  >>= 8;
-        prev >>= 8;
+    /* Right-justify: blank the positions above the highest digit. */
+    for (u32 i = digit_count; i < HP_DIGIT_COUNT; i++) {
+        glyphs[i] = HP_GLYPH_BLANK;
     }
 
-    return r3_in;
+    /* Read the previous render, save the new one, then compare them. */
+    u32 previous = source->unk_10;
+    u32 current = readout[HP_READOUT_GLYPHS_WORD];
+    source->unk_10 = current;
+
+    for (u32 i = 0; i < HP_DIGIT_COUNT; i++) {
+        u32 new_digit = current & HP_DIGIT_MASK;
+        u32 old_digit = previous & HP_DIGIT_MASK;
+        u32 glyph = (new_digit == old_digit) ? HP_GLYPH_UNCHANGED : new_digit;
+        glyphs[i] = glyph;
+        current >>= 8;
+        previous >>= 8;
+    }
 }
 
 /* renderHpDigits_801C296(r3, r4=source object, r6, r7=destination readout) -> r3 r4 r6 r7 */
 Next renderHpDigits_801C296(void) {
-    R3 = render_hp_digits(R3, G(Rec_render_hp_digits_r4, R4), R6, R7);
+    render_hp_digits(G(Rec_render_hp_digits_r4, R4), G(u32, R7));
     RETURN_TO_CALLER();
 }
 

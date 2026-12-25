@@ -4985,7 +4985,7 @@ enum { BEAST_OUT_SPRITE_X = 0xBC, BEAST_OUT_SPRITE_Y = 0x0A };
 void update_sprite_flag_and_place(ObjectHeader *sprite, BattleObject *owner) {
     const u8 facing_bit = 0x02;
     u8 flags = sprite->Flags;
-    u32 sprite_addr = (u32)(uintptr_t)sprite;
+    u32 sprite_addr = (uintptr_t)sprite;
 
     if (owner->Element == 0)
         flags = flags | facing_bit;

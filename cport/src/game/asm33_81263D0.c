@@ -5527,32 +5527,41 @@ static inline u32 call_npc_checkEntryEventFlagOrHidden_812818C(u32 value, u32 in
 }
 
 enum {
-    NPC_TABLE_BYTES     = 0x170,   /* four entries */
-    NPC_ENTRY_BYTES     = 0x5C,    /* two rows of 23 tilemap cells */
-    NPC_ROW_BYTES       = 0x2E,
+    NPC_TABLE_BYTES        = 0x170,   /* four entries */
+    NPC_ENTRY_BYTES        = 0x5C,    /* two rows of 23 tilemap cells */
+    NPC_ROW_BYTES          = 0x2E,
+    CELL_BYTES             = 2,       /* one 16-bit tilemap cell */
+    TILES_PER_TALL_CELL    = 2,       /* a two-tile-high cell uses two consecutive tiles */
+    BLANK_COLUMN_TILES     = 2,       /* the blank column between spans skips its two tiles */
 
-    NPC_NAME_COLUMN     = 0,
-    NPC_NAME_WIDTH      = 11,
-    NPC_MIDDLE_COLUMN   = 12,
-    NPC_MIDDLE_WIDTH    = 8,
-    NPC_LAST_COLUMN     = 21,
-    NPC_LAST_WIDTH      = 2,
+    NPC_NAME_COLUMN        = 0,
+    NPC_NAME_WIDTH         = 11,
+    NPC_MIDDLE_COLUMN      = 12,
+    NPC_MIDDLE_WIDTH       = 8,
+    NPC_LAST_COLUMN        = 21,
+    NPC_LAST_WIDTH         = 2,
 
-    NPC_TEXT_PALETTE    = 7,
-    NPC_TEXT_ATTR       = NPC_TEXT_PALETTE << 12,  /* tilemap palette 7 */
-    NPC_MIDDLE_ATTR     = 0x9000                   /* tilemap palette 9 */
+    NPC_TEXT_PALETTE       = 7,
+    NPC_TEXT_ATTR          = NPC_TEXT_PALETTE << 12,  /* tilemap palette 7 */
+    NPC_MIDDLE_ATTR        = 0x9000                   /* tilemap palette 9 */
 };
+
+/* Store a 16-bit tilemap cell at a byte offset into the NPC table, low byte first. */
+static void store_cell(u32 offset, u32 value) {
+    unk_2026700[offset] = value & 0xFF;
+    unk_2026700[offset + 1] = (value >> 8) & 0xFF;
+}
 
 /* Fill a run of two-tile-high cells with consecutive tiles (even tile on the top
  * row, the next one below it). Returns the first tile after the run. */
 static u32 write_tall_cells(u32 entry, u32 column, u32 width, u32 tile, u32 attr) {
     for (u32 i = 0; i < width; i++) {
-        u32 offset = (column + i) * 2;
+        u32 offset = entry + (column + i) * CELL_BYTES;
         u32 top = tile | attr;
 
-        ST16(entry + offset, top);
-        ST16(entry + NPC_ROW_BYTES + offset, top + 1);
-        tile += 2;
+        store_cell(offset, top);
+        store_cell(offset + NPC_ROW_BYTES, top + 1);
+        tile += TILES_PER_TALL_CELL;
     }
     return tile;
 }
@@ -5567,13 +5576,13 @@ u32 build_npc_entry_table(u32 tile, u32 count, u32 context) {
 
     s32 index = 0;
     do {
-        u32 entry = A_unk_2026700 + NPC_ENTRY_BYTES * index;
+        u32 entry = index * NPC_ENTRY_BYTES;
         u32 nameAttr = call_npc_checkEntryEventFlagOrHidden_812818C(NPC_TEXT_ATTR, index, context);
 
         tile = write_tall_cells(entry, NPC_NAME_COLUMN, NPC_NAME_WIDTH, tile, nameAttr);
-        tile += 2;  /* the blank column between spans also skips its two tiles */
+        tile += BLANK_COLUMN_TILES;
         tile = write_tall_cells(entry, NPC_MIDDLE_COLUMN, NPC_MIDDLE_WIDTH, tile, NPC_MIDDLE_ATTR);
-        tile += 2;
+        tile += BLANK_COLUMN_TILES;
         tile = write_tall_cells(entry, NPC_LAST_COLUMN, NPC_LAST_WIDTH, tile, NPC_TEXT_ATTR);
 
         index++;
@@ -7814,13 +7823,10 @@ static inline call_queueBcdDigitTiles_result call_queueBcdDigitTiles(u32 r0, u32
     return (call_queueBcdDigitTiles_result){ R4, R5, R6, R7 };
 }
 
-typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_81290A4_result;
-/* register form: generated wrapper: subMenu_drawSelectedEntryText_81290A4 has no typed C interface yet */
-static inline call_sub_81290A4_result call_sub_81290A4(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(subMenu_drawSelectedEntryText_81290A4);
-    return (call_sub_81290A4_result){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
+void refresh_cell(u16 *text_table, SubMenu *menu);
+/* generated wrapper: subMenu_drawSelectedEntryText_81290A4 calls its typed function refresh_cell directly (C values, no guest registers) */
+static inline void call_sub_81290A4(u32 text_table, u32 menu) {
+    refresh_cell(G(u16, text_table), G(SubMenu, menu));
 }
 
 void reset_entry_status(u32 entry_key);
@@ -14095,7 +14101,7 @@ static void update_link_wait_state(u32 modeArg, u32 context, u32 linkContext,
             LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812AD04();
             u32 linkData = call_get_eLinkStateUnk38_sub_812AD04();
             Rec_link_players_ready_records *records = call_sub_81323B0_sub_812AD04(linkData, state).r0;
-            updateContext = (u32)(uintptr_t)linkState;
+            updateContext = (uintptr_t)linkState;
 
             if (link_players_ready(records, G(Rec_link_players_ready_linkState, linkState), G(Rec_link_players_ready_state, state)))
                 nextState = 0x3C;
@@ -18963,7 +18969,7 @@ static inline call_CopyWords_result_sub_812C140 call_CopyWords_sub_812C140(u32 r
  * entity: the object pointer the caller passes in r5. */
 void copy_entity_block(SubMenu *entity) {
     u32 block = call_sub_803EF7C();
-    ST16(block + 2, 0x8888 + (u32)entity->ListTop);
+    ST16(block + 2, 0x8888 + entity->ListTop);
     call_CopyWords_sub_812C140(A_unk_2034400 + entity->TransferPosition, block + 4, 8);
 }
 

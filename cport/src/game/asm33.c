@@ -7775,15 +7775,20 @@ static inline void call_SetScreenFade_menu_confirmExitAndFade_812580C(u32 fadeIn
     set_screen_fade(fadeIndex, timer, 0, 0, 0);
 }
 
-/* menu_confirmExitAndFade_812580C: store the exit state byte at [base+2], play the
- * exit sound (r2 passes through unchanged), then fade the screen with (0xC, 0x10). */
+enum {
+    SUBMENU_EXIT_FADE_KIND = 0xC,
+    SUBMENU_EXIT_FADE_FRAMES = 16
+};
+
+/* Record the exit selection, play the exit sound and start the screen fade. */
 void menu_confirmExitAndFade(u32 exitState, u32 soundArg, SubMenu *base) {
     base->JumpOffset02 = exitState;
     call_PlaySoundEffect(SOUND_EXIT_SUBMENU, soundArg);
-    call_SetScreenFade_menu_confirmExitAndFade_812580C(0xC, 0x10);
+    call_SetScreenFade_menu_confirmExitAndFade_812580C(
+        SUBMENU_EXIT_FADE_KIND, SUBMENU_EXIT_FADE_FRAMES);
 }
 
-/* 0812580C: r0 = exit state, r2 = sound argument, r5 = base pointer */
+/* 0812580C: r0 = exit state, r2 = sound argument, r5 = submenu */
 Next menu_confirmExitAndFade_812580C(void) {
     menu_confirmExitAndFade(R0, R2, G(SubMenu, R5));
     RETURN_TO_CALLER();

@@ -5414,18 +5414,22 @@ static inline void call_lz77_unpack_wide(u32 src, u32 dst) {
     lz77_uncomp_read_normal_write16(src, dst);
 }
 
-/* Load this scene's graphics:
- * - clear the 64-byte tile buffer at 0x6008000 (the original clears it twice),
- * - queue the VRAM/palette transfers described by the list at off_80075F0,
- * - LZ77-decompress the tile set sceneTileSetLz77_86DDBA0 to 0x6001460. */
+enum {
+    SCENE_TILE_BUFFER_VRAM = 0x06008000,
+    SCENE_TILE_BUFFER_BYTES = 0x40,
+    SCENE_TILESET_VRAM = 0x06001460
+};
+
 static void load_scene_gfx(void) {
-    call_zero_fill_by_word_sub_80075CA(0x6008000, 0x40);
-    call_zero_fill_by_word_sub_80075CA(0x6008000, 0x40);
+    /* The original clears the tile buffer twice. */
+    call_zero_fill_by_word_sub_80075CA(SCENE_TILE_BUFFER_VRAM, SCENE_TILE_BUFFER_BYTES);
+    call_zero_fill_by_word_sub_80075CA(SCENE_TILE_BUFFER_VRAM, SCENE_TILE_BUFFER_BYTES);
+
+    /* Queue the graphics and palette transfers, then unpack the scene tiles. */
     call_queue_gfx_transfers_in_list(A_off_80075F0);
-    call_lz77_unpack_wide(A_sceneTileSetLz77_86DDBA0, 0x6001460);
+    call_lz77_unpack_wide(A_sceneTileSetLz77_86DDBA0, SCENE_TILESET_VRAM);
 }
 
-/* loadSceneGfx_80075CA() -> r2 r3 r4 r5 r6 r7 (all left unchanged; r0/r1/lr and flags are clobbered) */
 Next loadSceneGfx_80075CA(void) {
     load_scene_gfx();
     RETURN_TO_CALLER();

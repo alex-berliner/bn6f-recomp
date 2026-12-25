@@ -7224,9 +7224,9 @@ static void copy_field_to_record(S2008450 *obj) {
     u32 slot = obj->CurPhase;                      /* per-object slot byte */
     u32 handler = jt_811B5DC[slot / sizeof(*jt_811B5DC)];        /* handler address from the jump table */
 
-    call_slot_handler(handler, slot, (u32)(uintptr_t)obj);
+    call_slot_handler(handler, slot, (uintptr_t)obj);
 
-    Rec_copy_field_to_record_record *record = call_sub_811B984_sub_811B5C0((u32)(uintptr_t)obj).r0;          /* record returned by object_getSubRecordFromByte2_811B984 */
+    Rec_copy_field_to_record_record *record = call_sub_811B984_sub_811B5C0((uintptr_t)obj).r0;          /* record returned by object_getSubRecordFromByte2_811B984 */
     u32 value = obj->PosY;             /* signed halfword, sign-extended */
     record->unk_0E = value;
 }
@@ -8706,8 +8706,8 @@ static inline void call_sprite_setUnk0x2c_sub_811BB64(u32 script_param, u32 head
  * Returns the bit left after the loop, which is always 0 (the original's final r2). */
 u32 clear_flagged_bits(Rec_clear_flagged_bits_object *object) {
     /* Index a halfword table from the object's two counters. */
-    u32 table_index = (u32)object->unk_3E + (u32)object->unk_3C;
-    u32 lookup = (u32)word_2023FA0[table_index].unk_00 - 0x90;
+    u32 table_index = object->unk_3E + object->unk_3C;
+    u32 lookup = word_2023FA0[table_index].unk_00 - 0x90;
 
     call_battleObject_runAIDispatchTable_813B7A0_result table =
         call_battleObject_runAIDispatchTable_813B7A0(lookup, 0);
@@ -8780,7 +8780,7 @@ static u32 build_flag_mask(u32 table) {
 /* Look up the battle object's AI table, build its flag mask, and hand the mask to the sprite code. */
 void refresh_sprite_flags(S2008450 *battle_object) {
     /* Index is the 16-bit field at +0xE, minus 0x90 (wraps as a 32-bit value). */
-    u32 table_index = (u32)battle_object->ChipIndex - 0x90;
+    u32 table_index = battle_object->ChipIndex - 0x90;
     call_battleObject_runAIDispatchTable_813B7A0_result_sub_811BBB8 table =
         call_battleObject_runAIDispatchTable_813B7A0_sub_811BBB8(table_index, 0);
     u32 mask = build_flag_mask(table.r0);

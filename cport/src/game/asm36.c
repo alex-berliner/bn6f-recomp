@@ -805,7 +805,7 @@ static void set_cancel_flag(Rec_set_cancel_flag_menu *menu) {
  * r4_arg:  caller's r4, passed through to the cursor helpers
  * r6_arg:  caller's r6, passed through to the cursor helpers */
 void folder_menu_frame(SubMenu *menu, u32 r4_arg, u32 r6_arg) {
-    u32 work = (u32)(uintptr_t)call_t4_getWork_sub_8130370();
+    u32 work = (uintptr_t)call_t4_getWork_sub_8130370();
 
     ST16(work + 0x1E, ROW_TIMER_RESET);
     ST16(work + 0x28, ROW_TIMER_RESET);
@@ -832,7 +832,7 @@ void folder_menu_frame(SubMenu *menu, u32 r4_arg, u32 r6_arg) {
         u32 cursor = LD8(work + WORK_CURSOR);
         call_menu_moveCursorLeftRight_811FA0C_result lr =
             call_menu_moveCursorLeftRight_811FA0C(read_held_buttons(), item_count, 0,
-                                                  cursor, r4_arg, work, r6_arg, (u32)(uintptr_t)menu);
+                                                  cursor, r4_arg, work, r6_arg, (uintptr_t)menu);
         r4_arg = lr.r4;
         work = lr.r5;
         r6_arg = lr.r6;
@@ -3417,7 +3417,7 @@ static void update_link_handshake(u32 modeArg, u32 context, u32 event,
     ST8(event + 0x10, 0x21);
 
     call_link_dispatchModeHandler_803EAE4_result_sub_8130DD0 mode =
-        call_link_dispatchModeHandler_803EAE4_sub_8130DD0(modeArg, context, (u32)(uintptr_t)linkState,
+        call_link_dispatchModeHandler_803EAE4_sub_8130DD0(modeArg, context, (uintptr_t)linkState,
                                              updateArg, arg9, arg11, arg12);
     u32 status = mode.r0;
     u32 updateData = mode.r2;
@@ -3430,7 +3430,7 @@ static void update_link_handshake(u32 modeArg, u32 context, u32 event,
         leave_compare_flags(status, 4);
         leave_update_arg_flags(0);
         call_battleObject_setFlag40AndDispatchUpdate_sub_8130DD0(
-            0, updateData, context, G(SubMenu, event), (u32)(uintptr_t)linkState, lastRecord, updateArg);
+            0, updateData, context, G(SubMenu, event), (uintptr_t)linkState, lastRecord, updateArg);
         call_npc_eventShowDialogState24_sub_8130DD0(context, G(SubMenu, event));
         return;
     }
@@ -3543,7 +3543,7 @@ static void update_link_handshake(u32 modeArg, u32 context, u32 event,
         leave_compare_flags(compareLeft, compareRight);
     leave_update_arg_flags(waiting);
     call_battleObject_setFlag40AndDispatchUpdate_sub_8130DD0(
-        waiting, updateData, context, G(SubMenu, event), (u32)(uintptr_t)linkState, lastRecord, updateArg);
+        waiting, updateData, context, G(SubMenu, event), (uintptr_t)linkState, lastRecord, updateArg);
 
     if (showError) {
         ST8(event + 2, 0x30);
@@ -5965,13 +5965,13 @@ void receive_transfer_halfword(Rec_receive_transfer_halfword_packet *packet, Sub
         sum += unk_202527C[i];
 
     /* The stored sum is a little-endian 32-bit value across two halfwords. */
-    u32 stored_sum = (u32)unk_202527C[CHECKSUM_HALFWORD] |
-                     ((u32)unk_202527C[CHECKSUM_HALFWORD + 1] << 16);
+    u32 stored_sum = unk_202527C[CHECKSUM_HALFWORD] |
+                     (unk_202527C[CHECKSUM_HALFWORD + 1] << 16);
 
     if (stored_sum != sum)
         call_npc_eventShowDialogState24_sub_8131824(A_unk_202527C, state);
     else
-        call_t3_setStateAndFadeScreen((u32)(uintptr_t)state);
+        call_t3_setStateAndFadeScreen((uintptr_t)state);
 }
 
 /* link_appendHalfwordAndVerifySum_8131824(r0 = packet, r5 = transfer state) */
@@ -7668,14 +7668,10 @@ Next submenu_resetState(void) {
 
 /* ── link_storeRecordsAndGetCounterSlot_81323B0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3; } call_CopyWords_result_sub_81323B0;
-/* register form: generated wrapper: CopyWords has no typed C interface yet */
-static inline call_CopyWords_result_sub_81323B0 call_CopyWords_sub_81323B0(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(CopyWords);
-    return (call_CopyWords_result_sub_81323B0){ R3 };
+CopyWordsFlags copy_words_CopyWords(u32 src, u32 dest, u32 size);
+/* generated wrapper: CopyWords calls its typed function copy_words_CopyWords directly (C values, no guest registers) */
+static inline void call_CopyWords_sub_81323B0(u32 src, u32 dest, u32 size) {
+    copy_words_CopyWords(src, dest, size);
 }
 
 /* link_storeRecordsAndGetCounterSlot_81323B0: scan the two 0x10-byte records at r0, copy each valid record into the
@@ -7978,10 +7974,10 @@ static u32 classify_pair(u32 a, u32 b, u32 fallback) {
 ScanResult scan_entry_pair(Rec_scan_entry_pair_base *base) {
     ScanResult res;
     u32 count = 0;
-    u32 last = (u32)(uintptr_t)base + ENTRY_STRIDE;
+    u32 last = (uintptr_t)base + ENTRY_STRIDE;
 
     /* Count entries whose state is above 2 (signed compare, as in the original). */
-    for (u32 entry = (u32)(uintptr_t)base; (s32)entry <= (s32)last; entry += ENTRY_STRIDE) {
+    for (u32 entry = (uintptr_t)base; (s32)entry <= (s32)last; entry += ENTRY_STRIDE) {
         if (LD16(entry + ENTRY_STATE_OFS) > 2)
             count++;
     }
@@ -13478,8 +13474,8 @@ static void commit_jack_in(SubMenu *battle_obj, u32 index, u32 cost_extra) {
         call_battle_spawnEStructRecordsFromTable_80465A0_sub_8133D64(off_8133E0C[index]);
 
     span_offset = off_8133E28[index];
-    ST32((u32)(uintptr_t)battle_obj + span_offset,
-         (u32)battle_obj->CursorA + (u32)battle_obj->CursorB);
+    ST32((uintptr_t)battle_obj + span_offset,
+         battle_obj->CursorA + battle_obj->CursorB);
 
     ai = call_battle_aiRunTurnHandler_81353F0_sub_8133D64(
         LD32(A_byte_8133E34 + 4 * index), index, battle_obj);
@@ -13508,19 +13504,19 @@ u32 try_jack_in_sub_8133D64(SubMenu *battle_obj) {
     }
     index = slot - 5;
 
-    cost = call_battle_checkSpawnCellCost_sub_8133D64((u32)(uintptr_t)battle_obj);
+    cost = call_battle_checkSpawnCellCost_sub_8133D64((uintptr_t)battle_obj);
 
     if (cost.r0 & 2) {
         /* Blocked by the cell cost flag */
         reason = (cost.r1 == 0) ? 0x10 : 0x4;
     } else {
-        u32 span = (u32)battle_obj->CursorA + (u32)battle_obj->CursorB;
+        u32 span = battle_obj->CursorA + battle_obj->CursorB;
         sound_arg = battle_obj->CursorB;
 
         if (battle_obj->SavedIndex == span) {
             reason = 0xC;
         } else {
-            u32 expected = LD32((u32)(uintptr_t)battle_obj + off_8133E28[(1 ^ index)]);
+            u32 expected = LD32((uintptr_t)battle_obj + off_8133E28[(1 ^ index)]);
             if (span == expected)
                 reason = 0x8;
         }
@@ -19404,7 +19400,7 @@ SubMenu *navicust_board_handle_input_sub_8135FDC(u32 r2, SubMenu *board) {
     }
     if (pressed & 2) {
         call_PlaySoundEffect_sub_8135FDC(SOUND_EXIT_SUBMENU, r2);
-        call_navicust_exitScreen((u32)(uintptr_t)board);
+        call_navicust_exitScreen((uintptr_t)board);
         return board;
     }
     if (pressed & 1) {
@@ -19420,7 +19416,7 @@ SubMenu *navicust_board_handle_input_sub_8135FDC(u32 r2, SubMenu *board) {
         s32 max = limits->unk_01;
         r2 = max;
         s32 step = (held & 0x40) ? -1 : 1;
-        s32 row = (u32)board->PieceY + step;
+        s32 row = board->PieceY + step;
         if (row < 0 || row >= max)
             row = board->ListTop;   /* wrap */
         board->PieceY = row;
@@ -19430,9 +19426,9 @@ SubMenu *navicust_board_handle_input_sub_8135FDC(u32 r2, SubMenu *board) {
         s32 max = limits->unk_00;
         r2 = max;
         s32 step = (held & 0x20) ? -1 : 1;
-        s32 col = (u32)board->PieceXOrCount + step;
+        s32 col = board->PieceXOrCount + step;
         if (col >= 0 && col >= max) {        /* ran off the right edge: leave */
-            call_navicust_exitScreen((u32)(uintptr_t)board);
+            call_navicust_exitScreen((uintptr_t)board);
             return board;
         }
         if (col < 0)

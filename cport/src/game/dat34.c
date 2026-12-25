@@ -286,7 +286,7 @@ static LinkWaitResult update_link_wait(SubMenu *menu, u32 r3, u32 r4, u32 r6, u3
     menu->JumpOffset02 = 4;
     menu->PetSlot = 0;
     menu->ListRow = LINK_ENTRY_TAG;
-    call_sub_812E9AC(entry, (uintptr_t)menu, (u32)(uintptr_t)linkState);
+    call_sub_812E9AC(entry, (uintptr_t)menu, (uintptr_t)linkState);
 
     call_submenu_loadSelectedEntry_result loaded = call_submenu_loadSelectedEntry();
     return link_wait_result(loaded.r0, loaded.r1, loaded.r2, loaded.r3,
@@ -2023,7 +2023,7 @@ static LinkMenuExit update_link_menu(u32 r2, u32 r3, u32 r4, SubMenu *state, u32
 
     LinkState *linkState = call_link_getELinkStateAddress_803E8F8_sub_812E08C();
     call_sub_81323B0_result_sub_812E08C found = call_sub_81323B0_sub_812E08C(call_get_eLinkStateUnk38_sub_812E08C(), (uintptr_t)state);
-    u32 records = (u32)(uintptr_t)found.r0;
+    u32 records = (uintptr_t)found.r0;
 
     if (records == LOOKUP_NOT_FOUND)
         return menu_exit_cmp(records, LOOKUP_NOT_FOUND, found.r2, found.r3,
@@ -2877,7 +2877,7 @@ static LinkWaitResult_sub_812E440 result_of_cmp(u32 r0, u32 r1, u32 r2, u32 r3, 
 /* Count down the intro timer and slide the two name sprites towards each other.
  * `link` is the copy of the link state whose ready/id fields are updated. */
 static void animate_link_intro(SubMenu *obj, Rec_animate_link_intro_link *link) {
-    s32 timer = (u32)obj->PieceXOrCount - 1;
+    s32 timer = obj->PieceXOrCount - 1;
 
     if (timer == 0) {
         /* intro finished: announce ready with no id chosen */
@@ -2892,7 +2892,7 @@ static void animate_link_intro(SubMenu *obj, Rec_animate_link_intro_link *link) 
         call_sprite_makeUnscalableByIndex_sub_812E440(6);
         obj->ListTop = 0;
     } else if (timer < 0x32) {
-        u32 slide = (u32)obj->ListTop + 8;
+        u32 slide = obj->ListTop + 8;
         s32 x;
 
         obj->ListTop = slide;
@@ -2908,7 +2908,7 @@ static void animate_link_intro(SubMenu *obj, Rec_animate_link_intro_link *link) 
         call_sprite_setCoordinatesIfEntityExists(x, 0x44, 0);
 
         /* sprite coming from the right stops at 0x3C and gets its text */
-        x = 0xB4 - (u32)obj->ListTop;
+        x = 0xB4 - obj->ListTop;
         if (x <= 0x3C) {
             u32 textId = obj->ListRow & 0x7FFF;
             obj->PageScroll = call_t3_renderTextByWindowId_sub_812E440(textId, 1).r0;
@@ -2927,40 +2927,40 @@ static void animate_link_intro(SubMenu *obj, Rec_animate_link_intro_link *link) 
 static LinkWaitResult_sub_812E440 check_partner_ready(SubMenu *obj) {
     LinkState *state = call_link_getELinkStateAddress_803E8F8_sub_812E440();
     u32 unk38 = call_get_eLinkStateUnk38_sub_812E440();
-    call_sub_81323B0_result_sub_812E440 found = call_sub_81323B0_sub_812E440(unk38, (u32)(uintptr_t)obj);
+    call_sub_81323B0_result_sub_812E440 found = call_sub_81323B0_sub_812E440(unk38, (uintptr_t)obj);
     Rec_link_players_ready_records *first = found.r0;
-    u32 entry = (u32)(uintptr_t)first;
+    u32 entry = (uintptr_t)first;
     u32 end;
     u32 remaining = 8;
 
-    if ((u32)(uintptr_t)first == 0xFFFFFFFF)    /* no packets found */
-        return result_of_cmp((u32)(uintptr_t)first, 0xFFFFFFFF, found.r2, found.r3, (u32)(uintptr_t)first, 0xFFFFFFFF);
+    if (first == 0xFFFFFFFF)    /* no packets found */
+        return result_of_cmp((uintptr_t)first, 0xFFFFFFFF, found.r2, found.r3, (uintptr_t)first, 0xFFFFFFFF);
 
     /* two 0x10-byte packets must both match */
-    end = (u32)(uintptr_t)first + 0x10;
+    end = (uintptr_t)first + 0x10;
     do {
         u32 ours, theirs;
 
         theirs = LD32(entry + 4);
         ours = state->Unk_1c;
         if (theirs != ours)
-            return result_of_cmp((u32)(uintptr_t)first, theirs, ours, remaining, theirs, ours);
+            return result_of_cmp((uintptr_t)first, theirs, ours, remaining, theirs, ours);
         remaining >>= 1;
 
         theirs = LD16(entry + 2);
         ours = state->LinkModeId;
         if (theirs != ours)
-            return result_of_cmp((u32)(uintptr_t)first, theirs, ours, remaining, theirs, ours);
+            return result_of_cmp((uintptr_t)first, theirs, ours, remaining, theirs, ours);
 
         theirs = LD16(entry + 0xA);
         if (theirs != UNSET_ID)
-            return result_of_cmp((u32)(uintptr_t)first, theirs, UNSET_ID, remaining, theirs, UNSET_ID);
+            return result_of_cmp((uintptr_t)first, theirs, UNSET_ID, remaining, theirs, UNSET_ID);
         remaining >>= 1;
         entry += 0x10;
     } while ((s32)entry <= (s32)end);
 
     if (remaining != 0) {
-        LinkWaitResult_sub_812E440 res = { (u32)(uintptr_t)first, LD16(entry - 0x10 + 0xA), UNSET_ID, remaining,
+        LinkWaitResult_sub_812E440 res = { (uintptr_t)first, LD16(entry - 0x10 + 0xA), UNSET_ID, remaining,
                                remaining, entry, end };
         return res;
     }
@@ -3013,7 +3013,7 @@ static LinkWaitResult_sub_812E440 update_link_wait_sub_812E440(u32 r3, u32 r4, S
         if (mode.r0 & 8) {
             call_eStruct200BC30_getJumpOffset00_result_sub_812E440 jump = call_eStruct200BC30_getJumpOffset00_sub_812E440();
             if (jump.r0 == 0)
-                return result_of_cmp((u32)(uintptr_t)link, jump.r1, mode.r2, mode.r3, jump.r0, 0);
+                return result_of_cmp((uintptr_t)link, jump.r1, mode.r2, mode.r3, jump.r0, 0);
         }
         animate_link_intro(obj, link);
     }

@@ -6,6 +6,7 @@
   "ToggleEventFlagRangeFromImmediate": {"next_call": 1},
   "asm00_1_800801C.c:update_battle_end_wait": {"regs": 1},
   "battle_initOverlayScene_8049EBC": {"guest_call": 15, "regs": 7, "return": 1},
+  "battle_loadBgTileBlocks29To2C_8049F20": {"guest_call": 1, "regs": 1, "return": 1},
   "battle_panels.c:advance_panel_animations": {"guest_call": 1, "regs": 5},
   "battle_panels.c:draw_panel": {"guest_call": 1, "regs": 6},
   "battle_panels.c:draw_panel_overlay": {"guest_call": 1, "regs": 6},
@@ -51,7 +52,6 @@
   "sprite_gfx.c:tinted_palette": {"guest_call": 1, "regs": 4},
   "sprite_projectAndCull": {"regs": 2, "return": 1},
   "sprite_queueFramePieces": {"regs": 3, "return": 2},
-  "sprite_queueOamEntry": {"flags": 4, "regs": 7, "return": 1},
-  "battle_loadBgTileBlocks29To2C_8049F20": {"guest_call": 1, "regs": 1, "return": 1}
+  "sprite_queueOamEntry": {"flags": 4, "regs": 7, "return": 1}
  }
 }

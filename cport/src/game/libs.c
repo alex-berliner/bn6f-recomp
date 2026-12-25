@@ -471,7 +471,7 @@ Next link_pushRingColumn_81443FC(void) {
 static void zero_timer_rows(u16 *rows) {
     for (u32 row = 0; row < TIMERBLK_ROW_COUNT; row++) {
         u32 entries = eTimerEnable200F460.unk_03;
-        u16 *dst = G(u16, (u32)(uintptr_t)rows + row * TIMERBLK_ROW_BYTES);
+        u16 *dst = G(u16, (uintptr_t)rows + row * TIMERBLK_ROW_BYTES);
         for (u32 j = 0; j < entries; j++)
             dst[j] = 0;
     }
@@ -484,7 +484,7 @@ static void copy_timer_rows(u16 *rows) {
         u32 entries = eTimerEnable200F460.unk_03;
         u32 phase = byte_200FDF4 << 1;
         Rec_copy_timer_rows_src_row *src_row = G(Rec_copy_timer_rows_src_row, A_eTimerEnable200F460 + TIMERBLK_SOURCE_TABLE + phase + row * 60);
-        u16 *dst = G(u16, (u32)(uintptr_t)rows + row * TIMERBLK_ROW_BYTES);
+        u16 *dst = G(u16, (uintptr_t)rows + row * TIMERBLK_ROW_BYTES);
         for (u32 j = 0; j < entries; j++) {
             u16 value = src_row[j].unk_00;
             dst[j] = value;
@@ -1083,20 +1083,18 @@ u32 update_timer_link_state(void) {
 
     if (phase == PHASE_COLLECT) {
         /* Mirror the input word to the serial data register. */
-        REG_SIOMLT_SEND = LD16((u32)(uintptr_t)base + TIMER_INPUT_OFF);
+        REG_SIOMLT_SEND = LD16((uintptr_t)base + TIMER_INPUT_OFF);
 
         if (byte_2006DFE != 0) {
             /* Sync flag is set: just clear it. */
             byte_2006DFE = 0;
         } else {
             /* Count down, then advance the index and wrap it. */
-            base->unk_211 = (u32)base->unk_211 - 1;
-            u8 counter = (u32)base->unk_210 + 1;
-            base->unk_210 = counter;
-            if (counter > COUNTER_WRAP)
+            base->unk_211 = base->unk_211 - 1;
+            if (++base->unk_210 > COUNTER_WRAP)
                 base->unk_210 = 0;
         }
-        return (u32)(uintptr_t)base;
+        return (uintptr_t)base;
     }
 
     /* Phase 0 with an expired countdown raises the sync flag. */
@@ -1107,14 +1105,14 @@ u32 update_timer_link_state(void) {
         REG_SIOMLT_SEND = 0;
     } else {
         /* Load the table entry for the current phase and index. */
-        u16 *entry = G(u16, (u32)(uintptr_t)base + TIMER_TABLE_OFF_sub_8144AFC
-                  + (u32)base->unk_210 * 2
-                  + (u32)phase * TABLE_BYTES_PER_PHASE);
+        u16 *entry = G(u16, (uintptr_t)base + TIMER_TABLE_OFF_sub_8144AFC
+                  + base->unk_210 * 2
+                  + phase * TABLE_BYTES_PER_PHASE);
         REG_SIOMLT_SEND = *entry;
     }
 
     base->unk_28 = phase + 1;
-    return (u32)(uintptr_t)base;
+    return (uintptr_t)base;
 }
 
 /* sio_sendNextWord_8144AFC: no inputs, r12 = timer block base */

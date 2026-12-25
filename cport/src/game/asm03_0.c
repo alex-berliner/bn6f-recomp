@@ -9836,38 +9836,42 @@ static inline void call_PlaySoundEffect_sub_8028DD6(u32 sound_id, u32 sound_para
     play_sound_effect(sound_id, sound_param);
 }
 
+#define ENTRY_KIND         0     /* index of the entry's kind byte */
 #define ENTRY_KIND_SHIFTED 5     /* an entry of this kind belongs to the record 0xC bytes before it */
 #define ENTRY_SHIFT        0xC
-#define ENTRY_BLOCKED      7     /* offset of the "can't jack in" byte */
+#define ENTRY_BLOCKED      7     /* index of the "can't jack in" byte */
 #define CUST_JUMP_JACK_IN  0x28  /* menu state that goes on to run the jack-in */
 #define SOUND_JACK_IN      0x182
 
-/* Try to jack in from the menu. If allowed, switch the menu (at `menu`) to the
- * jack-in state and play its sound; otherwise just play the refusal sound.
- * *entry is stepped back to the owning record when needed, and *kind receives
- * the kind of the entry as it was first read.
+/* Try to jack in from the menu. If allowed, switch the menu to the jack-in
+ * state and play its sound; otherwise just play the refusal sound.
+ * step_back receives how many bytes the selected entry has to move back to
+ * reach its owning record (0 if it is the record itself).
  * Returns 0 if jacking in, 1 if it is not possible. */
-static u32 try_jack_in_sub_8028DD6(u32 *entry, u32 *kind, S20364C0 *menu, u32 r2) {
-    *kind = LD8(*entry);
-    if (*kind == ENTRY_KIND_SHIFTED)
-        *entry -= ENTRY_SHIFT;
+static u32 try_jack_in_sub_8028DD6(const u8 *entry, u32 *step_back, S20364C0 *menu, u32 sound_param) {
+    u8 kind = entry[ENTRY_KIND];
 
-    if (LD8(*entry + ENTRY_BLOCKED) != 0) {
-        call_PlaySoundEffect_sub_8028DD6(SOUND_CANT_JACK_IN, r2);
+    *step_back = 0;
+    if (kind == ENTRY_KIND_SHIFTED) {
+        *step_back = ENTRY_SHIFT;
+        entry -= ENTRY_SHIFT;
+    }
+
+    if (entry[ENTRY_BLOCKED] != 0) {
+        call_PlaySoundEffect_sub_8028DD6(SOUND_CANT_JACK_IN, sound_param);
         return 1;
     }
 
     menu->CustMenuState = CUST_JUMP_JACK_IN;
     menu->StateHandledAndCustMenuStep = 0;
-    call_PlaySoundEffect_sub_8028DD6(SOUND_JACK_IN, r2);
+    call_PlaySoundEffect_sub_8028DD6(SOUND_JACK_IN, sound_param);
     return 0;
 }
 
 Next custMenu_tryJackInSelectedChip_8028DD6(void) {
-    u32 entry = R4;
-    u32 kind;
-    u32 refused = try_jack_in_sub_8028DD6(&entry, &kind, G(S20364C0, R5), R2);
-    R4 = entry;
+    u32 step_back;
+    u32 refused = try_jack_in_sub_8028DD6(G(u8, R4), &step_back, G(S20364C0, R5), R2);
+    R4 -= step_back;
     R0 = refused;
     RETURN_TO_CALLER();
 }

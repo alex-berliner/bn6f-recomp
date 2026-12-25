@@ -1281,7 +1281,7 @@ static u32 update_bugfrag_trader(Rec_update_bugfrag_trader_screen_sub_809A1FC_tr
         }
     }
 
-    call_ow_bugfragTraderDrawScreen_sub_809A138(trader->unk_74, (u32)(uintptr_t)trader);
+    call_ow_bugfragTraderDrawScreen_sub_809A138(trader->unk_74, (uintptr_t)trader);
     return 1;
 }
 
@@ -4443,7 +4443,7 @@ static inline call_StartCutscene_result_sub_809B130 call_StartCutscene_sub_809B1
  * otherwise the entrance-interact cutscene. Always returns 0. */
 static u32 start_copybot_trigger_cutscene(void) {
     GameState *obj = eToolkit.GameStatePtr;
-    s32 trigger = call_checkCoordinateTrigger_8031a7a_sub_809B130((u32)(uintptr_t)obj->OverworldPlayerObjectPtr + 0x1C).r0;
+    s32 trigger = call_checkCoordinateTrigger_8031a7a_sub_809B130((uintptr_t)obj->OverworldPlayerObjectPtr + 0x1C).r0;
 
     if (trigger < COPYBOT_TRIGGER_MIN || trigger > COPYBOT_TRIGGER_MAX)
         return 0;

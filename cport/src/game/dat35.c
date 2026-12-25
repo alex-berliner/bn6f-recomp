@@ -454,7 +454,7 @@ static void update_link_wait_sub_812F0F8(SubMenu *object, u32 r3, u32 r4, u32 r6
     object->JumpOffset02 = 4;
     object->PetSlot = 0;
     object->ListRow = LINK_SYNC_MAGIC;
-    call_t4_sceneInit(record, (uintptr_t)object, (u32)(uintptr_t)link_state);
+    call_t4_sceneInit(record, (uintptr_t)object, (uintptr_t)link_state);
 }
 
 /* link_waitBothSendDcThenSceneInit_812F0F8(r5 = object) */
@@ -2390,32 +2390,31 @@ static inline call_link_dispatchModeHandler_803EAE4_result_sub_812F858 call_link
     return (call_link_dispatchModeHandler_803EAE4_result_sub_812F858){ R0, R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
-typedef struct { u32 r0, r4; bool c, v; } call_camera_copyLinkStateToEnd_result_sub_812F858;
-/* register form: generated wrapper: camera_copyLinkStateToEnd has no typed C interface yet */
+u32 copy_link_state_to_end(void);
+typedef struct { u32 result; bool c; bool v; } call_camera_copyLinkStateToEnd_result_sub_812F858;
+/* generated wrapper: camera_copyLinkStateToEnd calls its typed function copy_link_state_to_end directly (C values, no guest registers) */
 static inline call_camera_copyLinkStateToEnd_result_sub_812F858 call_camera_copyLinkStateToEnd_sub_812F858(void) {
-    GUEST_CALL(camera_copyLinkStateToEnd);
-    return (call_camera_copyLinkStateToEnd_result_sub_812F858){ R0, R4, CARRY_FLAG(), OVERFLOW_FLAG() };
+    u32 result = copy_link_state_to_end();
+    return (call_camera_copyLinkStateToEnd_result_sub_812F858){ result, false, false };
 }
 
-typedef struct { u32 r3, r5; } call_sub_81306F0_result;
-/* register form: generated wrapper: writeTableHalfwordOrZero_81306F0 has no typed C interface yet */
-static inline call_sub_81306F0_result call_sub_81306F0(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(writeTableHalfwordOrZero_81306F0);
-    return (call_sub_81306F0_result){ R3, R5 };
+u32 write_sprite_fields(Rec_write_sprite_fields_dst *dst, SubMenu *obj);
+/* generated wrapper: writeTableHalfwordOrZero_81306F0 calls its typed function write_sprite_fields directly (C values, no guest registers) */
+static inline void call_sub_81306F0(u32 dst, u32 obj) {
+    write_sprite_fields(G(Rec_write_sprite_fields_dst, dst), G(SubMenu, obj));
 }
 
-/* register form: generated wrapper: link_getELinkStateAddress_803E8F8 has no typed C interface yet */
+LinkState *eLinkState_address(void);
+/* generated wrapper: link_getELinkStateAddress_803E8F8 calls its typed function eLinkState_address directly (C values, no guest registers) */
 static inline LinkState *call_link_getELinkStateAddress_803E8F8_sub_812F858(void) {
-    GUEST_CALL(link_getELinkStateAddress_803E8F8);
-    return G(LinkState, R0);
+    LinkState *result = eLinkState_address();
+    return G(LinkState, ((u32)(uintptr_t)result));
 }
 
-/* register form: generated wrapper: get_eLinkStateUnk38 has no typed C interface yet */
+u32 get_link_state_unk38(void);
+/* generated wrapper: get_eLinkStateUnk38 calls its typed function get_link_state_unk38 directly (C values, no guest registers) */
 static inline u32 call_get_eLinkStateUnk38_sub_812F858(void) {
-    GUEST_CALL(get_eLinkStateUnk38);
-    return R0;
+    return get_link_state_unk38();
 }
 
 typedef struct { Rec_npc_verify_code_entry_entry *r0; u32 r2, r3, r6; } call_sub_81323B0_result_sub_812F858;
@@ -2546,7 +2545,7 @@ static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object, u
     PuzzleFlags carried = compare_flags(mode, LINK_MODE_DONE);
     if (!(mode & LINK_MODE_BIT_KEEP_END_STATE)) {
         call_camera_copyLinkStateToEnd_result_sub_812F858 copy = call_camera_copyLinkStateToEnd_sub_812F858();
-        status = copy.r0;
+        status = copy.result;
         carried.c = copy.c;
         carried.v = copy.v;
     }
@@ -3354,7 +3353,7 @@ static u32 update_chip_folder(SubMenu *obj, u32 entry_r2, u32 entry_r3, u32 entr
                               u32 entry_r11, u32 entry_r12) {
     u32 field = obj->PieceY;
     if ((field & 0x7FFF) == 0)
-        return finish_chip_update(field, entry_r2, entry_r3, entry_r4, (u32)(uintptr_t)obj,
+        return finish_chip_update(field, entry_r2, entry_r3, entry_r4, (uintptr_t)obj,
                                   entry_r6, entry_r7, entry_r8, entry_r9, entry_r11, entry_r12);
 
     u32 slot = call_isFolderSlotInUse_81377EC(FOLDER_SLOT_QUERY).r0;

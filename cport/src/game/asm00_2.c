@@ -9433,25 +9433,22 @@ Next battleObject_releaseRelatedObject2_80111EE(void) {
 
 /* ── battle_releaseRelatedObject2_8011200 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_sub_80C44C8_result;
+typedef struct { u32 passthrough_value; } call_sub_80C44C8_result;
 u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
 /* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
 static inline call_sub_80C44C8_result call_sub_80C44C8(u32 r0) {
     return (call_sub_80C44C8_result){ set_object_action_phase8(G(BattleObject, r0), 0) };
 }
 
-/* Release the battle object's RelatedObject2 (its current linked partner).
- * If the pointer is set, run the partner's cleanup through battle_objectSetStateActionPhase8 and
- * clear the pointer; otherwise leave everything alone.
- * Returns r1 as battle_objectSetStateActionPhase8 left it (the caller's r1 when nothing was released). */
-static u32 release_related_object_sub_8011200(u32 r1_in, BattleObject *object) {
+/* Send the linked partner to its cleanup state before clearing the link. */
+static u32 release_related_object_sub_8011200(u32 passthrough_value, BattleObject *object) {
     BattleObject *related = object->RelatedObject2Ptr;
-    if (related == 0)
-        return r1_in;
+    if (related == NULL)
+        return passthrough_value;
 
-    u32 r1_out = call_sub_80C44C8((uintptr_t)related).r1;
+    u32 cleanup_result = call_sub_80C44C8((uintptr_t)related).passthrough_value;
     object->RelatedObject2Ptr = NULL;
-    return r1_out;
+    return cleanup_result;
 }
 
 /* battle_releaseRelatedObject2_8011200(r5 = battle object, r1 = passthrough) -> r1 */
@@ -9522,33 +9519,29 @@ Next battleObject_dismissRelatedObject2_8011224(void) {
 
 /* ── object_freeRelatedObjectAndExtraVars ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r1; } call_battle_objectSetStateActionPhase8_result;
+typedef struct { u32 passthrough_value; } call_battle_objectSetStateActionPhase8_result;
 u32 set_object_action_phase8(BattleObject *battle_object, u32 passthrough_value);
 /* generated wrapper: battle_objectSetStateActionPhase8 calls its typed function set_object_action_phase8 directly (C values, no guest registers) */
 static inline call_battle_objectSetStateActionPhase8_result call_battle_objectSetStateActionPhase8(u32 r0) {
     return (call_battle_objectSetStateActionPhase8_result){ set_object_action_phase8(G(BattleObject, r0), 0) };
 }
 
-/* Release the battle object's related object and its extra-vars object.
- * Each non-NULL pointer is passed to battle_objectSetStateActionPhase8 (which
- * presumably queues it for teardown) and then cleared. r1 comes back from the
- * last such call; when neither pointer is set, r1 is left as it came in. */
-static u32 free_related_object_and_extra_vars(BattleObject *objectPtr, u32 r1In) {
-    u32 r1 = r1In;
-
-    BattleObject *related = objectPtr->RelatedObject2Ptr;
-    if (related != 0) {
-        r1 = call_battle_objectSetStateActionPhase8((uintptr_t)related).r1;
-        objectPtr->RelatedObject2Ptr = NULL;
+/* Request teardown of each linked object before clearing its reference.
+ * Preserve the incoming value if neither object exists. */
+static u32 free_related_object_and_extra_vars(BattleObject *object, u32 passthrough_value) {
+    BattleObject *related = object->RelatedObject2Ptr;
+    if (related != NULL) {
+        passthrough_value = call_battle_objectSetStateActionPhase8((uintptr_t)related).passthrough_value;
+        object->RelatedObject2Ptr = NULL;
     }
 
-    u32 extraVars = objectPtr->ExtraWord60;
-    if (extraVars != 0) {
-        r1 = call_battle_objectSetStateActionPhase8(extraVars).r1;
-        objectPtr->ExtraWord60 = 0;
+    u32 extra_vars = object->ExtraWord60;
+    if (extra_vars != 0) {
+        passthrough_value = call_battle_objectSetStateActionPhase8(extra_vars).passthrough_value;
+        object->ExtraWord60 = 0;
     }
 
-    return r1;
+    return passthrough_value;
 }
 
 /* object_freeRelatedObjectAndExtraVars(r5 = object, lr = return address)

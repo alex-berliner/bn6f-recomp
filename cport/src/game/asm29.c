@@ -7269,26 +7269,33 @@ Next ow_setAnimFromDirTable(void) {
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Rec_copy_map_group_extents_entry *map_group_table_entry(OverworldMapObject *object);
 /* generated wrapper: get_mapGroupTableEntry calls its typed function map_group_table_entry directly (C values, no guest registers) */
-static inline Rec_copy_map_group_extents_entry *call_get_mapGroupTableEntry(u32 object) {
-    return map_group_table_entry(G(OverworldMapObject, object));
+static inline Rec_copy_map_group_extents_entry *call_get_mapGroupTableEntry(
+    u32 object_addr, OverworldMapObject **object) {
+    *object = G(OverworldMapObject, object_addr);
+    return map_group_table_entry(*object);
 }
 
-/* Copies the two halfwords of this object's map group table entry into its
- * 0x18 and 0x1C fields, each shifted up to the top 16 bits of a word.
- * The original calls get_mapGroupTableEntry(obj) and reads the entry at r0. */
+/* Load the map group's target coordinates in 16.16 fixed-point format. */
+static u32 load_map_group_extents(u32 object_addr) {
+    OverworldMapObject *object;
+    Rec_copy_map_group_extents_entry *entry =
+        call_get_mapGroupTableEntry(object_addr, &object);
+
+    u32 target_x = (u32)entry->unk_00 << 16;
+    u32 target_y = (u32)entry->unk_02 << 16;
+
+    object->TargetX = target_x;
+    object->TargetY = target_y;
+    return object_addr;
+}
+
 void copy_map_group_extents(u32 obj) {
-    Rec_copy_map_group_extents_entry *entry = call_get_mapGroupTableEntry(obj);
-
-    u32 first_half  = (u32)entry->unk_00 << 16;
-    u32 second_half = (u32)entry->unk_02 << 16;
-
-    ST32(obj + 0x18, first_half);
-    ST32(obj + 0x1C, second_half);
+    load_map_group_extents(obj);
 }
 
-/* battleObject_loadMapGroupExtents_80A7514(r5 = object) -> nothing */
+/* battleObject_loadMapGroupExtents_80A7514(r5 = object) -> r5 */
 Next battleObject_loadMapGroupExtents_80A7514(void) {
-    copy_map_group_extents(R5);
+    R5 = load_map_group_extents(R5);
     RETURN_TO_CALLER();
 }
 
@@ -18517,51 +18524,58 @@ Next ow_releaseMapObject(void) {
 }
 
 /* ── ow_runObjectStateHandler ── */
-/* the handlers of off_80A9F6C (typed functions, called directly) */
+/* The handlers of off_80A9F6C, called directly. */
 ApproachStepResult init_object_sprite_ow_initObjectSprite(ObjectHeader *obj);
 ApproachStepResult update_approach_object(OverworldMapObject *object);
 UnscalableResult free_overworld_map_object_ow_stateFreeMapObject_80A9FFC(OverworldMapObject *objectSlot);
 
-/* Selectors of off_80A9F6C (a byte offset; the ROM words, in order: 0x080a9f79, 0x080a9fb9, 0x080a9ffd). */
+/* CurState is a byte offset into the handler table. */
 enum {
     RUN_OW_INIT_OBJECT_SPRITE = 0,
     RUN_OW_UPDATE_APPROACH_OBJECT = 4,
     RUN_OW_STATE_FREE_MAP_OBJECT_80A9FFC = 8,
 };
 
-/* Run the overworld object's current state handler:
- * ow_initObjectSprite, ow_updateApproachObject or ow_stateFreeMapObject_80A9FFC. */
-static void run_object_state_handler_ow_runObjectStateHandler(OverworldMapObject *object, ObjectHeader *obj,
-                                                                   u32 *approach_value, HandlerLeftovers *left) {
-    ApproachStepResult approach;
-    UnscalableResult freed;
-    u32 state = object->CurState;
-
-    switch (state) {
+/* Run the current overworld state. Freeing the object leaves the approach step unchanged. */
+static void run_object_state_handler_ow_runObjectStateHandler(
+    OverworldMapObject *object, ObjectHeader *header,
+    ApproachStepResult *approach, u32 *pass_or_after,
+    u32 *mask_or_addr, u32 *offset_or_mask) {
+    switch (object->CurState) {
     case RUN_OW_INIT_OBJECT_SPRITE:
-        approach = init_object_sprite_ow_initObjectSprite(obj);
-        *approach_value = approach.step;
-        left->third = approach.sprite.r2;
+        *approach = init_object_sprite_ow_initObjectSprite(header);
         break;
+
     case RUN_OW_UPDATE_APPROACH_OBJECT:
-        approach = update_approach_object(object);
-        *approach_value = approach.step;
-        left->third = approach.sprite.r2;
+        *approach = update_approach_object(object);
         break;
-    case RUN_OW_STATE_FREE_MAP_OBJECT_80A9FFC:
-        freed = free_overworld_map_object_ow_stateFreeMapObject_80A9FFC(object);
-        *left = (HandlerLeftovers){ freed.mask_or_addr, freed.pass_or_after, freed.offset_or_mask };
+
+    case RUN_OW_STATE_FREE_MAP_OBJECT_80A9FFC: {
+        UnscalableResult freed =
+            free_overworld_map_object_ow_stateFreeMapObject_80A9FFC(object);
+        *mask_or_addr = freed.mask_or_addr;
+        *pass_or_after = freed.pass_or_after;
+        *offset_or_mask = freed.offset_or_mask;
         break;
-    default:   /* out of domain: byte offset 12 or more, or not a multiple of 4 would jump through the code that follows the table (ROM word 0x2003b500) */
+    }
+
+    default:
+        /* Outside the three valid handler table entries. */
         break;
     }
 }
 
-/* ow_runObjectStateHandler(r5 = overworld object); outputs are whatever the handler leaves */
+/* ow_runObjectStateHandler(r5 = overworld object) */
 Next ow_runObjectStateHandler(void) {
+    ApproachStepResult approach = { .step = R4, .sprite.r2 = R2 };
     HandlerLeftovers left = { R1, R2, R3 };
-    run_object_state_handler_ow_runObjectStateHandler(G(OverworldMapObject, R5), G(ObjectHeader, R5), &R4, &left);
-    R1 = left.second, R2 = left.third, R3 = left.fourth;
+    run_object_state_handler_ow_runObjectStateHandler(
+        G(OverworldMapObject, R5), G(ObjectHeader, R5),
+        &approach, &approach.sprite.r2, &left.second, &left.fourth);
+    R1 = left.second;
+    R2 = approach.sprite.r2;
+    R3 = left.fourth;
+    R4 = approach.step;
     RETURN_TO_CALLER();
 }
 

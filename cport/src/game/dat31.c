@@ -141,7 +141,7 @@ u32 attack_begin_or_end(u32 obj, u32 param_r6, AIAttackVars *attack) {
     /* PlaySoundEffect may change r5, so later steps use the r5 it returns. */
     call_PlaySoundEffect_result_sub_810C46C sfx = call_PlaySoundEffect_sub_810C46C(0xC9, flags2);
 
-    call_object_setCounterTime_result_sub_810C46C counter = call_object_setCounterTime_sub_810C46C(0x1E, (u32)(uintptr_t)sfx.r5);
+    call_object_setCounterTime_result_sub_810C46C counter = call_object_setCounterTime_sub_810C46C(0x1E, (uintptr_t)sfx.r5);
     sfx.r5->CurAnim = 1;
     return counter.r1;
 }
@@ -905,7 +905,7 @@ void setup_sniper_attack(Rec_setup_sniper_attack_ai_data *ai_data, BattleObject 
 
     /* Per-version value from the byte table (off_810C7AC holds the address A_byte_810C7B0) */
     u32 version = ai_data->Version_16;
-    u32 scratch_value = (u32)byte_810C7B0[version] << shift;
+    u32 scratch_value = byte_810C7B0[version] << shift;
     attack_vars->ScratchVar = scratch_value;
 
     call_object_setAttack0_sub_810C776(0xA, object);
@@ -1004,7 +1004,7 @@ u32 ai_attack_setup(BattleObject *battleObj, AIData *aiData, AIState *aiState, A
     /* No other actor matched: set the damage values and queue attack 11. */
     attackVars->Damage = byte_810C81A[aiData->Version_16];
     attackVars->ExtraDamage = AI_EXTRA_DAMAGE_SMALL_BONUS;
-    call_object_setAttack0_sub_810C7B6(11, (u32)(uintptr_t)battleObj);
+    call_object_setAttack0_sub_810C7B6(11, (uintptr_t)battleObj);
     battleObj->ExtraWord60 = 1;
     return 1;
 }
@@ -1289,15 +1289,10 @@ static inline void call_object_reservePanel_sub_810C9F4(u32 panel_x, u32 panel_y
     reserve_panel(panel_x, panel_y, G(ObjectHeader, object));
 }
 
-typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_spawn_t1_0x0_EffectObject_result_sub_810C9F4;
-/* register form: generated wrapper: spawn_t1_0x0_EffectObject has no typed C interface yet */
-static inline call_spawn_t1_0x0_EffectObject_result_sub_810C9F4 call_spawn_t1_0x0_EffectObject_sub_810C9F4(u32 r1, u32 r2, u32 r3, u32 r4) {
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    GUEST_CALL(spawn_t1_0x0_EffectObject);
-    return (call_spawn_t1_0x0_EffectObject_result_sub_810C9F4){ R2, R3, R4, R5, R6, R7, CARRY_FLAG(), OVERFLOW_FLAG() };
+BattleObject *spawn_effect_object_0(u32 x, u32 y, u32 z, u32 params);
+/* generated wrapper: spawn_t1_0x0_EffectObject calls its typed function spawn_effect_object_0 directly (C values, no guest registers) */
+static inline void call_spawn_t1_0x0_EffectObject_sub_810C9F4(u32 x, u32 y, u32 z, u32 params) {
+    spawn_effect_object_0(x, y, z, params);
 }
 
 u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
@@ -3084,7 +3079,7 @@ static attack_result try_start_attack(BattleObject *battleObject, u32 extraArg, 
      * address from a literal, so the table itself is at A_byte_810D2D4. */
     Rec_byte_810D2D4 *paramTable = byte_810D2D4;
     u32 alliance = battleObject->Alliance;
-    Rec_byte_810D2D4 *paramEntry = G(Rec_byte_810D2D4, (u32)(uintptr_t)paramTable + alliance * 8);
+    Rec_byte_810D2D4 *paramEntry = G(Rec_byte_810D2D4, (uintptr_t)paramTable + alliance * 8);
     u32 paramWord0 = paramEntry->unk_00;
     u32 paramWord1 = paramEntry->unk_04;
 
@@ -3702,69 +3697,59 @@ static inline void call_object_clearInvulnerableTime(BattleObject *object) {
     clear_invulnerable_time(object);
 }
 
-/* Registers the original leaves behind after clearing the AI attack's invulnerabilities. */
+/* Values the original leaves behind after clearing the AI attack's invulnerabilities. */
 typedef struct {
-    u32 r2;
-    u32 r3;
-    BattleObject *r5;
+    u32 countLeftover;   /* left by the target count; else as passed in */
+    u32 listCursor;      /* end of the visited target list, when there were targets */
+    u32 attacker;        /* the attacking object, always handed back to the caller */
 } ClearAiAttackResult;
 
 /* Clears the invulnerability timer of every target in the AI attack's name range.
- * targetBuf is the 0x20-byte stack buffer that the battle call fills with target ids.
- * The saved lr sits directly above it, where the original's push {lr} puts it.
- * Returns the registers the original leaves: r3 is the end of the target list when
- * targets were visited, the battle call's r3 when it found none, and otherwise the
- * r3 passed in. r2 is the battle call's r2 on every path that reaches the call,
- * since the original's loop restores it. */
-static ClearAiAttackResult clear_ai_attack_invulnerables(Rec_clear_ai_attack_invulnerables_attackVars *attackVars, u32 nameRange,
-                                                         u32 targetBuf, u32 r2In,
-                                                         u32 r3In, BattleObject *r5In, u32 linkReg) {
+ * targets is the stack buffer that the battle call fills with target objects, and
+ * targetListAddr is that buffer's guest address.
+ * The two leftover values are returned unchanged if the attack was already handled.
+ * With no targets found, both are what the target count left behind. */
+static ClearAiAttackResult clear_ai_attack_invulnerables(Rec_clear_ai_attack_invulnerables_attackVars *attackVars, u32 attacker,
+                                                         u32 targetListAddr, BattleObject *const *targets,
+                                                         u32 countLeftover, u32 listCursor) {
     ClearAiAttackResult result;
     call_battle_getAttackTargetCountByNameRange_result battle;
     u32 count;
-    u32 cursor;
-    u32 remaining;
 
-    /* The original's push {lr} writes the return address just above the buffer. */
-    ST32(targetBuf + 0x20, linkReg);
-
-    result.r2 = r2In;
-    result.r3 = r3In;
-    result.r5 = r5In;
+    result.countLeftover = countLeftover;
+    result.listCursor = listCursor;
+    result.attacker = attacker;
 
     /* Only act once per AI attack param: consume the flag first. */
     if (attackVars->AiAttackParam == 0)
         return result;
     attackVars->AiAttackParam = 0;
 
-    /* The battle call fills targetBuf with target ids and returns how many. */
-    battle = call_battle_getAttackTargetCountByNameRange(targetBuf, nameRange);
+    /* The battle call fills the buffer with targets and returns how many. */
+    battle = call_battle_getAttackTargetCountByNameRange(targetListAddr, attacker);
     count = battle.result;
-    result.r2 = battle.value;
-    result.r3 = battle.value2;
+    result.countLeftover = battle.value;
+    result.listCursor = battle.value2;
     if (count == 0)
         return result;
 
     /* Clear the invulnerability timer of each listed target. */
-    cursor = targetBuf;
-    for (remaining = count; remaining != 0; remaining--) {
-        call_object_clearInvulnerableTime(G(BattleObject, LD32(cursor)));
-        cursor += 4;
-    }
-    result.r3 = cursor;
+    for (u32 i = 0; i < count; i++)
+        call_object_clearInvulnerableTime(targets[i]);
+    result.listCursor = targetListAddr + count * sizeof(*targets);
     return result;
 }
 
-/* Thin adapter. The 0x24 bytes cover the original's pushed lr slot plus the 0x20-byte
- * target buffer, so the buffer lands at the same guest address as in the original. */
+/* Thin adapter. The 0x24 bytes cover the original's pushed return address slot plus the
+ * 0x20-byte target buffer, so the buffer lands at the same guest address as in the original. */
 Next object_clearAiAttackInvulnerables(void) {
     /* register form: the battle call writes into a stack buffer whose guest address is passed on */
     SP -= 0x24;
-    ClearAiAttackResult res = clear_ai_attack_invulnerables(G(Rec_clear_ai_attack_invulnerables_attackVars, R7), R5, SP, R2, R3, G(BattleObject, R5), LR);
+    ClearAiAttackResult res = clear_ai_attack_invulnerables(G(Rec_clear_ai_attack_invulnerables_attackVars, R7), R5, SP, G(BattleObject *, SP), R2, R3);
     SP += 0x24;
-    R2 = res.r2;
-    R3 = res.r3;
-    R5 = (u32)(uintptr_t)res.r5;
+    R2 = res.countLeftover;
+    R3 = res.listCursor;
+    R5 = res.attacker;
     /* Every path ends with C set and V clear (no borrow, no overflow). Z and N are clobbered. */
     SET_FLAGS_CMP(1, 0);
     RETURN_TO_CALLER();

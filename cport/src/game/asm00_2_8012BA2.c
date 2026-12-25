@@ -11685,6 +11685,16 @@ Next ai_attackStateTimeout(void) {
 }
 
 /* ── ai_finishPanelEmerge ── */
+/* Constants for this part. The bit and the attack step values come from the original's
+ * magic numbers; the names say what each one does in the emerge sequence. */
+enum {
+    /* bit set in the AIData flag word (offset 0x48) when a panel emerge completes */
+    AI_DATA_FLAG_PANEL_EMERGE_DONE = 0x80000,
+    /* StepAndInitFlag value that moves the attack to its next step; the shared step
+     * name does not cover this field, which holds a step-and-init code, not a step */
+    AI_ATTACK_STEP_AND_INIT_NEXT_STEP = 0x4,
+};
+
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 AIDataFlagsResult set_ai_data_flag_bits(u32 flag_bits, BattleObject *battle_object);
 /* generated wrapper: SetAIDataUnk0x48Flag calls its typed function set_ai_data_flag_bits directly (C values, no guest registers) */
@@ -11731,9 +11741,10 @@ static inline void call_battleObject_clearPwrAtkState_8012EA8_ai_finishPanelEmer
 }
 
 void object_reset_anim_frame(Rec_object_reset_anim_frame_obj *obj);
-/* generated wrapper: object_resetAnimFrame calls its typed function object_reset_anim_frame directly (C values, no guest registers) */
-static inline void call_object_resetAnimFrame_ai_finishPanelEmerge(Rec_object_reset_anim_frame_obj *obj) {
-    object_reset_anim_frame(obj);
+/* generated wrapper: object_resetAnimFrame calls its typed function object_reset_anim_frame directly.
+ * The script-offset field is still a u32 address, so the cast to the record pointer happens here. */
+static inline void call_object_resetAnimFrame_ai_finishPanelEmerge(u32 obj) {
+    object_reset_anim_frame(G(Rec_object_reset_anim_frame_obj, obj));
 }
 
 void reset_object_ai_and_timers(BattleObject *obj);
@@ -11742,17 +11753,14 @@ static inline void call_battleObject_clearStatusAndTimers_80158FA_ai_finishPanel
     reset_object_ai_and_timers(G(BattleObject, obj));
 }
 
-/* Note on the last check: it reported no failures, but its only captured call was out of
- * domain, so nothing was compared. That report names no compile error, behaviour difference
- * or register violation, and rechecking against the assembly turned up none. The logic is
- * therefore unchanged, and it still needs a comparable game state to be verified. */
-
 /* Finish a panel emerge: the object takes its place on the destination panel, gets its
  * collision, facing, sprite and status reset, and the attack moves on to its next step. */
 static CollisionPanelsResult finish_panel_emerge(BattleObject *obj, AIAttackVars *attackVars) {
-    u32 panelX, panelY; AIData *aiData; BattleObject *related;
+    u32 panelX, panelY;
+    AIData *aiData;
+    BattleObject *related;
 
-    call_SetAIDataUnk0x48Flag_ai_finishPanelEmerge(0x80000, (uintptr_t)obj);
+    call_SetAIDataUnk0x48Flag_ai_finishPanelEmerge(AI_DATA_FLAG_PANEL_EMERGE_DONE, (uintptr_t)obj);
 
     /* move onto the destination panel and release its reservation */
     panelX = obj->FuturePanelX;
@@ -11769,24 +11777,26 @@ static CollisionPanelsResult finish_panel_emerge(BattleObject *obj, AIAttackVars
     call_battleObject_refreshSpriteAndArm_800F2C6_ai_finishPanelEmerge((uintptr_t)obj);
     call_battleObject_clearPwrAtkState_8012EA8_ai_finishPanelEmerge((uintptr_t)obj);
 
+    /* reset the attack's animation frame from the AI script offset */
     aiData = obj->AIDataPtr;
-    call_object_resetAnimFrame_ai_finishPanelEmerge(G(Rec_object_reset_anim_frame_obj, G(AIData, aiData)->AIScriptOffset));
+    call_object_resetAnimFrame_ai_finishPanelEmerge(aiData->AIScriptOffset);
     call_battleObject_clearStatusAndTimers_80158FA_ai_finishPanelEmerge((uintptr_t)obj);
 
     /* signal the second related object, if there is one */
     related = obj->RelatedObject2Ptr;
-    if (related != 0) {
+    if (related != NULL) {
         related->Param3 = 1;
-        ((ObjectHeader *)related)->Flags = ((ObjectHeader *)related)->Flags | 0x14;
+        ((ObjectHeader *)related)->Flags |= (OBJECT_FLAG_PAUSE_UPDATE | OBJECT_FLAG_UPDATE_DURING_TIMESTOP);
     }
 
-    attackVars->StepTimer = 6;
-    attackVars->StepAndInitFlag = 4;
+    /* advance the attack to its windup step, then to the next step */
+    attackVars->StepTimer = AI_ATTACK_STEP_TIMER_WINDUP_STEP;
+    attackVars->StepAndInitFlag = AI_ATTACK_STEP_AND_INIT_NEXT_STEP;
 
     return panels;
 }
 
-/* ai_finishPanelEmerge(r5 = battle object, r7 = AI attack vars) */
+/* Adapter: takes the battle object and the AI attack vars from the registers. */
 Next ai_finishPanelEmerge(void) {
     CollisionPanelsResult panels = finish_panel_emerge(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();

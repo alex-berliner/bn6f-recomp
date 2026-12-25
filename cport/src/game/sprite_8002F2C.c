@@ -72,24 +72,30 @@ Next obj_getSpriteFlag10AndRenderInfoHigh_8002F3E(void) {
 /* Bits 4-5 of SpriteFlags3 and CurFrame hold the sprite's flip state. */
 #define SPRITE_FLIP_BITS 0x30
 
+/* CurFrame is a halfword; its high byte belongs to another field and is kept as it is. */
+#define CUR_FRAME_HIGH_BYTE_MASK 0xFF00
+
 
 /* Set the flip state of an object's sprite.
  * flipMode is shifted into bits 4-5: bit 0 and bit 1 select the two flips. */
 SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object) {
     SpriteFlipResult result;
+    ObjectHeader *header = (ObjectHeader *)object;
 
     /* The high nibble of SpriteOffset gives where the sprite data sits within the object. */
-    u32 offset = LD8(object + oObjectHeader_SpriteOffset) & 0xF0;
+    u32 offset = object_sprite_offset(header);
     u32 sprite = offset + object;
+    ObjectSprite *sprite_block = object_sprite(header);
 
-    u32 flags = LD8(sprite + oObjectSprite_OamFlipAffine);
+    u32 flags = sprite_block->OamFlipAffine;
     flags = (flags & ~SPRITE_FLIP_BITS) | (flipMode << 4);
-    ST8(sprite + oObjectSprite_OamFlipAffine, flags);
+    sprite_block->OamFlipAffine = flags;
 
-    /* Mirror the new flip bits into the current frame byte. */
+    /* Mirror the new flip bits into the current frame byte (low byte of CurFrame). */
     u32 flip = flags & SPRITE_FLIP_BITS;
-    u32 frame = (LD8(sprite + oObjectSprite_CurFrame) & ~SPRITE_FLIP_BITS) | flip;
-    ST8(sprite + oObjectSprite_CurFrame, frame);
+    u16 frame_word = sprite_block->CurFrame;
+    u32 frame = ((frame_word & 0xFF) & ~SPRITE_FLIP_BITS) | flip;
+    sprite_block->CurFrame = (frame_word & CUR_FRAME_HIGH_BYTE_MASK) | frame;
 
     result.frame = frame;
     result.flip = flip;
