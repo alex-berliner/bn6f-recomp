@@ -278,7 +278,7 @@ def period_budget(reset: float, days: float, now: float | None = None) -> float:
 # weekly left") the weekly line is SPRINT_CAP, until the reset is seen (the meter falls by SPRINT_DROP points inside
 # the same week) or the deadline passes; then period_budget() again. Codex keeps its own line.
 SPRINT = (time.mktime((2026, 12, 21, 16, 40, 0, 0, 0, -1)), time.mktime((2026, 12, 25, 2, 59, 0, 0, 0, -1)))
-SPRINT_CAP = 98.0          # the rest is for the user and for the message that asks for the reset
+SPRINT_CAP = 99.0          # the rest is for the user and for the message that asks for the reset
 SPRINT_DROP = 10
 SPRINT_STATE = Path(__file__).resolve().parent.parent / "build" / "claude-sprint.json"
 
