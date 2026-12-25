@@ -1,9 +1,16 @@
 name: aiAttack_runHitElementHandler_8105970
 address: '0x08105970'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_runHitElementHandler_8105970. Runs the attack step handler picked by
-  the attack''s HitElement, choosing among four step routines through a code address table.'
+status: confirmed
+summary: 'Proposed name: aiAttack_runHitElementHandler_8105970. Runs the current step of an AI attack,
+  chosen by the attack variables'' HitElement through a code table: 0 runs the windup-timer-then-hit step,
+  4 reserves the panel and winds up, 8 starts the move and arms the hit timer, 12 waits on the current
+  animation.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runHitElementHandler_8105970.
+  Runs the attack step handler picked by the attack''s HitElement, choosing among four step routines through
+  a code address table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -36,6 +43,33 @@ evidence:
     chosen by hit element is accurate.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_runHitElementHandler_8105970
+  result: 4 predictions held on every call that met their condition (14 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 34 39 44; scn_bx_dust 34 39; scn_c11_1 1 34 39 44; scn_w4p_cs2 44; scn_w4p_cs5
+    1 34 39
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(aiAttack_runWindupTimerThenHitStep_8105994) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(aiAttack_reservePanelAndWindupStep_81059C0) == 1 and calls(aiAttack_startMoveAndArmHitTimer_8105A2C)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(aiAttack_startMoveAndArmHitTimer_8105A2C) == 1 and calls(aiAttack_reservePanelAndWindupStep_81059C0)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(ai_attackStepWaitCurAnim14) == 1
+    round: 2
 open_questions:
 - The exact meaning of each table index is not stated in the context. The caller ai_dashAttackSpawnPanelEffect
   is described only through panel effects, so the link to this dispatch is not fully clear.
@@ -59,5 +93,11 @@ changes:
   what: rename sub_8105970 -> aiAttack_runHitElementHandler_8105970
   where: bn6f ef32f2a9
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_runHitElementHandler_8105970. Runs the attack step handler picked
+    by the attack''s HitElement, choosing among four step routines through a code address table.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8105970

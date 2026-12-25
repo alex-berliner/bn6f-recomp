@@ -3,8 +3,10 @@ address: '0x08031264'
 kind: function
 previous_names:
 - sub_8031264
-status: probable
-summary: Advances the cinematic camera based on textbox progress during story battles
+status: confirmed
+summary: 'Advances the cinematic camera with textbox progress: it runs sub_8031122 and the textbox update
+  helper, then moves the camera by half of the two offsets that helper returns. It also sets bits 0 and
+  1 of the flag word in r12.'
 interface: '(r0 = textbox/state ptr, r12 = flag word ptr) -> r12 = flag word ptr with bits OR''d by 3
   ; side effects: manipulates camera + writes to dword_200F3E0'
 details: "Prologue: pushes {r0-r2,r5,lr} saving r0-r2 (r0 is the textbox/state ptr, captured 0x02009f5c),\n\
@@ -22,7 +24,8 @@ details: "Prologue: pushes {r0-r2,r5,lr} saving r0-r2 (r0 is the textbox/state p
   \ advances by exactly one character (the 0x33..0x38 range in the snapshot matches the\n  textbox cursor\
   \ positions seen across sequential frames).\n  Name `battle_advanceCinematicCameraByTextboxCharCount_8031264`\
   \ matches: per-char advance of\n  a textbox whose char count drives a camera delta, plus or-in of two\
-  \ state bits via r12.\n"
+  \ state bits via r12.\n\nThe summary before the check on recorded calls (2026-12-25): Advances the cinematic\
+  \ camera based on textbox progress during story battles\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -52,6 +55,32 @@ evidence:
 
     '
   result: beastsp, fuzz, maps, story3, story4, story5, story6, story8
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_advanceCinematicCameraByTextboxCharCount_8031264
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; scn_w4m_mail 1; story5 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(camera_moveByDelta_80310B0) == 1 and (arg(camera_moveByDelta_80310B0, 1) & 0xFFFFFFFF)
+      == ((result(battle_runTextboxUpdateAndSetStateBit1_8030F04, 1) & 0xFFFFFFFF) >> 1)
+    round: 2
+  - when: '1'
+    then: (arg(camera_moveByDelta_80310B0, 0) & 0xFFFFFFFF) == ((-(((-result(battle_runTextboxUpdateAndSetStateBit1_8030F04,
+      0)) & 0xFFFFFFFF) >> 1)) & 0xFFFFFFFF)
+    round: 2
+  - when: '1'
+    then: calls(sub_8031122) == 1 and calls(battle_runTextboxUpdateAndSetStateBit1_8030F04) == 1
+    round: 2
+  - when: '1'
+    then: out(r12) == (r12 | 3)
+    round: 2
 open_questions:
 - The exact meaning of bits 0x3 ORed into r12 — likely "camera done advancing" + "textbox tile updated"
   but no symbol names.
@@ -69,3 +98,8 @@ changes:
   what: rename sub_8031264 -> battle_advanceCinematicCameraByTextboxCharCount_8031264
   where: bn6f f043a75e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances the cinematic camera based on textbox progress during story battles'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,8 +3,10 @@ address: '0x0813BD90'
 kind: function
 previous_names:
 - sub_813BD90
-status: probable
-summary: Scan a 7x7 panel region around a battle object and append valid targets to the AI target list.
+status: confirmed
+summary: 'Gathers targets for the AI: appends to the target list the id of each occupant found that is
+  not the actor itself and has gone through the attack type affinity check, at most 49 of them. Returns
+  the new end of the list, also left in r8.'
 interface: '(r0 = actorIndex, r1 = centerPanelX, r2 = centerPanelY, r3 = ?, r6 = ?, r8 = outListPtr, r10
   = toolkit) -> r0 = updated outListPtr ; side effects: writes through byte_2006C50 (r0..r0+0x31) and
   through the toolkit''s Unk200414c_Ptr panel grid'
@@ -26,7 +28,10 @@ details: "1. Saves r0..r2 and r8 onto a 0x20-byte stack frame along with r6+1 (c
   \ just past the last appended entry); the caller reads it from\n     r8 after the call (visible from\
   \ the contract: r8 is in/out).\n  Captured entry r0 values 0x34/0x90/0x... look like BattleObject Index_00\
   \ / Param1-ish fields, and\n  r8 entries 0x02006C50/0x02006C51 line up with byte_2006C50 (the seen-set\
-  \ buffer).\n"
+  \ buffer).\n\nThe summary before the check on recorded calls (2026-12-25): Scan a 7x7 panel region around\
+  \ a battle object and append valid targets to the AI target list.\n\nRead from the code, not shown by\
+  \ the recorded calls tested on 2026-12-25: 7x7 window centred on the given panel (only the upper bound\
+  \ of 49 was tested); within the region mask chosen for the actor; is not already in the list at byte_2006C50.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -55,6 +60,43 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_collectTargetsInRegion_813BD90
+  result: 7 predictions held on every call that met their condition (24 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 5246; beastsp_r2b 5; beastsp_r6 12 17 409 416 2237; beastsp_r8 6; scn_n_r11_ai3 3
+    4 9; scn_nc_3 80; scn_nc_4 74 75 76; scn_w4b_bxa_dustf3 3 9 14 74 79 81; scn_w4b_r9_c122 3 10; scn_w4m_bc
+    2
+  predictions:
+  - when: out(r0) > r8
+    then: after(u8(r8)) != 0 and after(u8(out(r0) - 1)) != 0
+    round: 2
+  - when: '1'
+    then: unchanged(u8(out(r0))) and unchanged(u8(r8 - 1))
+    round: 2
+  - when: '1'
+    then: calls(battleObject_runAIDispatchTable_813B7A0) == 1 and arg(battleObject_runAIDispatchTable_813B7A0,0)
+      == r0 and arg(battleObject_runAIDispatchTable_813B7A0,1) == r3
+    round: 2
+  - when: '1'
+    then: out(r0) - r8 >= 0 and out(r0) - r8 <= 49 and calls(beastAi_getAttackTypeAffinity_813C624) <=
+      49
+    round: 2
+  - when: out(r0) > r8
+    then: after(u8(r8)) != r6 + 1 and after(u8(out(r0) - 1)) != r6 + 1
+    round: 2
+  - when: '1'
+    then: out(r0) - r8 <= calls(beastAi_getAttackTypeAffinity_813C624)
+    round: 2
+  - when: '1'
+    then: out(r8) == out(r0)
+    round: 2
 open_questions:
 - Exact meaning of r0 on entry (actor index vs BattleObject field) - captured values 0x34/0x90 suggest
 - a packed field, not directly an array index. Could be unpacked by the callee.
@@ -74,3 +116,9 @@ changes:
   what: rename sub_813BD90 -> battleObject_collectTargetsInRegion_813BD90
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Scan a 7x7 panel region around a battle object and append valid targets to the AI target
+    list.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,9 +3,11 @@ address: '0x0800AFBA'
 kind: function
 previous_names:
 - sub_800AFBA
-status: probable
-summary: Returns whether the chosen chip (low byte of input word) can be used in the current battle, considering
-  navi level, dark chips, and pack integrity.
+status: confirmed
+summary: 'Chip-use check for a chip word (chip id in the low 9 bits, code above): returns r0 = 1 if battle
+  effect bit 0x8 or battle flag 0x40 blocks chip use, else 0. It also looks up the chip''s data and, for
+  a Mega or Giga chip, reads the player navi''s matching limit stat. It may run the pack integrity test,
+  leaving Z set when that test is skipped.'
 interface: (r0 = chip_and_flags_word, r10 = toolkit) -> r0 = 0 (usable) or 1 (blocked); flags NZ
 details: '1. Saves the input word in r4 and initializes r6 = 0.
 
@@ -41,6 +43,15 @@ details: '1. Saves the input word in r4 and initializes r6 = 0.
 
   Callers appear to invoke this in the chip-selection screen to decide whether to grey out a chip.
 
+
+  The summary before the check on recorded calls (2026-12-25): Returns whether the chosen chip (low byte
+  of input word) can be used in the current battle, considering navi level, dark chips, and pack integrity.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: compares the Mega or Giga
+  chip against the limit (only the reading of the limit stat is tested); skipped for codes 0x1B and 0x1C;
+  runs the pack integrity test only for chips that are not held back by that limit or by a high chip id.
+
   '
 evidence:
 - method: assembly-reading
@@ -72,6 +83,44 @@ evidence:
 
     '
   result: the body read as described above
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_canUseChip_800AFBA
+  result: 8 predictions held on every call that met their condition (24 different calls from 16 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 433; scn_c11_2 16; scn_c11_4 27 30; scn_c12_1 11; scn_dc_5 16; scn_n_r11_ai3 1 2 19;
+    scn_n_r11_ai5 19; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c111 3 8; scn_w4b_r9_c113 11;
+    scn_w4b_r9_c114 23; scn_w4b_r9_c121 1 2 11; scn_w4b_r9_c122 1 2; scn_w4m_cs_ug 1 7; story8 1
+  predictions:
+  - when: '1'
+    then: out(r0) == ((1 if result(GetBattleEffects, 0) & 8 else 0) | result(TestBattleFlag_0x40, 0))
+    round: 2
+  - when: '1'
+    then: calls(GetBattleEffects) == 1 and calls(TestBattleFlag_0x40) == 1
+    round: 2
+  - when: (r0 >> 9) != 0x1B and (r0 >> 9) != 0x1C
+    then: arg(getChip8021DA8, 0) == (r0 & 0x1FF)
+    round: 2
+  - when: calls(GetBattleNaviStatsByte) > 0
+    then: arg(GetBattleNaviStatsByte, 1) in [0xB, 0xC] and arg(GetBattleNaviStatsByte, 0) == BattleState.PlayerSide
+    round: 2
+  - when: calls(getChip8021DA8) > 0
+    then: calls(GetBattleNaviStatsByte) == (u8(result(getChip8021DA8, 0) + 7) in [1, 2])
+    round: 2
+  - when: calls(encryption_testPack_8006e84) == 0
+    then: out(Z) == 1
+    round: 2
+  - when: calls(GetBattleNaviStatsByte) == 0
+    then: calls(encryption_testPack_8006e84) <= 1
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - The exact meaning of BattleState `Unk_0d` (a navi-side selector) and the two-byte global table at `dword_20367E0`
   are not pinned to fields in any struct, so the precise "dark-chip threshold" semantics are inferred.
@@ -90,3 +139,9 @@ changes:
   what: rename sub_800AFBA -> battle_canUseChip_800AFBA
   where: bn6f 98444f5f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns whether the chosen chip (low byte of input word) can be used in the current battle,
+    considering navi level, dark chips, and pack integrity.'
+  where: recomp
+  tool: tools/func_claims.py promote

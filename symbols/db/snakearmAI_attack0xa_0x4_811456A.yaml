@@ -1,24 +1,34 @@
 name: snakearmAI_attack0xa_0x4_811456A
 address: '0x0811456A'
 kind: function
-status: probable
-summary: Middle step of Snakearm attack 0xa. The arm moves along X each frame, sets its height from a sine table,
-  and animates. After a set number of steps it spawns a second object, plays a sound, and starts the timer for the
-  next step.
+status: confirmed
+summary: 'Middle step of Snakearm attack 0xa: each frame the arm moves along X and animates. When its
+  frame count reaches the set number of steps it spawns a second object at its panel, plays sound 0x1BE,
+  drops to the ground, loads the step timer from the attack duration and goes to step 8.'
+details: 'The summary before the check on recorded calls (2026-12-25): Middle step of Snakearm attack
+  0xa. The arm moves along X each frame, sets its height from a sine table, and animates. After a set
+  number of steps it spawns a second object, plays a sound, and starts the timer for the next step.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: takes its height from a sine
+  table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each frame it adds XVelocity to X and sets Z from math_sinTable, indexed by the counter at 0x6E and scaled
-    by 0x16. It also advances an animation frame through snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52.
+  detail: Each frame it adds XVelocity to X and sets Z from math_sinTable, indexed by the counter at 0x6E
+    and scaled by 0x16. It also advances an animation frame through snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the counter at 0x64 reaches the target at 0x66, it spawns an object into slot 0x80, plays a sound,
-    resets CurAnim and Z to 0, loads StepTimer from AttackDuration, and sets HitElement to 8. That ends this step.
+  detail: When the counter at 0x64 reaches the target at 0x66, it spawns an object into slot 0x80, plays
+    a sound, resets CurAnim and Z to 0, loads StepTimer from AttackDuration, and sets HitElement to 8.
+    That ends this step.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: At the start, when its 0x84 timer expires, it clears the object stored in ExtraVars+0x1c from step 0 using
-    snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE. The same callee is used in step 0x8, so it likely
-    resets the animation of a spawned object.
+  detail: At the start, when its 0x84 timer expires, it clears the object stored in ExtraVars+0x1c from
+    step 0 using snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE. The same callee is used in
+    step 0x8, so it likely resets the animation of a spawned object.
 - method: assembly-reading
   date: '2026-12-09'
   detail: It ends by refreshing panel and collision state through object_setPanelsFromCoordinates, object_updateCollisionPanels,
@@ -26,12 +36,52 @@ evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: Uses of snakearmAI_attack0xa_0x4_811456A in bn6f.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_0x4_811456A' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_0x4_811456A' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmAI_attack0xa_0x4_811456A
+  result: 8 predictions held on every call that met their condition (18 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 6 22 44; beastsp_r4 1 2 18; beastsp_r6 1 2 3 6 20 40; scn_st2_r11_ed 1 2 20
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) &
+      0xffffffff)
+    round: 2
+  - when: '1'
+    then: after(u16(r5+0x64)) == ((u16(r5+0x64)+1) & 0xffff) and after(u16(r5+0x6e)) == ((u16(r5+0x6e)+u16(r5+0x6c))
+      & 0xffff)
+    round: 2
+  - when: '1'
+    then: calls(spawnSnakearmRelatedObject_t1_0x1c_80BC998) == (((u16(r5+0x64)+1) & 0xffff) == u16(r5+0x66))
+    round: 2
+  - when: ((u16(r5+0x64)+1) & 0xffff) == u16(r5+0x66)
+    then: arg(spawnSnakearmRelatedObject_t1_0x1c_80BC998, 0) == BattleObject(r5).PanelX and arg(spawnSnakearmRelatedObject_t1_0x1c_80BC998,
+      1) == BattleObject(r5).PanelY and arg(spawnSnakearmRelatedObject_t1_0x1c_80BC998, 2) == r5 and after(u32(r5+0x80))
+      == result(spawnSnakearmRelatedObject_t1_0x1c_80BC998, 0)
+    round: 2
+  - when: ((u16(r5+0x64)+1) & 0xffff) == u16(r5+0x66)
+    then: any_arg(PlaySoundEffect, 0, 0x1be)
+    round: 2
+  - when: ((u16(r5+0x64)+1) & 0xffff) == u16(r5+0x66)
+    then: after(u16(r7)) == 8 and after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 2
+  - when: ((u16(r5+0x64)+1) & 0xffff) == u16(r5+0x66)
+    then: after(BattleObject(r5).ZCoord) == 0 and after(BattleObject(r5).CurAnim) == 0
+    round: 2
+  - when: ((u16(r5+0x64)+1) & 0xffff) < u16(r5+0x66)
+    then: after(u8(r5+0x68)) in [1, 2, 3, 4]
+    round: 2
 open_questions:
-- What the sine table and the 0x64 and 0x66 counts stand for in game terms is not in the context. Whether the arm
-  is sweeping or jumping is a guess.
+- What the sine table and the 0x64 and 0x66 counts stand for in game terms is not in the context. Whether
+  the arm is sweeping or jumping is a guess.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -39,3 +89,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Middle step of Snakearm attack 0xa. The arm moves along X each frame, sets its height
+    from a sine table, and animates. After a set number of steps it spawns a second object, plays a sound,
+    and starts the timer for the next step.'
+  where: recomp
+  tool: tools/func_claims.py promote

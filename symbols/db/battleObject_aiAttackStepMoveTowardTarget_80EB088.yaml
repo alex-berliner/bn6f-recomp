@@ -3,9 +3,10 @@ address: '0x080EB088'
 kind: function
 previous_names:
 - sub_80EB088
-status: probable
-summary: AI attack state action that picks a destination panel and commits a "move toward target" reservation
-  for the actor.
+status: confirmed
+summary: 'AI attack movement step: if a destination panel is found, it records it as target and future
+  panel, reserves it and starts a 3-frame movement step (step 4); with AttackVariant 2 the destination
+  is the already stored target panel. Otherwise it ends the attack.'
 interface: () -> void ; updates AIData/AIAttackVars at r7 and the current BattleObject at r5 (panel/FuturePanel,
   flags, anim, plus an Alliance-row counter)
 details: "Step-by-step:\n  1. Clears OBJECT_FLAGS_UNK_4 (bit 2) on the current battle object (mov r0,#1;\
@@ -26,7 +27,12 @@ details: "Step-by-step:\n  1. Clears OBJECT_FLAGS_UNK_4 (bit 2) on the current b
   \ (canMove=0, picker returned 0, or the mystery check returns 0), call object_exitAttackState_801171C\
   \ (or object_exitAttackState if the mystery check was non-zero).\n  This is clearly one of the per-frame\
   \ AIAttack steps that drives an enemy/navi toward a target panel during an attack maneuver — the function\
-  \ name reflects both the \"pick a panel then commit\" and the surrounding AIAttack state machine.\n"
+  \ name reflects both the \"pick a panel then commit\" and the surrounding AIAttack state machine.\n\n\
+  The summary before the check on recorded calls (2026-12-25): AI attack state action that picks a destination\
+  \ panel and commits a \"move toward target\" reservation for the actor.\n\nRead from the code, not shown\
+  \ by the recorded calls tested on 2026-12-25: if it can move; moves toward a target and destination\
+  \ chosen according to AttackVariant (only variant 2's use of the stored target panel is tested); bars\
+  \ the object from sliding.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -58,6 +64,45 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_aiAttackStepMoveTowardTarget_80EB088
+  result: 7 predictions held on every call that met their condition (21 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 15 1219 1221; beastsp_r8 1 20; scn_bl_tom 159; scn_c11_7 23; scn_n_r11_ai3 1 2;
+    scn_nc_1 27; scn_st_r11_gs 1 3; scn_w4b_bxa_dustf3 1 2 117; scn_w4b_bxa_tengu 117; scn_w4b_r9_c121
+    3; scn_w4b_r9_c122 1 5; story8 1
+  predictions:
+  - when: calls(object_reservePanel) >= 1
+    then: after(AIAttackVars(r7).TargetPanelX) == after(BattleObject(r5).FuturePanelX) and after(AIAttackVars(r7).TargetPanelY)
+      == after(BattleObject(r5).FuturePanelY) and after(BattleObject(r5).FuturePanelX) in [1,2,3,4,5,6]
+      and after(BattleObject(r5).FuturePanelY) in [1,2,3]
+    round: 2
+  - when: calls(object_reservePanel) >= 1
+    then: after(AIAttackVars(r7).StepTimer) == 3 and after(AIAttackVars(r7).HitElement) == 4
+    round: 2
+  - when: calls(object_reservePanel) >= 1
+    then: arg(tableAddSaturatedByte_800AB46, 0) == BattleObject(r5).Alliance and arg(tableAddSaturatedByte_800AB46,
+      1) == 4 and arg(tableAddSaturatedByte_800AB46, 2) == 1 and calls(object_setFlag1) >= 1
+    round: 2
+  - when: calls(object_reservePanel) == 0
+    then: calls(object_exitAttackState) + calls(object_exitAttackState_801171C) >= 1
+    round: 2
+  - when: '1'
+    then: unchanged(BattleObject(r5).PanelXY)
+    round: 2
+  - when: '1'
+    then: any_arg(object_clearFlag, 0, 0x400000)
+    round: 2
+  - when: AIAttackVars(r7).AttackVariant == 2 and calls(object_reservePanel) >= 1
+    then: after(BattleObject(r5).FuturePanelX) == AIAttackVars(r7).TargetPanelX and after(BattleObject(r5).FuturePanelY)
+      == AIAttackVars(r7).TargetPanelY
+    round: 2
 open_questions:
 - Which of the four Unk_03 cases corresponds to which enemy behavior (e.g. "charge player", "lunge toward
   target", "re-use last pick") is not distinguishable without more callers/context.
@@ -75,3 +120,9 @@ changes:
   what: rename sub_80EB088 -> battleObject_aiAttackStepMoveTowardTarget_80EB088
   where: bn6f 301fb1d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack state action that picks a destination panel and commits a "move toward target"
+    reservation for the actor.'
+  where: recomp
+  tool: tools/func_claims.py promote

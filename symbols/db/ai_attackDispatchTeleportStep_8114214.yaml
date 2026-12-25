@@ -1,10 +1,15 @@
 name: ai_attackDispatchTeleportStep_8114214
 address: '0x08114214'
 kind: function
-status: probable
-summary: 'Proposed name: ai_attackDispatchTeleportStep_8114214. Dispatches the current step of a teleport-style
-  AI attack by jumping to one of four handlers, selected by the attack''s HitElement value used as a byte
-  offset into a pointer table.'
+status: confirmed
+summary: 'Proposed name: ai_attackDispatchTeleportStep_8114214. Runs the current step of a teleport-style
+  AI attack, using HitElement as a byte offset into a table of handlers: 0 moves to the chosen panel,
+  4 runs sub_811427A, 8 runs sub_81142F0, and 12 exits the attack after a delay.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_attackDispatchTeleportStep_8114214.
+  Dispatches the current step of a teleport-style AI attack by jumping to one of four handlers, selected
+  by the attack''s HitElement value used as a byte offset into a pointer table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -30,6 +35,34 @@ evidence:
   detail: The neighbours write the next step into HitElement. sub_811427A stores 8 (the wait step, sub_81142F0)
     and sub_81142F0 stores 0xC (the exit step). This matches the table layout, so the dispatch is a simple
     state machine for the attack.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackDispatchTeleportStep_8114214
+  result: 5 predictions held on every call that met their condition (16 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 5 6 8 9 39; beastsp_r6 1 2 3 5 6 8 9 39
+  predictions:
+  - when: '1'
+    then: AIAttackVars(r7).HitElement in [0, 4, 8, 12]
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_moveToChosenPanel) >= 1 and calls(sub_811427A) == 0 and calls(sub_81142F0) == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(sub_811427A) == 1 and calls(sub_81142F0) == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(sub_81142F0) == 1 and calls(sub_811427A) == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(genericAI_exitAttackStateAfterDelay_81097BA) == 1 and calls(sub_811427A) == 0 and calls(sub_81142F0)
+      == 0
+    round: 2
 open_questions:
 - The exact meaning of each table index is inferred from the callees' names and bodies, not from a documented
   attack table.
@@ -53,5 +86,12 @@ changes:
   what: rename sub_8114214 -> ai_attackDispatchTeleportStep_8114214
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_attackDispatchTeleportStep_8114214. Dispatches the current step of
+    a teleport-style AI attack by jumping to one of four handlers, selected by the attack''s HitElement
+    value used as a byte offset into a pointer table.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8114214

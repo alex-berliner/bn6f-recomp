@@ -1,42 +1,84 @@
 name: ai_falzarAttackHitTargetPanel_8106590
 address: '0x08106590'
 kind: function
-status: probable
-summary: 'Proposed name: ai_falzarAttackHitTargetPanel_8106590. Fires a Falzar attack hit at the attack''s stored
-  target panel by passing the panel coordinates, init flag, difficulty tier, damage and the attacking object to
-  sub_80DCC70.'
+status: confirmed
+summary: 'Proposed name: ai_falzarAttackHitTargetPanel_8106590. Fires an attack hit at the attack''s stored
+  target panel by calling sub_80DCC70 with TargetPanelX and TargetPanelY, HitElementFlags, AttackVariant,
+  the damage word (Damage and ExtraDamage) and the attacking object.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_falzarAttackHitTargetPanel_8106590.
+  Fires a Falzar attack hit at the attack''s stored target panel by passing the panel coordinates, init
+  flag, difficulty tier, damage and the attacking object to sub_80DCC70.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the attack is a Falzar
+  attack.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_falzarAttackRandomPanelStep picks a random target panel, highlights it while charging, then fires multiple
-    hits. This function is the firing step that reads the target panel from the attack variables.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106590|ai_falzarAttackHitTargetPanel_8106590' bn6f
-    | grep -v '// symdb:'
+  detail: ai_falzarAttackRandomPanelStep picks a random target panel, highlights it while charging, then
+    fires multiple hits. This function is the firing step that reads the target panel from the attack
+    variables.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106590|ai_falzarAttackHitTargetPanel_8106590'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads TargetPanelX, TargetPanelY, InitFlag, AiDifficultyTier and Damage from the AI attack variables,
-    packs the difficulty tier into the argument word, and tail-calls sub_80DCC70 with them.
+  detail: It loads TargetPanelX, TargetPanelY, InitFlag, AiDifficultyTier and Damage from the AI attack
+    variables, packs the difficulty tier into the argument word, and tail-calls sub_80DCC70 with them.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C reads TargetPanelX, TargetPanelY, InitFlag, AiDifficultyTier and Damage from the attack vars and
-    passes them with the object to sub_80DCC70. The summary's stored-coordinates wording matches this.
+  detail: The C reads TargetPanelX, TargetPanelY, InitFlag, AiDifficultyTier and Damage from the attack
+    vars and passes them with the object to sub_80DCC70. The summary's stored-coordinates wording matches
+    this.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106590' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads the same five fields into r0, r1, r2, r4 and r6, then calls sub_80DCC70 with r5 as
-    the object. The r3 shift-and-orr only adds zero, so the tier is passed unchanged.
+  detail: The assembly loads the same five fields into r0, r1, r2, r4 and r6, then calls sub_80DCC70 with
+    r5 as the object. The r3 shift-and-orr only adds zero, so the tier is passed unchanged.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The neighbour sub_80DCC70 spawns a child object on a panel and copies damage, so this function acts as
-    a thin wrapper that launches the hit at the target panel. The random choice is made by the caller, not here.
+  detail: The neighbour sub_80DCC70 spawns a child object on a panel and copies damage, so this function
+    acts as a thin wrapper that launches the hit at the target panel. The random choice is made by the
+    caller, not here.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_falzarAttackHitTargetPanel_8106590
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
+  predictions:
+  - when: '1'
+    then: calls(sub_80DCC70) == 1
+    round: 2
+  - when: '1'
+    then: arg(sub_80DCC70, 0) == AIAttackVars(r7).TargetPanelX and arg(sub_80DCC70, 1) == AIAttackVars(r7).TargetPanelY
+    round: 2
+  - when: '1'
+    then: arg(sub_80DCC70, 2) == AIAttackVars(r7).HitElementFlags and arg(sub_80DCC70, 3) == 0
+    round: 2
+  - when: '1'
+    then: arg(sub_80DCC70, 4) == AIAttackVars(r7).AttackVariant
+    round: 2
+  - when: '1'
+    then: arg(sub_80DCC70, 6) == AIAttackVars(r7).Damage + (AIAttackVars(r7).ExtraDamage << 16)
+    round: 2
+  - when: '1'
+    then: arg(sub_80DCC70, 5) == r5
+    round: 2
 open_questions:
 - The purpose of sub_80DCC70 is not described, so the exact kind of hit spawned is unconfirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -63,5 +105,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f e0313809
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_falzarAttackHitTargetPanel_8106590. Fires a Falzar attack hit at the
+    attack''s stored target panel by passing the panel coordinates, init flag, difficulty tier, damage
+    and the attacking object to sub_80DCC70.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8106590

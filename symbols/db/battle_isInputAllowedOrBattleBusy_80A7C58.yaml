@@ -3,9 +3,10 @@ address: '0x080A7C58'
 kind: function
 previous_names:
 - sub_80A7C58
-status: probable
-summary: Returns 1 (busy/locked-out) if any of chatbox-flag 0x80, an active cutscene script, busy OW player/cutscene,
-  a screen fade, or a non-zero beast-sp flag is set; otherwise returns 0.
+status: confirmed
+summary: 'Lock-out check: returns 1 if chatbox flag 0x80 is set, a cutscene script is active, the overworld
+  player is busy or in a cutscene, or a screen fade is running. It can return 0 after also consulting
+  the elevator-hover check. The Z flag is set exactly when it returns 0.'
 interface: () -> r0 = 1 if battle input should be locked out, 0 if free; ZF=1 when r0=0, ZF=0 when r0=1
 details: "Initializes r4=1 (locked). Calls chatbox_mask_eFlags2009F38(0x80); if the 0x80 bit of eFlags2009F38\
   \ is set (bne taken) it stays locked. Otherwise calls IsCutsceneScriptNonNull and bne on its result.\
@@ -23,7 +24,9 @@ details: "Initializes r4=1 (locked). Calls chatbox_mask_eFlags2009F38(0x80); if 
   \ the inputs/busy-state helpers in the battle input pipeline; this is the aggregator of \"is something\
   \ else currently driving the player / screen\" so the player's battle input can be ignored. The captured\
   \ calls (snap_beastsp_0140000_*) all have lr values 0x080a7b39 / 0x080a7bc7 which fall inside sub_80A7B32\
-  \ / sub_80A7BC0 in the caller list.\n"
+  \ / sub_80A7BC0 in the caller list.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Returns 1 (busy/locked-out) if any of chatbox-flag 0x80, an active cutscene script, busy OW player/cutscene,\
+  \ a screen fade, or a non-zero beast-sp flag is set; otherwise returns 0.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -51,6 +54,45 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_isInputAllowedOrBattleBusy_80A7C58
+  result: 9 predictions held on every call that met their condition (12 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 2181 2182 4781 4782 4801 4802 8531 8532 18911 18912
+  predictions:
+  - when: '1'
+    then: out(r0) in [0, 1]
+    round: 2
+  - when: '1'
+    then: arg(chatbox_mask_eFlags2009F38, 0) == 0x80
+    round: 2
+  - when: result(chatbox_mask_eFlags2009F38, 0) != 0
+    then: out(r0) == 1 and calls(IsCutsceneScriptNonNull) == 0
+    round: 2
+  - when: CutsceneState.CutsceneScriptPos != 0
+    then: out(r0) == 1
+    round: 2
+  - when: GameState.OWPlayerBusyOrCutscene != 0
+    then: out(r0) == 1
+    round: 2
+  - when: calls(IsScreenFadeActive) > 0 and result(IsScreenFadeActive, 0) != 0
+    then: out(r0) == 1 and calls(owMapObject_isHoveringElevator_0809E3A2) == 0
+    round: 2
+  - when: out(r0) == 0
+    then: calls(owMapObject_isHoveringElevator_0809E3A2) == 1 and calls(IsScreenFadeActive) == 1
+    round: 2
+  - when: calls(owMapObject_isHoveringElevator_0809E3A2) == 0
+    then: out(r0) == 1
+    round: 2
+  - when: '1'
+    then: out(Z) == (out(r0) == 0)
+    round: 2
 open_questions:
 - 'Whether the caller''s captured r0 (sometimes 0x80a7b33, sometimes 0) is meaningful: looks like the
   callers are calling with the saved LR or a function-pointer tail, not actually passing that value as
@@ -67,3 +109,10 @@ changes:
   what: rename sub_80A7C58 -> battle_isInputAllowedOrBattleBusy_80A7C58
   where: bn6f 4ab63ce3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns 1 (busy/locked-out) if any of chatbox-flag 0x80, an active cutscene script, busy
+    OW player/cutscene, a screen fade, or a non-zero beast-sp flag is set; otherwise returns 0.; taken
+    out as wrong against the assembly: returns 1 if the elevator-hover check blocks'
+  where: recomp
+  tool: tools/func_claims.py promote

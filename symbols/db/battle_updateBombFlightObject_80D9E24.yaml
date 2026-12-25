@@ -1,11 +1,28 @@
 name: battle_updateBombFlightObject_80D9E24
 address: '0x080D9E24'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_updateBombFlightObject_80D9E24. Per-frame update of a bomb-type object:
-  removes collision data; if the battle is over, hides it and sets destroy; on negative damage result
-  or collision flags 0x3F800000, also spawns effect 0x4A and plays the bomb hit sound first; otherwise
-  runs the CurAction handler and sprite update (skipped in time stop) and presents collision data.'
+  it removes its collision data and, unless the battle is over, the damage result is negative or it collided
+  (flags 0x3F800000), runs the CurAction handler (flight landing in action 0, bomb impact in action 4),
+  updates the sprite and presents its collision data.'
+details: 'Earlier reading by a model, judged not quite right: Per-frame update for a flying bomb-type
+  object: it runs its action handler, or on a hit or battle end it plays an impact effect and moves it
+  to the destroy state.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_updateBombFlightObject_80D9E24.
+  Per-frame update of a bomb-type object: removes collision data; if the battle is over, hides it and
+  sets destroy; on negative damage result or collision flags 0x3F800000, also spawns effect 0x4A and plays
+  the bomb hit sound first; otherwise runs the CurAction handler and sprite update (skipped in time stop)
+  and presents collision data.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: hides it and sets it to destroy;
+  spawning effect 0x4A with a hit sound in the latter two cases; the CurAction handler and sprite update
+  are skipped in time stop.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -51,6 +68,40 @@ evidence:
     stop skips the handler and sprite update but still presents collision data.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_updateBombFlightObject_80D9E24
+  result: 6 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4b_r9_tier 1 2 43 44 104
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1
+    round: 2
+  - when: '1'
+    then: (calls(battle_isTimeStop) == 0) == (result(battle_isBattleOver, 0) != 0 or signed(result(basicHandleBattleObjectDamage_801156A,
+      0), 32) < 0 or (CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision & 0x3F800000)
+      != 0)
+    round: 2
+  - when: calls(battle_isTimeStop) > 0 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
+      == 0
+    then: calls(object_landFlightOnTargetPanel) == 1
+    round: 2
+  - when: calls(battle_isTimeStop) > 0 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
+      == 4
+    then: calls(battle_bombImpactStep) == 1
+    round: 2
+  - when: calls(battle_isTimeStop) > 0
+    then: (calls(object_updateSprite) >= 1) == (result(battle_isTimeStop, 0) == 0)
+    round: 2
+  - when: calls(battle_isTimeStop) > 0
+    then: calls(object_presentCollisionData) >= 1
+    round: 2
 open_questions:
 - The meaning of the collision flag mask 0x3F800000 is not shown. The description of battle_isBattleOver's
   return value seems to conflict with its name and its use here.
@@ -77,8 +128,14 @@ changes:
   what: rename sub_80D9E24 -> battle_updateBombFlightObject_80D9E24
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Per-frame update for a flying bomb-type
-  object: it runs its action handler, or on a hit or battle end it plays an impact effect and moves it
-  to the destroy state.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_updateBombFlightObject_80D9E24. Per-frame update of a bomb-type
+    object: removes collision data; if the battle is over, hides it and sets destroy; on negative damage
+    result or collision flags 0x3F800000, also spawns effect 0x4A and plays the bomb hit sound first;
+    otherwise runs the CurAction handler and sprite update (skipped in time stop) and presents collision
+    data.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D9E24

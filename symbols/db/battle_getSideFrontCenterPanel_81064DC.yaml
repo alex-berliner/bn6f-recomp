@@ -1,10 +1,19 @@
 name: battle_getSideFrontCenterPanel_81064DC
 address: '0x081064DC'
 kind: function
-status: probable
-summary: 'Proposed name: battle_getSideFrontCenterPanel_81064DC. Returns in r0, r1 the panel (x, y) picked
-  by the Alliance byte of the object in r5: (3,2) for 0 and (4,2) for 1, the middle row panels on either
-  side of the centre line.'
+status: confirmed
+summary: 'Proposed name: battle_getSideFrontCenterPanel_81064DC. Returns in r0, r1 the panel (x, y) for
+  the side of the object in r5, read from a two-entry table indexed by its Alliance: (3,2) for side 0
+  and (4,2) for side 1, the middle-row panels on either side of the centre line.'
+details: 'Earlier reading by a model, judged not quite right: Reads a byte from the object at offset 0x16
+  and returns a second two-byte parameter pair from a word table.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_getSideFrontCenterPanel_81064DC.
+  Returns in r0, r1 the panel (x, y) picked by the Alliance byte of the object in r5: (3,2) for 0 and
+  (4,2) for 1, the middle row panels on either side of the centre line.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -38,6 +47,29 @@ evidence:
     C helper is named after a center panel, but the values are the columns next to the centre line.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_getSideFrontCenterPanel_81064DC
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bx_dust 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
+  predictions:
+  - when: BattleObject(r5).Alliance <= 1
+    then: out(r0) == 3 + BattleObject(r5).Alliance and out(r1) == 2
+    round: 2
+  - when: '1'
+    then: u8(dword_81064F0) == 3 and u8(dword_81064F0 + 1) == 2 and u8(dword_81064F0 + 2) == 4 and u8(dword_81064F0
+      + 3) == 2
+    round: 2
+  - when: '1'
+    then: out(r0) == u8(dword_81064F0 + 2 * BattleObject(r5).Alliance) and out(r1) == u8(dword_81064F0
+      + 2 * BattleObject(r5).Alliance + 1)
+    round: 2
 open_questions:
 - The function only returns the byte pair. The context does not show how the callers use it, so reading
   it as a panel rests on the values and the readable C.
@@ -64,7 +96,12 @@ changes:
   what: rename sub_81064DC -> battle_getSideFrontCenterPanel_81064DC
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Reads a byte from the object at offset 0x16
-  and returns a second two-byte parameter pair from a word table.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_getSideFrontCenterPanel_81064DC. Returns in r0, r1 the panel (x,
+    y) picked by the Alliance byte of the object in r5: (3,2) for 0 and (4,2) for 1, the middle row panels
+    on either side of the centre line.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81064DC

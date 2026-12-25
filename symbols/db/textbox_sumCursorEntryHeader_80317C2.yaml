@@ -1,10 +1,16 @@
 name: textbox_sumCursorEntryHeader_80317C2
 address: '0x080317C2'
 kind: function
-status: probable
-summary: 'Proposed name: textbox_sumCursorEntryHeader_80317C2. Gets the target''s position relative to
-  a reference, feeds it into the cursor blink step, uses that step as the index for the current table
-  entry header, and returns the sum of the header''s first two bytes in r0, with r1 set to 0.'
+status: confirmed
+summary: 'Proposed name: textbox_sumCursorEntryHeader_80317C2. Gets the target''s relative position, feeds
+  it into the cursor blink step (with r2 = 0, r3 = 0x10, r4 = 8, r5 = 8), looks up the current table entry
+  header using that step''s result, and returns the sum of the header''s two values in r0, with r1 = 0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: textbox_sumCursorEntryHeader_80317C2.
+  Gets the target''s position relative to a reference, feeds it into the cursor blink step, uses that
+  step as the index for the current table entry header, and returns the sum of the header''s first two
+  bytes in r0, with r1 set to 0.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -52,6 +58,43 @@ evidence:
     flag.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check textbox_sumCursorEntryHeader_80317C2
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; scn_w4m_bc 1; story3 1; story5 1; story8 1
+  predictions:
+  - when: '1'
+    then: out(r0) == (result(table_GetCurrentEntryHeader_8031760, 0) + result(table_GetCurrentEntryHeader_8031760,
+      1)) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: calls(battle_calcRelPosToTarget_803172E) == 1 and calls(textbox_computeCursorBlinkAdvance_80315B8)
+      == 1
+    round: 2
+  - when: '1'
+    then: arg(textbox_computeCursorBlinkAdvance_80315B8, 0) == result(battle_calcRelPosToTarget_803172E,
+      0) and arg(textbox_computeCursorBlinkAdvance_80315B8, 1) == result(battle_calcRelPosToTarget_803172E,
+      1)
+    round: 2
+  - when: '1'
+    then: arg(textbox_computeCursorBlinkAdvance_80315B8, 2) == 0 and arg(textbox_computeCursorBlinkAdvance_80315B8,
+      3) == 0x10 and arg(textbox_computeCursorBlinkAdvance_80315B8, 4) == 8 and arg(textbox_computeCursorBlinkAdvance_80315B8,
+      5) == 8
+    round: 2
+  - when: '1'
+    then: arg(table_GetCurrentEntryHeader_8031760, 0) == result(textbox_computeCursorBlinkAdvance_80315B8,
+      0)
+    round: 2
+  - when: '1'
+    then: out(r1) == 0
+    round: 2
 readable_c: cport/src/game/asm03_0_802F2C8.c
 open_questions:
 - The purpose of the summed header values and the caller's use of the result are not shown in the context.
@@ -74,5 +117,12 @@ changes:
   what: rename sub_80317C2 -> textbox_sumCursorEntryHeader_80317C2
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: textbox_sumCursorEntryHeader_80317C2. Gets the target''s position relative
+    to a reference, feeds it into the cursor blink step, uses that step as the index for the current table
+    entry header, and returns the sum of the header''s first two bytes in r0, with r1 set to 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80317C2

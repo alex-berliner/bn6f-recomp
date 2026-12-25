@@ -1,9 +1,19 @@
 name: shop_consumeMatchingEntry_8048DAE
 address: '0x08048DAE'
 kind: function
-status: probable
-summary: 'Proposed name: shop_consumeMatchingEntry_8048DAE. Finds the first shop entry that matches a
-  tag, key and sub-key and still has uses left, then uses up one of its uses.'
+status: confirmed
+summary: 'Proposed name: shop_consumeMatchingEntry_8048DAE. Uses up one unit of shop stock: for the entry
+  in shop r0''s list with nonzero tag r1, key r2, sub-key r3 and stock left, it lowers that stock by one
+  (a stock of 0xFF is unlimited and stays) and returns 1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: shop_consumeMatchingEntry_8048DAE.
+  Finds the first shop entry that matches a tag, key and sub-key and still has uses left, then uses up
+  one of its uses.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: finds the first matching entry
+  (matches beyond the first entry of the list); It returns 0 if no entry matches.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -28,6 +38,35 @@ evidence:
     the uses byte unless it is 0xFF, returning 1 on a match and 0 otherwise.
   refs:
   - cport/src/game/asm03_2.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check shop_consumeMatchingEntry_8048DAE
+  result: 3 predictions held on every call that met their condition (24 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battles2 1 3; beastsp_r1 1; beastsp_r2b 1 5 6 7 9 10 12 16 17; beastsp_r4 4; beastsp_r6 1 2 7
+    13 20 21; beastsp_r8 1; beastsp_r9 2 4 5; story2 1
+  predictions:
+  - when: u32(u32(0x8048F98) + r0 * 16 + 12) >= 1 and r1 != 0 and u8(u32(u32(0x8048F98) + r0 * 16 + 8)
+      + Toolkit.ShopDataPtr) == r1 and u16(u32(u32(0x8048F98) + r0 * 16 + 8) + Toolkit.ShopDataPtr + 2)
+      == r2 and u8(u32(u32(0x8048F98) + r0 * 16 + 8) + Toolkit.ShopDataPtr + 4) == r3 and u8(u32(u32(0x8048F98)
+      + r0 * 16 + 8) + Toolkit.ShopDataPtr + 1) not in [0, 0xFF]
+    then: out(r0) == 1 and stores() == 1 and after(u8(u32(u32(0x8048F98) + r0 * 16 + 8) + Toolkit.ShopDataPtr
+      + 1)) == u8(u32(u32(0x8048F98) + r0 * 16 + 8) + Toolkit.ShopDataPtr + 1) - 1
+    round: 2
+  - when: '1'
+    then: out(r0) in [0, 1] and stores() <= 1
+    round: 2
+  - when: u32(u32(0x8048F98) + r0 * 16 + 12) >= 1 and r1 != 0 and u8(u32(u32(0x8048F98) + r0 * 16 + 8)
+      + Toolkit.ShopDataPtr) == r1 and u16(u32(u32(0x8048F98) + r0 * 16 + 8) + Toolkit.ShopDataPtr + 2)
+      == r2 and u8(u32(u32(0x8048F98) + r0 * 16 + 8) + Toolkit.ShopDataPtr + 4) == r3 and u8(u32(u32(0x8048F98)
+      + r0 * 16 + 8) + Toolkit.ShopDataPtr + 1) == 0xFF
+    then: out(r0) == 1 and stores() == 0
+    round: 2
 readable_c: cport/src/game/asm03_2.c
 open_questions:
 - The meaning of the tag, key and sub-key values is not stated in the context, so what they represent
@@ -43,5 +82,11 @@ changes:
   what: rename sub_8048DAE -> shop_consumeMatchingEntry_8048DAE
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: shop_consumeMatchingEntry_8048DAE. Finds the first shop entry that matches
+    a tag, key and sub-key and still has uses left, then uses up one of its uses.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8048DAE

@@ -3,10 +3,11 @@ address: '0x0812B318'
 kind: function
 previous_names:
 - sub_812B318
-status: probable
-summary: Per battle object, increments the +0x1C frame counter and walks up to three chip-select entry
-  slots in unk_20251A0, counting ready entries and dequeueing those whose animation has played out; returns
-  whether to proceed and how many active entries remain.
+status: confirmed
+summary: Advances the object's frame counter at +0x1C and services up to r0 entry slots in unk_20251A0,
+  a further slot joining after every 3 frames; a non-empty entry without the high bit is passed to sub_811A768.
+  Returns r0 = 0 if a slot was cleared on this call and 1 otherwise, r1 = the number of empty slots visited
+  and r2 = the number of visited entries with the high bit set.
 interface: (r0 = maxEntries (= original +1), r5 = current battle object) -> r0 = 1 if the object should
   continue, 0 if the slot was reset; r1 = count of ready entries; r2 = count of "fast" (high-bit set)
   entries
@@ -40,6 +41,16 @@ details: 'The function is called from many battle-object control paths (chip sel
 
   decideBattleAction_8129AC8 forwards the "ready" count into chip-select actions.
 
+
+  The summary before the check on recorded calls (2026-12-25): Per battle object, increments the +0x1C
+  frame counter and walks up to three chip-select entry slots in unk_20251A0, counting ready entries and
+  dequeueing those whose animation has played out; returns whether to proceed and how many active entries
+  remain.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the slot is cleared when sub_811A768
+  returns zero.
+
   '
 evidence:
 - method: assembly-reading
@@ -61,6 +72,42 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_advanceChipAnimFrames_812B318
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_advanceChipAnimFrames_812B318
+  result: 6 predictions held on every call that met their condition (15 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 1 4 8 9 10 13 14 36 38 39 62 64 65; scn_w4m_comm 11 15
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 0x1c)) == (u8(r5 + 0x1c) + 1) % 256
+    round: 2
+  - when: r0 >= 1 and r0 <= 4
+    then: out(r1) + out(r2) + calls(sub_811A768) == min(r0, 1 + (((u8(r5 + 0x1c) + 1) % 256) > 3) + (((u8(r5
+      + 0x1c) + 1) % 256) > 6) + (((u8(r5 + 0x1c) + 1) % 256) > 9) + (((u8(r5 + 0x1c) + 1) % 256) > 12))
+    round: 2
+  - when: calls(sub_811A768) >= 1
+    then: arg(sub_811A768, 0) == 0xfffffff0
+    round: 2
+  - when: r0 >= 1 and r0 <= 3
+    then: out(r0) == (0 if ((u32(unk_20251A0) != 0 and after(u32(unk_20251A0)) == 0) or (u32(unk_20251A0
+      + 4) != 0 and after(u32(unk_20251A0 + 4)) == 0) or (u32(unk_20251A0 + 8) != 0 and after(u32(unk_20251A0
+      + 8)) == 0)) else 1)
+    round: 2
+  - when: r0 >= 1 and r0 <= 3
+    then: out(r1) == (u32(unk_20251A0) == 0) + (r0 >= 2 and ((u8(r5 + 0x1c) + 1) % 256) > 3 and u32(unk_20251A0
+      + 4) == 0) + (r0 >= 3 and ((u8(r5 + 0x1c) + 1) % 256) > 6 and u32(unk_20251A0 + 8) == 0)
+    round: 2
+  - when: r0 >= 1 and r0 <= 3
+    then: out(r2) == (u32(unk_20251A0) >= 0x80000000) + (r0 >= 2 and ((u8(r5 + 0x1c) + 1) % 256) > 3 and
+      u32(unk_20251A0 + 4) >= 0x80000000) + (r0 >= 3 and ((u8(r5 + 0x1c) + 1) % 256) > 6 and u32(unk_20251A0
+      + 8) >= 0x80000000)
+    round: 2
 open_questions:
 - The exact meaning of the two return counts (r1 ready, r2 with-bit-set). The "fast" branch count vs the
   ready-empty count distinction is not used distinctively by every caller; checking how each caller consumes
@@ -80,6 +127,13 @@ changes:
   what: rename sub_812B318 -> battleObject_advanceChipAnimFrames_812B318
   where: bn6f f491ae79
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per battle object, increments the +0x1C frame counter and walks up to three chip-select
+    entry slots in unk_20251A0, counting ready entries and dequeueing those whose animation has played
+    out; returns whether to proceed and how many active entries remain.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:fb78088ff7b57f7a
   range: 0x0812B318-0x0812B39C

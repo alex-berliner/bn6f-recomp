@@ -3,10 +3,9 @@ address: '0x0800EC80'
 kind: function
 previous_names:
 - sub_800EC80
-status: probable
-summary: Computes an enemy-encounter rarity tier for a given enemy index by clamping the current PET Navi
-  stat tier against the version's virus or navi tier cap, then adding the clamped tier to the base enemy
-  id.
+status: confirmed
+summary: 'Picks the rarity variant of an encountered enemy from the current PET Navi stat tier: for a
+  virus of version below 5, returns the enemy id plus twice the tier, capped at 5 minus the version.'
 interface: '(r0 = enemy_idx) -> r0 = enemy_idx + clamped_tier ; side effects: calls getCurNaviStatTier_8014150,
   GetVerActorTyAndAIIdx_80182B4, stub_returnZero_8000E30'
 details: "1. Pushes the original r0 (enemy id) onto the stack and saves r4/r5/r7/lr.\n2. Calls stub_returnZero_8000E30\
@@ -22,7 +21,12 @@ details: "1. Pushes the original r0 (enemy id) onto the stack and saves r4/r5/r7
   \ = enemy_idx unchanged (loc_800ECD2).\n7. The clamping uses `ble` followed by `mov r7, r0`, so r7 is\
   \ set to the cap whenever the doubled/clamped value exceeds it.\n8. Restores r4/r5/r7 and returns the\
   \ new r0 in r0.\nCaptured calls show entry r1=0x8000 (always), which is unused inside the function (only\
-  \ r0 matters); all 22 calls exit with r0 = the original enemy id (clamped tier 0 in observed recordings).\n"
+  \ r0 matters); all 22 calls exit with r0 = the original enemy id (clamped tier 0 in observed recordings).\n\
+  \nThe summary before the check on recorded calls (2026-12-25): Computes an enemy-encounter rarity tier\
+  \ for a given enemy index by clamping the current PET Navi stat tier against the version's virus or\
+  \ navi tier cap, then adding the clamped tier to the base enemy id.\n\nRead from the code, not shown\
+  \ by the recorded calls tested on 2026-12-25: Any other enemy keeps its id; only for a virus of version\
+  \ below 5 (behaviour for version 5 and up).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,12 +49,40 @@ evidence:
   result: the body read as described above
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Only a virus (actor type 0) id changes: id + min(2 * max(getCurNaviStatTier_8014150, 0), 5 - version).
-    The actor-type-1 branch (cmp r1, #1 after b locret_800ECD4) has no label, so it is dead code: a Navi id from
-    a layout is spawned as written. spawnEnemy_80073E2 calls it unless battle effect 0x8000 is set.'
+  detail: 'Only a virus (actor type 0) id changes: id + min(2 * max(getCurNaviStatTier_8014150, 0), 5
+    - version). The actor-type-1 branch (cmp r1, #1 after b locret_800ECD4) has no label, so it is dead
+    code: a Navi id from a layout is spawned as written. spawnEnemy_80073E2 calls it unless battle effect
+    0x8000 is set.'
   reproduce: grep -n -A40 '^battle_computeEnemyEncounterRarity_800EC80:' bn6f/asm/asm00_2.s
-  result: used for the AI 0x17 and virus AI 0 verdicts in docs/reviews/never-run-roots.md "Status effects and battle
-    HUD bits"
+  result: used for the AI 0x17 and virus AI 0 verdicts in docs/reviews/never-run-roots.md "Status effects
+    and battle HUD bits"
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_computeEnemyEncounterRarity_800EC80
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_st_r11_ed 1; story8 1
+  predictions:
+  - when: '1'
+    then: out(r0) == r0 + (max(0, min(2 * result(getCurNaviStatTier_8014150, 0), 5 - u8(result(GetVerActorTyAndAIIdx_80182B4,
+      0)))) if u8(result(GetVerActorTyAndAIIdx_80182B4, 0) + 1) == 0 else 0)
+    round: 2
+  - when: '1'
+    then: calls(getCurNaviStatTier_8014150) == 1
+    round: 2
+  - when: '1'
+    then: calls(GetVerActorTyAndAIIdx_80182B4) == 1 and arg(GetVerActorTyAndAIIdx_80182B4, 0) == r0
+    round: 2
+  - when: u8(result(GetVerActorTyAndAIIdx_80182B4, 0) + 1) == 0 and u8(result(GetVerActorTyAndAIIdx_80182B4,
+      0)) < 5
+    then: out(r0) - r0 == min(2 * result(getCurNaviStatTier_8014150, 0), 5 - u8(result(GetVerActorTyAndAIIdx_80182B4,
+      0)))
+    round: 2
 open_questions:
 - Whether `stub_returnZero_8000E30` is a placeholder for a true baseline value (e.g. encounter-zone tier)
   in another build/region — would settle by checking its callers or its other live uses.
@@ -65,6 +97,13 @@ changes:
   what: rename sub_800EC80 -> battle_computeEnemyEncounterRarity_800EC80
   where: bn6f 98444f5f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Computes an enemy-encounter rarity tier for a given enemy index by clamping the current
+    PET Navi stat tier against the version''s virus or navi tier cap, then adding the clamped tier to
+    the base enemy id.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:f653aa9e36224bcb
   range: 0x0800EC80-0x0800ED00

@@ -3,9 +3,10 @@ address: '0x08031C42'
 kind: function
 previous_names:
 - sub_8031C42
-status: probable
-summary: AI helper that returns 1 if the AI's target battle object is on the left side of a directed line
-  through two reference points (else 0), used as a directional/spatiality test for AI decisions.
+status: confirmed
+summary: Computes the relative position to the target, runs the left-of-directed-line test with fixed
+  parameters (r2 = 0, r3 = 14, r4 = 14, r5 = 0), passes that outcome to chatbox_getCursorBlinkState_8031B7C
+  and returns what that routine yields.
 interface: (r0 = scratch/result buffer @02009f5c, r5 = some context ptr) -> r0 = 1 if left-of-line, 0
   otherwise ; sets Z flag accordingly
 details: "- Tail-calls three helpers in sequence: first `battle_calcRelPosToTarget_803172E` (r0=scratch,\
@@ -24,7 +25,11 @@ details: "- Tail-calls three helpers in sequence: first `battle_calcRelPosToTarg
   \ summary says it returns byte 1 of `[[dword_2013920]+0x14]` when r0=1, so this function effectively\
   \ ANDs the \"left-of-line\" test with that global AI flag (returns 0x40 if both, 0 otherwise). Likely\
   \ the `1` argument to sub_8031B7C selects \"is target on the enemy line side\" as a one-bit result packed\
-  \ into a single byte.\n"
+  \ into a single byte.\n\nThe summary before the check on recorded calls (2026-12-25): AI helper that\
+  \ returns 1 if the AI's target battle object is on the left side of a directed line through two reference\
+  \ points (else 0), used as a directional/spatiality test for AI decisions.\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-25: the line test is run on the target's computed relative\
+  \ position; for AI decisions.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -54,6 +59,36 @@ evidence:
 
     '
   result: battle, beastsp, fuzz, maps, story1, story2, story5, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiPointLeftOfLineSideTest_8031C42
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; story1 1; story2 1
+  predictions:
+  - when: '1'
+    then: out(r0) == result(chatbox_getCursorBlinkState_8031B7C, 0)
+    round: 2
+  - when: '1'
+    then: calls(battle_calcRelPosToTarget_803172E) == 1
+    round: 2
+  - when: '1'
+    then: calls(math_pointLeftOfLineTest_80315DC) == 1 and arg(math_pointLeftOfLineTest_80315DC, 2) ==
+      0 and arg(math_pointLeftOfLineTest_80315DC, 3) == 14
+    round: 2
+  - when: '1'
+    then: arg(math_pointLeftOfLineTest_80315DC, 4) == 14 and arg(math_pointLeftOfLineTest_80315DC, 5)
+      == 0
+    round: 2
+  - when: '1'
+    then: calls(chatbox_getCursorBlinkState_8031B7C) == 1 and arg(chatbox_getCursorBlinkState_8031B7C,
+      0) == result(math_pointLeftOfLineTest_80315DC, 0)
+    round: 2
 open_questions:
 - The exact meaning of byte 1 of `[[dword_2013920]+0x14]`. It is treated as a per-call boolean, but whether
   it represents "is target on enemy line side", "AI is allowed to attack this line", or a movement-style
@@ -74,6 +109,12 @@ changes:
   what: rename sub_8031C42 -> battle_aiPointLeftOfLineSideTest_8031C42
   where: bn6f 1bd2afd1
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI helper that returns 1 if the AI''s target battle object is on the left side of a directed
+    line through two reference points (else 0), used as a directional/spatiality test for AI decisions.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:100cd5f6146a2272
   range: 0x08031C42-0x08031C5A

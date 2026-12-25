@@ -1,10 +1,20 @@
 name: aiAttack_dispatchStepByHitElement_80F4D1E
 address: '0x080F4D1E'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4D1E. Reads HitElement and uses it as an
-  offset into a table of eight function pointers, then calls the routine it selects. Each entry is a 4-byte
-  word, so the offset is effectively four times the entry index.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4D1E. Runs the current step of an AI attack:
+  HitElement, a byte offset in steps of 4, selects the step routine to call (0 choose panel and charge,
+  4 teleport to target, 8 charge and highlight panels, 12 front swing, 24 wait then arm the hit, 28 move
+  to the future panel and exit).'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchStepByHitElement_80F4D1E.
+  Reads HitElement and uses it as an offset into a table of eight function pointers, then calls the routine
+  it selects. Each entry is a 4-byte word, so the offset is effectively four times the entry index.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 16 selects sub_80F4ECC; 20
+  selects the front panel attack step.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -36,6 +46,36 @@ evidence:
   date: '2026-12-15'
   detail: The name aiAttack_dispatchStepByHitElement fits. The referrer ai_spawnEffectOnFrontPanel_80F4778
     is listed as a caller, but the function itself does only the dispatch.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchStepByHitElement_80F4D1E
+  result: 6 predictions held on every call that met their condition (12 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 2 5 6 9 10 40 41 53 54 84 85
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_attackStepChoosePanelAndCharge) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_attackTeleportToTargetStep) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_chargeHighlightPanels) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(ai_attackFrontSwingStep) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 24
+    then: calls(aiAttack_waitDurationThenArmHitTick_80F4F88) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 28
+    then: calls(aiAttack_moveToFuturePanelThenExit_80F4FA8) >= 1
+    round: 2
 open_questions:
 - The table index mapping and which hit element value selects which step are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -58,5 +98,12 @@ changes:
   what: rename sub_80F4D1E -> aiAttack_dispatchStepByHitElement_80F4D1E
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchStepByHitElement_80F4D1E. Reads HitElement and uses it
+    as an offset into a table of eight function pointers, then calls the routine it selects. Each entry
+    is a 4-byte word, so the offset is effectively four times the entry index.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F4D1E

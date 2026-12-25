@@ -1,17 +1,25 @@
 name: copy_loadBackgroundChunk
 address: '0x08136B58'
 kind: function
-status: probable
-summary: Loads one 32-wide background chunk into BG tile block 3 at vertical slot selected by [r5+0xF],
-  with the source tile_ids chosen by r0 indexing into off_8136B90.
+status: confirmed
+summary: Draws one background strip, 32 tiles wide and 3 high, into BG tile block 3 at column 0, using
+  the tile ids from entry r0 of the table at 0x8136B90. The row is taken from the byte table at 0x8136B9C,
+  indexed by the byte at r5+0xF.
 interface: (r0 = chunk index selecting tile_ids from table off_8136B90) -> r0 = destroyed; uses global
   r5 state, field [r5+0xF] selects row via table dword_8136B9C
-details: Reads the byte at [r5+0xF] and uses it as an index into dword_8136B9C to get the destination
+details: 'Reads the byte at [r5+0xF] and uses it as an index into dword_8136B9C to get the destination
   row j; the r0 argument indexes off_8136B90 to pick a tile_ids array. It then calls CopyBackgroundTiles(j,
   0, 3, tileIds, 0x20, 3), i.e. copies a chunk of tiles into tile block 3 (32 tiles wide, 3 tall per the
   j/i size args). r4 is set to 0x20 but never passed, a leftover. The r5 global and the two lookup tables
   suggest a scrolling/segmented background where each call renders one segment of a selected background
   variant.
+
+
+  The summary before the check on recorded calls (2026-12-25): Loads one 32-wide background chunk into
+  BG tile block 3 at vertical slot selected by [r5+0xF], with the source tile_ids chosen by r0 indexing
+  into off_8136B90.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +42,31 @@ evidence:
     the function isn''t background-specific to beastsp; it dispatches via tables with multiple chunk variants.;
     run wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check copy_loadBackgroundChunk
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: calls(CopyBackgroundTiles) == 1 and arg(CopyBackgroundTiles, 0) == 0 and arg(CopyBackgroundTiles,
+      4) == 32 and arg(CopyBackgroundTiles, 5) == 3
+    round: 2
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 2) == 3
+    round: 2
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 1) == u8(0x8136B9C + u8(r5 + 0xF))
+    round: 2
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 3) == u32(0x8136B90 + 4 * r0)
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -57,5 +90,11 @@ changes:
   what: rename sub_8136B58 -> copy_loadBackgroundChunk
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Loads one 32-wide background chunk into BG tile block 3 at vertical slot selected by
+    [r5+0xF], with the source tile_ids chosen by r0 indexing into off_8136B90.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8136B58

@@ -1,10 +1,10 @@
 name: battle_spawnObject200AtPanel
 address: '0x080DE2F0'
 kind: function
-status: probable
-summary: Pushes r0-r3,r5 and sets r0=0xC8 (object 200), then calls object_spawnType3; on success writes
-  PanelX/PanelY as bytes, stores r4 as a byte at obj+0x60, and copies the AllianceAndDirectionFlip halfword
-  from the r5 source object to the new one.
+status: confirmed
+summary: Spawns battle object 0xC8 (200) through object_spawnType3 and returns it in r0. On success it
+  sets the object's PanelX to r0, PanelY to r1 and byte +0x60 to r3, and copies the alliance and direction
+  flip halfword from the source object in r5.
 interface: '(r0-r3 = spawn args for object_spawnType3, r5 = 5th arg: pointer to source battle object;
   panelX=r1, panelY=r2, byte r4 -> obj+0x60) -> r0 = new battle object pointer or 0 on failure'
 details: 'Wrapper around object_spawnType3: it pushes {r0-r3,r5} so the spawner can pop the five arguments,
@@ -13,7 +13,17 @@ details: 'Wrapper around object_spawnType3: it pushes {r0-r3,r5} so the spawner 
   object offset 0x60 via an offset loaded into r1, and copies the oBattleObject_AllianceAndDirectionFlip
   halfword from the object pointer passed in r5 to the new object. On a null return it returns immediately
   without touching the new object. The five-argument-through-stack handshake and the r5 pointer arg match
-  the project''s description of object_spawnType3.'
+  the project''s description of object_spawnType3.
+
+
+  The summary before the check on recorded calls (2026-12-25): Pushes r0-r3,r5 and sets r0=0xC8 (object
+  200), then calls object_spawnType3; on success writes PanelX/PanelY as bytes, stores r4 as a byte at
+  obj+0x60, and copies the AllianceAndDirectionFlip halfword from the r5 source object to the new one.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 on failure.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -38,6 +48,34 @@ evidence:
     The name itself is reasonable but ''battle_spawnObject200AtPanel'' better reflects the function than
     the summary text.; run wf investigate investigate-20261019-015108; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnObject200AtPanel
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2; scn_c11_3 1 2; scn_w4b_r9_c113 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0xC8
+    round: 2
+  - when: '1'
+    then: out(r0) == result(object_spawnType3, 5)
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xFF)
+    round: 2
+  - when: out(r0) != 0
+    then: after(u8(out(r0) + 0x60)) == (r3 & 0xFF)
+    round: 2
+  - when: out(r0) != 0
+    then: after(u16(out(r0) + 0x16)) == u16(r5 + 0x16)
+    round: 2
 open_questions:
 - What battle object ID 0xC8 (200) actually is — needs the object table or its initializer to identify
 - Meaning of the byte field at battle object offset 0x60
@@ -60,5 +98,12 @@ changes:
   what: rename sub_80DE2F0 -> battle_spawnObject200AtPanel
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Pushes r0-r3,r5 and sets r0=0xC8 (object 200), then calls object_spawnType3; on success
+    writes PanelX/PanelY as bytes, stores r4 as a byte at obj+0x60, and copies the AllianceAndDirectionFlip
+    halfword from the r5 source object to the new one.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DE2F0

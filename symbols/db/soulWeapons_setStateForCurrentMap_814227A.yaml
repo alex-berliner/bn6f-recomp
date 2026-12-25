@@ -1,10 +1,15 @@
 name: soulWeapons_setStateForCurrentMap_814227A
 address: '0x0814227A'
 kind: function
-status: probable
-summary: 'Proposed name: soulWeapons_setStateForCurrentMap_814227A. Looks up this map''s soul-weapon effect
-  value using GetSoulWeaponsMapIndex and stores it at 0x2000790, which is scenario effect state +0x10.
-  It returns 0.'
+status: confirmed
+summary: 'Proposed name: soulWeapons_setStateForCurrentMap_814227A. Sets up the soul-weapon effect for
+  the current map: gets the map''s index from GetSoulWeaponsMapIndex, copies that 4-byte entry of the
+  ROM table at 0x8142294 to 0x2000790, and returns 0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: soulWeapons_setStateForCurrentMap_814227A.
+  Looks up this map''s soul-weapon effect value using GetSoulWeaponsMapIndex and stores it at 0x2000790,
+  which is scenario effect state +0x10. It returns 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -44,6 +49,30 @@ evidence:
     per-map state.
   refs:
   - cport/src/game/asm37_1.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check soulWeapons_setStateForCurrentMap_814227A
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(u32(0x2000790)) == u32(0x8142294 + 4 * result(GetSoulWeaponsMapIndex,0))
+    round: 2
+  - when: '1'
+    then: stores() <= 4
+    round: 2
+  - when: '1'
+    then: calls(GetSoulWeaponsMapIndex) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 open_questions:
 - The meaning of the table values and of the state field at offset 0x10 are not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -66,5 +95,12 @@ changes:
   what: rename sub_814227A -> soulWeapons_setStateForCurrentMap_814227A
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: soulWeapons_setStateForCurrentMap_814227A. Looks up this map''s soul-weapon
+    effect value using GetSoulWeaponsMapIndex and stores it at 0x2000790, which is scenario effect state
+    +0x10. It returns 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_814227A

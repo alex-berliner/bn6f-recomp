@@ -3,10 +3,10 @@ address: '0x080C9024'
 kind: function
 previous_names:
 - sub_80C9024
-status: probable
-summary: Initializes a battle object as a Snake-Arm style moving object (loads sprite 0x80/0x14, sets
-  anim 0x0B with no shadow, recomputes panel coords, sets element 5 and front-facing X-velocity, allocates
-  collision data, configures it as alliance slot 4/element 5 and transitions into CUR_STATE_UPDATE).
+status: confirmed
+summary: 'Init step of an attack object that travels forward: loads its sprite (category 0x14, index 5)
+  with animation 0x0B and no shadow, places it at its panel, sets its X velocity to the front direction
+  and its element to 5, creates its collision data (set up with 4, 5, 0) and enters the update state.'
 interface: '(r5 = BattleObject*) -> void ; side effects: sets r5->CurAnim = 0x0B, r5->Element = 5, r5->XVelocity
   = +1/-1 facing, allocates and initializes a CollisionData block linked to r5, sets r5->CurStateActionPhaseAndPhaseInitialized
   = CUR_STATE_UPDATE'
@@ -41,6 +41,15 @@ details: '1. sprite_load(r5, 0x80, 0x14, 5): loads the sprite for the object usi
   with a "snake/arm" sub-boss (e.g. the underwater virus pattern in BN6), but only the init pattern itself
   is grounded in the asm; the in-game role is inferred.
 
+
+  The summary before the check on recorded calls (2026-12-25): Initializes a battle object as a Snake-Arm
+  style moving object (loads sprite 0x80/0x14, sets anim 0x0B with no shadow, recomputes panel coords,
+  sets element 5 and front-facing X-velocity, allocates collision data, configures it as alliance slot
+  4/element 5 and transitions into CUR_STATE_UPDATE).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Snake-Arm style attack.
+
   '
 evidence:
 - method: assembly-reading
@@ -67,6 +76,45 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_initSnakeArmMover_80C9024
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initSnakeArmMover_80C9024
+  result: 8 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; story5 1; story9 1
+  predictions:
+  - when: after(BattleObject(r5).CollisionDataPtr) != 0
+    then: after(BattleObject(r5).CurState) == 4 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
+      == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 2
+  - when: '1'
+    then: arg(sprite_load, 1) == 0x14 and arg(sprite_load, 2) == 5
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).CurAnim) == 0x0B and calls(sprite_setAnimation) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_noShadow) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1 and calls(object_setPanelsFromCoordinates) == 0
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).XVelocity) == result(object_getFrontDirection, 0) and signed(after(BattleObject(r5).XVelocity),
+      32) in [-1, 1]
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Element) == 5
+    round: 2
+  - when: after(BattleObject(r5).CollisionDataPtr) != 0
+    then: calls(object_createCollisionData) == 1 and arg(object_setupCollisionData, 1) == 4 and arg(object_setupCollisionData,
+      2) == 5 and arg(object_setupCollisionData, 3) == 0 and calls(object_presentCollisionData) >= 1
+    round: 2
 open_questions:
 - The exact in-game identity of this battle object (which enemy/Navi it represents) is not pinned down
   by the asm alone — only the init constants are. Cross-referencing sprite id 0x14 / anim 0x0B in the
@@ -82,6 +130,13 @@ changes:
   what: rename sub_80C9024 -> battleObject_initSnakeArmMover_80C9024
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a battle object as a Snake-Arm style moving object (loads sprite 0x80/0x14,
+    sets anim 0x0B with no shadow, recomputes panel coords, sets element 5 and front-facing X-velocity,
+    allocates collision data, configures it as alliance slot 4/element 5 and transitions into CUR_STATE_UPDATE).'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:cef94f45b097cdcb
   range: 0x080C9024-0x080C9074

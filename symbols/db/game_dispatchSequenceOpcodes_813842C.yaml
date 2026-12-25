@@ -1,10 +1,19 @@
 name: game_dispatchSequenceOpcodes_813842C
 address: '0x0813842C'
 kind: function
-status: probable
-summary: 'Proposed name: game_dispatchSequenceOpcodes_813842C. Dispatches script opcodes: reads the opcode
-  byte at the script pointer stored in the object at +0x18, calls the matching handler from a 13-entry
-  table, and repeats until a handler returns nonzero.'
+status: confirmed
+summary: 'Proposed name: game_dispatchSequenceOpcodes_813842C. Script interpreter step: reads the opcode
+  byte at the script pointer held at r5+0x18, uses it as a byte offset into a handler table and calls
+  that handler. It reads and dispatches again until a handler returns nonzero.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: game_dispatchSequenceOpcodes_813842C.
+  Dispatches script opcodes: reads the opcode byte at the script pointer stored in the object at +0x18,
+  calls the matching handler from a 13-entry table, and repeats until a handler returns nonzero.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 13-entry handler table (0x00
+  to 0x30 in steps of 4), beyond the entries for opcodes 0 and 0x28.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +42,33 @@ evidence:
   detail: The table holds a list of opcode handlers such as sprite_advanceAnimFrame, scriptCmdFadeScreen
     and object_clearType25AndAdvance, so the function is a generic opcode dispatcher, not one specific
     effect.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check game_dispatchSequenceOpcodes_813842C
+  result: 5 predictions held on every call that met their condition (18 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2 94 95 96 97 98 99; beastsp_r2b 1 2 92 93 94 95 96 97 98 99
+  predictions:
+  - when: u8(u32(r5 + 0x18)) == 0
+    then: calls(sprite_advanceAnimFrame) >= 1
+    round: 2
+  - when: u8(u32(r5 + 0x18)) == 0x28
+    then: calls(scriptCmdFadeScreen) >= 1
+    round: 2
+  - when: '1'
+    then: out(r0) != 0
+    round: 2
+  - when: '1'
+    then: u8(u32(r5 + 0x18)) <= 0x30 and u8(u32(r5 + 0x18)) % 4 == 0
+    round: 2
+  - when: u8(u32(r5 + 0x18)) == 0x28 and result(scriptCmdFadeScreen, 0) == 0
+    then: after(u32(r5 + 0x18)) != u32(r5 + 0x18)
+    round: 2
 open_questions:
 - Most of the 13 table entries are unnamed, so the exact opcode set and the name of the script stream
   are not confirmed.
@@ -56,5 +92,12 @@ changes:
   what: rename sub_813842C -> game_dispatchSequenceOpcodes_813842C
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: game_dispatchSequenceOpcodes_813842C. Dispatches script opcodes: reads
+    the opcode byte at the script pointer stored in the object at +0x18, calls the matching handler from
+    a 13-entry table, and repeats until a handler returns nonzero.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813842C

@@ -1,10 +1,11 @@
 name: sub_80C9774
 address: '0x080C9774'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_followRelatedPosition_80C9774. Advance a parent battle object''s position
-  by its child''s velocity plus the child''s own position, mirror one flag bit from the child, and end the action
-  when the first ExtraVars dword is zero.'
+status: confirmed
+summary: 'Proposed name: battleObject_followRelatedPosition_80C9774. Keeps the battle object in r5 attached
+  to its related object: sets its X, Y and Z to that object''s coordinates plus r5''s velocities and copies
+  flag bit 0x02 from it. When the word pointed to by r5''s ExtraWord60 is zero, it moves r5 to action
+  4 with the phase reset.'
 interface: 'void sub_80C9774(struct BattleObject* self /* r5 */);
 
   // clobbers r0..r3 and N/Z/C/V; preserves nothing
@@ -47,6 +48,11 @@ details: '`self` (r5) is a parent battle object with a non-null `RelatedObject1P
 
   set from r0 (C/V cleared by the preceding AND).
 
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_followRelatedPosition_80C9774.
+  Advance a parent battle object''s position by its child''s velocity plus the child''s own position,
+  mirror one flag bit from the child, and end the action when the first ExtraVars dword is zero.
+
   '
 evidence:
 - method: readable-c
@@ -55,15 +61,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 76' --file inbox_farm_76.c sub_80C9774
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 76' --file inbox_farm_76.c
+    sub_80C9774
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80C9774
 
     ./wf verify --function sub_80C9774 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261011-101418-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-101418-verify-2)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -84,14 +91,15 @@ evidence:
   reproduce: grep -l '^080c9774 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function adds its own X, Y and Z velocity to the related object's coordinates and stores the results
-    back into its own position. It then copies bit 0x02 of the related object's header flags into its own flags.
+  detail: The function adds its own X, Y and Z velocity to the related object's coordinates and stores
+    the results back into its own position. It then copies bit 0x02 of the related object's header flags
+    into its own flags.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is the action 0 handler in the table that sub_80C9726 dispatches through, so it runs as the object's
-    per-frame action.
+  detail: It is the action 0 handler in the table that sub_80C9726 dispatches through, so it runs as the
+    object's per-frame action.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C9774|battleObject_followRelatedPosition_80C9774'
@@ -99,20 +107,53 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on battles1 (first executed at game frame 11930; null deterministic): return:0: oam@11932
-    x118, palette@11995 x55, vram_bg@11995 x55, vram_obj@11995 x55, display_io@11931 x780, sound_io@11931 x130,
-    screen@28 x60; return:1: oam@11932 x118, palette@11995 x55, vram_bg@11995 x55, vram_obj@11995 x55, display_io@11931
-    x780, sound_io@11931 x130, screen@28 x60; skip: oam@11932 x118, palette@11995 x55, vram_bg@11995 x55, vram_obj@11995
-    x55, display_io@11932 x924, sound_io@11932 x154, screen@28 x60. Screenshots: In battles1 the green and yellow
-    attack effect is displaced in the patched screens at frames 28, 38 and 58, and at frame 88 the effect and enemy
-    hit puffs differ from the baseline; return:0, return:1 and skip look alike. Verdict probable: A displaced attack
-    effect fits a routine that moves a battle object by its child''s position, but any object-moving routine would
-    produce the same displacement, so the effect does not single out this meaning.'
+  detail: 'interventions on battles1 (first executed at game frame 11930; null deterministic): return:0:
+    oam@11932 x118, palette@11995 x55, vram_bg@11995 x55, vram_obj@11995 x55, display_io@11931 x780, sound_io@11931
+    x130, screen@28 x60; return:1: oam@11932 x118, palette@11995 x55, vram_bg@11995 x55, vram_obj@11995
+    x55, display_io@11931 x780, sound_io@11931 x130, screen@28 x60; skip: oam@11932 x118, palette@11995
+    x55, vram_bg@11995 x55, vram_obj@11995 x55, display_io@11932 x924, sound_io@11932 x154, screen@28
+    x60. Screenshots: In battles1 the green and yellow attack effect is displaced in the patched screens
+    at frames 28, 38 and 58, and at frame 88 the effect and enemy hit puffs differ from the baseline;
+    return:0, return:1 and skip look alike. Verdict probable: A displaced attack effect fits a routine
+    that moves a battle object by its child''s position, but any object-moving routine would produce the
+    same displacement, so the effect does not single out this meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_80C9774 --intervention skip --route battles1 --frames 120
-  result: 'skip: oam@11932 x118, palette@11995 x55, vram_bg@11995 x55, vram_obj@11995 x55, display_io@11932 x924,
-    sound_io@11932 x154, screen@28 x60'
+  result: 'skip: oam@11932 x118, palette@11995 x55, vram_bg@11995 x55, vram_obj@11995 x55, display_io@11932
+    x924, sound_io@11932 x154, screen@28 x60'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80C9774
+  result: 5 predictions held on every call that met their condition (8 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 62; beastsp_r2b 1; beastsp_r6 1; scn_w4b_bxa_dustf3 1 22; story8 1 62
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord +
+      BattleObject(r5).XVelocity) & 0xFFFFFFFF and after(BattleObject(r5).YCoord) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord
+      + BattleObject(r5).YVelocity) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).ZCoord) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord +
+      BattleObject(r5).ZVelocity) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Flags) == ((BattleObject(r5).Flags & 0xFD) | (BattleObject(BattleObject(r5).RelatedObject1Ptr).Flags
+      & 2))
+    round: 2
+  - when: u32(BattleObject(r5).ExtraWord60) == 0
+    then: after(BattleObject(r5).CurAction) == 4 and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 2
+  - when: u32(BattleObject(r5).ExtraWord60) != 0
+    then: unchanged(BattleObject(r5).CurAction, BattleObject(r5).CurPhase, BattleObject(r5).PhaseInitialized)
+    round: 2
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -130,6 +171,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_followRelatedPosition_80C9774. Advance a parent battle object''s
+    position by its child''s velocity plus the child''s own position, mirror one flag bit from the child,
+    and end the action when the first ExtraVars dword is zero.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm31_80C6CE4.c
 coverage:
 - battles1
@@ -137,11 +185,11 @@ coverage:
 - story8
 - story9
 open_questions:
-- Which callers consume the r0..r3 return values? r3 in particular looks like it could be a related-object pointer
-  handed on to the next stage of the action loop.
+- Which callers consume the r0..r3 return values? r3 in particular looks like it could be a related-object
+  pointer handed on to the next stage of the action loop.
 - Is action 4 a sentinel 'done' state, or does it name a specific follow-up animation/phase?
-- What does `ExtraVars[0]` signify here (a duration counter, a pending effect, etc.)? A non-zero value keeps the
-  action alive, zero ends it.
+- What does `ExtraVars[0]` signify here (a duration counter, a pending effect, etc.)? A non-zero value
+  keeps the action alive, zero ends it.
 sources:
 - tools/wf run convert-20261011-101418
 - recomp 5c8470e
@@ -161,8 +209,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT3BattleObject1'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:4d5baa17ab0a3afd

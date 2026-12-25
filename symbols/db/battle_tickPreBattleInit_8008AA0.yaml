@@ -3,10 +3,11 @@ address: '0x08008AA0'
 kind: function
 previous_names:
 - sub_8008AA0
-status: probable
-summary: Battle-mode pre-fight tick that dispatches the pre-battle init phase once, picks and plays a
-  battle/pre-battle song, decrements a per-tick counter, and hands off to the next state when the linked-partner
-  sync is ready.
+status: confirmed
+summary: 'Battle-mode pre-fight tick: on its first call (byte r5+3 is 0) it sets up once, plays a song
+  and starts a countdown at r5+8 whose length depends on the battle effects. Later calls count it down,
+  and once the linked-partner check returns 0 and the countdown has run out it writes 0x0C to the halfword
+  at r5+2 to hand off to the next state.'
 interface: (r5 = BattleModePreBState, r10 = Toolkit) -> ; side effects writes to eBattleModePreBState
   (offset 3 as phase, 8 as timer), plays music via PlayMusic, dispatches effects
 details: "Skips if eBattleModePreBState.phase (r5,#3) is non-zero (already initialised).\n  One-shot init:\
@@ -20,7 +21,12 @@ details: "Skips if eBattleModePreBState.phase (r5,#3) is non-zero (already initi
   \ r5+8 (u16); if comm_checkCrossNetBattleReady_801E754 returns 0\n  and r5+8 (signed halfword) is <=\
   \ 0, advances phase to 0x0C (next phase in jumptable).\ndetails: |\n  Pushes only {r4,r6,lr}; saves\
   \ r5 via the caller's convention, restores with pop {r4,r6,pc}.\n  The function never returns r0..r3\
-  \ for the caller (only callee-saved r4/r6/clobber survive\n  the contract).\n"
+  \ for the caller (only callee-saved r4/r6/clobber survive\n  the contract).\n\nThe summary before the\
+  \ check on recorded calls (2026-12-25): Battle-mode pre-fight tick that dispatches the pre-battle init\
+  \ phase once, picks and plays a battle/pre-battle song, decrements a per-tick counter, and hands off\
+  \ to the next state when the linked-partner sync is ready.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: the song is chosen from the battle effects and phase; the first call also\
+  \ counts the countdown down.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -46,6 +52,40 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_tickPreBattleInit_8008AA0
+  result: 7 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 3 60 61 102 103 204
+  predictions:
+  - when: u8(r5 + 3) != 0
+    then: after(u16(r5 + 8)) == ((u16(r5 + 8) - 1) & 0xFFFF)
+    round: 2
+  - when: result(comm_checkCrossNetBattleReady_801E754, 0) == 0 and signed(after(u16(r5 + 8)), 16) <=
+      0
+    then: after(u16(r5 + 2)) == 0x0C
+    round: 2
+  - when: result(comm_checkCrossNetBattleReady_801E754, 0) != 0 or signed(after(u16(r5 + 8)), 16) > 0
+    then: after(u8(r5 + 2)) == u8(r5 + 2)
+    round: 2
+  - when: u8(r5 + 3) == 0
+    then: after(u8(r5 + 3)) == 4 and after(BattleState.LoserSide) == BattleState.PlayerSide
+    round: 2
+  - when: u8(r5 + 3) == 0
+    then: any_arg(battle_dispatchKindEffect_801E792, 0, 0x14)
+    round: 2
+  - when: '1'
+    then: calls(PlayMusic) == (u8(r5 + 3) == 0)
+    round: 2
+  - when: u8(r5 + 3) == 0
+    then: after(u16(r5 + 8)) == (0x40 if result(GetBattleEffects, 0) & 2 else 0x65)
+    round: 2
 open_questions:
 - What sub_800A84E's return value of 1 actually represents (e.g. some battle-type flag
 - re-using ACDC town music); and whether the r5+8 u16 timer double-acts as a "music id"
@@ -67,3 +107,10 @@ changes:
   what: rename sub_8008AA0 -> battle_tickPreBattleInit_8008AA0
   where: bn6f 438cfa55
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-mode pre-fight tick that dispatches the pre-battle init phase once, picks and
+    plays a battle/pre-battle song, decrements a per-tick counter, and hands off to the next state when
+    the linked-partner sync is ready.'
+  where: recomp
+  tool: tools/func_claims.py promote

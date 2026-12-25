@@ -1,16 +1,28 @@
 name: rfu_tryInitLink
 address: '0x0813DAC0'
 kind: function
-status: probable
-summary: Attempts to (re)initialize the RFU link session via rfu_initLinkSession; on failure bumps a retry
-  counter at [r5+2] by 4, then writes 0 to byte 0x200BC55 via sub_813D62C and returns 0.
+status: confirmed
+summary: Attempts to start the wireless adapter (RFU) link session with rfu_initLinkSession and, when
+  that returns nonzero, advances the byte at [r5+2] by 4. It then sets the link status byte at 0x200BC55
+  to 0 and returns 0.
 interface: (no args) -> r0 = 0, r1 = base of IWRAM struct at 0x200BC50; side effects on struct bytes 2
   and 5
-details: r5 points to a state struct whose byte at +2 is a retry counter and byte at +5 is a phase/error
+details: 'r5 points to a state struct whose byte at +2 is a retry counter and byte at +5 is a phase/error
   field. The routine calls rfu_initLinkSession (which also tears down any current link); if it returns
   nonzero (failure), it adds 4 to the retry counter at [r5,#2]. It then stores 0 into byte 0x200BC55 (offset
   5 of the 0x200BC50 struct) via sub_813D62C, which also returns the struct base in r1, and exits with
   r0 = 0. The initial bl to 0x0800027C is a far-call trampoline, not a semantic callee.
+
+
+  The summary before the check on recorded calls (2026-12-25): Attempts to (re)initialize the RFU link
+  session via rfu_initLinkSession; on failure bumps a retry counter at [r5+2] by 4, then writes 0 to byte
+  0x200BC55 via sub_813D62C and returns 0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only if that returns nonzero
+  (the zero case, where [r5+2] is left alone, never occurred).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +45,33 @@ evidence:
     it stores 0 into byte 0x200BC55 via sub_813D62C, whose role we don''t know is a phase byte.; run wf
     investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check rfu_tryInitLink
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; beastsp_r8 1; scn_st_r11_ed 1; title_mash_a 1
+  predictions:
+  - when: '1'
+    then: calls(rfu_initLinkSession) == 1
+    round: 2
+  - when: result(rfu_initLinkSession, 0) != 0
+    then: after(u8(r5 + 2)) == (u8(r5 + 2) + 4) % 256
+    round: 2
+  - when: '1'
+    then: calls(rfu_setLinkStatusByte_813D62C) == 1 and arg(rfu_setLinkStatusByte_813D62C, 0) == 0
+    round: 2
+  - when: '1'
+    then: after(u8(0x200BC55)) == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 coverage:
 - battle
 - battles1
@@ -82,5 +121,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8a6fba13
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Attempts to (re)initialize the RFU link session via rfu_initLinkSession; on failure bumps
+    a retry counter at [r5+2] by 4, then writes 0 to byte 0x200BC55 via sub_813D62C and returns 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813DAC0

@@ -1,15 +1,24 @@
 name: ai_attackChargeTelegraph
 address: '0x08108648'
 kind: function
-status: probable
-summary: 'AI attack charge-up phase: highlights the panel in front of the user every 8 cycles, then flags
-  the attack (0x1c) to fire when the step timer runs out.'
+status: confirmed
+summary: 'AI attack charge-up: the first call sets AttackElement to 4, loads StepTimer from TimerOrCycles
+  and zeroes ChargeCycles. Later calls count ChargeCycles up and StepTimer down, blink a highlight on
+  the panel in front of the user (4 cycles on, 4 off), and when StepTimer runs out set HitElement to 0x1c
+  and AttackElement to 0 so the attack fires.'
 interface: () -> void; r7 = oAIAttackVars struct, r5 = owner battle object; sets oAIAttackVars_AttackElement/StepTimer/ChargeCycles/HitElement
 details: 'Called each frame for the AI-controlled object''s current attack. If AttackElement is 0 it initializes
   the attack: element = 4, StepTimer = TimerOrCycles, ChargeCycles = 0. During the charge it increments
   ChargeCycles; every 8th cycle (lsr #3 carry) it calls object_highlightPanelRegion on the panel at PanelX+getFrontDirection,
   PanelY with region argument 4, repeatedly flashing the target tile. Each frame it also decrements StepTimer,
-  and on reaching 0 writes 0x1c to HitElement, which presumably triggers the real attack handler.'
+  and on reaching 0 writes 0x1c to HitElement, which presumably triggers the real attack handler.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack charge-up phase: highlights the
+  panel in front of the user every 8 cycles, then flags the attack (0x1c) to fire when the step timer
+  runs out.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -24,6 +33,41 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08108648
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackChargeTelegraph
+  result: 6 predictions held on every call that met their condition (23 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1 2 5 9 18; beastsp_r11 2 6 7 15; beastsp_r2b 1 2 5 13; beastsp_r9 9; scn_n_r11_ai18
+    1 2 5 13 26; scn_n_r4_ai18 1 2 5 13
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_highlightPanelRegion) == (((AIAttackVars(r7).ChargeCycles + 1) & 4) == 0)
+    round: 2
+  - when: calls(object_highlightPanelRegion) > 0
+    then: arg(object_highlightPanelRegion, 0) == BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
+      0), 32) and arg(object_highlightPanelRegion, 1) == BattleObject(r5).PanelY and arg(object_highlightPanelRegion,
+      2) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(AIAttackVars(r7).HitElement) == 0x1c and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).TimerOrCycles
+      and after(AIAttackVars(r7).ChargeCycles) == 0 and calls(object_highlightPanelRegion) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).ChargeCycles) == ((AIAttackVars(r7).ChargeCycles + 1) & 0xffff) and after(AIAttackVars(r7).StepTimer)
+      == ((AIAttackVars(r7).StepTimer - 1) & 0xffff)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -41,5 +85,11 @@ changes:
   what: rename sub_8108648 -> ai_attackChargeTelegraph
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack charge-up phase: highlights the panel in front of the user every 8 cycles,
+    then flags the attack (0x1c) to fire when the step timer runs out.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8108648

@@ -1,27 +1,71 @@
 name: SetScreenFade
 address: '0x08006270'
 kind: function
-status: probable
-summary: Starts a screen fade in a fade slot, chosen by the fade id in r0. It first stops any fade already in that
-  slot, then loads the fade's parameters from a table. If r0 is 0xff, nothing happens.
+status: confirmed
+summary: Starts a screen fade in the first fade slot, with the fade type given in r0 and a step value
+  in r1 (0xFF is taken as 0x100). It stops any fade already in the slot, then loads the type's parameters
+  from a table and sets the slot up as active; r0 = 0xFF does nothing.
+details: 'The summary before the check on recorded calls (2026-12-25): Starts a screen fade in a fade
+  slot, chosen by the fade id in r0. It first stops any fade already in that slot, then loads the fade''s
+  parameters from a table. If r0 is 0xff, nothing happens.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'Many callers start a fade right before a state change: map entry (EnterMap), the ending sequence, the
-    post-event overworld return, the fade-out before a battle, and the PET menu exit back to state 0x28. start_setEventsAndFade
-    calls it with fade id 0xc and parameter 0x10.'
+  detail: 'Many callers start a fade right before a state change: map entry (EnterMap), the ending sequence,
+    the post-event overworld return, the fade-out before a battle, and the PET menu exit back to state
+    0x28. start_setEventsAndFade calls it with fade id 0xc and parameter 0x10.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SetScreenFade' bn6f | grep -v '// symdb:'
   result: '239 lines in 21 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_0.s,
     and 17 more'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine first calls screenFade_StopAndFreePalettes_8006330 on the slot base, then copies fade parameters
-    (pointers, timing and flag bytes) from the table at off_8006040, indexed by r0 times 4, into the slot. It then
-    sets the ActiveFlag byte to 1 and clears the state byte at offset 2. The r1 value is stored at slot offset 4,
-    with 0xff changed to 0x100.
+  detail: The routine first calls screenFade_StopAndFreePalettes_8006330 on the slot base, then copies
+    fade parameters (pointers, timing and flag bytes) from the table at off_8006040, indexed by r0 times
+    4, into the slot. It then sets the ActiveFlag byte to 1 and clears the state byte at offset 2. The
+    r1 value is stored at slot offset 4, with 0xff changed to 0x100.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check SetScreenFade
+  result: 6 predictions held on every call that met their condition (16 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 582; beastsp_r11 103; beastsp_r2b 125; beastsp_r4 183; beastsp_r6 1 193; scn_n_r11_ai3
+    1; scn_w4b_bxa_dustf3 1 2; scn_w4b_r9_c122 1 24; scn_w4m_cs_ug 1 2; scn_w4m_unl 1 38; story8 1
+  predictions:
+  - when: r0 != 0xff
+    then: after(u8(arg(screenFade_StopAndFreePalettes_8006330, 5) + 1)) == (r0 & 0xff) and after(u8(arg(screenFade_StopAndFreePalettes_8006330,
+      5))) == 1 and after(u8(arg(screenFade_StopAndFreePalettes_8006330, 5) + 2)) == 0
+    round: 2
+  - when: r0 != 0xff
+    then: calls(screenFade_StopAndFreePalettes_8006330) == 1 and arg(screenFade_StopAndFreePalettes_8006330,
+      0) == 0
+    round: 2
+  - when: r0 != 0xff
+    then: after(u32(arg(screenFade_StopAndFreePalettes_8006330, 5) + 0x10)) == u32(off_8006040 + r0 *
+      4) and after(u32(arg(screenFade_StopAndFreePalettes_8006330, 5) + 0x14)) == u32(off_8006040 + r0
+      * 4 + 4)
+    round: 2
+  - when: r0 != 0xff
+    then: after(u16(arg(screenFade_StopAndFreePalettes_8006330, 5) + 0x18)) == u8(off_8006040 + r0 * 4
+      + 12) and after(u16(arg(screenFade_StopAndFreePalettes_8006330, 5) + 10)) == u8(off_8006040 + r0
+      * 4 + 15) * 16
+    round: 2
+  - when: r0 != 0xff
+    then: after(u16(arg(screenFade_StopAndFreePalettes_8006330, 5) + 4)) == (0x100 if r1 == 0xff else
+      r1 & 0xffff)
+    round: 2
+  - when: r0 == 0xff
+    then: stores() == 0 and calls(screenFade_StopAndFreePalettes_8006330) == 0
+    round: 2
 open_questions:
-- What the value in r1 means (stored at slot offset 4 after a 0xff adjustment) and what the fade table entries contain
-  are not known from this code.
+- What the value in r1 means (stored at slot offset 4 after a 0xff adjustment) and what the fade table
+  entries contain are not known from this code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +73,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Starts a screen fade in a fade slot, chosen by the fade id in r0. It first stops any
+    fade already in that slot, then loads the fade''s parameters from a table. If r0 is 0xff, nothing
+    happens.'
+  where: recomp
+  tool: tools/func_claims.py promote

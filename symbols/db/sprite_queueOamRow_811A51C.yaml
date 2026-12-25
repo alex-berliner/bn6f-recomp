@@ -1,9 +1,20 @@
 name: sprite_queueOamRow_811A51C
 address: '0x0811A51C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: sprite_queueOamRow_811A51C. Queues a row of up to eight OAM entries for one sprite,
-  spaced 8 pixels apart and skipping slots off the left screen edge.'
+  starting 32 pixels left of and 9 above its coordinates. Slots that would fall off the left screen edge
+  are skipped, and the first queued tile number is a base chosen by the object''s byte at offset 6, plus
+  2 for each skipped slot.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: sprite_queueOamRow_811A51C.
+  Queues a row of up to eight OAM entries for one sprite, spaced 8 pixels apart and skipping slots off
+  the left screen edge.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 8-pixel-wide entries, spaced
+  across the row; the tile number advances by 2 per slot.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -29,6 +40,39 @@ evidence:
     indexed by the sprite byte at offset 6, then calls sprite_queueOamEntryThunk_802FE28.
   refs:
   - cport/src/game/asm32_8119438.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_queueOamRow_811A51C
+  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 1 2 570; scn_w4m_comm 1039 1042 1051
+  predictions:
+  - when: '1'
+    then: calls(sprite_queueOamEntryThunk_802FE28) == max(0, 8 - max(0, (39 - signed(result(sprite_getCoordinates,
+      0), 32)) // 8))
+    round: 2
+  - when: '1'
+    then: calls(sprite_getCoordinates) == 8
+    round: 2
+  - when: calls(sprite_queueOamEntryThunk_802FE28) > 0 and signed(result(sprite_getCoordinates, 1), 32)
+      >= 9
+    then: arg(sprite_queueOamEntryThunk_802FE28, 0) == ((((signed(result(sprite_getCoordinates, 0), 32)
+      - 32 + 8 * max(0, (39 - signed(result(sprite_getCoordinates, 0), 32)) // 8)) << 16) | (result(sprite_getCoordinates,
+      1) - 9) | 0x8000) & 0xFFFFFFFF)
+    round: 2
+  - when: calls(sprite_queueOamEntryThunk_802FE28) > 0
+    then: arg(sprite_queueOamEntryThunk_802FE28, 1) == (u32(0x811A56C + 4 * u8(r5 + 6)) | 0x800) + 2 *
+      max(0, (39 - signed(result(sprite_getCoordinates, 0), 32)) // 8)
+    round: 2
+  - when: calls(sprite_queueOamEntryThunk_802FE28) > 0
+    then: arg(sprite_queueOamEntryThunk_802FE28, 2) == 0 and arg(sprite_queueOamEntryThunk_802FE28, 3)
+      == 4
+    round: 2
 readable_c: cport/src/game/asm32_8119438.c
 open_questions:
 - What the sprite is in game terms, and what the eight-slot row represents on screen.
@@ -43,5 +87,11 @@ changes:
   what: rename sub_811A51C -> sprite_queueOamRow_811A51C
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: sprite_queueOamRow_811A51C. Queues a row of up to eight OAM entries for
+    one sprite, spaced 8 pixels apart and skipping slots off the left screen edge.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811A51C

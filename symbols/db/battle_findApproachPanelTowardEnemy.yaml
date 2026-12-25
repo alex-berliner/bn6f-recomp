@@ -1,9 +1,10 @@
 name: battle_findApproachPanelTowardEnemy
 address: '0x0810A21A'
 kind: function
-status: probable
-summary: Given a battle object, finds the panel one row toward the nearest opposing-team object's row
-  and returns those coords if the panel passes an alliance-dependent parameter check, else returns 0.
+status: confirmed
+summary: Finds the panel in a battle object's own column, one row from it toward the closest opposing-team
+  object's row, for approaching that enemy. Returns its column and row in r0 and r1 if it passes an alliance-dependent
+  panel check, and r0 = 0 if the check fails or the enemy is on the same row.
 interface: (r5 = battle object) -> r0 = panel X, r1 = panel Y on success; r0 = 0 if the enemy is on the
   same row or the candidate panel fails the check
 details: 'Reads the subject''s Alliance from r5, flips it with EOR 1 to get the opposing team, and asks
@@ -13,7 +14,14 @@ details: 'Reads the subject''s Alliance from r5, flips it with EOR 1 to get the 
   by ±1 to step one row toward the enemy. The candidate panel (subject PanelX, adjusted Y) is validated
   via GetAllianceDependentPanelParamArgs + object_checkPanelParameters, whose table entry is selected
   by the subject''s alliance. Only on success does it return the candidate coords in r0/r1; r4/r6 are
-  used as scratch copies of X/Y.'
+  used as scratch copies of X/Y.
+
+
+  The summary before the check on recorded calls (2026-12-25): Given a battle object, finds the panel
+  one row toward the nearest opposing-team object''s row and returns those coords if the panel passes
+  an alliance-dependent parameter check, else returns 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +39,43 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810A21A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_findApproachPanelTowardEnemy
+  result: 6 predictions held on every call that met their condition (24 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 31; beastsp_r2b 1 5 6 7 8; beastsp_r6 1 3 17 24 27; beastsp_r9 17; scn_st2_r11_gn
+    1 2 3; scn_st_r11_ed 4 10; scn_vm_1 1 2 32; scn_w4b_r2_dust_b 2; story8 1 2; story9 10
+  predictions:
+  - when: result(battleObject_findClosestEnemyBattleObject_80103F8, 0) != 0 and BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)).PanelY > BattleObject(r5).PanelY
+    then: arg(object_checkPanelParameters, 0) == BattleObject(r5).PanelX and arg(object_checkPanelParameters,
+      1) == BattleObject(r5).PanelY + 1
+    round: 2
+  - when: result(battleObject_findClosestEnemyBattleObject_80103F8, 0) != 0 and BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)).PanelY < BattleObject(r5).PanelY
+    then: arg(object_checkPanelParameters, 0) == BattleObject(r5).PanelX and arg(object_checkPanelParameters,
+      1) == BattleObject(r5).PanelY - 1
+    round: 2
+  - when: '1'
+    then: arg(battleObject_findClosestEnemyBattleObject_80103F8, 0) == (BattleObject(r5).Alliance ^ 1)
+    round: 2
+  - when: calls(object_checkPanelParameters) == 1 and result(object_checkPanelParameters, 0) != 0
+    then: calls(GetAllianceDependentPanelParamArgs) == 1 and out(r0) == BattleObject(r5).PanelX and out(r1)
+      == arg(object_checkPanelParameters, 1)
+    round: 2
+  - when: calls(object_checkPanelParameters) == 1 and result(object_checkPanelParameters, 0) == 0
+    then: out(r0) == 0
+    round: 2
+  - when: result(battleObject_findClosestEnemyBattleObject_80103F8, 0) != 0 and BattleObject(result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)).PanelY == BattleObject(r5).PanelY
+    then: out(r0) == 0 and calls(object_checkPanelParameters) == 0
+    round: 2
 coverage:
 - battles1
 - battles2
@@ -58,5 +103,12 @@ changes:
   what: rename sub_810A21A -> battle_findApproachPanelTowardEnemy
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Given a battle object, finds the panel one row toward the nearest opposing-team object''s
+    row and returns those coords if the panel passes an alliance-dependent parameter check, else returns
+    0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810A21A

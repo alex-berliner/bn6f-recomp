@@ -1,18 +1,25 @@
 name: object_unlinkExtraListAndFree
 address: '0x080CEA88'
 kind: function
-status: probable
-summary: Unlinks the battle object from the front of a linked list rooted in oBattleObject_ExtraVars+4
-  if it is the head node, then frees its collision data and object slot.
+status: confirmed
+summary: 'Destroys a battle object: if the word pointed to by its ExtraVars+4 (ExtraWord64) holds this
+  object, that reference is cleared to 0, then the object''s collision data and object slot are freed.'
 interface: (r0 = battle object pointer, also kept in r5) -> r0 = destroyed; frees collision slot and object
   slot
-details: Loads a list-head pointer from oBattleObject_ExtraVars+4 of the object; if the object itself
+details: 'Loads a list-head pointer from oBattleObject_ExtraVars+4 of the object; if the object itself
   is the first node ([head] == object), it writes NULL to that head, unlinking it from the front of the
-  list. It then calls object_freeCollisionData to release the object's collision slot and clear its bit
+  list. It then calls object_freeCollisionData to release the object''s collision slot and clear its bit
   in the active-collision bitfield, and object_freeMemory to release the object slot entirely (flags,
   bitmap, list unlink, sprite scaling reset). The ExtraVars list is presumably something like afterimages/trail
   nodes owned by the object that must not dangle after free. No known callers, so the exact meaning of
   the ExtraVars+4 list is unconfirmed.
+
+
+  The summary before the check on recorded calls (2026-12-25): Unlinks the battle object from the front
+  of a linked list rooted in oBattleObject_ExtraVars+4 if it is the head node, then frees its collision
+  data and object slot.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -32,6 +39,31 @@ evidence:
     prefix would be object_destroyWithExtraListUnlink or just object_unlinkExtraAndFree.; run wf investigate
     investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_unlinkExtraListAndFree
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai18 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie
+    1
+  predictions:
+  - when: '1'
+    then: calls(object_freeMemory) == 1 and changed(BattleObject(r5).Flags)
+    round: 2
+  - when: '1'
+    then: calls(object_freeCollisionData) == 1 and arg(object_freeCollisionData, 0) == BattleObject(r5).CollisionDataPtr
+    round: 2
+  - when: u32(BattleObject(r5).ExtraWord64) == r5
+    then: after(u32(BattleObject(r5).ExtraWord64)) == 0
+    round: 2
+  - when: u32(BattleObject(r5).ExtraWord64) != r5
+    then: unchanged(u32(BattleObject(r5).ExtraWord64))
+    round: 2
 open_questions:
 - No known callers, so the game context and the meaning of the ExtraVars+4 linked list (afterimages? chained
   effects?) are unconfirmed; a caller showing when objects with non-empty ExtraVars lists die would settle
@@ -54,5 +86,11 @@ changes:
   what: rename sub_80CEA88 -> object_unlinkExtraListAndFree
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Unlinks the battle object from the front of a linked list rooted in oBattleObject_ExtraVars+4
+    if it is the head node, then frees its collision data and object slot.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CEA88

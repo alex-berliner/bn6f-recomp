@@ -3,9 +3,11 @@ address: '0x08142510'
 kind: function
 previous_names:
 - sub_8142510
-status: probable
-summary: 'Applies the SoulWeapons (Beast Out / Soul Unleash) map state: clears per-weapon flags, spawns
-  overworld objects, drives the BBS request flag and value, and starts the matching cutscene.'
+status: confirmed
+summary: 'Sets up the SoulWeapons map state: sets the 24 event flags from 0x1650 and, if the soul weapon
+  base event flag is set, spawns overworld map objects, raises the BBS request flag, sets map music 0x21
+  and GameState.LMessageScriptIndex according to the map index, and clears event flags 0x740, 0x742, 0x743,
+  0x746 and 0x747.'
 interface: '(no args — uses r10 = Toolkit) -> void ; side effects: many event flags cleared/set, one OW
   map object spawned per unacquired slot, BBS flag e17b0f7 set, AIData.Unk_15 set from a per-map table,
   and possibly StartCutscene(byte_8089448, 0)'
@@ -25,7 +27,11 @@ details: "- The contract says in=['r10','lr'] and out has only callee-saved and 
   \ branch.\n  - Then unconditionally writes Toolkit.GameStatePtr[0x3c]->Unk_15 = byte_8142610[mapIdx]\
   \ (a per-map 0x2D/0x3C/0x96 init table) — appears to seed the player's default SoulUnleash state for\
   \ the area.\n  - If EVENT_744 is set, calls StartCutscene(byte_8089448, 0) — the SoulWeapons cutscene\
-  \ intro.\n  - Finally clears EVENT_740, 742, 743, 746, 747 to clean up the area-local storage.\n"
+  \ intro.\n  - Finally clears EVENT_740, 742, 743, 746, 747 to clean up the area-local storage.\n\nThe\
+  \ summary before the check on recorded calls (2026-12-25): Applies the SoulWeapons (Beast Out / Soul\
+  \ Unleash) map state: clears per-weapon flags, spawns overworld objects, drives the BBS request flag\
+  \ and value, and starts the matching cutscene.\n\nRead from the code, not shown by the recorded calls\
+  \ tested on 2026-12-25: for each unacquired slot; clears that slot's flag.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +53,47 @@ evidence:
   note: 'Proposed name (pending rename): soulWeapons_apply_8142510
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check soulWeapons_apply_8142510
+  result: 8 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 4 5 7 8; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: arg(SetEventFlagRangeFromImmediate, 0) == 0x16 and arg(SetEventFlagRangeFromImmediate, 1) ==
+      0x50 and arg(SetEventFlagRangeFromImmediate, 2) == 0x18
+    round: 2
+  - when: calls(getSoulWeaponsMapParam) == 0
+    then: after(event_flag(0x1650)) == 1 and after(event_flag(0x1667)) == 1
+    round: 2
+  - when: '1'
+    then: (calls(getSoulWeaponsMapParam) > 0) == (after(event_flag(result(battle_getSoulWeaponBase_81427CE,
+      0))) == 1)
+    round: 2
+  - when: calls(SpawnOverworldMapObject) > 0
+    then: arg(SpawnOverworldMapObject, 0) == 0xF and calls(scenarioEffectAdvanceStep_8142178) == calls(SpawnOverworldMapObject)
+      and calls(ClearEventFlag) >= calls(SpawnOverworldMapObject)
+    round: 2
+  - when: calls(getSoulWeaponsMapParam) > 0
+    then: (calls(clearSoulWeaponsMapState) > 0) == (event_flag(0x740) == 1)
+    round: 2
+  - when: calls(getSoulWeaponsMapParam) > 0
+    then: calls(reqBBS_setFlag_e17b0f7_8140A00) == 1 and arg(ow_setMapMusic, 0) == 0x21
+    round: 2
+  - when: calls(getSoulWeaponsMapParam) > 0
+    then: after(GameState.LMessageScriptIndex) == (0x2D if result(GetSoulWeaponsMapIndex, 0) < 3 else
+      0x3C if result(GetSoulWeaponsMapIndex, 0) < 6 else 0x96)
+    round: 2
+  - when: calls(getSoulWeaponsMapParam) > 0
+    then: after(event_flag(0x740)) == 0 and after(event_flag(0x742)) == 0 and after(event_flag(0x743))
+      == 0 and after(event_flag(0x746)) == 0 and after(event_flag(0x747)) == 0
+    round: 2
 open_questions:
 - Exact meaning of the EVENT_28 / GetSoulWeaponsMapIndex < 6 branch (loc_80353EA) and what 0x2006670 maps
   to in the project's struct definitions.
@@ -64,3 +111,9 @@ changes:
   what: rename sub_8142510 -> soulWeapons_apply_8142510
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Applies the SoulWeapons (Beast Out / Soul Unleash) map state: clears per-weapon flags,
+    spawns overworld objects, drives the BBS request flag and value, and starts the matching cutscene.'
+  where: recomp
+  tool: tools/func_claims.py promote

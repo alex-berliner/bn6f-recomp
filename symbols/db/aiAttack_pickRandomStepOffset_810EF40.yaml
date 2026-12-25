@@ -3,9 +3,18 @@ address: '0x0810EF40'
 kind: function
 previous_names:
 - sub_810EF40
-status: probable
-summary: 'Proposed name: aiAttack_pickRandomStepOffset_810EF40. Puffy AI step: GetPositiveSignedRNG &
-  0xE (front-direction-relative) picks the branch.'
+status: confirmed
+summary: 'Proposed name: aiAttack_pickRandomStepOffset_810EF40. AI step that picks a random step target:
+  the RNG result & 0xE selects one of eight signed (X, Y) offset pairs in the 16-byte table row for the
+  current SubStepIndex. It returns in r1 the object''s X plus the X offset (mirrored by its front direction),
+  in r2 its current Y and in r3 the Y offset, all in 16.16 fixed point.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_pickRandomStepOffset_810EF40.
+  Puffy AI step: GetPositiveSignedRNG & 0xE (front-direction-relative) picks the branch.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Puffy.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -34,6 +43,34 @@ evidence:
     step y shifted into the high half. This is an offset calculation, not a state change.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_pickRandomStepOffset_810EF40
+  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == 0x810EF74 + (result(GetPositiveSignedRNG) & 0xE) + AIAttackVars(r7).SubStepIndex
+      * 16
+    round: 2
+  - when: '1'
+    then: out(r1) == (BattleObject(r5).XCoord + s8(0x810EF74 + (result(GetPositiveSignedRNG) & 0xE) +
+      AIAttackVars(r7).SubStepIndex * 16) * signed(result(object_getFrontDirection), 32) * 0x10000) &
+      0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: out(r2) == BattleObject(r5).YCoord
+    round: 2
+  - when: '1'
+    then: out(r3) == (s8(0x810EF75 + (result(GetPositiveSignedRNG) & 0xE) + AIAttackVars(r7).SubStepIndex
+      * 16) << 16) & 0xFFFFFFFF
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -54,3 +91,9 @@ changes:
   what: rename sub_810EF40 -> aiAttack_pickRandomStepOffset_810EF40
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_pickRandomStepOffset_810EF40. Puffy AI step: GetPositiveSignedRNG
+    & 0xE (front-direction-relative) picks the branch.'
+  where: recomp
+  tool: tools/func_claims.py promote

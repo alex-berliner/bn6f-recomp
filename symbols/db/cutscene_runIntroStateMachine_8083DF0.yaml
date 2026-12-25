@@ -3,10 +3,11 @@ address: '0x08083DF0'
 kind: function
 previous_names:
 - sub_8083DF0
-status: probable
-summary: Per-frame state machine that drives a cutscene/intro animation (states 0–4, then terminate),
-  gating start on event flags and the overworld busy flag, and clearing a large set of related event flags
-  when finished.
+status: confirmed
+summary: Per-frame state machine of a cutscene animation that returns 1 while it is still active and 0
+  when it finishes; while held off it sets event flag 0x4FD and waits, otherwise it clears that flag and
+  runs timed animation steps. Event flag 0x4EB ends it, and on finishing it resets its state and clears
+  its event flags.
 interface: () -> r0 = 0/1 (continuation flag for the caller's "still active" check); no other args used.
 details: 'Loads a pointer `r5` from `off_8083C38` which is the cutscene/intro state struct (one byte `State`
   at +0, plus several byte/halfword counters at +2,+7,+8,+0x12,+0x14,+0x16).
@@ -47,6 +48,16 @@ details: 'Loads a pointer `r5` from `off_8083C38` which is the cutscene/intro st
   Both "still running" exits route through `struct_copy_80840C4` (copy-back of the state struct? VRAM/display
   flush?) before returning 1.
 
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame state machine that drives a cutscene/intro
+  animation (states 0–4, then terminate), gating start on event flags and the overworld busy flag, and
+  clearing a large set of related event flags when finished.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: intro; states 0, 2 and 3 of
+  the 0-4 state machine; the busy condition being a cutscene script or the overworld player; finishing
+  because the last timer expired.
+
   '
 evidence:
 - method: assembly-reading
@@ -72,6 +83,47 @@ evidence:
   note: 'Proposed name (pending rename): cutscene_runIntroStateMachine_8083DF0
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check cutscene_runIntroStateMachine_8083DF0
+  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 120 121 209 210 211 249 370 1320; beastsp_r2b 1 2 150 151 155 206 486 487 488
+    526; story5 2 120 121 210
+  predictions:
+  - when: '1'
+    then: out(r0) in [0, 1] and calls(struct_copy_80840C4) == out(r0)
+    round: 2
+  - when: calls(TestEventFlagFromImmediate) == 0
+    then: out(r0) == 1 and after(event_flag(0x4FD)) == 1 and unchanged(u8(u32(scenarioStateBlockPtr_8083C38)))
+    round: 2
+  - when: calls(TestEventFlagFromImmediate) > 0
+    then: after(event_flag(0x4FD)) == 0
+    round: 2
+  - when: calls(TestEventFlagFromImmediate) > 0 and event_flag(0x4EB)
+    then: out(r0) == 0
+    round: 2
+  - when: out(r0) == 0
+    then: calls(ClearEventFlagFromImmediate) >= 8 and after(event_flag(0x4EB)) == 0 and after(event_flag(0x4FF))
+      == 0 and after(event_flag(0x1700)) == 0 and after(event_flag(0x1739)) == 0
+    round: 2
+  - when: out(r0) == 0
+    then: after(u8(u32(scenarioStateBlockPtr_8083C38))) == 0
+    round: 2
+  - when: calls(TestEventFlagFromImmediate) > 0 and not event_flag(0x4EB) and u8(u32(scenarioStateBlockPtr_8083C38))
+      == 1 and u16(u32(scenarioStateBlockPtr_8083C38) + 0x16) > 1
+    then: calls(load_gfx_anim_8083FC0) == 1 and out(r0) == 1 and after(u16(u32(scenarioStateBlockPtr_8083C38)
+      + 0x16)) == u16(u32(scenarioStateBlockPtr_8083C38) + 0x16) - 1
+    round: 2
+  - when: calls(TestEventFlagFromImmediate) > 0 and not event_flag(0x4EB) and u8(u32(scenarioStateBlockPtr_8083C38))
+      == 4 and u16(u32(scenarioStateBlockPtr_8083C38) + 0x12) > 1
+    then: calls(load_gfx_anim_8083FFC) == 1 and out(r0) == 1
+    round: 2
 open_questions:
 - Which specific cutscene/intro this drives (could be the opening NetIntro / a story intro) — known event
   flags include PET_DISABLED, EVENT_1739, EVENT_4E9/4EB/4FB/4FD/4FF, EVENT_1700, BBS flag 0x17:0x7, but
@@ -89,3 +141,10 @@ changes:
   what: rename sub_8083DF0 -> cutscene_runIntroStateMachine_8083DF0
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state machine that drives a cutscene/intro animation (states 0–4, then terminate),
+    gating start on event flags and the overworld busy flag, and clearing a large set of related event
+    flags when finished.'
+  where: recomp
+  tool: tools/func_claims.py promote

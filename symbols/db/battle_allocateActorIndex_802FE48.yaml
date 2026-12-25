@@ -3,9 +3,9 @@ address: '0x0802FE48'
 kind: function
 previous_names:
 - sub_802FE48
-status: probable
-summary: Allocates a free actor slot index from a 16-bit bitmap in EWRAM and returns the slot index (or
-  0xFF if full)
+status: confirmed
+summary: Allocates the lowest free actor slot index (0 to 15) from a bitmap word in EWRAM, where slot
+  0 is the most significant bit, marks it used and returns it.
 interface: '(no args) -> r0 = allocated slot index (0..15) or 0xFF on full ; side effect: sets the corresponding
   bit in the 16-bit bitmap at 0x2009A2C'
 details: "Loads a pointer at off_802FF44 = 0x2009A2C, reads the current 16-bit allocation bitmap into\
@@ -18,7 +18,10 @@ details: "Loads a pointer at off_802FF44 = 0x2009A2C, reads the current 16-bit a
   \ and exit with r0=0 and N--- flags (Z cleared, 0xFF would set Z).\n  Callers then treat the result\
   \ as an actor slot index, used together with a BattleState-ish setup\n  (sub_8026A50 notes this returns\
   \ a value, then queues an anim/spawn packet via sub_802FE7A with\n  (0,0x40,0x40,value) and pushes the\
-  \ object to state 4).\n"
+  \ object to state 4).\n\nThe summary before the check on recorded calls (2026-12-25): Allocates a free\
+  \ actor slot index from a 16-bit bitmap in EWRAM and returns the slot index (or 0xFF if full)\n\nRead\
+  \ from the code, not shown by the recorded calls tested on 2026-12-25: Returns 0xFF if all 16 slots\
+  \ are taken.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +47,26 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_allocateActorIndex_802FE48
+  result: 2 predictions held on every call that met their condition (8 different calls from 8 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c111 2; scn_w4b_r9_c121 19; scn_w4b_r9_c122
+    1; scn_w4m_bc 2; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: (u32(eLinkState_Size) >> 16) != 0xFFFF
+    then: out(r0) < 16 and (u32(eLinkState_Size) & (0x80000000 >> out(r0))) == 0 and (u32(eLinkState_Size)
+      >> (32 - out(r0))) == (1 << out(r0)) - 1
+    round: 2
+  - when: (u32(eLinkState_Size) >> 16) != 0xFFFF
+    then: after(u32(eLinkState_Size)) == (u32(eLinkState_Size) | (0x80000000 >> out(r0)))
+    round: 2
 open_questions:
 - The role of the bitmap (actor slots vs. enemy slots vs. generic index allocator) isn't pinned down by
   the function alone; verifying one consumer writes the returned index into a BattleState.PlayerActors/OpponentActors
@@ -59,6 +82,12 @@ changes:
   what: rename sub_802FE48 -> battle_allocateActorIndex_802FE48
   where: bn6f 06d70503
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Allocates a free actor slot index from a 16-bit bitmap in EWRAM and returns the slot
+    index (or 0xFF if full)'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:8b43e7c34fdf12b7
   range: 0x0802FE48-0x0802FE6A

@@ -1,10 +1,18 @@
 name: battle_beastFormChangeReloadStep_80152C8
 address: '0x080152C8'
 kind: function
-status: probable
-summary: 'Proposed name: battle_beastFormChangeReloadStep_80152C8. Restores the navi sprite after a beast
-  form change. It reloads the sprite and animation, resets position and palette, plays a sound, then ends
-  the turn after a short timer.'
+status: confirmed
+summary: 'Proposed name: battle_beastFormChangeReloadStep_80152C8. Restores the navi sprite: on its first
+  frame it reloads the sprite and animation, repositions the object on its panel and plays sound 0x100,
+  keeping the sprite forced white. When a 10-frame timer runs out it starts the turn-opening process.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_beastFormChangeReloadStep_80152C8.
+  Restores the navi sprite after a beast form change. It reloads the sprite and animation, resets position
+  and palette, plays a sound, then ends the turn after a short timer.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: after a beast form change.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -30,6 +38,44 @@ evidence:
     clears the palette and sets the hit element to 12.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastFormChangeReloadStep_80152C8
+  result: 8 predictions held on every call that met their condition (11 different calls from 5 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_bl_tom 10; scn_nc_1 1 2 10; scn_w4b_bxa_dustf3 1 3 10; scn_w4b_bxa_tengu 1 10; scn_w4b_bxa_tom
+    1 10
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(sprite_load) >= 1 and calls(sprite_loadAnimationData) >= 1 and calls(sprite_setAnimation)
+      >= 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(sprite_load) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0x100)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 9 and after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: '1'
+    then: calls(sprite_forceWhitePalette) >= 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(battle_beginTurnOpenProcess_80144C0) == (signed(AIAttackVars(r7).StepTimer, 16) <= 1)
+    round: 2
+  - when: calls(battle_beginTurnOpenProcess_80144C0) >= 1
+    then: after(AIAttackVars(r7).HitElement) == 0xC
+    round: 2
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
 - The name battle_beastFormChangeReloadStep assumes the restored form is the navi form. The context does
@@ -45,5 +91,12 @@ changes:
   what: rename sub_80152C8 -> battle_beastFormChangeReloadStep_80152C8
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_beastFormChangeReloadStep_80152C8. Restores the navi sprite after
+    a beast form change. It reloads the sprite and animation, resets position and palette, plays a sound,
+    then ends the turn after a short timer.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80152C8

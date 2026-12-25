@@ -1,10 +1,21 @@
 name: battleObject_initFlyingAttack_80C83B8
 address: '0x080C83B8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_initFlyingAttack_80C83B8. Sets up a flying attack object: places
-  it on its panel, gives it velocity and a flight timer from lookup tables, loads its sprite and collision,
-  and moves it to the update state.'
+  it on its panel at height 0, gives it a nonzero X/Y velocity and a positive flight timer, loads its
+  sprite with an animation chosen by Param2, sets up its collision data with a hit effect, and enters
+  the update state (CurState 4).'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_initFlyingAttack_80C83B8.
+  Sets up a flying attack object: places it on its panel, gives it velocity and a flight timer from lookup
+  tables, loads its sprite and collision, and moves it to the update state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: X/Y velocity from a speed
+  table (Param1) and direction table (Param2); flight timer as a Param2 distance divided by that speed;
+  frees the object if no collision data can be created.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -37,6 +48,37 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C83B8|battleObject_initFlyingAttack_80C83B8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initFlyingAttack_80C83B8
+  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2; scn_c11_3 1 2; scn_w4b_r9_c113 1 2
+  predictions:
+  - when: result(object_createCollisionData, 0) != 0
+    then: after(BattleObject(r5).CurState) == 4 and after(BattleObject(r5).CurAction) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1 and after(BattleObject(r5).ZCoord) == 0
+    round: 2
+  - when: '1'
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 8 and after(BattleObject(r5).CurAnim)
+      == (0x11 if BattleObject(r5).Param2 <= 1 else 0x12)
+    round: 2
+  - when: result(object_createCollisionData, 0) != 0
+    then: calls(object_setupCollisionData) == 1 and arg(object_setCollisionHitEffect, 0) == 1
+    round: 2
+  - when: result(object_createCollisionData, 0) != 0
+    then: after(BattleObject(r5).XVelocity) != 0 or after(BattleObject(r5).YVelocity) != 0
+    round: 2
+  - when: result(object_createCollisionData, 0) != 0
+    then: after(BattleObject(r5).Timer) > 0
+    round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact attack type that uses Param1 and Param2 is not shown in the context. The flight pattern is
@@ -55,5 +97,12 @@ changes:
   what: rename sub_80C83B8 -> battleObject_initFlyingAttack_80C83B8
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_initFlyingAttack_80C83B8. Sets up a flying attack object:
+    places it on its panel, gives it velocity and a flight timer from lookup tables, loads its sprite
+    and collision, and moves it to the update state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C83B8

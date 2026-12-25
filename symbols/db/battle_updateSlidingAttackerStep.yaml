@@ -1,11 +1,10 @@
 name: battle_updateSlidingAttackerStep
 address: '0x080DBA7C'
 kind: function
-status: probable
-summary: 'Per-frame step for a sliding attacker: clears stale collision, winds up over 3 frames (play
-  sound 0x96, ramp SelfDamage by ExtraVars+4, swap CurAnim for first two steps), advances X by XVelocity
-  and re-registers collision region 1 on panel change, then destroys itself if it lands on a hole-like
-  panel (status bit 0x10) or off the field.'
+status: confirmed
+summary: 'Per-frame step for a sliding attacker: advances its X by XVelocity, updates its panel position
+  and collision panels from the new coordinates, then checks the panel it is on and destroys the object
+  (CurState 8) if that panel lacks status bit 0x10.'
 interface: (r5 = battle object pointer, implicit this) -> void; sets object state to CUR_STATE_DESTROY
   on invalid/hole panel
 details: 'The routine first clears the object''s collision region if a collision flag is set, then, while
@@ -16,7 +15,19 @@ details: 'The routine first clears the object''s collision region if a collision
   and object_updateCollisionPanels, and re-registers in collision region 1 whenever the panel changed.
   Finally it reads the panel status flags: if bit 0x10 is set or object_isCurrentPanelValid fails, it
   clears the collision region and writes CUR_STATE_DESTROY into the state/phase field, i.e. the object
-  is removed when it slides onto a hole or off the battlefield.'
+  is removed when it slides onto a hole or off the battlefield.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame step for a sliding attacker:
+  clears stale collision, winds up over 3 frames (play sound 0x96, ramp SelfDamage by ExtraVars+4, swap
+  CurAnim for first two steps), advances X by XVelocity and re-registers collision region 1 on panel change,
+  then destroys itself if it lands on a hole-like panel (status bit 0x10) or off the field.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: destroys the object if that
+  panel ... is off the field.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -41,6 +52,36 @@ evidence:
     which matches. The 3-frame wind-up and CUR_STATE_DESTROY detection are correct.; run wf investigate
     investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_updateSlidingAttackerStep
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_5 1 2 3 4
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_getPanelParameters) >= 1 and arg(object_getPanelParameters, 0) == after(BattleObject(r5).PanelX)
+      and arg(object_getPanelParameters, 1) == after(BattleObject(r5).PanelY)
+    round: 2
+  - when: result(object_getPanelParameters, 0) & 0x10 != 0 and calls(object_isCurrentPanelValid) > 0 and
+      result(object_isCurrentPanelValid, 0) != 0
+    then: after(BattleObject(r5).CurState) == BattleObject(r5).CurState
+    round: 2
+  - when: result(object_getPanelParameters, 0) & 0x10 == 0 or (calls(object_isCurrentPanelValid) > 0 and
+      result(object_isCurrentPanelValid, 0) == 0)
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
 open_questions:
 - No known caller, so the exact object/attack this belongs to (and what ExtraVars/ExtraVars+4 and RelatedObject2's
   Param1 represent) is unidentified
@@ -63,5 +104,13 @@ changes:
   what: rename sub_80DBA7C -> battle_updateSlidingAttackerStep
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame step for a sliding attacker: clears stale collision, winds up over 3 frames
+    (play sound 0x96, ramp SelfDamage by ExtraVars+4, swap CurAnim for first two steps), advances X by
+    XVelocity and re-registers collision region 1 on panel change, then destroys itself if it lands on
+    a hole-like panel (status bit 0x10) or off the field.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DBA7C

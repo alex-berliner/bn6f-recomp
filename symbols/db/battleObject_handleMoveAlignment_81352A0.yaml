@@ -3,9 +3,11 @@ address: '0x081352A0'
 kind: function
 previous_names:
 - sub_81352A0
-status: probable
-summary: Repositions a battle object to the correct column based on its row, or resets its column counter
-  when misaligned, also clearing a chip-related stats byte in that case.
+status: confirmed
+summary: 'Handles the folder''s Regular chip in the menu: it reads the current navi''s Regular chip index
+  from the stats byte chosen by r5+0xC. When the setting is kept, it spawns the sprite records given by
+  r1, keeps the index at r5+0x1C, draws through battle_alignRowCheck_81348DC and sets bit 0 of the flags
+  at r5+0x4C. With no Regular chip (0xFF) it does nothing.'
 interface: (r0 = battle-object/row param table ptr, r1 = ?, r2 = row index, r3 = row param, r4 = alignment
   arg, r5 = ? control struct, r7 = PetStats field offset, r10 = toolkit) -> r0 = 0xff or 1 ; side effects
   writes [r5+0x14], [r5+0x1c], [r5+0x4c], NaviStats byte
@@ -37,6 +39,15 @@ details: '- Saves r4-r7, lr and a 0x14-byte stack frame holding r0, r1, r2, r3, 
   - Finally sets bit 0 of `[r5+0x4c]` (`orr r1, #1`) -- a "row/alignment completed" flag in the caller''s
   per-object scratch struct.
 
+
+  The summary before the check on recorded calls (2026-12-25): Repositions a battle object to the correct
+  column based on its row, or resets its column counter when misaligned, also clearing a chip-related
+  stats byte in that case.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if that chip''s size exceeds
+  Regular Memory it clears the setting by writing 0xFF.
+
   '
 evidence:
 - method: assembly-reading
@@ -59,6 +70,46 @@ evidence:
 
     '
   result: the body read as described above
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_handleMoveAlignment_81352A0
+  result: 8 predictions held on every call that met their condition (8 different calls from 7 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 3; beastsp_r2b 1 6; beastsp_r4 1; beastsp_r6 2; beastsp_r9 5; scn_n_r11_ai3 1; story8
+    1
+  predictions:
+  - when: '1'
+    then: arg(GetCurPETNaviStatsByte, 1) == u8(0x8135310 + u8(r5 + 0xC))
+    round: 2
+  - when: result(GetCurPETNaviStatsByte, 0) == 0xFF
+    then: out(r0) == 0xFF and stores() == 0 and calls(battle_spawnEStructRecordsFromTable_80465A0) ==
+      0 and calls(SetCurPETNaviStatsByte) == 0
+    round: 2
+  - when: result(GetCurPETNaviStatsByte, 0) != 0xFF and calls(SetCurPETNaviStatsByte) == 0
+    then: calls(battle_spawnEStructRecordsFromTable_80465A0) == 1 and arg(battle_spawnEStructRecordsFromTable_80465A0,
+      0) == r1
+    round: 2
+  - when: result(GetCurPETNaviStatsByte, 0) != 0xFF and calls(SetCurPETNaviStatsByte) == 0
+    then: after(u16(r5 + 0x1C)) == result(GetCurPETNaviStatsByte, 0)
+    round: 2
+  - when: result(GetCurPETNaviStatsByte, 0) != 0xFF and calls(SetCurPETNaviStatsByte) == 0
+    then: arg(battle_alignRowCheck_81348DC, 0) == 0x24 and arg(battle_alignRowCheck_81348DC, 1) == r2
+      and arg(battle_alignRowCheck_81348DC, 2) == r3 and arg(battle_alignRowCheck_81348DC, 4) == 6
+    round: 2
+  - when: result(GetCurPETNaviStatsByte, 0) != 0xFF and calls(SetCurPETNaviStatsByte) == 0
+    then: after(u32(r5 + 0x4C)) == (u32(r5 + 0x4C) | 1) and out(r0) == 1
+    round: 2
+  - when: u8(r5 + 0xC) <= 1
+    then: arg(GetCurPETNaviStatsByte, 1) == 0x2e + u8(r5 + 0xC)
+    round: 2
+  - when: result(GetCurPETNaviStatsByte, 0) != 0xFF
+    then: any_arg(GetCurPETNaviStatsByte, 1, 9)
+    round: 2
 open_questions:
 - The exact type of the r5 struct (chip folder scratch vs. some other per-state buffer) -- identifying
   the chipFolder struct (likely oSubMenu or a sibling) would settle it. - The exact meaning of `[r5+0x14]`
@@ -78,3 +129,9 @@ changes:
   what: rename sub_81352A0 -> battleObject_handleMoveAlignment_81352A0
   where: bn6f 98444f5f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Repositions a battle object to the correct column based on its row, or resets its column
+    counter when misaligned, also clearing a chip-related stats byte in that case.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,10 +1,21 @@
 name: aiAttack_launchAndMoveTick_80F97C0
 address: '0x080F97C0'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_launchAndMoveTick_80F97C0. On its first tick, sets up and launches the
-  attack object with a difficulty-scaled velocity and collision data; on later ticks, moves it across
-  the panels each step and ends it when the step timer runs out.'
+status: confirmed
+summary: 'Proposed name: aiAttack_launchAndMoveTick_80F97C0. Drives a travelling enemy attack: the first
+  tick launches it (collision data and region 4, self damage from the attack''s Damage, height zeroed,
+  sound 0x13C). Each later tick moves the object by its X and Y velocity and updates its panels, clearing
+  its collision region once its collision flags show a hit on the other side, and sets HitElement to 0x10
+  (next attack step) when the step timer runs out.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_launchAndMoveTick_80F97C0.
+  On its first tick, sets up and launches the attack object with a difficulty-scaled velocity and collision
+  data; on later ticks, moves it across the panels each step and ends it when the step timer runs out.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the first tick sets velocity
+  and step timer.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -48,6 +59,45 @@ evidence:
   date: '2026-12-15'
   detail: When the step timer goes to zero or below, HitElement is set to 0x10, which ends the attack's
     active phase.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_launchAndMoveTick_80F97C0
+  result: 7 predictions held on every call that met their condition (9 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai8 1 2 3 4 8 29 30 46 58
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) &
+      0xFFFFFFFF) and after(BattleObject(r5).YCoord) == ((BattleObject(r5).YCoord + BattleObject(r5).YVelocity)
+      & 0xFFFFFFFF) and calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels)
+      == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_updateCollisionData) == 1 and arg(object_setCollisionRegion, 0) == 4 and after(AIAttackVars(r7).AttackElement)
+      == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).SelfDamage) == AIAttackVars(r7).Damage
+      and after(BattleObject(r5).Z16) == 0
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x13C) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_clearCollisionRegion) == ((CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      & (0x0A800000 if BattleObject(r5).Alliance == 1 else 0x05800000)) != 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x10 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 open_questions:
 - The exact attack it belongs to is not known, and the meaning of the velocity tables and the 0x10 hit
   element value is not confirmed.
@@ -71,5 +121,12 @@ changes:
   what: rename sub_80F97C0 -> aiAttack_launchAndMoveTick_80F97C0
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_launchAndMoveTick_80F97C0. On its first tick, sets up and launches
+    the attack object with a difficulty-scaled velocity and collision data; on later ticks, moves it across
+    the panels each step and ends it when the step timer runs out.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F97C0

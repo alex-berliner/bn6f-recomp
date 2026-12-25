@@ -1,9 +1,12 @@
 name: npc_renderEntryRows
 address: '0x08128008'
 kind: function
-status: probable
-summary: Renders up to four NPC entry-selection rows (row gfx, secondary gfx, and a text-script name)
-  into BG tile VRAM from per-row buffers, clamped to 4 rows.
+status: confirmed
+summary: 'Draws the visible NPC entry-selection rows: builds the entry event table with flag mask 0x201,
+  then for each of up to four rows, starting at the first-row index (u16 at r5+0x24) and limited by the
+  entry count (u16 at r5+0x1e), renders the row''s text graphics into BG tile VRAM. Row records are 0x20
+  bytes each from dword_2027590, and each row''s buffers and VRAM destinations are 0x5C0 bytes after the
+  previous row''s.'
 interface: '(r5 = state struct: u16 count at +0x1e (clamped <=4), u16 first-row index at +0x24; r0 = 0x201
   flag mask for the table build) -> r0 = clobbered; renders 4 rows max'
 details: 'First calls buildNpcEntryEventTable_81280DC with mask 0x201 to refresh the entry-event table
@@ -13,7 +16,18 @@ details: 'First calls buildNpcEntryEventTable_81280DC with mask 0x201 to refresh
   and +0x10), and a mode-3 text-script draw of 2 tiles from eTextScript201BA00 to 0x6004560, with the
   string selected via the record''s high halfword at +0x1c stored into the toolkit text-renderer state
   ([r10 toolkit]+8). All three calls use dword_86A5D60 as gfx base and write to row buffers offset by
-  0x5C0 per row.'
+  0x5C0 per row.
+
+
+  The summary before the check on recorded calls (2026-12-25): Renders up to four NPC entry-selection
+  rows (row gfx, secondary gfx, and a text-script name) into BG tile VRAM from per-row buffers, clamped
+  to 4 rows.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: each row''s three renders
+  are two row graphics and a text-script name.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -40,6 +54,44 @@ evidence:
     as r4 here). The text-script call stores the high halfword into [r10 toolkit]+8 correctly.; run wf
     investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
     by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check npc_renderEntryRows
+  result: 8 predictions held on every call that met their condition (13 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 4; beastsp_r2b 1 2; beastsp_r6 1 2; menus3 1; scn_w4m_mail 1; story1 1; story2 1;
+    story8 1 2 8 9
+  predictions:
+  - when: '1'
+    then: calls(renderTextGfx_8045F8C) == 3 * min(u16(r5 + 0x1e), 4)
+    round: 2
+  - when: '1'
+    then: calls(buildNpcEntryEventTable_81280DC) == 1 and arg(buildNpcEntryEventTable_81280DC, 0) == 0x201
+    round: 2
+  - when: '1'
+    then: arg(buildNpcEntryEventTable_81280DC, 1) == min(u16(r5 + 0x1e), 4)
+    round: 2
+  - when: u16(r5 + 0x1e) > 0
+    then: arg(renderTextGfx_8045F8C, 1) == after(u8(dword_2027590 + 0x20 * u16(r5 + 0x24) + 0x14))
+    round: 2
+  - when: u16(r5 + 0x1e) > 0
+    then: arg(renderTextGfx_8045F8C, 2) == byte_2017A20 and arg(renderTextGfx_8045F8C, 3) == 0x6004020
+    round: 2
+  - when: u16(r5 + 0x1e) > 0
+    then: any_arg(renderTextGfx_8045F8C, 3, 0x6004320) and any_arg(renderTextGfx_8045F8C, 3, 0x6004560)
+    round: 2
+  - when: u16(r5 + 0x1e) >= 2
+    then: any_arg(renderTextGfx_8045F8C, 3, 0x60045E0) and any_arg(renderTextGfx_8045F8C, 2, byte_2017A20
+      + 0x5C0)
+    round: 2
+  - when: '1'
+    then: unchanged(u16(r5 + 0x24), u16(r5 + 0x1e))
+    round: 2
 coverage:
 - beastsp
 - menus3
@@ -67,5 +119,11 @@ changes:
   what: rename sub_8128008 -> npc_renderEntryRows
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Renders up to four NPC entry-selection rows (row gfx, secondary gfx, and a text-script
+    name) into BG tile VRAM from per-row buffers, clamped to 4 rows.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8128008

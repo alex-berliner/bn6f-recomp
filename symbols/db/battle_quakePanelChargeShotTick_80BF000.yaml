@@ -1,9 +1,16 @@
 name: battle_quakePanelChargeShotTick_80BF000
 address: '0x080BF000'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_quakePanelChargeShotTick_80BF000. Runs one frame of a charge shot attack:
-  shows the charging effect at the arm, fires at frame 70, and ends the phase after frame 90.'
+  on the first frame it shows the charging effect at the arm with a sound, at timer 70 it shows the firing
+  effect at the arm with a sound, and once the timer passes 90 it moves on to phase 4. Timer counts the
+  frames.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_quakePanelChargeShotTick_80BF000.
+  Runs one frame of a charge shot attack: shows the charging effect at the arm, fires at frame 70, and
+  ends the phase after frame 90.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -41,6 +48,41 @@ evidence:
     offset used to place the effects.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_quakePanelChargeShotTick_80BF000
+  result: 6 predictions held on every call that met their condition (20 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 211 212; scn_c12_1 1 2 4 5 211 212 271 272; scn_w4b_r9_c121 1 2 4 5 211 212 271
+    272
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).Timer) == (1 if BattleObject(r5).PhaseInitialized == 0 else BattleObject(r5).Timer
+      + 1)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(spawn_t1_0x0_EffectObject, 4) == 0x4E and calls(PlaySoundEffect)
+      == 1 and calls(getBattleArmPositionMaybe_8018810) == 1 and after(BattleObject(r5).PhaseInitialized)
+      == 4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 70
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(spawn_t1_0x0_EffectObject, 4) == 0x4F and calls(PlaySoundEffect)
+      == 1 and calls(getBattleArmPositionMaybe_8018810) == 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer >= 90
+    then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer < 90
+    then: unchanged(BattleObject(r5).CurPhase)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer != 70
+    then: calls(spawn_t1_0x0_EffectObject) == 0 and calls(PlaySoundEffect) == 0
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact attack the charge shot belongs to is not stated in the context. The name only describes the
@@ -56,5 +98,11 @@ changes:
   what: rename sub_80BF000 -> battle_quakePanelChargeShotTick_80BF000
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_quakePanelChargeShotTick_80BF000. Runs one frame of a charge shot
+    attack: shows the charging effect at the arm, fires at frame 70, and ends the phase after frame 90.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BF000

@@ -1,9 +1,18 @@
 name: battleObject_runCurrentActionHandler_80B931A
 address: '0x080B931A'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_runCurrentActionHandler_80B931A. Looks up the handler for the object''s
-  current action in a table and calls it.'
+status: confirmed
+summary: 'Proposed name: battleObject_runCurrentActionHandler_80B931A. Per-action dispatcher for a battle
+  object that calls a handler according to CurAction: 8 runs the Cust swallow step, 12 the panel region
+  attack tick, and 16 the destroy countdown.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runCurrentActionHandler_80B931A.
+  Looks up the handler for the object''s current action in a table and calls it.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: CurAction 0 picks sub_80B9340;
+  CurAction 4 picks sub_80B9376.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -34,6 +43,28 @@ evidence:
     sub_80B93C6 and battleObject_tickDestroyCountdown_80B9408, all of which are per-action steps.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runCurrentActionHandler_80B931A
+  result: 3 predictions held on every call that met their condition (10 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 6 50 51 171 172; scn_dc_5 2 5 37; scn_x_r11_2 36
+  predictions:
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(battleObject_runCustSwallow) == 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 12
+    then: calls(battleObject_runPanelRegionAttackTick_80B93C6) == 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 16
+    then: calls(battleObject_tickDestroyCountdown_80B9408) == 1 and calls(sub_80B9340) == 0 and calls(sub_80B9376)
+      == 0
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact list of action numbers and what each one means is not fully named in the context.
@@ -48,5 +79,11 @@ changes:
   what: rename sub_80B931A -> battleObject_runCurrentActionHandler_80B931A
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_runCurrentActionHandler_80B931A. Looks up the handler for
+    the object''s current action in a table and calls it.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B931A

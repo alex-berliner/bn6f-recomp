@@ -1,9 +1,16 @@
 name: battleObject_tickPhaseWithColorShader_80BD4BC
 address: '0x080BD4BC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_tickPhaseWithColorShader_80BD4BC. Runs the battle object''s current
-  phase handler from a per-phase table, then applies the object''s color shader.'
+  phase handler, chosen by CurPhase (0: blink out, 4: step forward or fall), then applies the object''s
+  Param4 color shader. It is the per-frame tick that keeps the object''s tint applied while its phase
+  runs.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickPhaseWithColorShader_80BD4BC.
+  Runs the battle object''s current phase handler from a per-phase table, then applies the object''s color
+  shader.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -34,6 +41,30 @@ evidence:
     handlers and not a single fixed behaviour.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickPhaseWithColorShader_80BD4BC
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 18 19; scn_w4b_r9_c111 1 2 18 19
+  predictions:
+  - when: '1'
+    then: calls(battle_blinkOutHandler) + calls(object_stepForwardOrFall) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(battle_blinkOutHandler) == 1 and calls(object_stepForwardOrFall) == 0
+    round: 2
+  - when: BattleObject(r5).CurPhase == 4
+    then: calls(object_stepForwardOrFall) == 1 and calls(battle_blinkOutHandler) == 0
+    round: 2
+  - when: '1'
+    then: calls(battle_applyParam4ColorShader) == 1 and calls(sprite_setColorShader) >= 1
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact meaning of the phase table index and whether the shader is applied every frame or only in
@@ -49,5 +80,11 @@ changes:
   what: rename sub_80BD4BC -> battleObject_tickPhaseWithColorShader_80BD4BC
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickPhaseWithColorShader_80BD4BC. Runs the battle object''s
+    current phase handler from a per-phase table, then applies the object''s color shader.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BD4BC

@@ -3,9 +3,12 @@ address: '0x081197B4'
 kind: function
 previous_names:
 - sub_81197B4
-status: probable
-summary: Refreshes the chip-select submenu's sprite palette based on the currently highlighted chip and
-  its element
+status: confirmed
+summary: 'Keeps the palette of the chip-select submenu''s highlighted chip sprite up to date: it sets
+  the sprite palette when bit 1 of the byte pointed to by r5+0x14 is clear, using the byte at r5+0x13
+  if nonzero, otherwise (for chips without bit 0x20 in data byte 9) the entry of byte_81197F8 indexed
+  by chip data byte 7. When it sets the palette it records the chip id at r5+0xE into r5+0x10 and the
+  byte at r5+0xC into r5+0xD.'
 interface: (r5 = *SubMenu) -> void ; updates SubMenu palette + sprite-setPalette
 details: "Operates on the SubMenu struct whose pointer is kept in r5 by the caller. First asks\n  `submenu_isStateChanged_81198B0`\
   \ whether the submenu state byte has changed since the\n  last update; if not, also checks [r5+0x14]\
@@ -18,7 +21,11 @@ details: "Operates on the SubMenu struct whose pointer is kept in r5 by the call
   \ is used to index the small lookup table\n  `byte_81197F8` at the end of the function to obtain a palette\
   \ index 0..2.\n\n  The chosen palette is then handed to `sprite_setPalette` (which writes it to\n  byte\
   \ 4 of the submenu's sprite struct) and the cached values are committed:\n  [r5+0x10] = previous chip\
-  \ id, [r5+0xD] = previous row, so the next call can\n  detect whether the selection moved.\n"
+  \ id, [r5+0xD] = previous row, so the next call can\n  detect whether the selection moved.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Refreshes the chip-select submenu's sprite palette\
+  \ based on the currently highlighted chip and its element\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: when the submenu state has changed; otherwise to 3 if bit 0x20 of byte\
+  \ 9 of the chip's data is set; element-based (the meaning of chip data byte 7).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +54,37 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, maps, menus3, story2, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_updateChipPalette_81197B4
+  result: 6 predictions held on every call that met their condition (13 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 178; beastsp_r6 1 3 28; beastsp_r9 14586; scn_lib_r11 64; scn_n_r11_ai3 1 22; scn_n_r11_ai5
+    100; story2 39 40; story8 3 35
+  predictions:
+  - when: u8(u32(r5 + 0x14)) & 2 == 0
+    then: calls(sprite_setPalette) == 1
+    round: 2
+  - when: calls(sprite_setPalette) == 0
+    then: u8(u32(r5 + 0x14)) & 2 != 0 and unchanged(u16(r5 + 0x10), u8(r5 + 0xd))
+    round: 2
+  - when: calls(sprite_setPalette) == 1 and u8(r5 + 0x13) != 0
+    then: arg(sprite_setPalette, 0) == u8(r5 + 0x13) and calls(getChip8021DA8) == 0
+    round: 2
+  - when: calls(sprite_setPalette) == 1 and u8(r5 + 0x13) == 0
+    then: calls(getChip8021DA8) == 1 and arg(getChip8021DA8, 0) == u16(r5 + 0xe)
+    round: 2
+  - when: calls(getChip8021DA8) == 1 and u8(result(getChip8021DA8, 0) + 9) & 0x20 == 0
+    then: arg(sprite_setPalette, 0) == u8(byte_81197F8 + u8(result(getChip8021DA8, 0) + 7))
+    round: 2
+  - when: calls(sprite_setPalette) == 1
+    then: after(u16(r5 + 0x10)) == u16(r5 + 0xe) and after(u8(r5 + 0xd)) == u8(r5 + 0xc)
+    round: 2
 open_questions:
 - The exact semantics of byte r5+0x14 (pointer deref then mask 0x2) is unclear — could be a "submenu slot
   dirty" flag the parent sets when the cursor moves over a new chip; would settle by walking the few callers
@@ -64,3 +102,9 @@ changes:
   what: rename sub_81197B4 -> submenu_updateChipPalette_81197B4
   where: bn6f df5b9de6
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Refreshes the chip-select submenu''s sprite palette based on the currently highlighted
+    chip and its element'
+  where: recomp
+  tool: tools/func_claims.py promote

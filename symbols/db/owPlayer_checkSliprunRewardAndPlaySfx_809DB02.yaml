@@ -3,10 +3,10 @@ address: '0x0809DB02'
 kind: function
 previous_names:
 - sub_809DB02
-status: probable
-summary: Overworld-player per-frame check that, when the player's state halfword has bit 0x20 set, runs
-  the four Sliprun event-flag guards and, on the slip-unlock combo, sets the unlock flags and plays a
-  reward SFX.
+status: confirmed
+summary: 'Overworld-player Slip Run unlock check: when bit 0x20 of the halfword at player+0x4C is set,
+  event flags EVENT_IN_SLIPRUN_STATE and 0x173F are unset and flag 0x1716 is set, it sets EVENT_IN_SLIPRUN_STATE
+  and 0x173E and plays sound effect 0x135. It returns that halfword & 0x20.'
 interface: '(r5 = OWPlayer object ptr, r10 = toolkit ptr) -> r0 = preserved halfword & 0x20 ; side effects:
   may set EVENT_IN_SLIPRUN_STATE / EVENT_173E and call PlaySoundEffect(0x35) when EVENT_173F is unset,
   EVENT_1716 is set, and the player is in the slip-run state.'
@@ -23,7 +23,10 @@ details: "- Reads the player's state halfword at [r5 + 0x4C]: `ldrh r0, [r5, r3]
   \ real\" pair), then plays `PlaySoundEffect(0x36 + 0xFF)` = `PlaySoundEffect(0x35)` and falls through\
   \ to loc_809DB4A.\n  - All three direct callees are confirmed wrappers: `TestEventFlagFromImmediate`\
   \ / `SetEventFlagFromImmediate` / `PlaySoundEffect`. The captured-call snapshots have r0==0 (already\
-  \ masked-out halfword), consistent with the AND-and-restore epilogue.\n"
+  \ masked-out halfword), consistent with the AND-and-restore epilogue.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Overworld-player per-frame check that, when the player's state halfword\
+  \ has bit 0x20 set, runs the four Sliprun event-flag guards and, on the slip-unlock combo, sets the\
+  \ unlock flags and plays a reward SFX.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -53,6 +56,40 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owPlayer_checkSliprunRewardAndPlaySfx_809DB02
+  result: 6 predictions held on every call that met their condition (16 different calls from 11 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 5435; beastsp_r2b 18280 18281; beastsp_r6 1243 1244 31573; beastsp_r8 3724; scn_n_r11_ai3
+    1; scn_r4_boss3 111 112; scn_r4_boss4 1; scn_w4b_bxa_dustf3 4; scn_w4b_r9_c122 1 2; scn_w4m_ncs 374;
+    scn_w4m_unl 1
+  predictions:
+  - when: calls(PlaySoundEffect) > 0
+    then: arg(PlaySoundEffect, 0) == 0x135
+    round: 2
+  - when: '1'
+    then: out(r0) == (u16(r5 + 0x4c) & 0x20)
+    round: 2
+  - when: (u16(r5 + 0x4c) & 0x20) == 0
+    then: stores() == 0 and calls(PlaySoundEffect) == 0 and calls(TestEventFlagFromImmediate) == 0
+    round: 2
+  - when: calls(PlaySoundEffect) == 1
+    then: after(event_flag(0x173E)) == 1 and calls(SetEventFlagFromImmediate) == 2 and after(event_flag(arg(TestEventFlagFromImmediate,
+      0) * 256 + arg(TestEventFlagFromImmediate, 1))) == 1
+    round: 2
+  - when: event_flag(0x173F) or not event_flag(0x1716)
+    then: calls(PlaySoundEffect) == 0 and calls(SetEventFlagFromImmediate) == 0
+    round: 2
+  - when: (u16(r5 + 0x4c) & 0x20) != 0 and not event_flag(0x173F) and event_flag(0x1716)
+    then: calls(PlaySoundEffect) == (not event_flag(arg(TestEventFlagFromImmediate, 0) * 256 + arg(TestEventFlagFromImmediate,
+      1)))
+    round: 2
 open_questions:
 - The exact player-side field semantics for halfword at +0x4C (the OWPlayer struct reserves 0x4C as `u16
   Unk_4c`); it plausibly overlaps JoypadHeld or a state copy, but the absolute fields touched on r5 are
@@ -73,3 +110,10 @@ changes:
   what: rename sub_809DB02 -> owPlayer_checkSliprunRewardAndPlaySfx_809DB02
   where: bn6f 06d70503
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Overworld-player per-frame check that, when the player''s state halfword has bit 0x20
+    set, runs the four Sliprun event-flag guards and, on the slip-unlock combo, sets the unlock flags
+    and plays a reward SFX.'
+  where: recomp
+  tool: tools/func_claims.py promote

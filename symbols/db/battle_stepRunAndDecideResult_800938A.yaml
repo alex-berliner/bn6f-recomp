@@ -3,10 +3,11 @@ address: '0x0800938A'
 kind: function
 previous_names:
 - sub_800938A
-status: probable
-summary: 'Drives the "pre-result / run-away" sub-phase of battle: validates chip hand, runs the inner
-  battle step, and then decides which battle-result code (0x8, 0x10, 0x14, 0x18, 0x1c, 0x20) to store
-  into BattleState.Index_01.'
+status: confirmed
+summary: 'Drives the pre-result sub-phase of battle: on first entry clears the dword_203CA70 record, runs
+  the battle main step, then checks the outcome. Outcome 0 carries on; a nonzero outcome stores the next
+  PhaseIndex (8 for outcome 6, resetting the step state; otherwise 0x10, 0x14, 0x18, 0x1c or 0x20 by outcome
+  and battle mode). Returns 0.'
 interface: '(no args via registers; toolkit/BattleState ptr in r10) -> r0 = 0 ; side effects: writes BattleState.Unk_03,
   BattleState.Index_01, BattleState.Unk_02_03, BattleState.Unk_1e, clears dword_203CA70 record, calls
   several battle helpers.'
@@ -32,7 +33,11 @@ details: "- Entry guard: `ldrb r0, [r5,#oBattleState_Unk_03]` (r5 holds the Batt
   \ (one of the standard battle-result codes).\n  - Although `eOWPlayer` and `200A008` are touched, the\
   \ structure being modified is actually the battle's secondary struct at 0x0200A008 (the chip-hand /\
   \ player-area struct), not the overworld player object - the helpers `eStruct200A008_setUnk00`/`setUnk03`\
-  \ are reused as convenient mutators.\n"
+  \ are reused as convenient mutators.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Drives the \"pre-result / run-away\" sub-phase of battle: validates chip hand, runs the inner battle\
+  \ step, and then decides which battle-result code (0x8, 0x10, 0x14, 0x18, 0x1c, 0x20) to store into\
+  \ BattleState.Index_01.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ the PhaseIndex choice depending on battle effects; resets the step state for outcomes other than 6.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -71,6 +76,50 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_stepRunAndDecideResult_800938A
+  result: 8 predictions held on every call that met their condition (24 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1513 15216 16538; beastsp_r2b 31295; beastsp_r6 3311 7768 10396; menus2 2227; scn_n_r11_ai3
+    1 2 1137; scn_st_r11_gs 1 2 609 3860; scn_w4b_bxa_dustf3 1 2 584; scn_w4b_r9_c111 5335; scn_w4b_r9_c121
+    7412; scn_w4b_r9_c122 1 5997; scn_w4m_cs_ug 291; story8 385
+  predictions:
+  - when: result(someChipHandValidationHappensHere_800B090, 0) == 0
+    then: after(BattleState(r5).PhaseIndex) == BattleState(r5).PhaseIndex and calls(setTwoStructs_800A840)
+      == 0
+    round: 2
+  - when: result(someChipHandValidationHappensHere_800B090, 0) == 6
+    then: after(BattleState(r5).PhaseIndex) == 8 and after(BattleState(r5).StatePhase) == 0 and after(BattleState(r5).SubPhaseInitFlag)
+      == 0
+    round: 2
+  - when: result(someChipHandValidationHappensHere_800B090, 0) == 1
+    then: arg(setTwoStructs_800A840, 0) == 1 and after(BattleState(r5).BustingLevelCategory) == (result(battle_bustingLevelCategoryForEffect_800AF84,
+      0) & 0xFF) and after(BattleState(r5).PhaseIndex) in [0x10, 0x14, 0x18, 0x1c, 0x20]
+    round: 2
+  - when: result(someChipHandValidationHappensHere_800B090, 0) == 1 and result(GetBattleMode, 0) in [4,
+      5, 8]
+    then: after(BattleState(r5).PhaseIndex) == (0x18 if result(GetBattleMode, 0) == 4 else 0x1c if result(GetBattleMode,
+      0) == 5 else 0x20)
+    round: 2
+  - when: result(someChipHandValidationHappensHere_800B090, 0) == 2
+    then: arg(setTwoStructs_800A840, 0) == 2 and after(BattleState(r5).PhaseIndex) in [0x10, 0x14]
+    round: 2
+  - when: '1'
+    then: calls(clearDword_203CA70Record_80084C0) == (BattleState(r5).SubPhaseInitFlag == 0)
+    round: 2
+  - when: '1'
+    then: calls(battle_runMainStep_800801C) == 1 and calls(someChipHandValidationHappensHere_800B090)
+      == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 open_questions:
 - Whether r5 holds `BattleStatePtr` directly or the toolkit `r10` is being used to derive it - the contract
   lists r10 as a preserved callee-clobber and the caller sets up r5; the precise caller is not in the
@@ -90,3 +139,10 @@ changes:
   what: rename sub_800938A -> battle_stepRunAndDecideResult_800938A
   where: bn6f d0265620
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Drives the "pre-result / run-away" sub-phase of battle: validates chip hand, runs the
+    inner battle step, and then decides which battle-result code (0x8, 0x10, 0x14, 0x18, 0x1c, 0x20) to
+    store into BattleState.Index_01.; taken out as wrong against the assembly: run-away sub-phase'
+  where: recomp
+  tool: tools/func_claims.py promote

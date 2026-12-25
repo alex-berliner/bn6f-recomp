@@ -1,18 +1,31 @@
 name: battle_setVelocityTowardTargetPanel
 address: '0x08113CC8'
 kind: function
-status: probable
-summary: Sets a battle object's XVelocity/YVelocity and a duration byte at +0x6E so it moves from its
-  current panel to a target panel at offsets +0x6C/+0x6D, using 16.16 fixed-point velocity ±0x140000 on
-  the non-zero axis and a diagonal ratio from SWI 6 (svc 6) signed division on the other axis.
+status: confirmed
+summary: 'Aims a battle object''s glide from its current panel to the target panel (column byte at +0x6C,
+  row byte at +0x6D): when the column differs, XVelocity is ±0x140000, the frame count at +0x6E is twice
+  the column distance and YVelocity is the row distance times 0x180000 divided by that count.'
 interface: (r5 = battle object; r0/r1 unused on entry) -> r0 = 0 on return; writes oBattleObject_XVelocity/YVelocity
   and byte +0x6E (frame counter)
-details: Reads the object's current PanelX/PanelY and a target stored at offsets 0x6C/0x6D, then computes
+details: 'Reads the object''s current PanelX/PanelY and a target stored at offsets 0x6C/0x6D, then computes
   deltas. If dx != 0, XVelocity is set to ±0x140000 (20 px/frame, sign of dx) and YVelocity = 0x180000
   * dx / dy via SWI 6 signed division (so the path is diagonal toward the target); otherwise YVelocity
   = ±0xC0000 alone. The counter byte at +0x6E is set to 2*delta (of the non-zero axis), acting as the
   duration of the dash, and is set to 1 when already at the target. Uses the standard BN6 battle-object
   layout (oBattleObject_* fields); velocity values are 16.16 fixed point.
+
+
+  The summary before the check on recorded calls (2026-12-25): Sets a battle object''s XVelocity/YVelocity
+  and a duration byte at +0x6E so it moves from its current panel to a target panel at offsets +0x6C/+0x6D,
+  using 16.16 fixed-point velocity ±0x140000 on the non-zero axis and a diagonal ratio from SWI 6 (svc
+  6) signed division on the other axis.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if only the row differs, XVelocity
+  is 0, YVelocity is ±0xC0000 and the count is twice the row distance; if already on the target panel,
+  both velocities are 0 and the count is 1.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +46,33 @@ evidence:
     better matches; calling it ''frame counter'' is fine since it doubles the panel distance to give a
     duration.; run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_setVelocityTowardTargetPanel
+  result: 4 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1 2 3 5
+  predictions:
+  - when: u8(r5+0x6C) != BattleObject(r5).PanelX
+    then: signed(after(BattleObject(r5).XVelocity),32) == (0x140000 if u8(r5+0x6C) > BattleObject(r5).PanelX
+      else -0x140000)
+    round: 2
+  - when: u8(r5+0x6C) != BattleObject(r5).PanelX
+    then: after(u8(r5+0x6E)) == 2 * abs(u8(r5+0x6C) - BattleObject(r5).PanelX)
+    round: 2
+  - when: u8(r5+0x6C) != BattleObject(r5).PanelX
+    then: signed(after(BattleObject(r5).YVelocity),32) == (1 if u8(r5+0x6D) >= BattleObject(r5).PanelY
+      else -1) * (abs(u8(r5+0x6D) - BattleObject(r5).PanelY) * 0x180000 // (2 * abs(u8(r5+0x6C) - BattleObject(r5).PanelX)))
+    round: 2
+  - when: '1'
+    then: only(BattleObject(r5), XVelocity, YVelocity, ExtraWord6c) and unchanged(u8(r5+0x6C), u8(r5+0x6D),
+      u8(r5+0x6F))
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -55,5 +95,13 @@ changes:
   what: rename sub_8113CC8 -> battle_setVelocityTowardTargetPanel
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets a battle object''s XVelocity/YVelocity and a duration byte at +0x6E so it moves
+    from its current panel to a target panel at offsets +0x6C/+0x6D, using 16.16 fixed-point velocity
+    ±0x140000 on the non-zero axis and a diagonal ratio from SWI 6 (svc 6) signed division on the other
+    axis.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8113CC8

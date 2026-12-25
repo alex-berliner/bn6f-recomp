@@ -1,10 +1,10 @@
 name: battle_spawnTypeFObjectsAhead
 address: '0x080E0754'
 kind: function
-status: probable
-summary: Battle-object state routine that, once, spawns one or three element-carrying type-0xF objects
-  (at the row's edge panel or in front of a matching panel), then counts 60 frames before advancing to
-  action 0xC.
+status: confirmed
+summary: Battle-object attack step that on its first call spawns type-0xF objects (when Param1 is 0, at
+  most one, using the row's edge panel search; otherwise it scans the panels in front and spawns either
+  three or none), then waits out a 60-frame timer and moves to action 0xC.
 interface: (r5 = battle object; r4 = alliance, r6 = damageCounterDisabler + Z16Save, r2 = element passed
   to callee) -> r0 = spawned object header or 0; sets oBattleObject_Timer and oBattleObject_PhaseInitialized.
 details: 'Runs per frame with r5 as the owning battle object. While PhaseInitialized is 0 it performs
@@ -15,7 +15,18 @@ details: 'Runs per frame with r5 as the owning battle object. While PhaseInitial
   values (r6 = damageAndStaminaDisabler + Z16Save), and the spawned header gets flag 0x10 OR-ed in. After
   spawning, Timer is set to 0x3C (60 frames) and phase to 4; every subsequent call decrements Timer, and
   when it expires sets CurAction = 0xC and phase = 0. byte_80E07D0 looks like a small parameter table
-  (0x20 values) used elsewhere in this object''s definition.'
+  (0x20 values) used elsewhere in this object''s definition.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-object state routine that, once,
+  spawns one or three element-carrying type-0xF objects (at the row''s edge panel or in front of a matching
+  panel), then counts 60 frames before advancing to action 0xC.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: three are spawned only if
+  the scan of the panels in front succeeds.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +45,48 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E0754
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnTypeFObjectsAhead
+  result: 8 predictions held on every call that met their condition (16 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 61; beastsp_r9 1; menus2 1; menus3 1 2; scn_nc_1 1; scn_nc_3 1 2 61; scn_nc_4 1
+    2 61; story2 1 2 61
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: calls(battle_spawnTypeFObjectInitState_80C6548) == 0 and calls(object_spawnType3) == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param1 == 0
+    then: calls(object_getEdgePanelMatchingRow) == 1 and calls(battle_scanPanelsInFront_800D58C) == 0
+      and calls(battle_spawnTypeFObjectInitState_80C6548) <= 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param1 != 0
+    then: calls(battle_scanPanelsInFront_800D58C) == 1 and calls(object_getEdgePanelMatchingRow) == 0
+      and calls(battle_spawnTypeFObjectInitState_80C6548) in [0, 3]
+    round: 2
+  - when: calls(battle_spawnTypeFObjectInitState_80C6548) > 0
+    then: arg(battle_spawnTypeFObjectInitState_80C6548, 4) == BattleObject(r5).Alliance and arg(battle_spawnTypeFObjectInitState_80C6548,
+      6) == ((u32(r5 + 0x2c) + BattleObject(r5).Z16Save) & 0xFFFFFFFF)
+    round: 2
+  - when: calls(battle_spawnTypeFObjectInitState_80C6548) > 0 and result(battle_spawnTypeFObjectInitState_80C6548,
+      0) != 0
+    then: after(BattleObject(result(battle_spawnTypeFObjectInitState_80C6548, 0)).Flags) & 0x10 != 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 59 and after(BattleObject(r5).PhaseInitialized) == 4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurAction) == 0xC and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 2
 coverage:
 - beastsp
 - menus2
@@ -56,5 +109,12 @@ changes:
   what: rename sub_80E0754 -> battle_spawnTypeFObjectsAhead
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object state routine that, once, spawns one or three element-carrying type-0xF
+    objects (at the row''s edge panel or in front of a matching panel), then counts 60 frames before advancing
+    to action 0xC.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E0754

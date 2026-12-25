@@ -3,9 +3,11 @@ address: '0x08003BF4'
 kind: function
 previous_names:
 - sub_8003BF4
-status: probable
-summary: 'Per-frame overworld render: walks the OWPlayerObject list, projects/culls/queues visible sprites
-  into OAM and records the palette count.'
+status: confirmed
+summary: 'Per-frame overworld rendering of the player object: if its visible flag (2) is set, it projects
+  and culls it, makes its graphics resident and queues its sprite pieces into OAM. Otherwise it clears
+  the sprite render data pointer and only projects it if flag 1 is set; in every case it then records
+  the palette count.'
 interface: '() -> void ; side effects: queues OAM pieces, increments palette count at 0x0200f389, no caller-visible
   return.'
 details: "Loop variable r1 starts at 1, end (exclusive) at r0=1 (i.e. exactly one object, the OWPlayerObject\
@@ -16,7 +18,9 @@ details: "Loop variable r1 starts at 1, end (exclusive) at r0=1 (i.e. exactly on
   \  palette count into byte_200F389. Step by r5 += 0xc8 (one OWPlayerObject stride).\n  Despite r0/r1\
   \ being passed in via callee-save at entry (r10/lr contract), inside the function\n  r0 is immediately\
   \ forced to 1 and r1 to 0, so the function really runs once over the player\n  object — the contract\
-  \ just reflects the overworld tick's saved r10/r5-r9 context.\n"
+  \ just reflects the overworld tick's saved r10/r5-r9 context.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Per-frame overworld render: walks the OWPlayerObject list, projects/culls/queues\
+  \ visible sprites into OAM and records the palette count.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +48,42 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMapObject_renderAll_8003BF4
+  result: 6 predictions held on every call that met their condition (17 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 61628; beastsp_r11 7982 7983; beastsp_r2b 16794 119604 119605; beastsp_r6 2063; beastsp_r8
+    15640; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1 140; scn_w4b_r9_c122 1; scn_w4m_bc 800; scn_w4m_cs_ug
+    1 2; scn_w4m_unl 1; story8 5905
+  predictions:
+  - when: (OWPlayerObject.Flags & 2) != 0
+    then: calls(sprite_projectAndCull) == 1 and calls(sprite_ensureGfxResident) == 1 and calls(sprite_queueFramePieces)
+      == 1
+    round: 2
+  - when: (OWPlayerObject.Flags & 2) != 0
+    then: arg(sprite_queueFramePieces, 0) == 2 and arg(sprite_queueFramePieces, 1) == 0x60 and arg(sprite_queueFramePieces,
+      5) - arg(sprite_projectAndCull, 0) == 0x74
+    round: 2
+  - when: (OWPlayerObject.Flags & 2) == 0
+    then: after(OWPlayerObject.SpriteRenderDataPtr) == 0 and calls(sprite_queueFramePieces) == 0 and calls(sprite_ensureGfxResident)
+      == 0
+    round: 2
+  - when: (OWPlayerObject.Flags & 3) == 1
+    then: calls(sprite_projectAndCull) == 1
+    round: 2
+  - when: (OWPlayerObject.Flags & 3) == 0
+    then: calls(sprite_projectAndCull) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_recordPaletteCountToGroupSlot_80028C0) == 1 and arg(sprite_recordPaletteCountToGroupSlot_80028C0,
+      0) == 0
+    round: 2
 open_questions:
 - 'Why the contract reads r10/lr at entry but r0/r1 are immediately overwritten: likely r10 holds the
   toolkit and r5 holds eOWPlayerObject; the lifter recorded the saved-r10/lr pair as the call-site contract.'
@@ -58,6 +98,12 @@ changes:
   what: rename sub_8003BF4 -> owMapObject_renderAll_8003BF4
   where: bn6f 0fc2dd04
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame overworld render: walks the OWPlayerObject list, projects/culls/queues visible
+    sprites into OAM and records the palette count.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:d1b6caa4fb0395a5
   range: 0x08003BF4-0x08003C70

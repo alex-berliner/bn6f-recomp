@@ -1,9 +1,20 @@
 name: battleObject_updateSlidingProjectile_80CC8BA
 address: '0x080CC8BA'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_updateSlidingProjectile_80CC8BA. Moves a projectile sideways across
-  the battlefield, plays its launch sound on the first frame, and destroys it once it leaves valid panels.'
+  the battlefield: the first call plays launch sound 0xB3 and sets XVelocity from a speed table indexed
+  by Param1, times the front direction. Each later call adds the velocity to X, updates its panel and
+  collision, and checks whether its current panel is valid.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_updateSlidingProjectile_80CC8BA.
+  Moves a projectile sideways across the battlefield, plays its launch sound on the first frame, and destroys
+  it once it leaves valid panels.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: once it leaves the valid panels
+  clears its collision region and puts it in the destroy state (CurState 8).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -30,6 +41,37 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC8BA|battleObject_updateSlidingProjectile_80CC8BA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_updateSlidingProjectile_80CC8BA
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 2 3 4 60 143
+  predictions:
+  - when: BattleObject(r5).CurPhase != 0
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+      and unchanged(BattleObject(r5).YCoord)
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) == 4 and calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect,
+      0) == 0xB3
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).XVelocity) == (u32(byte_80CC908 + BattleObject(r5).Param1 * 4) * result(object_getFrontDirection,
+      0)) & 0xFFFFFFFF
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0
+    then: calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels) == 1 and
+      calls(object_isCurrentPanelValid) == 1 and calls(PlaySoundEffect) == 0
+    round: 2
+  - when: calls(object_isCurrentPanelValid) == 1 and result(object_isCurrentPanelValid, 0) != 0
+    then: unchanged(BattleObject(r5).CurState) and calls(object_clearCollisionRegion) == 0
+    round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The caller is a collision resolver rather than a dispatcher, so it is not certain this is a projectile
@@ -45,5 +87,12 @@ changes:
   what: rename sub_80CC8BA -> battleObject_updateSlidingProjectile_80CC8BA
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_updateSlidingProjectile_80CC8BA. Moves a projectile sideways
+    across the battlefield, plays its launch sound on the first frame, and destroys it once it leaves
+    valid panels.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CC8BA

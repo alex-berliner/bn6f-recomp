@@ -1,21 +1,29 @@
 name: m4a_plyXcmdDispatch_814FD54
 address: '0x0814FD54'
 kind: function
-status: probable
-summary: 'Sound driver track command: reads the next command byte from the track''s command pointer and calls the
-  handler from the 4-byte table off_81C06C0 with r0 and r1 unchanged.'
-interface: (r0 = music player info, r1 = track pointer with command pointer at +0x40) -> returns what the handler
-  leaves; r2, r3 clobbered; handler called through rfu_callFuncByPtr_814DA68 (bx r2)
-details: 'Loads the byte at [[r1+0x40]], advances the pointer by 1 and stores it back, indexes off_81C06C0 by that
-  byte (lsl #2) and calls the handler through the shared bx-r2 thunk, then returns to its caller. It is installed
-  into offset 0x70 of iSoundDriverFunctionTable (libs.s:23602). The extended-command meaning follows the standard
-  m4a ply_xcmd layout (cmdPtr at +0x40); the individual handlers were not read here.'
+status: confirmed
+summary: 'Sound driver track command: reads the next command byte from the track''s command pointer (at
+  +0x40), advances the pointer past it, and calls the handler that byte selects from the 4-byte-entry
+  table at 0x081C06C0, passing r0 and r1 unchanged.'
+interface: (r0 = music player info, r1 = track pointer with command pointer at +0x40) -> returns what
+  the handler leaves; r2, r3 clobbered; handler called through rfu_callFuncByPtr_814DA68 (bx r2)
+details: 'Loads the byte at [[r1+0x40]], advances the pointer by 1 and stores it back, indexes off_81C06C0
+  by that byte (lsl #2) and calls the handler through the shared bx-r2 thunk, then returns to its caller.
+  It is installed into offset 0x70 of iSoundDriverFunctionTable (libs.s:23602). The extended-command meaning
+  follows the standard m4a ply_xcmd layout (cmdPtr at +0x40); the individual handlers were not read here.
+
+
+  The summary before the check on recorded calls (2026-12-25): Sound driver track command: reads the next
+  command byte from the track''s command pointer and calls the handler from the 4-byte table off_81C06C0
+  with r0 and r1 unchanged.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-05'
-  detail: ldr r2,[r1,#0x40]; ldrb r3,[r2]; add r2,#1; str r2,[r1,#0x40]; ldr r2,=off_81C06C0; lsl r3,r3,#2; add
-    r3,r3,r2; ldr r2,[r3]; bl rfu_callFuncByPtr_814DA68 (= bx r2); pop {r0}; bx r0. Installed at libs.s:23602 (str
-    r0,[r1,#0x70]).
+  detail: ldr r2,[r1,#0x40]; ldrb r3,[r2]; add r2,#1; str r2,[r1,#0x40]; ldr r2,=off_81C06C0; lsl r3,r3,#2;
+    add r3,r3,r2; ldr r2,[r3]; bl rfu_callFuncByPtr_814DA68 (= bx r2); pop {r0}; bx r0. Installed at libs.s:23602
+    (str r0,[r1,#0x70]).
   refs:
   - bn6f/asm/libs.s:26208
   - bn6f/asm/libs.s:23602
@@ -29,16 +37,41 @@ evidence:
   result: 0814fd54 14228
 - method: runtime
   date: '2026-12-05'
-  detail: 'interventions on title_mash_a (first executed at game frame 245; null deterministic): skip: display_io@246
-    x12, sound_io@246 x2, screen@32 x60 HUNG; return:0: display_io@246 x12, sound_io@246 x2, screen@32 x60 HUNG;
-    return:1: display_io@246 x12, sound_io@246 x2, screen@32 x60 HUNG. Screenshots: the title screen (Megaman 6
-    logo) hangs: the game freezes at frame 246 in skip, return:0 and return:1 alike; the screen content differs
-    from baseline from then on (diff over the whole logo). Verdict probable: A hang with every intervention shows
-    the sound driver''s command dispatch is on the path of the main loop timing, not which command it dispatches.'
+  detail: 'interventions on title_mash_a (first executed at game frame 245; null deterministic): skip:
+    display_io@246 x12, sound_io@246 x2, screen@32 x60 HUNG; return:0: display_io@246 x12, sound_io@246
+    x2, screen@32 x60 HUNG; return:1: display_io@246 x12, sound_io@246 x2, screen@32 x60 HUNG. Screenshots:
+    the title screen (Megaman 6 logo) hangs: the game freezes at frame 246 in skip, return:0 and return:1
+    alike; the screen content differs from baseline from then on (diff over the whole logo). Verdict probable:
+    A hang with every intervention shows the sound driver''s command dispatch is on the path of the main
+    loop timing, not which command it dispatches.'
   refs:
   - build-wf-runs/discover-20261205-063746/intervene
   reproduce: ./wf intervene --function 0x0814FD54 --intervention skip --route title_mash_a --frames 120
   result: 'skip: display_io@246 x12, sound_io@246 x2, screen@32 x60 HUNG'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check m4a_plyXcmdDispatch_814FD54
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
+  predictions:
+  - when: '1'
+    then: arg(rfu_callFuncByPtr_814DA68, 2) == u32(0x081C06C0 + 4 * u8(u32(r1 + 0x40)))
+    round: 2
+  - when: '1'
+    then: arg(rfu_callFuncByPtr_814DA68, 3) == 0x081C06C0 + 4 * u8(u32(r1 + 0x40))
+    round: 2
+  - when: '1'
+    then: arg(rfu_callFuncByPtr_814DA68, 0) == r0 and arg(rfu_callFuncByPtr_814DA68, 1) == r1
+    round: 2
+  - when: '1'
+    then: after(u32(r1 + 0x40)) >= u32(r1 + 0x40) + 1
+    round: 2
 sources:
 - discovery batch 46, static draft (run discover-20261205-061911)
 previous_names:
@@ -56,3 +89,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sound driver track command: reads the next command byte from the track''s command pointer
+    and calls the handler from the 4-byte table off_81C06C0 with r0 and r1 unchanged.'
+  where: recomp
+  tool: tools/func_claims.py promote

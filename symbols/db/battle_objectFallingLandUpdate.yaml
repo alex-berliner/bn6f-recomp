@@ -1,20 +1,33 @@
 name: battle_objectFallingLandUpdate
 address: '0x080DC018'
 kind: function
-status: probable
-summary: 'Per-frame update for an airborne battle object: while timer is nonzero, moves it by its velocities
-  and updates collision panels; on timer expiry, snaps to grid coords, zeros Z, and if the panel isn''t
-  already a hole it either cracks (ExtraVars[5]==1) or breaks it, optionally spawning effect object 5,
-  playing SOUND_HIT_BOMB_1, and shaking the camera (ExtraVars[4] nonzero), then sets CurAction=8, phase=0,
-  region=1, and clears header flag 0x2.'
+status: confirmed
+summary: 'Per-frame update of a falling battle object: counts Timer down and meanwhile moves it by its
+  X and Z velocities and updates its panels; on expiry it lands on its panel (Z = 0), sets CurAction 8,
+  phase 0, collision region 1 and hides the object (clears flag 0x02). If the panel''s flags match 0x0F800010,
+  it also spawns effect 5 and plays a sound.'
 interface: (r5 = battle object) -> void; sets CurAction=8 and phase 0 on landing, clears object header
   flag bit 2
-details: While oBattleObject_Timer is nonzero it adds XVelocity to X and ZVelocity to Z, re-derives panel
+details: 'While oBattleObject_Timer is nonzero it adds XVelocity to X and ZVelocity to Z, re-derives panel
   coords, and updates collision panels. On timer expiry it zeroes Z and reads panel status; if the panel
   is a hole (mask 0xF800010) it spawns effect object 5, plays SOUND_HIT_BOMB_1, and if ExtraVars[4] triggers
   a camera shake (mag 1, dur 0xF). ExtraVars[5]==1 makes it crack the panel instead of breaking it. It
   then sets CollisionData region to 1, CurAction to 8, phase to 0, and clears object header flag 0x2 (likely
   the airborne/no-collision flag).
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for an airborne battle
+  object: while timer is nonzero, moves it by its velocities and updates collision panels; on timer expiry,
+  snaps to grid coords, zeros Z, and if the panel isn''t already a hole it either cracks (ExtraVars[5]==1)
+  or breaks it, optionally spawning effect object 5, playing SOUND_HIT_BOMB_1, and shaking the camera
+  (ExtraVars[4] nonzero), then sets CurAction=8, phase=0, region=1, and clears header flag 0x2.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: breaks the panel on an ordinary
+  landing; a mode byte chooses to leave (0), crack (1) or break the panel; the sound is the bomb hit sound;
+  the camera shake is optional.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +51,53 @@ evidence:
     proposed name ''battle_objectFallingLandUpdate'' is reasonable since it handles a falling object''s
     landing behavior.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectFallingLandUpdate
+  result: 10 predictions held on every call that met their condition (8 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 17 33; scn_w4b_r9_c111 1 2 17 33
+  predictions:
+  - when: BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+      and after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity) & 0xFFFFFFFF
+      and unchanged(BattleObject(r5).YCoord)
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels) == 1 and
+      calls(object_breakPanel) == 0
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: calls(object_setCoordinatesFromPanels) >= 1 and after(BattleObject(r5).ZCoord) == 0
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 8 and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).Region) == 1
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).Flags) == BattleObject(r5).Flags & 0xFD
+    round: 2
+  - when: BattleObject(r5).Timer == 1 and result(object_getPanelParameters, 0) & 0x0F800010 != 0
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(spawn_t1_0x0_EffectObject, 4) == 5 and calls(PlaySoundEffect)
+      >= 1
+    round: 2
+  - when: BattleObject(r5).Timer >= 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: calls(camera_initShakeEffect_80302a8) > 0
+    then: BattleObject(r5).Timer == 1 and result(object_getPanelParameters, 0) & 0x0F800010 != 0
+    round: 2
+  - when: BattleObject(r5).Timer == 1 and result(object_getPanelParameters, 0) & 0x0F800010 != 0
+    then: calls(object_breakPanel) + calls(object_crackPanel) <= 1
+    round: 2
 open_questions:
 - Which attack spawns this object (caller unknown), and exact meaning of header flag bit 0x2 and CurAction
   8
@@ -57,5 +117,14 @@ changes:
   what: rename sub_80DC018 -> battle_objectFallingLandUpdate
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for an airborne battle object: while timer is nonzero, moves it by its
+    velocities and updates collision panels; on timer expiry, snaps to grid coords, zeros Z, and if the
+    panel isn''t already a hole it either cracks (ExtraVars[5]==1) or breaks it, optionally spawning effect
+    object 5, playing SOUND_HIT_BOMB_1, and shaking the camera (ExtraVars[4] nonzero), then sets CurAction=8,
+    phase=0, region=1, and clears header flag 0x2.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DC018

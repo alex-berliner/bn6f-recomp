@@ -1,9 +1,10 @@
 name: battle_tutFullSynchroTextStep
 address: '0x0800951E'
 kind: function
-status: probable
-summary: 'Battle-tutorial step: shows the Full Synchro tutorial text once, waits for the chatbox to close,
-  then records whether Full Synchro was achieved and advances the tutorial state.'
+status: confirmed
+summary: 'Battle-tutorial step for Full Synchro: on the first visit it starts script 0xA of TextScriptBattleTutFullSynchro
+  and sets SubPhaseInitFlag to 4. Once chatbox flag 0x80 is clear, it sets PhaseIndex to 0x10 or 0x14
+  according to GetBattleEffects, and clears StatePhase and SubPhaseInitFlag.'
 interface: (r5 = *BattleState) -> void; writes oBattleState_PhaseIndex (0x10/0x14), sets oBattleState_SubPhaseInitFlag
   = 4, zeroes oBattleState_StatePhaseAndInitFlag; flags set by callee branches
 details: 'Uses r5 as a battle-state struct (fields oBattleState_SubPhaseInitFlag, oBattleState_PhaseIndex,
@@ -12,7 +13,19 @@ details: 'Uses r5 as a battle-state struct (fields oBattleState_SubPhaseInitFlag
   active/box open) and bail while set. Once the box is free, GetBattleEffects is consulted: bit 1 of the
   mask selects 0x10 (synchro done) vs 0x14 (not done), which is stored in oBattleState_PhaseIndex as the
   value the tutorial logic later reads. Finally StatePhaseAndInitFlag is cleared to 0, moving the tutorial
-  to its next phase. Only meaningful during the Full Synchro battle tutorial.'
+  to its next phase. Only meaningful during the Full Synchro battle tutorial.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-tutorial step: shows the Full Synchro
+  tutorial text once, waits for the chatbox to close, then records whether Full Synchro was achieved and
+  advances the tutorial state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: both outcomes of the choice
+  0x10 if bit value 2 of GetBattleEffects is set, else 0x14 (only one call reached it, so only one outcome
+  ran).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +42,37 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0800951E
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_tutFullSynchroTextStep
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 112; menus2 1 2 3 183
+  predictions:
+  - when: u8(r5 + 3) == 0
+    then: calls(chatbox_runScript) == 1 and arg(chatbox_runScript, 0) == TextScriptBattleTutFullSynchro
+      and arg(chatbox_runScript, 1) == 0xA
+    round: 2
+  - when: u8(r5 + 3) == 0
+    then: after(u8(r5 + 3)) == 4 and after(u8(r5 + 1)) == u8(r5 + 1)
+    round: 2
+  - when: u8(r5 + 3) != 0
+    then: arg(chatbox_mask_eFlags2009F38, 0) == 0x80 and calls(chatbox_runScript) == 0
+    round: 2
+  - when: u8(r5 + 3) != 0 and result(chatbox_mask_eFlags2009F38, 0) != 0
+    then: unchanged(u8(r5 + 1), u8(r5 + 3)) and calls(GetBattleEffects) == 0
+    round: 2
+  - when: u8(r5 + 3) != 0 and result(chatbox_mask_eFlags2009F38, 0) == 0
+    then: after(u8(r5 + 1)) == (0x10 if result(GetBattleEffects, 0) & 2 else 0x14)
+    round: 2
+  - when: u8(r5 + 3) != 0 and result(chatbox_mask_eFlags2009F38, 0) == 0
+    then: after(u8(r5 + 2)) == 0 and after(u8(r5 + 3)) == 0
+    round: 2
 coverage:
 - beastsp
 - menus2
@@ -46,5 +90,11 @@ changes:
   what: rename sub_800951E -> battle_tutFullSynchroTextStep
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-tutorial step: shows the Full Synchro tutorial text once, waits for the chatbox
+    to close, then records whether Full Synchro was achieved and advances the tutorial state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_800951E

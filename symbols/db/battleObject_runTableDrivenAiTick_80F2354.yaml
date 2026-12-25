@@ -3,13 +3,26 @@ address: '0x080F2354'
 kind: function
 previous_names:
 - sub_80F2354
-status: probable
-summary: 'Proposed name: battleObject_runTableDrivenAiTick_80F2354. Navi battle object main dispatch:
-  indexes four AI tables by AIData.AIIndex * 4 , actions off_80F2410, the ai_eventuallyRunsAIAttack_801AF44
-  flag table off_80F23AC, off_80F2474, off_80F25A0 , and decrements AIData.ChipLockoutTimer.'
+status: confirmed
+summary: 'Proposed name: battleObject_runTableDrivenAiTick_80F2354. Main per-frame AI tick of a navi battle
+  object: it hands the entry for AIData.AIIndex in the table at 0x80F23AC to ai_eventuallyRunsAIAttack_801AF44
+  so attacks can run, counts AIData.ChipLockoutTimer down toward zero, and presents the object''s collision
+  data.'
 details: 'Body (asm31.s:124253-124292): long-calls [off_80F2410 + AIIndex*4], then ai_eventuallyRunsAIAttack_801AF44([off_80F23AC
   + AIIndex*4]), then [off_80F2474 + ...] and [off_80F25A0 + ...]; GetBattleMode == 10 -> sub_800E9FA;
-  ChipLockoutTimer countdown; object_presentCollisionData.'
+  ChipLockoutTimer countdown; object_presentCollisionData.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runTableDrivenAiTick_80F2354.
+  Navi battle object main dispatch: indexes four AI tables by AIData.AIIndex * 4 , actions off_80F2410,
+  the ai_eventuallyRunsAIAttack_801AF44 flag table off_80F23AC, off_80F2474, off_80F25A0 , and decrements
+  AIData.ChipLockoutTimer.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: it runs handlers picked from
+  tables by AIData.AIIndex.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -38,6 +51,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2354|battleObject_runTableDrivenAiTick_80F2354'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runTableDrivenAiTick_80F2354
+  result: 4 predictions held on every call that met their condition (23 different calls from 13 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battle 1; beastsp_r1 1 1902; beastsp_r2a 2942 4949; beastsp_r2b 1 2804 4090 21920 37838 37839;
+    beastsp_r3 1; beastsp_r6 1 9529 9530; scn_c11_1 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1 2; scn_n_r11_aie
+    1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
+  predictions:
+  - when: '1'
+    then: calls(ai_eventuallyRunsAIAttack_801AF44) >= 1 and any_arg(ai_eventuallyRunsAIAttack_801AF44,
+      0, u32(0x80F23AC + AIData(BattleObject(r5).AIDataPtr).AIIndex * 4))
+    round: 2
+  - when: '1'
+    then: after(AIData(BattleObject(r5).AIDataPtr).ChipLockoutTimer) == max(AIData(BattleObject(r5).AIDataPtr).ChipLockoutTimer
+      - 1, 0)
+    round: 2
+  - when: '1'
+    then: calls(object_presentCollisionData) >= 1
+    round: 2
+  - when: '1'
+    then: calls(GetBattleMode) >= 1
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -58,3 +99,10 @@ changes:
   what: rename sub_80F2354 -> battleObject_runTableDrivenAiTick_80F2354
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_runTableDrivenAiTick_80F2354. Navi battle object main dispatch:
+    indexes four AI tables by AIData.AIIndex * 4 , actions off_80F2410, the ai_eventuallyRunsAIAttack_801AF44
+    flag table off_80F23AC, off_80F2474, off_80F25A0 , and decrements AIData.ChipLockoutTimer.'
+  where: recomp
+  tool: tools/func_claims.py promote

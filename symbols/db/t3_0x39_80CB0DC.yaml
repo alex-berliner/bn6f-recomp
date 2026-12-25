@@ -1,25 +1,69 @@
 name: t3_0x39_80CB0DC
 address: '0x080CB0DC'
 kind: function
-status: probable
-summary: 'Per-frame driver for a type 0x39 (DivemanWave) battle object: runs the state handler picked by its current
-  state, then ticks its sprite with the time-stop variant when Param1 is 4, otherwise the paused variant.'
+status: confirmed
+summary: 'Per-frame driver of the battle object with index 0x39: it runs the handler for its current state
+  (0 initialise, 4 act unless frozen, 8 destroy), then updates its sprite with the time-stop updater when
+  Param1 is 4 and with the paused-aware updater otherwise.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame driver for a type 0x39
+  (DivemanWave) battle object: runs the state handler picked by its current state, then ticks its sprite
+  with the time-stop variant when Param1 is 4, otherwise the paused variant.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: DivemanWave attack object.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function indexes a three-entry handler table by oBattleObject_CurState, calls the chosen handler,
-    then branches on oBattleObject_Param1 == 4 to pick object_updateSpriteTimestop or object_updateSpritePaused.
+  detail: The function indexes a three-entry handler table by oBattleObject_CurState, calls the chosen
+    handler, then branches on oBattleObject_Param1 == 4 to pick object_updateSpriteTimestop or object_updateSpritePaused.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The t3_0x39 prefix matches the object type 0x39 that spawnDivemanWaveObject_80CB1E2 creates, and the scene
-    per-frame caller refers to this function as a per-frame type handler. The handler table pattern matches t3_0x3a_80CB284.
+  detail: The t3_0x39 prefix matches the object type 0x39 that spawnDivemanWaveObject_80CB1E2 creates,
+    and the scene per-frame caller refers to this function as a per-frame type handler. The handler table
+    pattern matches t3_0x3a_80CB284.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x39_80CB0DC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x39_80CB0DC
+  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 4 5 97 98; beastsp_r2b 1 2 4 5 103 104; beastsp_r6 1 2 4 5 103 104
+  predictions:
+  - when: '1'
+    then: BattleObject(r5).Index == 0x39 and calls(object_updateSpriteTimestop) + calls(object_updateSpritePaused)
+      == 1
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battleObject_beastOutInit_80CB10C) == 1 and calls(battleObject_tickActionUnlessFrozen_80CB154)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battleObject_tickActionUnlessFrozen_80CB154) == 1 and calls(battleObject_beastOutInit_80CB10C)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(battle_objectDestroyThunk) >= 1 and calls(battleObject_tickActionUnlessFrozen_80CB154)
+      == 0
+    round: 2
+  - when: BattleObject(r5).Param1 == 4
+    then: calls(object_updateSpriteTimestop) == 1 and calls(object_updateSpritePaused) == 0
+    round: 2
+  - when: BattleObject(r5).Param1 != 4
+    then: calls(object_updateSpritePaused) == 1 and calls(object_updateSpriteTimestop) == 0
+    round: 2
 open_questions:
-- The state 0 handler is named battleObject_beastOutInit_80CB10C, which describes a Beast-Out setup and seems an
-  odd fit for a DivemanWave object, so that name may be wrong. The meaning of states 1 and 2 beyond their callee
-  names, and of the Param1 value 4, is not known. The scene per-frame caller's own description (recording a palette
-  count) does not match a dispatch role, so that caller link is weak.
+- The state 0 handler is named battleObject_beastOutInit_80CB10C, which describes a Beast-Out setup and
+  seems an odd fit for a DivemanWave object, so that name may be wrong. The meaning of states 1 and 2
+  beyond their callee names, and of the Param1 value 4, is not known. The scene per-frame caller's own
+  description (recording a palette count) does not match a dispatch role, so that caller link is weak.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -27,3 +71,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame driver for a type 0x39 (DivemanWave) battle object: runs the state handler
+    picked by its current state, then ticks its sprite with the time-stop variant when Param1 is 4, otherwise
+    the paused variant.'
+  where: recomp
+  tool: tools/func_claims.py promote

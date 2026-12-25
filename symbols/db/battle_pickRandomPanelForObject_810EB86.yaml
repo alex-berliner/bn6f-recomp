@@ -1,10 +1,15 @@
 name: battle_pickRandomPanelForObject_810EB86
 address: '0x0810EB86'
 kind: function
-status: probable
-summary: 'Proposed name: battle_pickRandomPanelForObject_810EB86. Picks a random panel for the object.
-  It loads an alliance-dependent parameter set from a table and then calls the random panel picker with
-  it.'
+status: confirmed
+summary: 'Proposed name: battle_pickRandomPanelForObject_810EB86. Picks a random panel for the battle
+  object: it loads the pair of panel parameters for the object''s alliance from a ROM table, passes them
+  to the random panel picker sub_8015C94 and returns the picker''s result.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_pickRandomPanelForObject_810EB86.
+  Picks a random panel for the object. It loads an alliance-dependent parameter set from a table and then
+  calls the random panel picker with it.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -33,6 +38,37 @@ evidence:
   date: '2026-12-15'
   detail: battle_getObjPanelXy is a caller and uses this result for the object's panel coordinates, which
     fits a panel choice step.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_pickRandomPanelForObject_810EB86
+  result: 6 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 2; scn_battles1_virus2 1
+  predictions:
+  - when: '1'
+    then: calls(sub_8015C94)==1
+    round: 2
+  - when: '1'
+    then: calls(GetAllianceDependentPanelParamArgs)==1 and arg(GetAllianceDependentPanelParamArgs,3)>=0x08000000
+    round: 2
+  - when: '1'
+    then: result(GetAllianceDependentPanelParamArgs,2)==u32(arg(GetAllianceDependentPanelParamArgs,3)+8*BattleObject(r5).Alliance)
+      and result(GetAllianceDependentPanelParamArgs,3)==u32(arg(GetAllianceDependentPanelParamArgs,3)+8*BattleObject(r5).Alliance+4)
+    round: 2
+  - when: '1'
+    then: arg(sub_8015C94,2)==result(GetAllianceDependentPanelParamArgs,2) and arg(sub_8015C94,3)==result(GetAllianceDependentPanelParamArgs,3)
+    round: 2
+  - when: '1'
+    then: out(r0)==result(sub_8015C94,0) and out(r1)==result(sub_8015C94,1)
+    round: 2
+  - when: '1'
+    then: changed(u32(ePrimaryRngSeed))
+    round: 2
 open_questions:
 - What the selected parameter entry contains beyond the panel data, and which action uses the random panel
   pick.
@@ -56,5 +92,12 @@ changes:
   what: rename sub_810EB86 -> battle_pickRandomPanelForObject_810EB86
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_pickRandomPanelForObject_810EB86. Picks a random panel for the
+    object. It loads an alliance-dependent parameter set from a table and then calls the random panel
+    picker with it.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810EB86

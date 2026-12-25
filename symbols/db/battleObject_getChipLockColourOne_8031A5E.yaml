@@ -3,9 +3,9 @@ address: '0x08031A5E'
 kind: function
 previous_names:
 - sub_8031A5E
-status: probable
-summary: Thin wrapper that returns the chip-lockout palette index 3 (locked) by forwarding `r0 = 1` to
-  the chip-lockout colour helper and returning its result.
+status: confirmed
+summary: Thin wrapper that calls battle_aiIndexToActorCount_8031980 with r0 = 1 and returns its result,
+  3, without changing any memory.
 interface: () -> r0 = 3 (carry set in all captured snapshots); no side effects
 details: "Body is three instructions: push lr, mov r0,#1, bl sub_8031980, pop pc. It hard-codes\n  the\
   \ argument 1 before tail-calling `sub_8031980` (whose summary says it returns 3 when\n  some chip-lockout\
@@ -15,7 +15,9 @@ details: "Body is three instructions: push lr, mov r0,#1, bl sub_8031980, pop pc
   \ / battle flow (likely\n  `sub_8031902`, just below this routine in `asm03_0.s`). Because the routine\
   \ takes no\n  real arguments and only re-issues the call, it is functionally equivalent to\n  `sub_8031980(1)`;\
   \ the indirection exists so the call site can be patched independently\n  of the helper. No struct field\
-  \ is read or written here.\n"
+  \ is read or written here.\n\nThe summary before the check on recorded calls (2026-12-25): Thin wrapper\
+  \ that returns the chip-lockout palette index 3 (locked) by forwarding `r0 = 1` to the chip-lockout\
+  \ colour helper and returning its result.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -39,6 +41,31 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_getChipLockColourOne_8031A5E
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_bc 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(battle_aiIndexToActorCount_8031980) == 1 and arg(battle_aiIndexToActorCount_8031980, 0)
+      == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == result(battle_aiIndexToActorCount_8031980, 0)
+    round: 2
+  - when: '1'
+    then: out(r0) == 3
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - Which chip-lockout condition is being requested (the literal argument 1 to the callee
 - isn't otherwise documented); confirming it would need `sub_8031980`'s full body or a
@@ -54,6 +81,12 @@ changes:
   what: rename sub_8031A5E -> battleObject_getChipLockColourOne_8031A5E
   where: bn6f dfa12bf8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Thin wrapper that returns the chip-lockout palette index 3 (locked) by forwarding `r0
+    = 1` to the chip-lockout colour helper and returning its result.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:28ead64f42251e44
   range: 0x08031A5E-0x08031A68

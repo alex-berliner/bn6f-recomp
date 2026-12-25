@@ -1,20 +1,33 @@
 name: battle_pickRandomPanelInHalf
 address: '0x080BF192'
 kind: function
-status: probable
-summary: Picks a random valid panel from the battle object's own or enemy field half (selected by alliance,
-  mirrored for facing), filtering out the RelatedObject1's panel and panels failing object_checkPanelParameters
-  with required flag 0x10 and forbidden flags 0xF800000.
+status: confirmed
+summary: 'Picks a random target panel: it lists panels with a field filter chosen by the object''s alliance,
+  gets a flip direction from the object''s alliance and its facing combined with r0, and checks the listed
+  panels for flag 0x10 and none of 0xF800000. It returns a randomly picked panel as r0 = column, r1 =
+  row, or r0 = 0 if none is picked.'
 interface: (r0 = direction/x-offset base, r5 = active battle object) -> r0 = panel x (low 3 bits), r1
   = panel y (high nibble); r0 = 0 if no valid panel was found
-details: Reads oBattleObject_DirectionFlip (XORed with r0) and oBattleObject_Alliance, then object_getFlipDirection
+details: 'Reads oBattleObject_DirectionFlip (XORed with r0) and oBattleObject_Alliance, then object_getFlipDirection
   turns that into a horizontal flip offset stored at sp+0x1c. The alliance index selects one of two 8-byte
   entries in off_80BF224 (0x4000000/0 vs 0x8000000/0, i.e. own-half vs enemy-half panel filter) which
   object_getPanelsFiltered uses to fill a local panel list (x|y<<4 bytes at sp+8, count in r7). Each listed
-  panel is skipped if it matches the RelatedObject1 object's PanelX/PanelY, or if object_checkPanelParameters(x+flip,
+  panel is skipped if it matches the RelatedObject1 object''s PanelX/PanelY, or if object_checkPanelParameters(x+flip,
   y, 0x10, 0xF800000) rejects it (requires flag 0x10 set, e.g. normal panel, and flags 0xF800000 clear,
   e.g. not hole/blocked). If any candidates remain, GetPositiveSignedRNG plus SWI 6 (Div) picks rand %
   count, and the chosen byte is decoded back into r0 = x (flip already applied) and r1 = y.
+
+
+  The summary before the check on recorded calls (2026-12-25): Picks a random valid panel from the battle
+  object''s own or enemy field half (selected by alliance, mirrored for facing), filtering out the RelatedObject1''s
+  panel and panels failing object_checkPanelParameters with required flag 0x10 and forbidden flags 0xF800000.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: shifts each one by a column
+  step (only the arguments to object_getFlipDirection are tested, not the shift); keeps those that are
+  RelatedObject1''s panel.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -42,6 +55,36 @@ evidence:
     by chance). Name is otherwise accurate.; run wf investigate investigate-20261018-230610; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_pickRandomPanelInHalf
+  result: 5 predictions held on every call that met their condition (8 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 3 4; scn_c12_1 1 2; scn_w4b_r9_c121 1 2
+  predictions:
+  - when: out(r0) != 0
+    then: calls(GetPositiveSignedRNG) == 1 and out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1)
+      <= 3
+    round: 2
+  - when: '1'
+    then: calls(object_getPanelsFiltered) == 1 and arg(object_getPanelsFiltered, 2) == (0x4000000 if BattleObject(r5).Alliance
+      == 0 else 0x8000000) and arg(object_getPanelsFiltered, 3) == 0
+    round: 2
+  - when: '1'
+    then: arg(object_getFlipDirection, 0) == BattleObject(r5).Alliance and arg(object_getFlipDirection,
+      1) == (BattleObject(r5).DirectionFlip ^ r0)
+    round: 2
+  - when: calls(object_checkPanelParameters) >= 1
+    then: arg(object_checkPanelParameters, 2) == 0x10 and arg(object_checkPanelParameters, 3) == 0xF800000
+    round: 2
+  - when: calls(GetPositiveSignedRNG) == 0
+    then: out(r0) == 0 and calls(object_checkPanelParameters) == result(object_getPanelsFiltered, 0)
+    round: 2
 open_questions:
 - What caller sub_80BE8AE does with the returned x/y (attack target vs movement destination) and what
   the 0x10 / 0xF800000 panel-flag masks mean exactly in this game's panel state encoding
@@ -65,5 +108,12 @@ changes:
   what: rename sub_80BF192 -> battle_pickRandomPanelInHalf
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Picks a random valid panel from the battle object''s own or enemy field half (selected
+    by alliance, mirrored for facing), filtering out the RelatedObject1''s panel and panels failing object_checkPanelParameters
+    with required flag 0x10 and forbidden flags 0xF800000.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BF192

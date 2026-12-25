@@ -3,10 +3,11 @@ address: '0x080CA61A'
 kind: function
 previous_names:
 - sub_80CA61A
-status: probable
-summary: 'Per-frame update of a bouncing panel-break attack object: tears down stale collision data, applies
-  Z hop until apex, moves X and counts panel-bounces off the column edge, refreshes panels, and finally
-  destroys the object.'
+status: confirmed
+summary: 'Per-frame update of an attack object: it refreshes its collision data, rises by ZVelocity until
+  it is 0x14 pixels high, then travels along X by XVelocity, using up one of its Param1 count when an
+  IsR2BetweenR0AndR1 check succeeds. It is destroyed (hidden, collision region cleared, CurState 8) when
+  it hits something or leaves the valid panels.'
 interface: '(r5 = battle object) -> void ; side effects: mutates BattleObject fields (X, Z, ZVelocity,
   PanelX/PanelY, header Flags, CurState), removes and re-presents collision data, may destroy object'
 details: 'Entry is the standard battle-object updater shape: r5 holds the object, lr is the caller''s
@@ -46,6 +47,15 @@ details: 'Entry is the standard battle-object updater shape: r5 holds the object
   the bounce count (snap_story2_12 captured call shows non-zero `Param1`), and on every subsequent frame
   the engine dispatches into this updater.
 
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update of a bouncing panel-break
+  attack object: tears down stale collision data, applies Z hop until apex, moves X and counts panel-bounces
+  off the column edge, refreshes panels, and finally destroys the object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: panel-break (attack object);
+  each time it passes a panel centre; destroyed when the count runs out.
+
   '
 evidence:
 - method: assembly-reading
@@ -77,6 +87,50 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_updatePanelBreakBounce_80CA61A
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_updatePanelBreakBounce_80CA61A
+  result: 9 predictions held on every call that met their condition (24 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 4 8 12 30; beastsp_r6 1 7 13 15; scn_n_r11_ai3 1 7 15 51; scn_n_r11_ai5 33; scn_w4b_bxa_dustf3
+    1 7 13 15 84; story8 1 4 7 15 28
+  predictions:
+  - when: calls(object_getCoordinatesForPanels) > 0
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) % 0x100000000
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision == 0 and (BattleObject(r5).ZCoord
+      >> 16) < 0x14
+    then: after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity) % 0x100000000
+      and unchanged(BattleObject(r5).XCoord)
+    round: 2
+  - when: '1'
+    then: (calls(object_getCoordinatesForPanels) > 0) == (CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision
+      == 0 and (BattleObject(r5).ZCoord >> 16) >= 0x14)
+    round: 2
+  - when: calls(IsR2BetweenR0AndR1) > 0
+    then: after(BattleObject(r5).Param1) == (BattleObject(r5).Param1 - (1 if result(IsR2BetweenR0AndR1,
+      0) != 0 else 0)) % 256
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision != 0
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
+  - when: calls(object_isCurrentPanelValid) > 0 and result(object_isCurrentPanelValid, 0) == 0
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
+  - when: calls(object_clearCollisionRegion) > 0
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).Flags) & 2 == 0
+    round: 2
+  - when: calls(object_setPanelsFromCoordinates) > 0
+    then: calls(object_updateCollisionPanels) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1 and calls(object_presentCollisionData) >= 1
+    round: 2
 sources:
 - discovery session 2026-10-14 batch 38 (outside model minimax/MiniMax-M3)
 changes:
@@ -88,6 +142,13 @@ changes:
   what: rename sub_80CA61A -> battleObject_updatePanelBreakBounce_80CA61A
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update of a bouncing panel-break attack object: tears down stale collision
+    data, applies Z hop until apex, moves X and counts panel-bounces off the column edge, refreshes panels,
+    and finally destroys the object.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:f37058daf08d8721
   range: 0x080CA61A-0x080CA686

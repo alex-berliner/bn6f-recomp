@@ -3,9 +3,10 @@ address: '0x08031570'
 kind: function
 previous_names:
 - sub_8031570
-status: probable
-summary: Tests whether a battle-object cell rectangle intersects a fixed rectangle from a PanelData-like
-  struct, returning 1 on hit.
+status: confirmed
+summary: 'Geometric hit test: checks which side of the line through (r2, r4) and (r3, r5) the point whose
+  x and y are the two words at r0 lies on. Returns 1 when the cross-product value x*(r5-r4) + y*(r2-r3)
+  + r3*r4 - r2*r5 is negative in 32-bit signed arithmetic, else 0, and changes no memory.'
 interface: (r0 = panelStructPtr, r2 = rectX, r3 = rectY, r4 = rectW, r5 = rectH) -> r0 = 0|1 ; side effects
   none
 details: "Computes r6 = r5 - r4 and r7 = r2 - r3, then r3 = r4*r6 (??) — the assembly as written shows\
@@ -16,7 +17,9 @@ details: "Computes r6 = r5 - r4 and r7 = r2 - r3, then r3 = r4*r6 (??) — the a
   \  (`cmp r5,#0; bge -> mov r0,#1`), else 0. `r1` is unused in this caller snapshot (0x6ab2 is just the\
   \ panel struct's +0xC field).\n  Structure accessed at r0 has two u32 fields at offsets 0x0 and 0x4\
   \ followed by a u32 +0x8 (zero in all snapshots).\n  Caller sub_80311F4 re-runs setup and uses the returned\
-  \ boolean to trigger an effect; sub_80319FE/sub_8031BFA consume r0 as a hit flag.\n"
+  \ boolean to trigger an effect; sub_80319FE/sub_8031BFA consume r0 as a hit flag.\n\nThe summary before\
+  \ the check on recorded calls (2026-12-25): Tests whether a battle-object cell rectangle intersects\
+  \ a fixed rectangle from a PanelData-like struct, returning 1 on hit.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -26,8 +29,8 @@ evidence:
     r4, r7` plus `add r3, r3, r4` / `add r5, r5, r3` build a weighted signed overlap value. - Final `cmp
     r5,#0; bge loc_8031590` then returns 0 (no hit) or 1 (hit); exit flags in snapshots exactly match
     `mov r0,#1` setting C, vs `-ZC-` for 0. - Caller sub_80311F4 description explicitly mentions "when
-    battleObject_isHitByPanelRectangle_8031570 reports a hit/non-zero event" → consistent hit-test boolean use. - Captured exit values
-    are exactly 0 or 1, no other range observed across 40 hits.'
+    battleObject_isHitByPanelRectangle_8031570 reports a hit/non-zero event" → consistent hit-test boolean
+    use. - Captured exit values are exactly 0 or 1, no other range observed across 40 hits.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08031570
@@ -41,6 +44,25 @@ evidence:
 
     '
   result: battles1, beastsp, fuzz, maps, story3, story4, story5, story6, story8
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_isHitByPanelRectangle_8031570
+  result: 2 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 6; beastsp_r2b 1 9; beastsp_r6 1 10; beastsp_r8 1 15; scn_w4m_bc 1 4; story8 1 13
+  predictions:
+  - when: '1'
+    then: out(r0) == (1 if signed((u32(r0) * (r5 - r4) + u32(r0 + 4) * (r2 - r3) + r3 * r4 - r2 * r5)
+      & 0xffffffff, 32) < 0 else 0)
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - What the r0 struct actually represents (PanelData has only u16s at 0x0 and 0x2, not two u32s — could
   be an inline panel rectangle or a per-cell rectangle embedded in a battle object).
@@ -59,3 +81,9 @@ changes:
   what: rename sub_8031570 -> battleObject_isHitByPanelRectangle_8031570
   where: bn6f f043a75e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Tests whether a battle-object cell rectangle intersects a fixed rectangle from a PanelData-like
+    struct, returning 1 on hit.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,27 +1,79 @@
 name: _sprite_loadAnimationData
 address: '0x03006730'
 kind: function
-status: probable
-summary: Reads the current animation and frame data for a sprite object and stores the frame pointer, frame duration,
-  attribute flags and palette row for it.
+status: confirmed
+summary: Looks up the current animation of the sprite object in r5 in its animation resource (with one
+  of two layouts, chosen by bit 7 of SpriteFlags2) and stores the animation and frame data pointers, frame
+  duration, frame flags and palette row, so the sprite can be displayed.
+details: 'The summary before the check on recorded calls (2026-12-25): Reads the current animation and
+  frame data for a sprite object and stores the frame pointer, frame duration, attribute flags and palette
+  row for it.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function takes the animation index from the object, looks it up in the animation resource table, and
-    writes the sub-frame pointer and the frame data pointer back to the object. It then sets the frame duration,
-    attribute flags, and a palette row taken from the high nibble of a byte in the frame data.
+  detail: The function takes the animation index from the object, looks it up in the animation resource
+    table, and writes the sub-frame pointer and the frame data pointer back to the object. It then sets
+    the frame duration, attribute flags, and a palette row taken from the high nibble of a byte in the
+    frame data.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A flag bit 0x80 in the sprite flags selects one of two data layouts, with different offsets for the duration
-    and attribute bytes. Both branches end at the same palette row step.
+  detail: A flag bit 0x80 in the sprite flags selects one of two data layouts, with different offsets
+    for the duration and attribute bytes. Both branches end at the same palette row step.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: _sprite_update calls it on each update, and sprite_loadAnimationData and its pointer-provided variant
-    reach it after locating the sprite data. The routine is the common animation loader.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_sprite_loadAnimationData' bn6f | grep -v '// symdb:'
+  detail: _sprite_update calls it on each update, and sprite_loadAnimationData and its pointer-provided
+    variant reach it after locating the sprite data. The routine is the common animation loader.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_sprite_loadAnimationData' bn6f | grep -v '//
+    symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/sprite.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check _sprite_loadAnimationData
+  result: 9 predictions held on every call that met their condition (11 different calls from 7 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r11 3072; scn_n_r11_ai3 1; scn_st_r11_gs 3; scn_w4b_bxa_dustf3 1 31; scn_w4b_r9_c122
+    1 3; scn_w4m_cs_ug 1 172; scn_w4m_unl 1 10
+  predictions:
+  - when: (u8(r5 + 3) & 0x80) == 0
+    then: after(u32(r5 + 0x1c)) == u32(r5 + 0x18) + u32(u32(r5 + 0x18))
+    round: 2
+  - when: (u8(r5 + 3) & 0x80) == 0
+    then: after(u32(r5 + 0x20) == u32(r5 + 0x18) + u32(u32(r5 + 0x1c) + 8) + u32(u32(r5 + 0x18) + u32(u32(r5
+      + 0x1c) + 8) + 4 * u8(r5)))
+    round: 2
+  - when: (u8(r5 + 3) & 0x80) != 0
+    then: after(u32(r5 + 0x1c)) == u32(r5 + 0x18) + u32(u32(r5 + 0x18) + 4 * u8(r5))
+    round: 2
+  - when: (u8(r5 + 3) & 0x80) != 0
+    then: after(u32(r5 + 0x20) == u32(r5 + 0x18) + u32(u32(r5 + 0x1c) + 8) + u32(u32(r5 + 0x18) + u32(u32(r5
+      + 0x1c) + 8)))
+    round: 2
+  - when: (u8(r5 + 3) & 0x80) == 0
+    then: after(u8(r5 + 1) == u8(u32(r5 + 0x20) + 1))
+    round: 2
+  - when: (u8(r5 + 3) & 0x80) != 0
+    then: after(u8(r5 + 1) == u8(u32(r5 + 0x1c) + 0x10))
+    round: 2
+  - when: (u8(r5 + 3) & 0x80) == 0
+    then: after(u8(r5 + 2) == u8(u32(r5 + 0x20) + 2))
+    round: 2
+  - when: (u8(r5 + 3) & 0x80) != 0
+    then: after(u8(r5 + 2) == u8(u32(r5 + 0x1c) + 0x12))
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 5) == u8(u32(r5 + 0x18) + u32(u32(r5 + 0x1c) + 0xc) + u32(u32(r5 + 0x18) + u32(u32(r5
+      + 0x1c) + 0xc) + 4 * u8(u32(r5 + 0x20))) + 4) >> 4)
+    round: 2
 open_questions:
-- What the 0x80 flag means in game terms is not shown. The two layouts are not identified as specific sprite kinds.
+- What the 0x80 flag means in game terms is not shown. The two layouts are not identified as specific
+  sprite kinds.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +81,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reads the current animation and frame data for a sprite object and stores the frame pointer,
+    frame duration, attribute flags and palette row for it.'
+  where: recomp
+  tool: tools/func_claims.py promote

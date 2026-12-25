@@ -3,9 +3,10 @@ address: '0x080011D6'
 kind: function
 previous_names:
 - sub_80011D6
-status: probable
-summary: Returns 1 if an overworld object (or NPC) lies within a signed-axis-aligned cube of half-extent
-  `r4` around the point `(r0, r1)` on the XY plane with both Z extents checked `>= 0`; 0 otherwise.
+status: confirmed
+summary: 'Proximity test for overworld objects: returns 1 if point (r0, r1) lies in the square of half-extent
+  r4 around point (r2, r3) on the XY plane, that is -r4 <= r0 - r2 < r4 and -r4 <= r1 - r3 < r4, and 0
+  otherwise.'
 interface: (r0 = X0 unsigned fixed, r1 = Y0 unsigned fixed, r2 = X1 unsigned fixed, r3 = Y1 unsigned fixed,
   r4 = half-extent in q16.16 + Z-extent also r4) -> r0 = 0/1
 details: "- `sub r0, r0, r2; add r0, r0, r4` computes `|X0 - X1| + half`; same for Y. With fixed-point\
@@ -20,7 +21,9 @@ details: "- `sub r0, r0, r2; add r0, r0, r4` computes `|X0 - X1| + half`; same f
   \ is the giveaway that the operands are actually compared as magnitudes.\n  - Captured entry pairs `(X0,Y0)`\
   \ and `(X1,Y1)` all differ by small signed deltas (the high bits of each fixed point), and exit r0 is\
   \ always 0 in the snapshots — so `2*r4` (the threshold) is small enough that none of the captured pairs\
-  \ qualified.\n"
+  \ qualified.\n\nThe summary before the check on recorded calls (2026-12-25): Returns 1 if an overworld\
+  \ object (or NPC) lies within a signed-axis-aligned cube of half-extent `r4` around the point `(r0,\
+  \ r1)` on the XY plane with both Z extents checked `>= 0`; 0 otherwise.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +47,35 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check overworldObject_withinBoxCheck_signed_80011D6
+  result: 5 predictions held on every call that met their condition (16 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2 449 455; beastsp_r2a 1 2 21 22 1027 1047; beastsp_r2b 1 2 1550 1551 21370 23417
+  predictions:
+  - when: '1'
+    then: out(r0) == (1 if (((r0 - r2 + r4) & 0xffffffff) < ((r4 * 2) & 0xffffffff) and ((r1 - r3 + r4)
+      & 0xffffffff) < ((r4 * 2) & 0xffffffff)) else 0)
+    round: 2
+  - when: signed(r4, 32) >= 0 and abs(signed(r0 - r2, 32)) > signed(r4, 32)
+    then: out(r0) == 0
+    round: 2
+  - when: signed(r4, 32) >= 0 and abs(signed(r1 - r3, 32)) > signed(r4, 32)
+    then: out(r0) == 0
+    round: 2
+  - when: signed(r4, 32) > 0 and abs(signed(r0 - r2, 32)) < signed(r4, 32) and abs(signed(r1 - r3, 32))
+      < signed(r4, 32)
+    then: out(r0) == 1
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - Whether r4 holds the half-extent in fixed-point pixels or a pixel count (the low 16 bits are not observable
   in caller contexts). The `2*r4` doubling suggests r4 is half; if r4 is already the full extent, the
@@ -67,3 +99,9 @@ changes:
   what: rename sub_80011D6 -> overworldObject_withinBoxCheck_signed_80011D6
   where: bn6f dfa12bf8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns 1 if an overworld object (or NPC) lies within a signed-axis-aligned cube of half-extent
+    `r4` around the point `(r0, r1)` on the XY plane with both Z extents checked `>= 0`; 0 otherwise.'
+  where: recomp
+  tool: tools/func_claims.py promote

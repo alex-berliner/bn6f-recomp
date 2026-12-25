@@ -3,10 +3,11 @@ address: '0x081183C4'
 kind: function
 previous_names:
 - sub_81183C4
-status: probable
-summary: Beast-out / Program-Advance dispatcher that runs the per-frame battle step for the current actor
-  (calls AI helper, sets sprite anim, loads animation data, updates sprite), then returns the alive-enemy-row
-  count.
+status: confirmed
+summary: 'Per-frame driver of the Beast Out / Program Advance transformation sequence: it runs the step
+  routine selected by the byte at r6+2 (flag setup, transform set, start, form init, tick, update and
+  end steps). It then sets the sequence sprite''s animation to the value returned by battle_aiCountAliveEnemiesInRow_81185C0,
+  loads the animation data and updates the sprite.'
 interface: '(r6 = BattleObject*, r10 = Toolkit*) -> r0 = alive-enemy-row count (0x1C60 baseline saved
   in r5); side effects: r2/r3/r5 clobbered, all caller-saved regs touched, tail-call via r6->byte2 dispatch.'
 details: "- Reads `r6+2` (BattleObject.TypeAndSpriteOffset upper nibble, i.e. the Type field) via `ldrb\
@@ -22,17 +23,22 @@ details: "- Reads `r6+2` (BattleObject.TypeAndSpriteOffset upper nibble, i.e. th
   \ the captured snaps the dispatch happens with r5/r6/r10/lr callee-saved by the parent.\n  - Caller\
   \ `sub_8118368` has the same contract (in r5/r6/r10/lr, out r2/r3/r5) — looks like a per-frame battle\
   \ actor update trampoline.\n  - The name uses `beastOut_` per the convention from sibling `beastOutOrProgramAdvanceSetTransform_811842C`\
-  \ and the table's role as actor-type dispatch. \"runBattleStep\" matches the loadAnimation+update tail.\n"
+  \ and the table's role as actor-type dispatch. \"runBattleStep\" matches the loadAnimation+update tail.\n\
+  \nThe summary before the check on recorded calls (2026-12-25): Beast-out / Program-Advance dispatcher\
+  \ that runs the per-frame battle step for the current actor (calls AI helper, sets sprite anim, loads\
+  \ animation data, updates sprite), then returns the alive-enemy-row count.\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-25: the chatbox step being selected by the byte at r6+2.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `ldrb r1,[r6,#2]` followed by `ldr r0,off_81183E4` then `ldr r0,[r0,r1]` and `bx r0` at +0/+4/+8/+c/+10
-    of `battle_beastOut_runBattleStep_81183C4` — Thumb switch on BattleObject.TypeAndSpriteOffset (ObjectHeader offset 0x2). - Jump
-    table at off_81183E8 contains 15 Thumb function pointers (each `+1`) dispatching on Type 0..14. -
-    Callee `sub_81185C0` name in the callees list is `battle_aiCountAliveEnemiesInRow_81185C0`, returning
-    r0; tail calls `sprite_setAnimation(r0)`, `sprite_loadAnimationData`, `sprite_update` set up the visual
-    frame. - Caller `sub_8118368` contract identical — top-of-loop actor step dispatcher. - `push {lr}`
-    / `pop {pc}` (no other callee-saves pushed) — pure tail-call dispatcher with no local frame.'
+    of `battle_beastOut_runBattleStep_81183C4` — Thumb switch on BattleObject.TypeAndSpriteOffset (ObjectHeader
+    offset 0x2). - Jump table at off_81183E8 contains 15 Thumb function pointers (each `+1`) dispatching
+    on Type 0..14. - Callee `sub_81185C0` name in the callees list is `battle_aiCountAliveEnemiesInRow_81185C0`,
+    returning r0; tail calls `sprite_setAnimation(r0)`, `sprite_loadAnimationData`, `sprite_update` set
+    up the visual frame. - Caller `sub_8118368` contract identical — top-of-loop actor step dispatcher.
+    - `push {lr}` / `pop {pc}` (no other callee-saves pushed) — pure tail-call dispatcher with no local
+    frame.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x081183C4
@@ -46,6 +52,45 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastOut_runBattleStep_81183C4
+  result: 7 predictions held on every call that met their condition (23 different calls from 5 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1895 1896; beastsp_r2b 1 17 52 75 97 98 156 586 592; beastsp_r6 1 17 25 56 76 77 125
+    233; beastsp_r8 1 88 456; beastsp_r9 96
+  predictions:
+  - when: '1'
+    then: calls(setFlagByteTrue_8118424) + calls(beastOutOrProgramAdvanceSetTransform_811842C) + calls(battle_beastOutTransformTick)
+      + calls(sub_81184A8) + calls(battle_initBeastOutForm) + calls(battle_beastOutStartSequence_81184EC)
+      + calls(battle_beastOutTransformUpdate) + calls(sub_8118550) + calls(battle_beastOutTransformEndStep)
+      + calls(chatbox_setByteIfFlag80_81185A8) >= 1
+    round: 2
+  - when: u8(r6 + 2) in [0, 0x10, 0x14]
+    then: calls(setFlagByteTrue_8118424) == (u8(r6 + 2) == 0) and calls(battle_initBeastOutForm) == (u8(r6
+      + 2) == 0x10) and calls(battle_beastOutStartSequence_81184EC) == (u8(r6 + 2) == 0x14)
+    round: 2
+  - when: u8(r6 + 2) in [8, 0x18, 0x24, 0x28]
+    then: calls(battle_beastOutTransformTick) == (u8(r6 + 2) == 8) and calls(battle_beastOutTransformUpdate)
+      == (u8(r6 + 2) in [0x18, 0x28]) and calls(battle_beastOutTransformEndStep) == (u8(r6 + 2) == 0x24)
+    round: 2
+  - when: u8(r6 + 2) in [0xC, 0x1C, 0x20, 0x38]
+    then: calls(sub_81184A8) == (u8(r6 + 2) != 0x20) and calls(sub_8118550) == (u8(r6 + 2) == 0x20)
+    round: 2
+  - when: u8(r6 + 2) in [4, 0x2C, 0x34]
+    then: calls(beastOutOrProgramAdvanceSetTransform_811842C) == 1
+    round: 2
+  - when: '1'
+    then: arg(sprite_setAnimation, 0) == result(battle_aiCountAliveEnemiesInRow_81185C0, 0)
+    round: 2
+  - when: '1'
+    then: calls(sprite_loadAnimationData) >= 1 and calls(sprite_update) >= 1
+    round: 2
 open_questions:
 - Whether the dispatcher index is the full Type byte (0..14) or only the upper nibble; `ldrb` of byte
   2 suggests full byte but the table size 15 hints upper-nibble Type plus a fixed SpriteOffset? Decompiling
@@ -61,3 +106,10 @@ changes:
   what: rename sub_81183C4 -> battle_beastOut_runBattleStep_81183C4
   where: bn6f 66c2a27e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Beast-out / Program-Advance dispatcher that runs the per-frame battle step for the current
+    actor (calls AI helper, sets sprite anim, loads animation data, updates sprite), then returns the
+    alive-enemy-row count.'
+  where: recomp
+  tool: tools/func_claims.py promote

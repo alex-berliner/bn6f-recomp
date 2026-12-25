@@ -1,18 +1,27 @@
 name: beastsp_feedBoardCodeInput
 address: '0x08136804'
 kind: function
-status: probable
-summary: On A/B/L/R presses during the Navi Customizer board, converts the selected cell's content into
-  a code input and feeds it to the BeastSP secret-code checker.
+status: confirmed
+summary: 'Handles entry of the BeastSP secret code: when A, B, L or R is in the new key mask, it looks
+  up the code entry of the selected cell (index [r5+0x20] + [r5+0x24]), passes that entry''s value minus
+  0x90 and the progress byte [r5+0x17] to the secret-code checker, and stores the returned progress in
+  [r5+0x17].'
 interface: (r0 = new key bitmask, r5 = board state) -> void; [r5+0x17] code-progress index updated in
   place
-details: r0 is a held/pressed key bitmask tested against 0x303 (A|B|L|R); if none pressed it returns immediately.
-  Otherwise it sums the two cursor coordinate fields at [r5+0x20] and [r5+0x24] and calls sub_8136290,
-  which returns a pointer whose halfword is the selected cell's value; subtracting 0x90 maps that cell
-  value onto a code-button id. That id and the running progress index [r5+0x17] go to beastsp_checkSecretCode,
+details: 'r0 is a held/pressed key bitmask tested against 0x303 (A|B|L|R); if none pressed it returns
+  immediately. Otherwise it sums the two cursor coordinate fields at [r5+0x20] and [r5+0x24] and calls
+  sub_8136290, which returns a pointer whose halfword is the selected cell''s value; subtracting 0x90
+  maps that cell value onto a code-button id. That id and the running progress index [r5+0x17] go to beastsp_checkSecretCode,
   which validates one step of the 10-input code (toggling 4 event flags on completion) and returns the
   updated index, stored back to [r5+0x17]. The trailing byte tables (0x14,0xA... and repeated 0x30/0x32...
   0x34... 0x38 patterns) look like neighboring cell/palette layout data rather than code data.
+
+
+  The summary before the check on recorded calls (2026-12-25): On A/B/L/R presses during the Navi Customizer
+  board, converts the selected cell''s content into a code input and feeds it to the BeastSP secret-code
+  checker.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +37,37 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08136804
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check beastsp_feedBoardCodeInput
+  result: 6 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 89; beastsp_r11 1; beastsp_r2a 1 72; beastsp_r2b 1 64 73; beastsp_r6 1 209 223;
+    beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: calls(beastsp_checkSecretCode) == ((r0 & 0x303) != 0)
+    round: 2
+  - when: (r0 & 0x303) != 0
+    then: arg(beastsp_getCodeEntry, 0) == u16(r5 + 0x20) + u16(r5 + 0x24)
+    round: 2
+  - when: (r0 & 0x303) != 0
+    then: arg(beastsp_checkSecretCode, 0) == ((u16(result(beastsp_getCodeEntry, 0)) - 0x90) & 0xffffffff)
+    round: 2
+  - when: (r0 & 0x303) != 0
+    then: arg(beastsp_checkSecretCode, 1) == u8(r5 + 0x17)
+    round: 2
+  - when: (r0 & 0x303) != 0
+    then: after(u8(r5 + 0x17)) == (result(beastsp_checkSecretCode, 0) & 0xff)
+    round: 2
+  - when: (r0 & 0x303) == 0
+    then: stores() == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -44,5 +84,11 @@ changes:
   what: rename sub_8136804 -> beastsp_feedBoardCodeInput
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: On A/B/L/R presses during the Navi Customizer board, converts the selected cell''s content
+    into a code input and feeds it to the BeastSP secret-code checker.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8136804

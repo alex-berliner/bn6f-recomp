@@ -3,10 +3,10 @@ address: '0x08014BEE'
 kind: function
 previous_names:
 - sub_8014BEE
-status: probable
-summary: 'Transformation-intro step for the player navi (state 2 of the off_8014AB4 step table): sets
-  up the new form''s sprite/name/per-form init, plays the log-in SFX, then after a 10-frame countdown
-  hands off to the turn-open processing.'
+status: confirmed
+summary: 'Transformation-intro step (attack step 8): on its first frame it records the new form, loads
+  a sprite and runs setup, and plays sounds 0x8D and 0x77. It then counts a 10-frame timer down and, when
+  it runs out, starts the turn-open processing and moves to step 0xC.'
 interface: 'void battle_runTransformationIntroStep(u32 r5 /* battle object */, u32 r7 /* AIAttackVars
   */) : r5 r7 -> [r5 r10]'
 details: 'Two-phase state machine keyed on oAIAttackVars_Unk_01 (r7 = the action''s AIAttackVars work
@@ -22,6 +22,15 @@ details: 'Two-phase state machine keyed on oAIAttackVars_Unk_01 (r7 = the action
   byte 0x0E (battle_setPlayerNaviStatsField0E_8015BEC), clears the object''s invulnerability timer (object_clearInvulnerableTime),
   and stores 0xC into oAIAttackVars_Unk_00 (the next step for the dispatcher).
 
+
+  The summary before the check on recorded calls (2026-12-25): Transformation-intro step for the player
+  navi (state 2 of the off_8014AB4 step table): sets up the new form''s sprite/name/per-form init, plays
+  the log-in SFX, then after a 10-frame countdown hands off to the turn-open processing.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: (log-in) as the name of sound
+  0x77; that the loaded sprite and setup are the new form''s.
+
   '
 evidence:
 - method: assembly-reading
@@ -31,7 +40,8 @@ evidence:
     calls, the Unk_10 countdown, and the battle_beginTurnOpenProcess_80144C0 tail.'
   refs:
   - bn6f/asm/asm00_2.s
-  reproduce: 'awk ''/battle_runTransformationIntroStep_8014BEE:/{f=1} f{print} f&&/thumb_func_end/{exit}'' bn6f/asm/asm00_2.s
+  reproduce: 'awk ''/battle_runTransformationIntroStep_8014BEE:/{f=1} f{print} f&&/thumb_func_end/{exit}''
+    bn6f/asm/asm00_2.s
 
     '
   result: the body read as described above
@@ -50,6 +60,52 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_runTransformationIntroStep_8014BEE
+  result: 10 predictions held on every call that met their condition (10 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 10; beastsp_r5 2 10; beastsp_r6 1; scn_r4_boss1 1 10; scn_w4b_bxa_dustf3 1 2 10
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(battle_dispatchDetachRelatedObject_8011384) >= 1 and calls(dispatchMode_8011268) >= 1
+      and after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: '1'
+    then: AIData(BattleObject(r5).AIDataPtr).ActorType == 2
+    round: 2
+  - when: '1'
+    then: AIAttackVars(r7).HitElement == 8
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(SetBattleNaviStatsByte_AllianceFromBattleObject, 1) == 0x2c and arg(SetBattleNaviStatsByte_AllianceFromBattleObject,
+      2) == result(battle_ai_getActorInfo_801595E, 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(sprite_load, 0, 0x80) and calls(sprite_loadAnimationData) >= 1 and any_arg(object_setAnimation,
+      0, 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect, 0, 0x8D) and any_arg(PlaySoundEffect, 0, 0x77)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 9
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(battle_beginTurnOpenProcess_80144C0)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: calls(battle_beginTurnOpenProcess_80144C0) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0xC
+    round: 2
 related:
 - battle_beginTurnOpenProcess_80144C0
 - battle_setObjectTextId_8015B22
@@ -67,3 +123,10 @@ changes:
   what: rename sub_8014BEE -> battle_runTransformationIntroStep_8014BEE
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Transformation-intro step for the player navi (state 2 of the off_8014AB4 step table):
+    sets up the new form''s sprite/name/per-form init, plays the log-in SFX, then after a 10-frame countdown
+    hands off to the turn-open processing.'
+  where: recomp
+  tool: tools/func_claims.py promote

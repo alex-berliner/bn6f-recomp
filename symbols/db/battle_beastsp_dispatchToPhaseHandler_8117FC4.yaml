@@ -3,9 +3,10 @@ address: '0x08117FC4'
 kind: function
 previous_names:
 - sub_8117FC4
-status: probable
-summary: 'Beast-SP entry dispatcher: jumps to one of six sub-handlers based on the actor''s CurPhase,
-  then copies the actor''s Timer into the returned object''s FuturePanelRef-style field at offset 0xE.'
+status: confirmed
+summary: 'Beast-SP sequence dispatcher: runs a phase handler chosen by the phase byte at r5+0xA (steps
+  of 4 from 0 to 20), then gets the current state row with battleObject_getCurStateRowPtr_8118314 and
+  copies the halfword at r5+0x14 into that row at offset 0xE.'
 interface: (r5 = BattleObject*) -> r0 = new struct ptr (EWRAM/heap object) ; side effects writes a u16
   from r5+0x14 into r0+0xE
 details: "- `push {lr}` / `pop {pc}` Tail-call style: save lr, do an indirect jump-table dispatch with\
@@ -21,7 +22,10 @@ details: "- `push {lr}` / `pop {pc}` Tail-call style: save lr, do an indirect ju
   \ from offsets look like an attack-vars-like struct). Note r0 here is *not* the BattleObject but the\
   \ heap/EWRAM struct returned by `sub_8118314` — the captured-call exit r0 values confirm that.\n  -\
   \ The whole function is the Beast-SP beast-specific phase dispatch wrapper, copying the actor's queued\
-  \ panel coords into the SP beast object for the current phase.\n"
+  \ panel coords into the SP beast object for the current phase.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Beast-SP entry dispatcher: jumps to one of six sub-handlers based on the actor's\
+  \ CurPhase, then copies the actor's Timer into the returned object's FuturePanelRef-style field at offset\
+  \ 0xE.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -48,6 +52,43 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastsp_dispatchToPhaseHandler_8117FC4
+  result: 8 predictions held on every call that met their condition (13 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 3011; beastsp_r2a 2248 2276; beastsp_r2b 4579 4607 13784; beastsp_r6 519 1898 1926;
+    beastsp_r8 1 974 3816 3844
+  predictions:
+  - when: '1'
+    then: after(u16(out(r0) + 0xE)) == after(u16(r5 + 0x14))
+    round: 2
+  - when: '1'
+    then: calls(battleObject_getCurStateRowPtr_8118314) >= 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_clearBeastOutSubmenuFlag_8117FF8) == (1 if u8(r5 + 0xA) == 0 else 0)
+    round: 2
+  - when: '1'
+    then: calls(battle_beastSpStepHalfwayToTarget_811800C) == (1 if u8(r5 + 0xA) == 4 else 0)
+    round: 2
+  - when: '1'
+    then: calls(submenu_entryDelayTick) == (1 if u8(r5 + 0xA) == 8 else 0)
+    round: 2
+  - when: '1'
+    then: calls(sub_811805C) == (1 if u8(r5 + 0xA) == 12 else 0)
+    round: 2
+  - when: u8(r5 + 0xA) == 20
+    then: calls(submenu_reset) >= 1
+    round: 2
+  - when: '1'
+    then: u8(r5 + 0xA) in [0, 4, 8, 12, 16, 20]
+    round: 2
 open_questions:
 - The exact role of `sub_8118314` (the immediate callee after the table-jump) is not visible here — whether
   it allocates the EWRAM object, fills it, or merely fetches a cached pointer. Examining sub_8118314 would
@@ -65,3 +106,11 @@ changes:
   what: rename sub_8117FC4 -> battle_beastsp_dispatchToPhaseHandler_8117FC4
   where: bn6f 301fb1d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Beast-SP entry dispatcher: jumps to one of six sub-handlers based on the actor''s CurPhase,
+    then copies the actor''s Timer into the returned object''s FuturePanelRef-style field at offset 0xE.;
+    taken out as wrong against the assembly: the handler run for phase byte 16 (the sixth of the six phase
+    handlers)'
+  where: recomp
+  tool: tools/func_claims.py promote

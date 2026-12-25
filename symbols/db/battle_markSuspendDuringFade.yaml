@@ -1,9 +1,9 @@
 name: battle_markSuspendDuringFade
 address: '0x08126E88'
 kind: function
-status: probable
-summary: Battle-object command step that, if a screen fade is active, marks the object suspended (sets
-  [r5+1]=8 and ORs 1 into [r5+0xC]) and then queues the next command via battle_dispatchNextCmd_81272C4.
+status: confirmed
+summary: Command step that checks the screen fade and, once no fade is active, sets byte r5+1 to 8 and
+  sets bit 0 of the word at r5+0xC. In every case it then continues the command queue through battle_dispatchNextCmd_81272C4.
 interface: (r5 = battle object) -> void; calls battle_dispatchNextCmd_81272C4 to continue the object's
   command queue.
 details: 'If a screen fade is currently active (IsScreenFadeActive sets ZF), the handler marks the object:
@@ -11,7 +11,14 @@ details: 'If a screen fade is currently active (IsScreenFadeActive sets ZF), the
   It then unconditionally falls into battle_dispatchNextCmd_81272C4, which queues the object''s next command
   based on its state bytes. So this is a per-command handler in the battle-object command flow that pauses/flags
   progress during fades — consistent with its use on beastsp (Beast Out) routes, which trigger a screen
-  fade.'
+  fade.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-object command step that, if a screen
+  fade is active, marks the object suspended (sets [r5+1]=8 and ORs 1 into [r5+0xC]) and then queues the
+  next command via battle_dispatchNextCmd_81272C4.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +39,34 @@ evidence:
     and immediately advances the queue, which is more accurately ''mark/suspend during fade''. Consider
     a tighter name.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_markSuspendDuringFade
+  result: 5 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 22; beastsp_r11 1 22; beastsp_r2a 1 22; beastsp_r2b 1 22; beastsp_r6 1 22; beastsp_r8
+    1 22
+  predictions:
+  - when: result(IsScreenFadeActive, 0) == 0
+    then: after(u8(r5 + 1)) == 8
+    round: 2
+  - when: result(IsScreenFadeActive, 0) == 0
+    then: after(u32(r5 + 0xc)) == (u32(r5 + 0xc) | 1)
+    round: 2
+  - when: result(IsScreenFadeActive, 0) != 0
+    then: unchanged(u8(r5 + 1), u32(r5 + 0xc))
+    round: 2
+  - when: '1'
+    then: calls(battle_dispatchNextCmd_81272C4) == 1
+    round: 2
+  - when: '1'
+    then: calls(IsScreenFadeActive) == 1
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -55,5 +90,11 @@ changes:
   what: rename sub_8126E88 -> battle_markSuspendDuringFade
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object command step that, if a screen fade is active, marks the object suspended
+    (sets [r5+1]=8 and ORs 1 into [r5+0xC]) and then queues the next command via battle_dispatchNextCmd_81272C4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8126E88

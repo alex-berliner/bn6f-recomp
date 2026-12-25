@@ -1,16 +1,23 @@
 name: ai_attackDispatchByHitElement3
 address: '0x08106DEC'
 kind: function
-status: probable
-summary: Dispatches an AI attack handler based on the element recorded in the AI attack vars, jumping
-  to one of three element-specific routines.
+status: confirmed
+summary: 'Runs the current step of an AI attack, using the HitElement byte of the attack variables as
+  the step number: 0 tries to reserve the future panel, 4 commits the step, and 8 ticks the step timer
+  or ends the attack.'
 interface: (r7 = AI attack vars struct) -> tail-jump to table[HitElement]; no direct return value
 details: 'Reads the HitElement byte at offset 0 of the AI attack vars struct (r7), uses it to index a
   3-entry function pointer table at off_8106E00, and tail-calls the selected routine via mov lr,pc / bx
   r1. Entry 0 is sub_8106E0C, entry 1 is the known ai_attackCommitStep, entry 2 is sub_8106E94, so the
   three cases correspond to three element classes of an AI-driven attack. The jump is a tail-call: the
   callee returns directly to this function''s caller via lr, making pop {r7,pc} a formality for the fallthrough
-  case. The table is thumb pointers (+1), stored right after the code.'
+  case. The table is thumb pointers (+1), stored right after the code.
+
+
+  The summary before the check on recorded calls (2026-12-25): Dispatches an AI attack handler based on
+  the element recorded in the AI attack vars, jumping to one of three element-specific routines.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +32,31 @@ evidence:
     run wf investigate investigate-20261018-222121; the run''s proposed name ai_attackDispatchByHitElement
     was contested; tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed,
     minimax/MiniMax-M3 agreed)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackDispatchByHitElement3
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai17 1 2 3 5 6 24
+  predictions:
+  - when: '1'
+    then: calls(aiAttack_tryReserveFuturePanelStep_8106E0C) + calls(ai_attackCommitStep) + calls(aiAttack_stepTimerTickOrEndAttack_8106E94)
+      == 1
+    round: 2
+  - when: '1'
+    then: calls(aiAttack_tryReserveFuturePanelStep_8106E0C) == (AIAttackVars(r7).HitElement == 0)
+    round: 2
+  - when: '1'
+    then: calls(ai_attackCommitStep) == (AIAttackVars(r7).HitElement == 4)
+    round: 2
+  - when: '1'
+    then: calls(aiAttack_stepTimerTickOrEndAttack_8106E94) == (AIAttackVars(r7).HitElement == 8)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +77,11 @@ changes:
   what: rename sub_8106DEC -> ai_attackDispatchByHitElement3
   where: bn6f 9b02e011
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches an AI attack handler based on the element recorded in the AI attack vars,
+    jumping to one of three element-specific routines.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8106DEC

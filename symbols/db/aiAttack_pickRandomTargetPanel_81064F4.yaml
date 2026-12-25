@@ -3,9 +3,21 @@ address: '0x081064F4'
 kind: function
 previous_names:
 - sub_81064F4
-status: probable
-summary: 'Proposed name: aiAttack_pickRandomTargetPanel_81064F4. Falzar picker (second): GetPositiveSignedRNG
-  % count (svc 6) over the candidates.'
+status: confirmed
+summary: 'Proposed name: aiAttack_pickRandomTargetPanel_81064F4. Attack target-panel picker: checks the
+  target object''s panel against the alliance''s panel filter and can return it in r0/r1. When that panel
+  equals the stored TargetPanelX/Y it instead gathers other panels, reserving and unreserving the stored
+  panel, and picks one using GetPositiveSignedRNG if there are any candidates.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_pickRandomTargetPanel_81064F4.
+  Falzar picker (second): GetPositiveSignedRNG % count (svc 6) over the candidates.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Falzar; a target panel that
+  fails the filter leads to the random pick; GetPositiveSignedRNG % candidate count; reserving the stored
+  target panel only while the candidates are gathered so that it is left out (only the reserve and remove
+  calls are shown, not their timing or effect).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -28,6 +40,46 @@ evidence:
     then calls GetPositiveSignedRNG and a modulo (svc 6) to index the candidate list.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_pickRandomTargetPanel_81064F4
+  result: 7 predictions held on every call that met their condition (18 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 16; beastsp_r2b 1 2 7; scn_bl_tom 18 19; scn_c11_1 1 2 3; scn_c12_1 3; scn_hp_r11_falzar
+    10; scn_w4b_bxa_dustf3 1 2; scn_w4p_cs2 1 4 13; scn_w4p_cs5 1 3
+  predictions:
+  - when: calls(object_getPanelsExceptCurrentFiltered) == 0
+    then: out(r0) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX and out(r1) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
+    round: 2
+  - when: AIAttackVars(r7).TargetPanelX == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX and AIAttackVars(r7).TargetPanelY
+      == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
+    then: calls(object_getPanelsExceptCurrentFiltered) == 1
+    round: 2
+  - when: calls(object_getPanelsExceptCurrentFiltered) == 1
+    then: calls(GetPositiveSignedRNG) == (result(object_getPanelsExceptCurrentFiltered, 0) != 0)
+    round: 2
+  - when: calls(object_getPanelsExceptCurrentFiltered) == 1
+    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == AIAttackVars(r7).TargetPanelX
+      and arg(object_reservePanel, 1) == AIAttackVars(r7).TargetPanelY
+    round: 2
+  - when: calls(object_getPanelsExceptCurrentFiltered) == 1
+    then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == AIAttackVars(r7).TargetPanelX
+      and arg(object_removePanelReserve, 1) == AIAttackVars(r7).TargetPanelY
+    round: 2
+  - when: AIAttackVars(r7).TargetPanelX != BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX or AIAttackVars(r7).TargetPanelY
+      != BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
+    then: arg(object_checkPanelParameters, 0) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX
+      and arg(object_checkPanelParameters, 1) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
+      and arg(object_checkPanelParameters, 2) == u32(byte_810656C + 8 * BattleObject(r5).Alliance)
+    round: 2
+  - when: calls(GetPositiveSignedRNG) == 1
+    then: out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1) <= 3
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -48,3 +100,9 @@ changes:
   what: rename sub_81064F4 -> aiAttack_pickRandomTargetPanel_81064F4
   where: bn6f 99a9ba81
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_pickRandomTargetPanel_81064F4. Falzar picker (second): GetPositiveSignedRNG
+    % count (svc 6) over the candidates.'
+  where: recomp
+  tool: tools/func_claims.py promote

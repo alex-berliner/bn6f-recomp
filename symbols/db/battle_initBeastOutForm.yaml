@@ -1,9 +1,11 @@
 name: battle_initBeastOutForm
 address: '0x081184C0'
 kind: function
-status: probable
-summary: 'Initializes a battle object''s beast-out appearance: picks a mode byte based on a cutscene flag,
-  resets blending/shader state and loads the navi''s palette.'
+status: confirmed
+summary: 'Sets up the beast-out appearance of the object in r5: sets its first byte to 1 if bit 0x80 of
+  the eFlags2009F38 flags is set and to 0x23 otherwise, and clears its byte at 0xC. It then sets sprite
+  alpha 0xA, zeroes the color shader, runs the beast-out scroll step, sets the palette from an offset
+  table and builds the sprite mask.'
 interface: (r5 = object struct ptr, r6 = battle object, r0 unused) -> r0 = 0; flags from final callee
 details: 'Tests event-flag bit 0x80 via chatbox_mask_eFlags2009F38: if set it stores 1 to [r5], otherwise
   0x23 (35), and clears [r5+0xC] to 0 in either case — so the flag selects one of two form variants/state
@@ -11,7 +13,14 @@ details: 'Tests event-flag bit 0x80 via chatbox_mask_eFlags2009F38: if set it st
   two unknown helpers, and finally looks up the palette from the table at 0x0201DA80 indexed by (r6+0x3A)+(r6+0x38)
   minus 0x90 and applies it. Notably r5 and r6 are never initialized here, so the caller must set up both
   before the call. The beastsp route execution and the palette-offset-table subtraction of 0x90 (navi
-  palette range) point at a beast-out/spirit form setup during battle.'
+  palette range) point at a beast-out/spirit form setup during battle.
+
+
+  The summary before the check on recorded calls (2026-12-25): Initializes a battle object''s beast-out
+  appearance: picks a mode byte based on a cutscene flag, resets blending/shader state and loads the navi''s
+  palette.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +37,41 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081184C0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initBeastOutForm
+  result: 7 predictions held on every call that met their condition (7 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 7 8; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: calls(chatbox_mask_eFlags2009F38) >= 1 and arg(chatbox_mask_eFlags2009F38,0) == 0x80
+    round: 2
+  - when: result(chatbox_mask_eFlags2009F38,0) != 0
+    then: after(u8(r5)) == 1
+    round: 2
+  - when: result(chatbox_mask_eFlags2009F38,0) == 0
+    then: after(u8(r5)) == 0x23
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 0xc)) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_setAlpha_8002c7a) == 1 and arg(sprite_setAlpha_8002c7a,0) == 0xa and calls(sprite_zeroColorShader)
+      >= 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_setPaletteFromOffsetTable_81185E4) == 1 and calls(sprite_setPalette) >= 1
+    round: 2
+  - when: '1'
+    then: calls(battle_beastOutScrollStep) == 1 and calls(battle_beastSpBuildSpriteMaskFromFlagTable)
+      == 1
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -46,5 +90,11 @@ changes:
   what: rename sub_81184C0 -> battle_initBeastOutForm
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a battle object''s beast-out appearance: picks a mode byte based on a cutscene
+    flag, resets blending/shader state and loads the navi''s palette.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81184C0

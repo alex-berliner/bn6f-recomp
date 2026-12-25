@@ -1,10 +1,19 @@
 name: battle_spawnAdvancingAttackerAhead_8113BAC
 address: '0x08113BAC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_spawnAdvancingAttackerAhead_8113BAC. Spawns an advancing attacker at the
-  panel one step in front of object r5, passing the attack''s damage and extra damage, AI version, alliance,
-  direction flip, init flag, target object and the constant 0x1C0000.'
+  panel one step in front of object r5, at height 0x1C0000. It passes on the attack''s damage and extra
+  damage, AI version, alliance, direction flip, hit element flags and target object.'
+details: 'Earlier reading by a model, judged not quite right: Launches the enemy''s advancing attack from
+  the panel in front of the object, using its damage and alliance values.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnAdvancingAttackerAhead_8113BAC.
+  Spawns an advancing attacker at the panel one step in front of object r5, passing the attack''s damage
+  and extra damage, AI version, alliance, direction flip, init flag, target object and the constant 0x1C0000.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -44,6 +53,44 @@ evidence:
     timer expires, which fits this spawn.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnAdvancingAttackerAhead_8113BAC
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnAdvancingAttacker) == 1 and (arg(object_getCoordinatesForPanels, 0) & 0xFF)
+      == ((BattleObject(r5).PanelX + result(object_getFrontDirection, 0)) & 0xFF) and (arg(object_getCoordinatesForPanels,
+      1) & 0xFF) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: arg(battle_spawnAdvancingAttacker, 0) == result(object_getCoordinatesForPanels, 0) and arg(battle_spawnAdvancingAttacker,
+      1) == result(object_getCoordinatesForPanels, 1)
+    round: 2
+  - when: '1'
+    then: arg(battle_spawnAdvancingAttacker, 2) == 0x1C0000
+    round: 2
+  - when: '1'
+    then: arg(battle_spawnAdvancingAttacker, 6) == (AIAttackVars(r7).Damage | (AIAttackVars(r7).ExtraDamage
+      << 16))
+    round: 2
+  - when: '1'
+    then: arg(battle_spawnAdvancingAttacker, 4) == (AIData(r4).Version_16 | (BattleObject(r5).Alliance
+      << 8) | (BattleObject(r5).DirectionFlip << 16))
+    round: 2
+  - when: '1'
+    then: arg(battle_spawnAdvancingAttacker, 3) == AIAttackVars(r7).HitElementFlags
+    round: 2
+  - when: '1'
+    then: arg(battle_spawnAdvancingAttacker, 5) == AIAttackVars(r7).TargetObjectPtr
+    round: 2
 open_questions:
 - The context does not show what the 0x1C0000 argument means to the spawned object.
 sources:
@@ -69,7 +116,12 @@ changes:
   what: rename sub_8113BAC -> battle_spawnAdvancingAttackerAhead_8113BAC
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Launches the enemy''s advancing attack from
-  the panel in front of the object, using its damage and alliance values.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_spawnAdvancingAttackerAhead_8113BAC. Spawns an advancing attacker
+    at the panel one step in front of object r5, passing the attack''s damage and extra damage, AI version,
+    alliance, direction flip, init flag, target object and the constant 0x1C0000.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8113BAC

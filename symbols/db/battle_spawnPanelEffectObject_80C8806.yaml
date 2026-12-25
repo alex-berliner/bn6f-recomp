@@ -1,9 +1,15 @@
 name: battle_spawnPanelEffectObject_80C8806
 address: '0x080C8806'
 kind: function
-status: probable
-summary: 'Proposed name: battle_spawnPanelEffectObject_80C8806. Spawns a type-3 effect object on a panel,
-  copies the panel position, element and alliance facing into it, and marks it with flag 0x10.'
+status: confirmed
+summary: 'Proposed name: battle_spawnPanelEffectObject_80C8806. Spawns type-3 effect object 0x23 on the
+  panel given by r0 (column) and r1 (row), giving it the element in r2, the damage word in r6 and the
+  caller''s alliance and facing. It marks the new object with flag 0x10 and returns it in r0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnPanelEffectObject_80C8806.
+  Spawns a type-3 effect object on a panel, copies the panel position, element and alliance facing into
+  it, and marks it with flag 0x10.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -29,6 +35,40 @@ evidence:
     direction flip from the source object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnPanelEffectObject_80C8806
+  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x23
+    round: 2
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).PanelX) == (r0 & 0xff) and after(BattleObject(result(object_spawnType3,
+      5)).PanelY) == (r1 & 0xff)
+    round: 2
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).Element) == (r2 & 0xff)
+    round: 2
+  - when: result(object_spawnType3, 5) != 0
+    then: after(u32(result(object_spawnType3, 5) + 0x2c)) == r6
+    round: 2
+  - when: result(object_spawnType3, 5) != 0
+    then: after(u16(result(object_spawnType3, 5) + 0x16)) == u16(r5 + 0x16)
+    round: 2
+  - when: result(object_spawnType3, 5) != 0
+    then: (after(u8(result(object_spawnType3, 5))) & 0x10) == 0x10
+    round: 2
+  - when: '1'
+    then: out(r0) == result(object_spawnType3, 5)
+    round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact visual effect that type 0x23 produces is not stated in the context.
@@ -43,5 +83,11 @@ changes:
   what: rename sub_80C8806 -> battle_spawnPanelEffectObject_80C8806
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_spawnPanelEffectObject_80C8806. Spawns a type-3 effect object on
+    a panel, copies the panel position, element and alliance facing into it, and marks it with flag 0x10.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C8806

@@ -1,19 +1,27 @@
 name: clearWord2006740_802D150
 address: '0x0802D150'
 kind: function
-status: probable
-summary: 'Proposed name: clearWord2006740_802D150. Writes 0 to the 32-bit word at dword_2006740.'
-interface: void sub_802D150(void); /* clobbers r0, r1, NZ flags; tail-free "return to caller" via mov pc, lr */
-details: 'Single-purpose setter: loads the address dword_2006740 (IWRAM) into r1, stores 0 into it, and returns
-  immediately with mov pc, lr (no stack use, no other registers touched). The target is a bare 32-bit IWRAM word;
-  nothing else in this routine reads or writes it, so its game meaning (counter, timer, flag, state field) cannot
-  be determined from this function alone. The "return to caller" epilogue style suggests it is called as a plain
-  helper, possibly from a dispatcher table of small state-reset routines.
+status: confirmed
+summary: 'Proposed name: clearWord2006740_802D150. Clears the 32-bit word at dword_2006740 to zero.'
+interface: void sub_802D150(void); /* clobbers r0, r1, NZ flags; tail-free "return to caller" via mov
+  pc, lr */
+details: 'Single-purpose setter: loads the address dword_2006740 (IWRAM) into r1, stores 0 into it, and
+  returns immediately with mov pc, lr (no stack use, no other registers touched). The target is a bare
+  32-bit IWRAM word; nothing else in this routine reads or writes it, so its game meaning (counter, timer,
+  flag, state field) cannot be determined from this function alone. The "return to caller" epilogue style
+  suggests it is called as a plain helper, possibly from a dispatcher table of small state-reset routines.
 
-  Earlier reading by a model, judged not quite right: Zeroes the 32-bit word at dword_2006740 (some counter or state
-  flag) and returns.
+  Earlier reading by a model, judged not quite right: Zeroes the 32-bit word at dword_2006740 (some counter
+  or state flag) and returns.
 
-  Earlier reading by a model, judged not quite right: Writes 0 to the 32-bit word at dword_2006740 and returns.'
+  Earlier reading by a model, judged not quite right: Writes 0 to the 32-bit word at dword_2006740 and
+  returns.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: clearWord2006740_802D150.
+  Writes 0 to the 32-bit word at dword_2006740.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -21,15 +29,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_802D150
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
+    sub_802D150
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_802D150
 
     ./wf verify --function sub_802D150 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
-    domain (verify run convert-20261008-230952-verify-9)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    0 out of domain (verify run convert-20261008-230952-verify-9)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -50,23 +59,23 @@ evidence:
   reproduce: grep -l '^0802d150 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads dword_2006740, stores 0 into it, and returns. It uses no stack and touches no other
-    registers.
+  detail: The routine loads dword_2006740, stores 0 into it, and returns. It uses no stack and touches
+    no other registers.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: initStateBlock_803C352 zeroes its 0x48-byte state block and then calls this routine, so the cleared word
-    is likely part of that initial state.
+  detail: initStateBlock_803C352 zeroes its 0x48-byte state block and then calls this routine, so the
+    cleared word is likely part of that initial state.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D150|state_clearCounterWord_802D150' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D150|state_clearCounterWord_802D150'
+    bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r1, =dword_2006740, then mov r0, #0, str r0, [r1] and mov pc, lr. initStateBlock_803C352 calls it
-    after it sets up the 0x48-byte block at A_word_2006770.'
+  detail: 'ldr r1, =dword_2006740, then mov r0, #0, str r0, [r1] and mov pc, lr. initStateBlock_803C352
+    calls it after it sets up the 0x48-byte block at A_word_2006770.'
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: assembly-reading
@@ -77,23 +86,48 @@ evidence:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the address of dword_2006740, stores 0 with str and returns with mov pc, lr. The C
-    does the same.
+  detail: The assembly loads the address of dword_2006740, stores 0 with str and returns with mov pc,
+    lr. The C does the same.
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802D150' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: initStateBlock_803C352 calls it at the end of a state block setup. This does not show what the word is
-    for.
+  detail: initStateBlock_803C352 calls it at the end of a state block setup. This does not show what the
+    word is for.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The entry's details call the word IWRAM, but address 0x2006740 is in EWRAM. The summary itself is correct.
+  detail: The entry's details call the word IWRAM, but address 0x2006740 is in EWRAM. The summary itself
+    is correct.
   refs:
   - cport/src/game/asm03_0_80299B6.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check clearWord2006740_802D150
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; beastsp_r8 1; scn_st_r11_ed 1; title_mash_a 1
+  predictions:
+  - when: '1'
+    then: after(u32(dword_2006740)) == 0
+    round: 2
+  - when: u32(dword_2006740) != 0
+    then: changed(u32(dword_2006740))
+    round: 2
+  - when: '1'
+    then: out(r0) == 0 and out(r1) == dword_2006740
+    round: 2
+  - when: '1'
+    then: stores() <= 4 and unchanged(u32(dword_2006740 - 4), u32(dword_2006740 + 4))
+    round: 2
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -104,8 +138,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_0_80299B6.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -136,6 +170,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9ce59652
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: clearWord2006740_802D150. Writes 0 to the 32-bit word at dword_2006740.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm03_0_80299B6.c
 coverage:
 - battle
@@ -163,8 +202,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:100820b2d44441cd

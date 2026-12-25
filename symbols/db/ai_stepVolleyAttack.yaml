@@ -1,8 +1,11 @@
 name: ai_stepVolleyAttack
 address: '0x08108352'
 kind: function
-status: probable
-summary: Per-frame stepper for an enemy AI attack that fires three volleys and then sets a final hit element.
+status: confirmed
+summary: 'Per-frame stepper for an enemy AI attack that fires three volleys: on first entry it sets animation
+  12, counter time 12 and a 30-frame step timer, then every five frames calls sub_8108E10 with the volley
+  number (0 to 2) to spawn an attack. When the step timer runs out it sets HitElement to 8 and clears
+  AttackElement, ending the step.'
 interface: (r0 = unused/scratch, r7 = oAIAttackVars, r5 = battle object) -> void; updates oAIAttackVars
   fields only
 details: 'On first run (AttackElement == 0) it initializes the attack: sets oAIAttackVars_AttackElement
@@ -12,7 +15,13 @@ details: 'On first run (AttackElement == 0) it initializes the attack: sets oAIA
   TimerOrCycles, and reloads ChargeCycles=5 — i.e. three shots spaced 5 frames apart. StepTimer counts
   down each frame; when it expires (after 30 frames) it writes 8 to oAIAttackVars_HitElement, likely marking
   the attack''s hit/element result. Uses no r0 input despite being passed one; all state lives in the
-  AI attack-vars struct at r7 and the object at r5.'
+  AI attack-vars struct at r7 and the object at r5.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame stepper for an enemy AI attack
+  that fires three volleys and then sets a final hit element.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +37,49 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08108352
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_stepVolleyAttack
+  result: 8 predictions held on every call that met their condition (23 different calls from 5 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r10 1 2 6 17 31; beastsp_r11 1 2 6 31; beastsp_r2b 1 2 6 26 40; scn_n_r11_ai18 1 2 6
+    17; scn_n_r4_ai18 1 2 6 17 31
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).TimerOrCycles) == 0 and
+      after(AIAttackVars(r7).ChargeCycles) == 5 and after(AIAttackVars(r7).StepTimer) == 30 and calls(sub_8108E10)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 12 and calls(object_setCounterTime) == 1 and arg(object_setCounterTime,
+      0) == 12
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_setCounterTime) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).TimerOrCycles <= 2 and AIAttackVars(r7).ChargeCycles
+      <= 1
+    then: calls(sub_8108E10) == 1 and arg(sub_8108E10, 0) == AIAttackVars(r7).TimerOrCycles and after(AIAttackVars(r7).TimerOrCycles)
+      == AIAttackVars(r7).TimerOrCycles + 1 and after(AIAttackVars(r7).ChargeCycles) == 5
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and (AIAttackVars(r7).TimerOrCycles > 2 or AIAttackVars(r7).ChargeCycles
+      > 1)
+    then: calls(sub_8108E10) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) % 65536
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 8 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +97,11 @@ changes:
   what: rename sub_8108352 -> ai_stepVolleyAttack
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame stepper for an enemy AI attack that fires three volleys and then sets a final
+    hit element.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8108352

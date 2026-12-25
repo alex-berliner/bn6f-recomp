@@ -3,8 +3,11 @@ address: '0x08016860'
 kind: function
 previous_names:
 - sub_8016860
-status: probable
-summary: Recolor a battle object's sprite as a warm/cool gradient depending on its navi version.
+status: confirmed
+summary: 'Makes a battle object''s sprite pulse in color: unless its side''s navi Transformation is 0x17
+  or 0x18 or CurAction is 0 or 0x56, and only while object flag 0x8 is set, it sets a color shader whose
+  intensity rises from 0 to 30 and falls back over 32 steps of the battle state counter, placed in the
+  second 5-bit color channel (shifted left 5) outside battle mode 1.'
 interface: '(r5 = BattleObjectPtr, r10 = ToolkitPtr) -> r0 = 0 ; side effects: writes the object''s high-nibble
   sprite color shader via sprite_setColorShader.'
 details: 'Reads the object''s alliance navi-stats byte at offset 0x2c (NaviStats.Transformation-ish? here
@@ -27,6 +30,14 @@ details: 'Reads the object''s alliance navi-stats byte at offset 0x2c (NaviStats
 
   Stores nothing in r0 for callers (sets r0 = 0 right before one branch''s pop, but the very last pop
   ignores r0; treat as `void`).
+
+
+  The summary before the check on recorded calls (2026-12-25): Recolor a battle object''s sprite as a
+  warm/cool gradient depending on its navi version.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: or in the lowest channel in
+  battle mode 1.
 
   '
 evidence:
@@ -53,6 +64,42 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_updateColorShader_8016860
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_updateColorShader_8016860
+  result: 6 predictions held on every call that met their condition (16 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 18831; beastsp_r2b 83383; beastsp_r5 5335; beastsp_r6 4531; scn_anti_r9_1 5559; scn_c11_7
+    4949; scn_st_r11_gs 457; scn_vm_1 1 167; scn_w4b_bxa_dustf3 1 101 14723; scn_w4b_bxa_tom 15769; scn_w4b_r9_c122
+    1 101; scn_w4m_cs_ug 1
+  predictions:
+  - when: calls(sprite_setColorShader) > 0
+    then: (arg(sprite_setColorShader,0) >> (0 if result(GetBattleMode,0) == 1 else 5)) == (2 * (result(battle_getStateUnk40_800A704,0)
+      & 31) if (result(battle_getStateUnk40_800A704,0) & 31) < 16 else 2 * (31 - (result(battle_getStateUnk40_800A704,0)
+      & 31)))
+    round: 2
+  - when: calls(sprite_setColorShader) > 0 and result(GetBattleMode,0) != 1
+    then: (arg(sprite_setColorShader,0) & 31) == 0 and (arg(sprite_setColorShader,0) >> 10) == 0
+    round: 2
+  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject,0) in [0x17, 0x18]
+    then: calls(sprite_setColorShader) == 0 and calls(object_getFlag) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction in [0, 0x56]
+    then: calls(sprite_setColorShader) == 0
+    round: 2
+  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject,0) not in [0x17, 0x18] and BattleObject(r5).CurAction
+      not in [0, 0x56]
+    then: calls(object_getFlag) == 1 and calls(sprite_setColorShader) == ((result(object_getFlag,0) &
+      8) != 0)
+    round: 2
+  - when: '1'
+    then: arg(GetBattleNaviStatsByte_AllianceFromBattleObject,1) == 0x2c
+    round: 2
 open_questions:
 - 'Exact semantics of byte_80168A8 and r4 bits: it could equally mean "temperature tint" or "battlefield
   blue/orange tint", tied to whether the r5 object is the controlled navi versus an enemy.'
@@ -69,6 +116,11 @@ changes:
   what: rename sub_8016860 -> battleObject_updateColorShader_8016860
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Recolor a battle object''s sprite as a warm/cool gradient depending on its navi version.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:c754149fad0bda10
   range: 0x08016860-0x080168C8

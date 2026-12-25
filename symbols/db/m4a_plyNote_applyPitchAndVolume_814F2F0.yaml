@@ -3,9 +3,11 @@ address: '0x0814F2F0'
 kind: function
 previous_names:
 - sub_814F2F0
-status: probable
-summary: MPlay note callback that scales a track's current/volume bytes by attacker FPorta's bend and
-  possibly a Beast-Out rage offset, then writes back to the channel state.
+status: confirmed
+summary: 'Sound driver (MP2K) routine that recomputes a music track''s output values from the track at
+  r1: if flag bit 0 is set, the left/right volumes (+0x10, +0x11) from volume and pan; if flag bit 2 is
+  set, the key and fine pitch (+8, +9) from bend, tuning, key shift and modulation. It then clears those
+  two flag bits.'
 interface: '(r0 = ChannelPtr (SoundChannel*, unused), r1 = ChannelPtr / NoteTrack) -> r0 = saved LR (return
   address); side effects: writes TrackState[0x8], TrackState[0x9], TrackState[0x10], TrackState[0x11],
   TrackState[0], and pops {r4,pc}'
@@ -21,7 +23,11 @@ details: "Called from MPlayMain and ply_note as a per-note/post-update callback.
   \ with low 8 bits stored at +0x09. If subMode == 0, byte 0x16 adds r0<<4 to r1.\n\n  Finally clears\
   \ bits 0x05 of byte[0] (and r0 in r3 marks which bits were) and tail-pops\n  r4 plus the saved LR into\
   \ PC.\n\n  The captured-call snapshot r0=0x0814e427 is the saved return LR into MPlayMain / ply_note,\n\
-  \  matching the `pop {r0}; bx r0` epilogue.\n"
+  \  matching the `pop {r0}; bx r0` epilogue.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ MPlay note callback that scales a track's current/volume bytes by attacker FPorta's bend and possibly\
+  \ a Beast-Out rage offset, then writes back to the channel state.\n\nRead from the code, not shown by\
+  \ the recorded calls tested on 2026-12-25: modulation as an input to the left/right volumes (the volume\
+  \ predictions exclude modulation types 1 and 2).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -48,6 +54,44 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check m4a_plyNote_applyPitchAndVolume_814F2F0
+  result: 7 predictions held on every call that met their condition (18 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 22; scn_st_r11_gs 38; scn_w4b_bxa_dustf3 1 5 16 52; scn_w4b_r9_c122 1 2 8; scn_w4m_cs_ug
+    1 15 31 61; scn_w4m_unl 1 6 19 20
+  predictions:
+  - when: (u8(r1) & 1) != 0 and u8(r1 + 0x18) != 1 and u8(r1 + 0x18) != 2
+    then: after(u8(r1 + 0x10)) == ((((max(-128, min(127, 2 * s8(r1 + 0x14) + s8(r1 + 0x15))) + 128) *
+      ((u8(r1 + 0x12) * u8(r1 + 0x13)) >> 5)) >> 8) & 255)
+    round: 2
+  - when: (u8(r1) & 1) != 0 and u8(r1 + 0x18) != 1 and u8(r1 + 0x18) != 2
+    then: after(u8(r1 + 0x11)) == ((((127 - max(-128, min(127, 2 * s8(r1 + 0x14) + s8(r1 + 0x15)))) *
+      ((u8(r1 + 0x12) * u8(r1 + 0x13)) >> 5)) >> 8) & 255)
+    round: 2
+  - when: (u8(r1) & 4) != 0
+    then: after(u8(r1 + 8)) == ((((s8(r1 + 0xe) * u8(r1 + 0xf) + s8(r1 + 0xc)) * 4 + (s8(r1 + 0xa) + s8(r1
+      + 0xb)) * 256 + u8(r1 + 0xd) + (s8(r1 + 0x16) * 16 if u8(r1 + 0x18) == 0 else 0)) >> 8) & 255)
+    round: 2
+  - when: (u8(r1) & 4) != 0
+    then: after(u8(r1 + 9)) == (((s8(r1 + 0xe) * u8(r1 + 0xf) + s8(r1 + 0xc)) * 4 + (s8(r1 + 0xa) + s8(r1
+      + 0xb)) * 256 + u8(r1 + 0xd) + (s8(r1 + 0x16) * 16 if u8(r1 + 0x18) == 0 else 0)) & 255)
+    round: 2
+  - when: '1'
+    then: after(u8(r1)) == (u8(r1) & 0xfa)
+    round: 2
+  - when: (u8(r1) & 1) == 0
+    then: unchanged(u8(r1 + 0x10), u8(r1 + 0x11))
+    round: 2
+  - when: (u8(r1) & 4) == 0
+    then: unchanged(u8(r1 + 8), u8(r1 + 9))
+    round: 2
 open_questions:
 - Exact mapping of byte 0x14/0x15/0x16/0xa..0xf to m4a fields (hL./vL/p/etc.) — only the
 - general class (note processor's split bytes) is clear; matching GBA Tek m4a internals would
@@ -63,3 +107,9 @@ changes:
   what: rename sub_814F2F0 -> m4a_plyNote_applyPitchAndVolume_814F2F0
   where: bn6f 06d70503
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: MPlay note callback that scales a track''s current/volume bytes by attacker FPorta''s
+    bend and possibly a Beast-Out rage offset, then writes back to the channel state.'
+  where: recomp
+  tool: tools/func_claims.py promote

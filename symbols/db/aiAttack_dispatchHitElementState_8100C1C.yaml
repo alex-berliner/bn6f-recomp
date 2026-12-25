@@ -1,10 +1,18 @@
 name: aiAttack_dispatchHitElementState_8100C1C
 address: '0x08100C1C'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchHitElementState_8100C1C. Dispatches the current AI attack to
-  one of six step handlers, chosen by the attack''s HitElement byte used as an offset into a code address
-  table.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchHitElementState_8100C1C. Runs the current step of an AI attack:
+  the HitElement byte of the attack variables (r7) selects the handler: 0 move to panel, 8 wind-up, 0xC
+  Battlesweep target panel, 0x10 targeted panel attack, 0x14 wait for the duration then exit.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHitElementState_8100C1C.
+  Dispatches the current AI attack to one of six step handlers, chosen by the attack''s HitElement byte
+  used as an offset into a code address table.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 4 advance step.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -38,6 +46,34 @@ evidence:
     name describing dispatch by hit element fits.'
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementState_8100C1C
+  result: 5 predictions held on every call that met their condition (24 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 4 7 27 38 123; beastsp_r2b 1 4 7 27 38 103; beastsp_r6 1 2 4 5 7 8 27 28 38 39
+    91 92
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_attackMoveToPanelStep) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackWindUpUpdate) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(ai_battlesweepTargetPanelStep) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(ai_stepTargetedPanelAttack) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 20
+    then: calls(aiAttack_waitDurationThenExit_8100DB2) == 1
+    round: 2
 open_questions:
 - The caller note labels the caller as a JudgeMan picker, which does not match the attack context, so
   the caller relationship is unclear.
@@ -61,5 +97,12 @@ changes:
   what: rename sub_8100C1C -> aiAttack_dispatchHitElementState_8100C1C
   where: bn6f ef32f2a9
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchHitElementState_8100C1C. Dispatches the current AI attack
+    to one of six step handlers, chosen by the attack''s HitElement byte used as an offset into a code
+    address table.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8100C1C

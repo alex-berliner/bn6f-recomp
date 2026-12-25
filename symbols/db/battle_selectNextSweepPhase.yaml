@@ -1,15 +1,23 @@
 name: battle_selectNextSweepPhase
 address: '0x080BB866'
 kind: function
-status: probable
-summary: Selects the battle object's next sweep-panel phase from a row-specific lookup table.
+status: confirmed
+summary: 'Steps a battle object to the next entry of its sweep-panel sequence, a 5-byte table row at 0x80BB88C
+  chosen by PanelY: the step index at object+0x60 goes up by one, returning to 0 at the 0xFF end marker.
+  The selected phase is stored at object+0x64 and returned in r0, with the new index in r1.'
 interface: (r5 = battle object pointer) -> r0 = selected phase, r1 = phase-table row offset; flags unchanged
-details: The function reads the object's panel Y, selects one of five bytes at byte_80BB88C, and indexes
-  it by ExtraVars plus one. If the indexed value is 0xFF, it falls back to the selected row's first value
+details: 'The function reads the object''s panel Y, selects one of five bytes at byte_80BB88C, and indexes
+  it by ExtraVars plus one. If the indexed value is 0xFF, it falls back to the selected row''s first value
   with row offset zero; otherwise it retains the incremented offset. It writes the selected value to ExtraVars+4
   and the offset to ExtraVars, advancing the sweep phase sequence. The caller invokes it before battle_sweepLinePanels,
   both during initialization and after Timer2 expires, then plays a sound and schedules the next sweep
   operation.
+
+
+  The summary before the check on recorded calls (2026-12-25): Selects the battle object''s next sweep-panel
+  phase from a row-specific lookup table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
@@ -25,6 +33,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BB866
   result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-023329'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_selectNextSweepPhase
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 3 5
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).ExtraWord60) == (0 if u8(0x80BB88C + (BattleObject(r5).PanelY - 1) *
+      5 + BattleObject(r5).ExtraWord60 + 1) == 0xFF else BattleObject(r5).ExtraWord60 + 1)
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).ExtraWord64) == u8(0x80BB88C + (BattleObject(r5).PanelY - 1) * 5 + after(BattleObject(r5).ExtraWord60))
+    round: 2
+  - when: '1'
+    then: out(r0) == after(BattleObject(r5).ExtraWord64)
+    round: 2
+  - when: '1'
+    then: out(r1) == after(BattleObject(r5).ExtraWord60)
+    round: 2
+  - when: '1'
+    then: only(BattleObject(r5), ExtraWord60, ExtraWord64)
+    round: 2
 open_questions:
 - The exact semantic meaning of ExtraVars, ExtraVars+4, and the five panel rows is not documented.
 - The table may encode panel-specific sweep order or timing rather than a general phase sequence.
@@ -39,5 +75,10 @@ changes:
   what: rename sub_80BB866 -> battle_selectNextSweepPhase
   where: bn6f 19aae262
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Selects the battle object''s next sweep-panel phase from a row-specific lookup table.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BB866

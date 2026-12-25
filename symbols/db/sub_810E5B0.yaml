@@ -1,41 +1,88 @@
 name: sub_810E5B0
 address: '0x0810E5B0'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_relocateToTargetPanel_810E5B0. Moves the attacking object onto its chosen target
-  panel, reserving that panel, updating its position and collision, and spawning panel and regen effects.'
+status: confirmed
+summary: 'Proposed name: aiAttack_relocateToTargetPanel_810E5B0. Warps the attacking object to the panel
+  stored at object offsets 0x77 and 0x78: it reserves the panel it leaves and puts a panel effect there,
+  moves to the stored panel (also recorded as the attack''s target panel), updates its position and collision,
+  spawns arrival and regen effects, and sets StepTimer to 3, HitElement to 4 and AttackElement to 0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_relocateToTargetPanel_810E5B0.
+  Moves the attacking object onto its chosen target panel, reserving that panel, updating its position
+  and collision, and spawning panel and regen effects.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_dispatchAttackByType selects this routine from its per-attack-type jump table, so it is one stage of
-    an AI attack sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E5B0|aiAttack_relocateToTargetPanel_810E5B0' bn6f
-    | grep -v '// symdb:'
+  detail: ai_dispatchAttackByType selects this routine from its per-attack-type jump table, so it is one
+    stage of an AI attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E5B0|aiAttack_relocateToTargetPanel_810E5B0'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine reserves the object's current panel, copies target panel coordinates from the object's variables
-    into the object and AI variables, then recomputes pixel position and collision. It then spawns effects and sets
-    a 3-tick step timer, which together describe a relocation step.
+  detail: The routine reserves the object's current panel, copies target panel coordinates from the object's
+    variables into the object and AI variables, then recomputes pixel position and collision. It then
+    spawns effects and sets a 3-tick step timer, which together describe a relocation step.
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4970; null deterministic): return:0:
-    oam@4972 x118, palette@4972 x118, vram_bg@4972 x118, vram_obj@4972 x118, display_io@4971 x828, sound_io@4971
-    x288, screen@12 x60; return:1: oam@4972 x118, palette@4972 x118, vram_bg@4972 x118, vram_obj@4972 x118, display_io@4971
-    x828, sound_io@4971 x288, screen@12 x60; skip: oam@4972 x118, palette@4972 x118, vram_bg@4972 x118, vram_obj@4972
-    x118, display_io@4971 x936, sound_io@4971 x306, screen@12 x60. Screenshots: Baseline and patched differ at frame
-    12 where the virus sits on another panel in the patched run, and at frame 72 the attacker area and highlight
-    differ; return:0, return:1 and skip give identical pictures. Verdict probable: A changed attacker position fits
-    moving the attacker onto its target panel, but the change only shows the object is not moved, which many movement
-    functions would also produce.'
+  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4970; null deterministic):
+    return:0: oam@4972 x118, palette@4972 x118, vram_bg@4972 x118, vram_obj@4972 x118, display_io@4971
+    x828, sound_io@4971 x288, screen@12 x60; return:1: oam@4972 x118, palette@4972 x118, vram_bg@4972
+    x118, vram_obj@4972 x118, display_io@4971 x828, sound_io@4971 x288, screen@12 x60; skip: oam@4972
+    x118, palette@4972 x118, vram_bg@4972 x118, vram_obj@4972 x118, display_io@4971 x936, sound_io@4971
+    x306, screen@12 x60. Screenshots: Baseline and patched differ at frame 12 where the virus sits on
+    another panel in the patched run, and at frame 72 the attacker area and highlight differ; return:0,
+    return:1 and skip give identical pictures. Verdict probable: A changed attacker position fits moving
+    the attacker onto its target panel, but the change only shows the object is not moved, which many
+    movement functions would also produce.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152641 (spare)
-  reproduce: ./wf intervene --function sub_810E5B0 --intervention skip --route scn_battles1_virus2 --frames 120
-  result: 'skip: oam@4972 x118, palette@4972 x118, vram_bg@4972 x118, vram_obj@4972 x118, display_io@4971 x936,
-    sound_io@4971 x306, screen@12 x60'
+  reproduce: ./wf intervene --function sub_810E5B0 --intervention skip --route scn_battles1_virus2 --frames
+    120
+  result: 'skip: oam@4972 x118, palette@4972 x118, vram_bg@4972 x118, vram_obj@4972 x118, display_io@4971
+    x936, sound_io@4971 x306, screen@12 x60'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_810E5B0
+  result: 7 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1 2; beastsp_r6 1 2; scn_battles1_virus2 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).ExtraWord74 >> 24 and after(BattleObject(r5).PanelY)
+      == BattleObject(r5).ExtraWord78 & 0xff
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).TargetPanelX) == BattleObject(r5).ExtraWord74 >> 24 and after(AIAttackVars(r7).TargetPanelY)
+      == BattleObject(r5).ExtraWord78 & 0xff
+    round: 2
+  - when: '1'
+    then: arg(object_reservePanel, 0) == BattleObject(r5).PanelX and arg(object_reservePanel, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: arg(spawn_panelEffectForSide, 0) == BattleObject(r5).PanelX and arg(spawn_panelEffectForSide,
+      1) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1 and calls(object_updateCollisionPanels) >= 1
+    round: 2
+  - when: '1'
+    then: arg(battle_spawnPanelHitEffect, 0) == after(BattleObject(r5).PanelX) and arg(battle_spawnPanelHitEffect,
+      1) == after(BattleObject(r5).PanelY) and calls(battle_regenSpawnEffectObject) >= 1
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).StepTimer) == 3 and after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement)
+      == 0
+    round: 2
 open_questions:
-- The meaning of the source offsets 0x77 and 0x78 is not stated in the context, so the target panel source is inferred
-  rather than confirmed.
+- The meaning of the source offsets 0x77 and 0x78 is not stated in the context, so the target panel source
+  is inferred rather than confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -49,3 +96,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_relocateToTargetPanel_810E5B0. Moves the attacking object onto
+    its chosen target panel, reserving that panel, updating its position and collision, and spawning panel
+    and regen effects.'
+  where: recomp
+  tool: tools/func_claims.py promote

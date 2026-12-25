@@ -1,29 +1,64 @@
 name: dead_8086B7C
 address: '0x08086B7C'
 kind: function
-status: probable
-summary: Moves the overworld player to a fixed position picked from a small coordinate table, using an index stored
-  at unk_2011A90+0xC.
+status: confirmed
+summary: 'Moves the overworld player to a preset position: the byte at 0x2011A9C picks an 8-byte entry
+  of a coordinate table, whose X, Y and Z halfwords become the player''s 16.16 coordinates. It returns
+  0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Moves the overworld player to a
+  fixed position picked from a small coordinate table, using an index stored at unk_2011A90+0xC.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads the byte at unk_2011A90+0xC, multiplies it by 8 to index byte_8086BA0, and loads three
-    halfwords (x, y, z). Each is shifted left by 16 bits before being passed to the callee in r0, r1 and r2. It
-    then returns 0 in r0.
+  detail: The code reads the byte at unk_2011A90+0xC, multiplies it by 8 to index byte_8086BA0, and loads
+    three halfwords (x, y, z). Each is shifted left by 16 bits before being passed to the callee in r0,
+    r1 and r2. It then returns 0 in r0.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee is described as relocating the overworld player object to the given X, Y, Z and backing up
-    the old position. That matches the call made here, so the purpose is a player warp to a table position.
+  detail: The callee is described as relocating the overworld player object to the given X, Y, Z and backing
+    up the old position. That matches the call made here, so the purpose is a player warp to a table position.
   refs:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dead_8086B7C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat21.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check dead_8086B7C
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(OWPlayerObject.X) == u16(u32(off_8086B9C) + u8(0x2011A9C) * 8) << 16 and after(OWPlayerObject.Y)
+      == u16(u32(off_8086B9C) + u8(0x2011A9C) * 8 + 2) << 16
+    round: 2
+  - when: '1'
+    then: after(OWPlayerObject.Z) == u16(u32(off_8086B9C) + u8(0x2011A9C) * 8 + 4) << 16
+    round: 2
+  - when: '1'
+    then: arg(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188,
+      0) == u16(u32(off_8086B9C) + u8(0x2011A9C) * 8) << 16
+    round: 2
+  - when: '1'
+    then: calls(owPlayer_copyCoordsToNextCoordsWritePlayerCoordsThenIndirectlySetPlayerCoordsMaybe_809e188)
+      == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 readable_c: cport/src/game/dat21.c
 open_questions:
-- The function has no callers in the context, so it may be dead code, as its name suggests. The meaning of the index
-  byte at +0xC and which positions the table holds are not known.
+- The function has no callers in the context, so it may be dead code, as its name suggests. The meaning
+  of the index byte at +0xC and which positions the table holds are not known.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +66,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Moves the overworld player to a fixed position picked from a small coordinate table,
+    using an index stored at unk_2011A90+0xC.'
+  where: recomp
+  tool: tools/func_claims.py promote

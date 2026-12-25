@@ -3,9 +3,11 @@ address: '0x0811FA98'
 kind: function
 previous_names:
 - sub_811FA98
-status: probable
-summary: Computes a packed (tile-id,attribute) OAM piece from a base tile and a sub-index, then forwards
-  it to the OAM queue.
+status: confirmed
+summary: 'Draws one scaled-position sprite piece: if the base tile word r0 is non-negative and r2 > r4,
+  it adds ((r7<<16) / ((r2-r4)*16)) * r3 >> 12 to the low half of r0, sets bit 15, and queues it as an
+  OAM entry, with position and attribute fields unpacked from r1 and r6. Otherwise it queues nothing and
+  leaves r0 and memory as they were.'
 interface: '(r0 = baseTileId, r1 = packedX|Y_field ?, r2 = totalEntryCount, r3 = strideNumerator, r4 =
   maxIndex, r7 = paletteShifted8Bits16) -> r0 = unpacked 0xFF ; side effects: pushes one OAM entry via
   sub_802FE28'
@@ -17,7 +19,9 @@ details: "Splits r1 high/low halves: stores the high half at [sp+0] (later shift
   \ index = (curIdx * stride) >> 12). Builds a packed u32: ((r0<<16) & 0xffff0000) | (lowTile + index),\
   \ OR'd with constant 0x8000 (OBJ enable bit). Then ORs 0x8000 of attribute base (from [sp]<<10) into\
   \ r1 from [sp+0xc] (the saved high half) and passes r2=[sp+4], r3=[sp+8] to `sprite_queueOamEntryThunk_802FE28`.\n\
-  \  Behaviourally this is the OAM-entry-from-table-index dispatcher used by many battle routines.\n"
+  \  Behaviourally this is the OAM-entry-from-table-index dispatcher used by many battle routines.\n\n\
+  The summary before the check on recorded calls (2026-12-25): Computes a packed (tile-id,attribute) OAM\
+  \ piece from a base tile and a sub-index, then forwards it to the OAM queue.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +49,37 @@ evidence:
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus3, story1, story2, story4, story6,
     story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_computeAndQueueOamEntry_811FA98
+  result: 5 predictions held on every call that met their condition (11 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 218; beastsp_r2b 617 2819; beastsp_r6 1 104; scn_n_r11_ai3 2; scn_vm_1 1; scn_w4m_bc
+    1 200; story1 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(sprite_queueOamEntryThunk_802FE28) == (1 if signed(r0,32) >= 0 and signed(r2,32) > signed(r4,32)
+      else 0)
+    round: 2
+  - when: signed(r0,32) >= 0 and signed(r2,32) > signed(r4,32) and r7 < 0x8000 and r2 - r4 < 0x1000000
+    then: arg(sprite_queueOamEntryThunk_802FE28, 0) == ((r0 & 0xFFFF0000) | ((r0 + (((((r7 << 16) // ((r2
+      - r4) << 4)) * r3) & 0xFFFFFFFF) >> 12)) & 0xFFFF) | 0x8000)
+    round: 2
+  - when: calls(sprite_queueOamEntryThunk_802FE28) == 1
+    then: arg(sprite_queueOamEntryThunk_802FE28, 1) == ((r6 | ((r1 >> 16) << 10)) & 0xFFFFFFFF)
+    round: 2
+  - when: calls(sprite_queueOamEntryThunk_802FE28) == 1
+    then: arg(sprite_queueOamEntryThunk_802FE28, 2) == ((r1 >> 8) & 0xFF) and arg(sprite_queueOamEntryThunk_802FE28,
+      3) == (r1 & 0xFF)
+    round: 2
+  - when: signed(r0,32) < 0 or signed(r2,32) <= signed(r4,32)
+    then: stores() == 0 and out(r0) == r0
+    round: 2
 open_questions:
 - 'Exact semantics of the four sp[] slots: low byte, next byte and high half of r1 split across [sp+4]/[sp+8]/[sp]
   respectively is inferred from the shift mask pattern and the OAM ATTR layout.'
@@ -61,3 +96,9 @@ changes:
   what: rename sub_811FA98 -> object_computeAndQueueOamEntry_811FA98
   where: bn6f 0fc2dd04
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Computes a packed (tile-id,attribute) OAM piece from a base tile and a sub-index, then
+    forwards it to the OAM queue.'
+  where: recomp
+  tool: tools/func_claims.py promote

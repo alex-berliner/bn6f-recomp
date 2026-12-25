@@ -1,26 +1,38 @@
 name: battle_beginTurnResetObject
 address: '0x0801390C'
 kind: function
-status: probable
-summary: 'Per-battle-object start-of-turn reset: refresh navi stat bytes into AI data and clear per-turn combat
-  state (flags, invulnerability, subordinate object).'
-interface: (r0 = battle object ptr, kept in r5) -> r0 = clobbered; tail-branches into sub_801393A to continue the
-  per-object loop
-details: Takes a battle object, reads its Alliance byte and fetches the matching NaviStats table entry via GetBattleNaviStatsAddr,
-  then copies stat bytes [5] and [7] into the object's AI data at oAIData_BPwrAtk and oAIData_BLeftAbility, refreshing
-  attack power / left-slot ability for the turn. It clears ObjectFlags1 bit 0x8000000 via object_clearFlag and calls
-  object_clearInvulnerableTime to drop any post-hit invulnerability. If the AI data's SubordinateObjectUnk pointer
-  is non-null, it calls sub_80E5410 (presumably to release/delete that subordinate) and zeroes the pointer. It then
-  branches into sub_801393A, which appears to continue iterating over further battle objects, so this is the body
-  of a per-object pass run from battle_beginTurnOpenProcess.
+status: confirmed
+summary: 'Resets the battle object in r5: reloads the AI data''s BPwrAtk and BLeftAbility from the battle
+  navi stats of its side, clears object flags and invulnerability time, then sets object flags and refreshes
+  the collision data.'
+interface: (r0 = battle object ptr, kept in r5) -> r0 = clobbered; tail-branches into sub_801393A to continue
+  the per-object loop
+details: 'Takes a battle object, reads its Alliance byte and fetches the matching NaviStats table entry
+  via GetBattleNaviStatsAddr, then copies stat bytes [5] and [7] into the object''s AI data at oAIData_BPwrAtk
+  and oAIData_BLeftAbility, refreshing attack power / left-slot ability for the turn. It clears ObjectFlags1
+  bit 0x8000000 via object_clearFlag and calls object_clearInvulnerableTime to drop any post-hit invulnerability.
+  If the AI data''s SubordinateObjectUnk pointer is non-null, it calls sub_80E5410 (presumably to release/delete
+  that subordinate) and zeroes the pointer. It then branches into sub_801393A, which appears to continue
+  iterating over further battle objects, so this is the body of a per-object pass run from battle_beginTurnOpenProcess.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-battle-object start-of-turn reset:
+  refresh navi stat bytes into AI data and clear per-turn combat state (flags, invulnerability, subordinate
+  object).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Start-of-turn; resets any
+  subordinate object held in SubordinateObjectUnk.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: caller battle_beginTurnOpenProcess_80144C0 invokes it as part of start-of-turn 'open' processing; ldrb
-    [r6,#5]/[#7] + strb into oAIData_BPwrAtk / oAIData_BLeftAbility copies NaviStats fields into AI data each call;
-    object_clearFlag(0x8000000) then object_clearInvulnerableTime clears per-turn defensive state; non-zero oAIData_SubordinateObjectUnk
-    triggers sub_80E5410 and the pointer is zeroed; b loc_8013956 lands inside sub_801393A, implying a continued
-    per-object iteration
+  detail: caller battle_beginTurnOpenProcess_80144C0 invokes it as part of start-of-turn 'open' processing;
+    ldrb [r6,#5]/[#7] + strb into oAIData_BPwrAtk / oAIData_BLeftAbility copies NaviStats fields into
+    AI data each call; object_clearFlag(0x8000000) then object_clearInvulnerableTime clears per-turn defensive
+    state; non-zero oAIData_SubordinateObjectUnk triggers sub_80E5410 and the pointer is zeroed; b loc_8013956
+    lands inside sub_801393A, implying a continued per-object iteration
   refs:
   - bn6f/asm/asm00_2.s:11064
   - 0x080144C0 battle_beginTurnOpenProcess_80144C0
@@ -28,8 +40,42 @@ evidence:
   - 0x0801A15C object_clearFlag
   - 0x0800EB08 object_clearInvulnerableTime
   reproduce: python3 tools/asmcat.py 0x0801390C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
-    investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
+    run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beginTurnResetObject
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8
+    1
+  predictions:
+  - when: '1'
+    then: calls(GetBattleNaviStatsAddr) >= 1 and arg(GetBattleNaviStatsAddr, 0) == BattleObject(r5).Alliance
+    round: 2
+  - when: '1'
+    then: after(AIData(BattleObject(r5).AIDataPtr).BPwrAtk) == u8(result(GetBattleNaviStatsAddr, 0) +
+      5) and after(AIData(BattleObject(r5).AIDataPtr).BLeftAbility) == u8(result(GetBattleNaviStatsAddr,
+      0) + 7)
+    round: 2
+  - when: '1'
+    then: calls(object_clearFlag) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_clearInvulnerableTime) >= 1 and after(CollisionData(BattleObject(r5).CollisionDataPtr).InvulnerabilityTimer)
+      == 0
+    round: 2
+  - when: '1'
+    then: after(AIData(BattleObject(r5).AIDataPtr).SubordinateObjectUnk) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_setFlag1) >= 1 and calls(object_updateCollisionData) >= 1
+    round: 2
 coverage:
 - battle
 - battles1
@@ -67,5 +113,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f c2b402b7
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-battle-object start-of-turn reset: refresh navi stat bytes into AI data and clear
+    per-turn combat state (flags, invulnerability, subordinate object).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801390C

@@ -1,10 +1,11 @@
 name: buildNpcEntryEventTable_81280DC
 address: '0x081280DC'
 kind: function
-status: probable
-summary: Initializes the NPC entry-event table at unk_2026700 (zero-fills 0x170 bytes) and stamps sequential
-  16-bit event numbers into each NPC's two u16 arrays, using three sub-runs with flag masks 0x7000, 0x9000,
-  and 0x7000, with per-entry event/flag derived from npc_checkEntryEventFlagOrHidden.
+status: confirmed
+summary: 'Builds the NPC entry-event table at 0x2026700: zero-fills its 0x170 bytes, then for each of
+  r1 NPCs, starting from r0, writes sequentially numbered events into two u16 arrays (the second at +0x2E,
+  holding the next number), in runs tagged 0x7000, 0x9000 and 0x7000. npc_checkEntryEventFlagOrHidden_812818C
+  supplies the NPC''s starting number and first-run tag.'
 interface: "void buildNpcEntryEventTable_81280DC(u32 start_event /* r0 */, u32 count /* r1 */);\n  //\
   \ out: r2 = 0x7000, r3 = count (event-loop return)\n  // clobbers r0, r2, r3, lr; preserves r1, r4,\
   \ r5, r6, r7; NZCV set by final r3 vs r1 compare\n"
@@ -19,7 +20,12 @@ details: "- Zero-fills the table at unk_2026700 with size 0x170 via ZeroFillByBy
   \ runs), and the global event counter carries across entries (never reloaded from the stack).\n- When\
   \ count == 0, the function returns early without any per-entry work.\n- Output r2 = 0x7000 (the run-3\
   \ mask); r3 echoes the loop-end `count`; the final `cmp r3, r1` therefore leaves NZCV reflecting \"\
-  count == count\" (ZF set, others cleared).\n"
+  count == count\" (ZF set, others cleared).\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Initializes the NPC entry-event table at unk_2026700 (zero-fills 0x170 bytes) and stamps sequential\
+  \ 16-bit event numbers into each NPC's two u16 arrays, using three sub-runs with flag masks 0x7000,\
+  \ 0x9000, and 0x7000, with per-entry event/flag derived from npc_checkEntryEventFlagOrHidden.\n\nRead\
+  \ from the code, not shown by the recorded calls tested on 2026-12-25: the 0x5C-byte placement of entries\
+  \ for NPCs after the first; every entry of the three runs beyond the sampled ones.\n"
 evidence:
 - method: readable-c
   date: '2026-10-10'
@@ -55,6 +61,45 @@ evidence:
   date: '2026-10-10'
   detail: 'Executed by: menus3, story1, story2, story8.'
   reproduce: grep -l '^081280dc ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check buildNpcEntryEventTable_81280DC
+  result: 7 predictions held on every call that met their condition (7 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_w4m_mail 1; story1 1; story8 1 8 9
+  predictions:
+  - when: '1'
+    then: calls(ZeroFillByByte) == 1 and arg(ZeroFillByByte, 0) == 0x2026700 and arg(ZeroFillByByte, 1)
+      == 0x170
+    round: 2
+  - when: r1 > 0
+    then: calls(npc_checkEntryEventFlagOrHidden_812818C) == r1 and arg(npc_checkEntryEventFlagOrHidden_812818C,
+      0) == r0
+    round: 2
+  - when: r1 > 0
+    then: after(u16(0x2026700)) == ((result(npc_checkEntryEventFlagOrHidden_812818C, 0) | result(npc_checkEntryEventFlagOrHidden_812818C,
+      2)) & 0xFFFF)
+    round: 2
+  - when: r1 > 0
+    then: after(u16(0x2026702)) == (((result(npc_checkEntryEventFlagOrHidden_812818C, 0) + 2) | result(npc_checkEntryEventFlagOrHidden_812818C,
+      2)) & 0xFFFF)
+    round: 2
+  - when: r1 > 0
+    then: after(u16(0x202672E)) == ((after(u16(0x2026700)) + 1) & 0xFFFF)
+    round: 2
+  - when: r1 > 0
+    then: after(u16(0x2026718)) == (((result(npc_checkEntryEventFlagOrHidden_812818C, 0) + 24) | 0x9000)
+      & 0xFFFF)
+    round: 2
+  - when: r1 > 0
+    then: after(u16(0x202672A)) == (((result(npc_checkEntryEventFlagOrHidden_812818C, 0) + 42) | 0x7000)
+      & 0xFFFF)
+    round: 2
 changes:
 - date: '2026-10-10'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -77,6 +122,13 @@ changes:
   what: rename sub_81280DC -> buildNpcEntryEventTable_81280DC
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes the NPC entry-event table at unk_2026700 (zero-fills 0x170 bytes) and stamps
+    sequential 16-bit event numbers into each NPC''s two u16 arrays, using three sub-runs with flag masks
+    0x7000, 0x9000, and 0x7000, with per-entry event/flag derived from npc_checkEntryEventFlagOrHidden.'
+  where: recomp
+  tool: tools/func_claims.py promote
 coverage:
 - menus3
 - story1
@@ -119,6 +171,6 @@ signature:
   - 'r0: captures: 3 calls, int 0x201'
   - 'r1: captures: 3 calls, int 0x2'
   - 'r5: captures: 3 calls, struct sSubmenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

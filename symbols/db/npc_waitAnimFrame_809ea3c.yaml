@@ -1,30 +1,72 @@
 name: npc_waitAnimFrame_809ea3c
 address: '0x0809EA3C'
 kind: function
-status: probable
-summary: 'Per-frame wait step for an NPC: it waits until the NPC''s sprite reaches a target animation frame, fires
-  script 0x19 when it does, and always runs the NPC''s secondary script afterward.'
+status: confirmed
+summary: 'Per-frame NPC step that waits for a sprite animation frame and then resumes the NPC''s script
+  (ScriptSuspended = 0): the first visit sets ActionStep to 4, and later visits compare the sprite''s
+  frame parameters with the word at offset 0x80 (any shared bit if that word has bit 0x40 or 0x80, else
+  exact equality). Every visit also runs the NPC''s secondary script.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame wait step for an NPC:
+  it waits until the NPC''s sprite reaches a target animation frame, fires script 0x19 when it does, and
+  always runs the NPC''s secondary script afterward.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first run the movement flag is zero, so the code sets it to 4 and skips to the end. Later runs
-    read the target word at Unk_80 and call sprite_getFrameParameters. If the target has bits 0xC0 set, it is tested
-    as a bit mask. Otherwise it is an exact frame compare. A match calls npc_enableScript0x19_809f516. Every path
-    ends by calling npc_runSecondaryScriptMaybe_809ebf8.
+  detail: On the first run the movement flag is zero, so the code sets it to 4 and skips to the end. Later
+    runs read the target word at Unk_80 and call sprite_getFrameParameters. If the target has bits 0xC0
+    set, it is tested as a bit mask. Otherwise it is an exact frame compare. A match calls npc_enableScript0x19_809f516.
+    Every path ends by calling npc_runSecondaryScriptMaybe_809ebf8.
   refs:
   - cport/src/game/npc.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: npc_standard_809E5E2 calls this every frame while the NPC is in state 4, which fits a wait that is polled
-    each frame until the animation reaches the target.
+  detail: npc_standard_809E5E2 calls this every frame while the NPC is in state 4, which fits a wait that
+    is polled each frame until the animation reaches the target.
   refs:
   - cport/src/game/npc.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_waitAnimFrame_809ea3c' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'npc_waitAnimFrame_809ea3c' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check npc_waitAnimFrame_809ea3c
+  result: 6 predictions held on every call that met their condition (21 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 3 13 61 63 64; beastsp_r2a 1 35; beastsp_r2b 1 3; menus2 2; story2 1 2 92; story5
+    1 2 21 44 45 55 103
+  predictions:
+  - when: calls(npc_enableScript0x19_809f516) >= 1
+    then: after(OverworldNPCObject(r5).ScriptSuspended) == 0
+    round: 2
+  - when: OverworldNPCObject(r5).ActionStep == 0
+    then: after(OverworldNPCObject(r5).ActionStep) == 4 and calls(sprite_getFrameParameters) == 0 and
+      calls(npc_enableScript0x19_809f516) == 0
+    round: 2
+  - when: OverworldNPCObject(r5).ActionStep != 0
+    then: calls(sprite_getFrameParameters) == 1
+    round: 2
+  - when: OverworldNPCObject(r5).ActionStep != 0 and (u32(r5 + 0x80) & 0xC0) != 0
+    then: calls(npc_enableScript0x19_809f516) == (1 if (result(sprite_getFrameParameters, 0) & u32(r5
+      + 0x80)) != 0 else 0)
+    round: 2
+  - when: OverworldNPCObject(r5).ActionStep != 0 and (u32(r5 + 0x80) & 0xC0) == 0
+    then: calls(npc_enableScript0x19_809f516) == (1 if result(sprite_getFrameParameters, 0) == u32(r5
+      + 0x80) else 0)
+    round: 2
+  - when: '1'
+    then: calls(npc_runSecondaryScriptMaybe_809ebf8) == 1
+    round: 2
 readable_c: cport/src/game/npc.c
 open_questions:
-- What the movement flag value 4 means in the wider NPC state machine, what Unk_80 holds for each NPC, and which
-  animation events the target frames correspond to.
+- What the movement flag value 4 means in the wider NPC state machine, what Unk_80 holds for each NPC,
+  and which animation events the target frames correspond to.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +74,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame wait step for an NPC: it waits until the NPC''s sprite reaches a target animation
+    frame, fires script 0x19 when it does, and always runs the NPC''s secondary script afterward.'
+  where: recomp
+  tool: tools/func_claims.py promote

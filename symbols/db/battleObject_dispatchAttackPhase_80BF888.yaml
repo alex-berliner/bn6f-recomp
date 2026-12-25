@@ -1,9 +1,14 @@
 name: battleObject_dispatchAttackPhase_80BF888
 address: '0x080BF888'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_dispatchAttackPhase_80BF888. Runs the handler for the battle object''s
-  current attack phase, chosen from a three-entry table by CurPhase.'
+status: confirmed
+summary: 'Proposed name: battleObject_dispatchAttackPhase_80BF888. Runs the current phase of a battle
+  object''s attack, chosen by CurPhase: 0 runs battle_spawnTempAttackDelayPhase, 4 runs battle_objectGroundShakeUpdate
+  and 8 runs battle_objectPlayAnimAndDelay.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_dispatchAttackPhase_80BF888.
+  Runs the handler for the battle object''s current attack phase, chosen from a three-entry table by CurPhase.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -29,6 +34,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF888|battleObject_dispatchAttackPhase_80BF888'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchAttackPhase_80BF888
+  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 31 32 138 139; scn_w4b_r9_c111 1 2 31 32 138 139
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnTempAttackDelayPhase) + calls(battle_objectGroundShakeUpdate) + calls(battle_objectPlayAnimAndDelay)
+      == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_spawnTempAttackDelayPhase) == (BattleObject(r5).CurPhase == 0)
+    round: 2
+  - when: '1'
+    then: calls(battle_objectGroundShakeUpdate) == (BattleObject(r5).CurPhase == 4)
+    round: 2
+  - when: '1'
+    then: calls(battle_objectPlayAnimAndDelay) == (BattleObject(r5).CurPhase == 8)
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact name of the attack this sequence belongs to is not given in the context.
@@ -43,5 +73,11 @@ changes:
   what: rename sub_80BF888 -> battleObject_dispatchAttackPhase_80BF888
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_dispatchAttackPhase_80BF888. Runs the handler for the battle
+    object''s current attack phase, chosen from a three-entry table by CurPhase.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BF888

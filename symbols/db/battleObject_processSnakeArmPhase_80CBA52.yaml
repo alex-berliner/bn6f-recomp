@@ -3,40 +3,47 @@ address: '0x080CBA52'
 kind: function
 previous_names:
 - sub_80CBA52
-status: probable
-summary: 'Per-frame battle object driver: drives a "snake-arm" style phase by moving the object along its current
-  X/Y velocities, syncing panel/collision state, and self-destructing if the object drifts off the battlefield.'
-interface: '(r5 = obj, r10 = toolkit) -> r0 = 0; side effects: clobbers r0..r7, lr; writes oBattleObject_X, oBattleObject_YFraction,
-  oBattleObject_XVelocity, oBattleObject_YVelocity, oBattleObject_CurPhase, oBattleObject_CurAction, oBattleObject_CurStateActionPhaseAndPhaseInitialized,
-  oBattleObject_Timer; clears the object''s collision region; recurses into sub_80CBAFA.'
-details: "• First calls object_isCurrentPanelValid; if the object's currently occupied panel is not valid (test\
-  \ fails, r0 == 0), the object is removed from its collision region (object_clearCollisionRegion), its CurStateActionPhaseAndPhaseInitialized\
-  \ is set to CUR_STATE_DESTROY (0x8), and CurAction is set to 2 — the object is destroyed.\n  • Otherwise the per-phase\
-  \ tick begins. If CurPhase is 0 (not yet running), CurPhase is bumped to 1. The code then checks ExtraVars+4 (offset\
-  \ 0x64): when zero it copies Timer2 into Timer and resyncs pixel coordinates from the current panels (object_setCoordinatesFromPanels);\
-  \ when non-zero it loads ExtraVars+0 (offset 0x60) into r1, multiplies r0 (= r0, i.e. a kind of fixed-point velocity\
-  \ seed left in r0) by r1 (mul r0, r1) and stores the product into YVelocity, while XVelocity is zeroed — a one-shot\
-  \ velocity kick for the first sub-tick.\n  • Each tick integrates X += XVelocity and Y += YVelocity (16.16 fixed-point\
-  \ fields at oBattleObject_X = 0x34 and oBattleObject_YFraction = 0x38), then calls object_setPanelsFromCoordinates\
-  \ and object_updateCollisionPanels so the panel/facing state stays in sync, then recurses into sub_80CBAFA (probably\
-  \ the animation/animation handling hook for this same object).\n  • Finally Timer is decremented; as long as it\
-  \ stays > 0 the loop continues implicitly on the next frame, otherwise CurPhase is reset to 0 so a fresh phase\
-  \ may be (re)initialised.\n  • Captured callers all run with the same prologue (object r5, toolkit r10), exit\
-  \ with the carry flag clear and r0 in [0x10..0x1D], suggesting the function is called repeatedly by some per-object\
-  \ dispatcher that inspects r0.\n"
+status: confirmed
+summary: Per-frame driver of a snake-arm style attack object, which destroys itself once off the battlefield.
+  A new phase either loads Timer from Timer2 and snaps to its panel or sets a vertical velocity (ExtraWord64
+  * ExtraWord60, X velocity 0); each frame it then moves by its velocities, syncs panel and collision,
+  picks the next Y direction toward the enemy and counts Timer down, ending the phase at zero.
+interface: '(r5 = obj, r10 = toolkit) -> r0 = 0; side effects: clobbers r0..r7, lr; writes oBattleObject_X,
+  oBattleObject_YFraction, oBattleObject_XVelocity, oBattleObject_YVelocity, oBattleObject_CurPhase, oBattleObject_CurAction,
+  oBattleObject_CurStateActionPhaseAndPhaseInitialized, oBattleObject_Timer; clears the object''s collision
+  region; recurses into sub_80CBAFA.'
+details: "• First calls object_isCurrentPanelValid; if the object's currently occupied panel is not valid\
+  \ (test fails, r0 == 0), the object is removed from its collision region (object_clearCollisionRegion),\
+  \ its CurStateActionPhaseAndPhaseInitialized is set to CUR_STATE_DESTROY (0x8), and CurAction is set\
+  \ to 2 — the object is destroyed.\n  • Otherwise the per-phase tick begins. If CurPhase is 0 (not yet\
+  \ running), CurPhase is bumped to 1. The code then checks ExtraVars+4 (offset 0x64): when zero it copies\
+  \ Timer2 into Timer and resyncs pixel coordinates from the current panels (object_setCoordinatesFromPanels);\
+  \ when non-zero it loads ExtraVars+0 (offset 0x60) into r1, multiplies r0 (= r0, i.e. a kind of fixed-point\
+  \ velocity seed left in r0) by r1 (mul r0, r1) and stores the product into YVelocity, while XVelocity\
+  \ is zeroed — a one-shot velocity kick for the first sub-tick.\n  • Each tick integrates X += XVelocity\
+  \ and Y += YVelocity (16.16 fixed-point fields at oBattleObject_X = 0x34 and oBattleObject_YFraction\
+  \ = 0x38), then calls object_setPanelsFromCoordinates and object_updateCollisionPanels so the panel/facing\
+  \ state stays in sync, then recurses into sub_80CBAFA (probably the animation/animation handling hook\
+  \ for this same object).\n  • Finally Timer is decremented; as long as it stays > 0 the loop continues\
+  \ implicitly on the next frame, otherwise CurPhase is reset to 0 so a fresh phase may be (re)initialised.\n\
+  \  • Captured callers all run with the same prologue (object r5, toolkit r10), exit with the carry flag\
+  \ clear and r0 in [0x10..0x1D], suggesting the function is called repeatedly by some per-object dispatcher\
+  \ that inspects r0.\n\nThe summary before the check on recorded calls (2026-12-25): Per-frame battle\
+  \ object driver: drives a \"snake-arm\" style phase by moving the object along its current X/Y velocities,\
+  \ syncing panel/collision state, and self-destructing if the object drifts off the battlefield.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- r5 is preserved across the function, the only caller-saved registers touched are r0..r4 (and r10 via
-    the contract) — matches a per-object routine addressed via a dispatch table. - The block at loc_80CBA6A tests
-    oBattleObject_CurPhase; first entry sets it to 1 and initialises Timer from Timer2 — clear "phase-0 kickoff"
-    behaviour. - object_clearCollisionRegion + CUR_STATE_DESTROY write at oBattleObject_CurStateActionPhaseAndPhaseInitialized
+  detail: '- r5 is preserved across the function, the only caller-saved registers touched are r0..r4 (and
+    r10 via the contract) — matches a per-object routine addressed via a dispatch table. - The block at
+    loc_80CBA6A tests oBattleObject_CurPhase; first entry sets it to 1 and initialises Timer from Timer2
+    — clear "phase-0 kickoff" behaviour. - object_clearCollisionRegion + CUR_STATE_DESTROY write at oBattleObject_CurStateActionPhaseAndPhaseInitialized
     identifies the off-panel branch as object self-removal. - Locals add YVelocity = XVelocity-stored-into-YVelocity
-    * ExtraVars[0] while zeroing XVelocity — directional kick consistent with a snake-arm thrust. - X += XVelocity
-    / Y += YVelocity / object_setPanelsFromCoordinates / object_updateCollisionPanels chain is the standard per-frame
-    object integrator. - Timer countdown with CurPhase reset to 0 only after the timer expires is a phase-driven
-    state machine. - Captured calls all show the same r5/r10 prologue and r0 containing a packed "object/cmd" value
-    returned to the caller.'
+    * ExtraVars[0] while zeroing XVelocity — directional kick consistent with a snake-arm thrust. - X
+    += XVelocity / Y += YVelocity / object_setPanelsFromCoordinates / object_updateCollisionPanels chain
+    is the standard per-frame object integrator. - Timer countdown with CurPhase reset to 0 only after
+    the timer expires is a phase-driven state machine. - Captured calls all show the same r5/r10 prologue
+    and r0 containing a packed "object/cmd" value returned to the caller.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080CBA52
@@ -50,15 +57,59 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_processSnakeArmPhase_80CBA52
+  result: 7 predictions held on every call that met their condition (24 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 285 423; beastsp_r2a 1 3 235 411; beastsp_r2b 1 2; beastsp_r3 1 2 167 318; beastsp_r4
+    167 318; beastsp_r6 1 2 404 407 530 582; scn_battles1_virus3 1 2
+  predictions:
+  - when: result(object_isCurrentPanelValid, 0) == 0
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 2 and calls(object_clearCollisionRegion)
+      == 1 and unchanged(BattleObject(r5).XCoord, BattleObject(r5).YCoord)
+    round: 2
+  - when: result(object_isCurrentPanelValid, 0) != 0 and BattleObject(r5).CurPhase == 0 and BattleObject(r5).ExtraWord64
+      == 0
+    then: calls(object_setCoordinatesFromPanels) == 1 and after(BattleObject(r5).Timer) == (BattleObject(r5).Timer2
+      - 1) % 0x10000
+    round: 2
+  - when: result(object_isCurrentPanelValid, 0) != 0 and BattleObject(r5).CurPhase == 0 and BattleObject(r5).ExtraWord64
+      != 0
+    then: after(BattleObject(r5).YVelocity) == (BattleObject(r5).ExtraWord64 * BattleObject(r5).ExtraWord60)
+      % 0x100000000 and after(BattleObject(r5).XVelocity) == 0
+    round: 2
+  - when: result(object_isCurrentPanelValid, 0) != 0 and (BattleObject(r5).CurPhase != 0 or BattleObject(r5).ExtraWord64
+      != 0)
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + after(BattleObject(r5).XVelocity))
+      % 0x100000000 and after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord + after(BattleObject(r5).YVelocity))
+      % 0x100000000
+    round: 2
+  - when: result(object_isCurrentPanelValid, 0) != 0
+    then: calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels) == 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_decideEnemyYTargetDirection_80CBAFA) == (1 if result(object_isCurrentPanelValid,
+      0) != 0 else 0)
+    round: 2
+  - when: result(object_isCurrentPanelValid, 0) != 0 and BattleObject(r5).CurPhase != 0
+    then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) % 0x10000 and after(BattleObject(r5).CurPhase)
+      == (0 if BattleObject(r5).Timer <= 1 else BattleObject(r5).CurPhase)
+    round: 2
 open_questions:
-- The exact role of `sub_80CBAFA` (animation/animation-update hook?); it shares the r5/r10 contract and is called
-  once per tick.
+- The exact role of `sub_80CBAFA` (animation/animation-update hook?); it shares the r5/r10 contract and
+  is called once per tick.
 - The semantics of `ExtraVars[0]` (multiplier) and the r0 left in r0 before the mul — likely a base speed/velocity
   component from the action script.
-- What the caller's r0 exit value (0x10..0x1D, all carry-clear) actually encodes; possibly a packed object/cmd index
-  used by an outer dispatcher.
-- Which battle action invokes this function (the captured calls are tagged `snap_beastsp_0050000`, suggesting a
-  BeastOut/sp-out style behaviour, but the assembly has no obvious element selection).
+- What the caller's r0 exit value (0x10..0x1D, all carry-clear) actually encodes; possibly a packed object/cmd
+  index used by an outer dispatcher.
+- Which battle action invokes this function (the captured calls are tagged `snap_beastsp_0050000`, suggesting
+  a BeastOut/sp-out style behaviour, but the assembly has no obvious element selection).
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -78,3 +129,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8d10de41
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame battle object driver: drives a "snake-arm" style phase by moving the object
+    along its current X/Y velocities, syncing panel/collision state, and self-destructing if the object
+    drifts off the battlefield.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,18 +1,30 @@
 name: ai_attackCycleRepeatStep
 address: '0x0810610A'
 kind: function
-status: probable
-summary: 'One step of a boss AI attack: telegraphs (anim + camera shake), strikes a target panel repeatedly
-  over several cycles, then marks the hit element 0x14.'
+status: confirmed
+summary: 'One step of a repeating AI attack: it first telegraphs (animation 0x1B or 0x1C by the parity
+  of the cycle counter, picks and stores a target panel, shakes the camera), waits 5 frames, then strikes
+  with ai_applyAttackDamage and counts down a cycle. It repeats until the cycles run out, then moves the
+  attack to state 0x14.'
 interface: (r7 = AIAttackVars struct, r5 = battle object) -> void; sets oAIAttackVars fields, calls camera
   shake and panel helpers
-details: On entry with AttackElement==0 it latches state 4, picks one of two animations (0x1B/0x1C) from
+details: 'On entry with AttackElement==0 it latches state 4, picks one of two animations (0x1B/0x1C) from
   byte_8106160 indexed by bit0 of TimerOrCycles, obtains target panel X/Y via the Falzar panel-state helper
   sub_81065A8 (stored into TargetPanelX/Y), triggers a camera shake (magnitude 1, duration 5), and arms
   StepTimer=5. While AttackElement!=0 it counts StepTimer down; each expiry it calls sub_8106660 (presumably
   the strike effect) and decrements TimerOrCycles, resetting AttackElement to 0 to loop the sequence.
   When the cycle counter reaches 0 it writes HitElement=0x14, ending the attack. The two-entry animation
   table and parity indexing suggest alternating visuals per repetition.
+
+
+  The summary before the check on recorded calls (2026-12-25): One step of a boss AI attack: telegraphs
+  (anim + camera shake), strikes a target panel repeatedly over several cycles, then marks the hit element
+  0x14.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: boss (AI attack).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -29,6 +41,52 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810610A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackCycleRepeatStep
+  result: 9 predictions held on every call that met their condition (21 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bx_dust 6 72; scn_c11_1 1 2 6; scn_hp_r11_falzar 72; scn_w4b_bxa_dustf3 1 2 6 72; scn_w4p_cs2
+    1 2 6 72; scn_w4p_cs4 1 2 6 72; scn_w4p_cs5 1 6 72
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: calls(ai_applyAttackDamage) == 1 and after(AIAttackVars(r7).TimerOrCycles) == ((AIAttackVars(r7).TimerOrCycles-1)
+      & 0xFF)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: calls(ai_applyAttackDamage) == 0 and after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer-1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 5 and after(AIAttackVars(r7).AttackElement) == 4 and calls(ai_applyAttackDamage)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0x1B + (AIAttackVars(r7).TimerOrCycles & 1)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(aiAttack_pickPanelInPreferredColumns_81065A8) == 1 and after(AIAttackVars(r7).TargetPanelX)
+      == (result(aiAttack_pickPanelInPreferredColumns_81065A8,0) & 0xFF) and after(AIAttackVars(r7).TargetPanelY)
+      == (result(aiAttack_pickPanelInPreferredColumns_81065A8,1) & 0xFF)
+    round: 2
+  - when: '1'
+    then: calls(camera_initShakeEffect_80302a8) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(camera_initShakeEffect_80302a8,0) == 1 and arg(camera_initShakeEffect_80302a8,1) == 5
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1 and AIAttackVars(r7).TimerOrCycles
+      != 1
+    then: after(AIAttackVars(r7).AttackElement) == 0 and after(AIAttackVars(r7).HitElement) == AIAttackVars(r7).HitElement
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1 and AIAttackVars(r7).TimerOrCycles
+      == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x14
+    round: 2
 open_questions:
 - exact effect of sub_8106660 (the per-cycle strike) — no summary known
 - which boss/attack script invokes this step, since no caller is identified
@@ -44,5 +102,11 @@ changes:
   what: rename sub_810610A -> ai_attackCycleRepeatStep
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: One step of a boss AI attack: telegraphs (anim + camera shake), strikes a target panel
+    repeatedly over several cycles, then marks the hit element 0x14.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810610A

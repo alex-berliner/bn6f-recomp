@@ -3,9 +3,11 @@ address: '0x080A6F78'
 kind: function
 previous_names:
 - sub_80A6F78
-status: probable
-summary: Advances a Beast Out beastSP offset toward its target, applying the delta and incrementing a
-  phase counter on stall
+status: confirmed
+summary: 'Per-frame Beast Out step: updates the charge parameters, the Beast Out sprite and the Beast
+  SP face, then moves each of the two offsets at r5+0xc and r5+0x10 toward its target (r5+0x24, r5+0x28)
+  by the step size the face picker returns, unless less than one step remains. When neither offset needs
+  a step, it advances the phase counter at r5+6.'
 interface: '(r5 = ptr AIData/AIState?) -> void ; side effects: writes AIData+0xc/0x10 (offsets toward
   JoypadHeld/JoypadReleased targets) and AIState[+6] phase counter'
 details: "Called as one stage of a Beast-Out pet/beast sprite controller (snap_beastsp_*). It first calls\n\
@@ -15,7 +17,9 @@ details: "Called as one stage of a Beast-Out pet/beast sprite controller (snap_b
   \  setting r4=1 when it moved. Identical logic is then repeated on +0x10 vs +0x28. If neither axis\n\
   \  moved (r4 == 0), AIState-style byte at +6 is incremented instead; this matches the \"phase\n  counter,\
   \ advance on stall\" pattern. r5 itself is preserved across the calls (in) but its fields\n  are mutated.\
-  \ No return value goes to the caller.\n"
+  \ No return value goes to the caller.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Advances a Beast Out beastSP offset toward its target, applying the delta and incrementing a phase\
+  \ counter on stall\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -41,6 +45,43 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_stepBeastOut_80A6F78
+  result: 5 predictions held on every call that met their condition (24 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 69 3141; beastsp_r2b 1 2 72 74 179 181 220 253 255 437 439 510 512 514 549 952 1207
+    1317 1321 1575 6283 6355
+  predictions:
+  - when: '1'
+    then: after(s32(r5 + 0xc)) == s32(r5 + 0xc) + (signed(result(battleObject_pickBeastSpFace_80A708C,
+      0), 32) if (after(s32(r5 + 0x24)) > s32(r5 + 0xc) and after(s32(r5 + 0x24)) - s32(r5 + 0xc) >= signed(result(battleObject_pickBeastSpFace_80A708C,
+      0), 32)) else -signed(result(battleObject_pickBeastSpFace_80A708C, 0), 32) if (after(s32(r5 + 0x24))
+      < s32(r5 + 0xc) and s32(r5 + 0xc) - after(s32(r5 + 0x24)) >= signed(result(battleObject_pickBeastSpFace_80A708C,
+      0), 32)) else 0)
+    round: 2
+  - when: '1'
+    then: after(s32(r5 + 0x10)) == s32(r5 + 0x10) + (signed(result(battleObject_pickBeastSpFace_80A708C,
+      0), 32) if (after(s32(r5 + 0x28)) > s32(r5 + 0x10) and after(s32(r5 + 0x28)) - s32(r5 + 0x10) >=
+      signed(result(battleObject_pickBeastSpFace_80A708C, 0), 32)) else -signed(result(battleObject_pickBeastSpFace_80A708C,
+      0), 32) if (after(s32(r5 + 0x28)) < s32(r5 + 0x10) and s32(r5 + 0x10) - after(s32(r5 + 0x28)) >=
+      signed(result(battleObject_pickBeastSpFace_80A708C, 0), 32)) else 0)
+    round: 2
+  - when: unchanged(u32(r5 + 0xc), u32(r5 + 0x10))
+    then: after(u8(r5 + 6)) == (u8(r5 + 6) + 1) % 256
+    round: 2
+  - when: changed(u32(r5 + 0xc)) or changed(u32(r5 + 0x10))
+    then: after(u8(r5 + 6)) != (u8(r5 + 6) + 1) % 256
+    round: 2
+  - when: '1'
+    then: calls(battleObject_pickBeastSpFace_80A708C) == 1 and calls(battleObject_updateBeastOutSprite_80A704C)
+      == 1 and calls(battle_setObjectChargeParamsFromTable_80A6FDC) == 1
+    round: 2
 open_questions:
 - Whether r5 points at AIData or at a small per-beast motion sub-struct (only offsets 0x6, 0xc,
 - 0x10, 0x24, 0x28 are touched, none match a clearly named BattleObject field).
@@ -56,3 +97,9 @@ changes:
   what: rename sub_80A6F78 -> battleObject_stepBeastOut_80A6F78
   where: bn6f df5b9de6
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances a Beast Out beastSP offset toward its target, applying the delta and incrementing
+    a phase counter on stall'
+  where: recomp
+  tool: tools/func_claims.py promote

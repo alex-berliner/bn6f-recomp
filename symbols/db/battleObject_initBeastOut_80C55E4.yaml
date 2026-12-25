@@ -3,9 +3,11 @@ address: '0x080C55E4'
 kind: function
 previous_names:
 - sub_80C55E4
-status: probable
-summary: Initializes a beast-out battle object's sprite/animation and sets up its collision data so it
-  transitions into the update state.
+status: confirmed
+summary: 'Sets up a newly spawned beast-out effect object: loads its sprite (sprite_load with 0x80, 0x10,
+  0x1c) without a shadow, makes it visible with animation 0 and palette 0, sets its panels from its coordinates
+  and gives it collision data. It then switches to the update state and runs the first beast-out update
+  in the same call.'
 interface: (r5 = battle object) -> r0 = collision setup result ; sets obj.CurAnim=0, CurState=CUR_STATE_UPDATE,
   panels/collision and links to a parent object via RelatedObject1Ptr
 details: 'Loaded with sprite_load(r0=0x80, r1=0x10, r2=0x1C) and sprite_noShadow, then ORs in OBJECT_FLAG_VISIBLE
@@ -38,6 +40,14 @@ details: 'Loaded with sprite_load(r0=0x80, r1=0x10, r2=0x1C) and sprite_noShadow
 
   skips state setup, the normal path pops after sub_80C5654 returns.
 
+
+  The summary before the check on recorded calls (2026-12-25): Initializes a beast-out battle object''s
+  sprite/animation and sets up its collision data so it transitions into the update state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: frees the object if no collision
+  data can be created; places it on its panel (only that object_setPanelsFromCoordinates is called).
+
   '
 evidence:
 - method: assembly-reading
@@ -62,6 +72,42 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_initBeastOut_80C55E4
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initBeastOut_80C55E4
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; scn_st2_r11_sw 1
+  predictions:
+  - when: '1'
+    then: arg(sprite_load,0) == 0x80 and arg(sprite_load,1) == 0x10 and arg(sprite_load,2) == 0x1c and
+      calls(sprite_noShadow) >= 1
+    round: 2
+  - when: result(object_createCollisionData,0) != 0
+    then: after(BattleObject(r5).CurAnim) == 0 and (after(BattleObject(r5).Flags) & 2) == 2 and any_arg(sprite_setPalette,0,0)
+    round: 2
+  - when: '1'
+    then: calls(object_setPanelsFromCoordinates) >= 1
+    round: 2
+  - when: result(object_createCollisionData,0) != 0
+    then: arg(object_setupCollisionData,1) == 4 and arg(object_setupCollisionData,2) == 5 and arg(object_setupCollisionData,3)
+      == 3 and arg(object_setCollisionHitEffect,0) == 0xFF
+    round: 2
+  - when: '1'
+    then: calls(object_freeMemory) >= 1 if result(object_createCollisionData,0) == 0 else calls(object_setupCollisionData)
+      == 1
+    round: 2
+  - when: result(object_createCollisionData,0) != 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 2
+  - when: result(object_createCollisionData,0) != 0
+    then: calls(battleObject_beastOutUpdate_80C5654) == 1
+    round: 2
 open_questions:
 - Whether the beast-OUT form uses this routine is inferred from the wide sprite id 0x80 + tile size 0x1C;
   the exact beast-out sprite/animation id and the meaning of sub_80C5654 are not directly visible in this
@@ -77,3 +123,9 @@ changes:
   what: rename sub_80C55E4 -> battleObject_initBeastOut_80C55E4
   where: bn6f f491ae79
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a beast-out battle object''s sprite/animation and sets up its collision data
+    so it transitions into the update state.'
+  where: recomp
+  tool: tools/func_claims.py promote

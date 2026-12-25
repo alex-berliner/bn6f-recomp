@@ -3,14 +3,28 @@ address: '0x0808C378'
 kind: function
 previous_names:
 - sub_808C378
-status: probable
-summary: 'Proposed name: cutscene_runCrowPeckEffectFrame_808C378. Cybercrow "pecked" cutscene helper:
-  on the object''s +4 state trigger it sets a 0x3C (60) frame countdown at +0x70+0 and then, once per
-  frame while it runs, rolls GetRNG & 0xFF (re-rolling while the high nibble matches the stored value
-  at +0x70+0xC).'
+status: confirmed
+summary: 'Proposed name: cutscene_runCrowPeckEffectFrame_808C378. Per-frame helper for the Cybercrow "pecked"
+  cutscene effect: spawns overworld map object 0x17 at the player''s position (Z raised by 0x10) with
+  a random parameter whose top three bits differ from the previous one, counts down the timer at r5+0x70,
+  and starts a one-frame, zero-magnitude camera shake. It returns with Z set when the countdown reaches
+  zero.'
 details: 'Body (asm24.s): +4 gate, strb 1 to [r5,#4], countdown [r7,#4] init 1 with [r7,#0xC] = ~0 and
   [r7] = 0x3C, [r7,#8] = 0xC; each expiry: ReadOWPlayerObjectCoords and the GetRNG & 0xFF / lsr 5 / cmp
-  loop.'
+  loop.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: cutscene_runCrowPeckEffectFrame_808C378.
+  Cybercrow "pecked" cutscene helper: on the object''s +4 state trigger it sets a 0x3C (60) frame countdown
+  at +0x70+0 and then, once per frame while it runs, rolls GetRNG & 0xFF (re-rolling while the high nibble
+  matches the stored value at +0x70+0xC).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: on its first frame (state
+  byte at r5+4 is 0) it sets up a 60-frame countdown at r5+0x70; After a 12-frame delay it also ticks
+  the crows.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -32,6 +46,47 @@ evidence:
     low parameter byte, calls t3_tickCrows after a crow delay, and calls camera_initShakeEffect_80302a8.
   refs:
   - cport/src/game/asm24.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check cutscene_runCrowPeckEffectFrame_808C378
+  result: 9 predictions held on every call that met their condition (10 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 7 13 14 15 16 61 63
+  predictions:
+  - when: u8(r5 + 4) == 0 or u32(r5 + 0x74) == 1
+    then: calls(SpawnOverworldMapObject) == 1 and arg(SpawnOverworldMapObject, 0) == 0x17
+    round: 2
+  - when: calls(SpawnOverworldMapObject) == 1
+    then: arg(SpawnOverworldMapObject, 1) == result(ReadOWPlayerObjectCoords, 0) and arg(SpawnOverworldMapObject,
+      2) == result(ReadOWPlayerObjectCoords, 1) and arg(SpawnOverworldMapObject, 3) == ((result(ReadOWPlayerObjectCoords,
+      2) + 0x100000) & 0xFFFFFFFF)
+    round: 2
+  - when: calls(GetRNG) == 1
+    then: arg(SpawnOverworldMapObject, 4) == 0x200800 + (result(GetRNG, 0) & 0xFF)
+    round: 2
+  - when: calls(GetRNG) == 1
+    then: after(u32(r5 + 0x7C)) == ((result(GetRNG, 0) & 0xFF) >> 5)
+    round: 2
+  - when: u8(r5 + 4) != 0 and calls(GetRNG) >= 1
+    then: after(u32(r5 + 0x7C)) != u32(r5 + 0x7C)
+    round: 2
+  - when: u8(r5 + 4) != 0
+    then: after(u32(r5 + 0x70)) == ((u32(r5 + 0x70) - 1) & 0xFFFFFFFF)
+    round: 2
+  - when: '1'
+    then: out(Z) == (after(u32(r5 + 0x70)) == 0)
+    round: 2
+  - when: '1'
+    then: arg(camera_initShakeEffect_80302a8, 0) == 0 and arg(camera_initShakeEffect_80302a8, 1) == 1
+    round: 2
+  - when: '1'
+    then: calls(t3_tickCrows) == (u8(r5 + 4) != 0 and u32(r5 + 0x78) == 0)
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 9, Cybercrow lesson)
 related:
@@ -52,3 +107,11 @@ changes:
   what: rename sub_808C378 -> cutscene_runCrowPeckEffectFrame_808C378
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: cutscene_runCrowPeckEffectFrame_808C378. Cybercrow "pecked" cutscene helper:
+    on the object''s +4 state trigger it sets a 0x3C (60) frame countdown at +0x70+0 and then, once per
+    frame while it runs, rolls GetRNG & 0xFF (re-rolling while the high nibble matches the stored value
+    at +0x70+0xC).'
+  where: recomp
+  tool: tools/func_claims.py promote

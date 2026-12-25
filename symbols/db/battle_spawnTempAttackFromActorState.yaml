@@ -1,10 +1,10 @@
 name: battle_spawnTempAttackFromActorState
 address: '0x080EB572'
 kind: function
-status: probable
-summary: Builds a type-1 subtype-5 temp-attack id from actor type (r4 base), AIIndex, caller arg, and
-  a high byte set from NaviStats 0x2c / emotion / AI flag 0x48 / NaviStats 0x10, then spawns via spawn_t1_0x5_tempAttackObject_80B8E30;
-  only zeroes oAIData_TempAttackObjectPtr when actor type is 0 and AIIndex is nonzero.
+status: confirmed
+summary: Spawns the temp attack object (type 1, subtype 5) suited to the actor in r5; for actor type 2
+  with AIIndex 0 the parameter word is built from a navi stat (transformation) and emotion. An actor of
+  type other than 0 or 1 with a nonzero AIIndex gets no object, and its TempAttackObjectPtr is zeroed.
 interface: (r0 = battle object ptr [also r5 = same object?], r1 = component shifted into bits 16-23) ->
   r0 = spawned object ptr via spawn_t1_0x5; if actor is not player(0,aiIdx 0) or navi(1), TempAttackObjectPtr
   in AIData is zeroed instead
@@ -15,7 +15,19 @@ details: 'Reads oBattleObject_AIDataPtr and branches on oAIData_ActorType: type 
   (r6=0x14+value); if nonzero it maps values 0xb/0xc to r6=0xe and 0xd-0x11 to r6=5+value-0xd, with byte
   0xe OR-ed into the high byte only when possiblyGetBattleEmotion returns emotion 2 (beast-out-like state).
   The final packed 32-bit id = base(r4) | aiIndex<<8 | callerArg<<16 | extra<<24 is passed to spawn_t1_0x5_tempAttackObject_80B8E30,
-  which links the object to the battle object and copies panel XY/alliance/direction.'
+  which links the object to the battle object and copies panel XY/alliance/direction.
+
+
+  The summary before the check on recorded calls (2026-12-25): Builds a type-1 subtype-5 temp-attack id
+  from actor type (r4 base), AIIndex, caller arg, and a high byte set from NaviStats 0x2c / emotion /
+  AI flag 0x48 / NaviStats 0x10, then spawns via spawn_t1_0x5_tempAttackObject_80B8E30; only zeroes oAIData_TempAttackObjectPtr
+  when actor type is 0 and AIIndex is nonzero.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: parameter word for actor types
+  0 and 1; the caller''s r1 in bits 16-23; an AI flag; NaviStats byte 0x10.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -42,6 +54,38 @@ evidence:
     object''s alliance scratch register, not an input.; run wf investigate investigate-20261018-155607;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnTempAttackFromActorState
+  result: 4 predictions held on every call that met their condition (23 different calls from 12 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 45; beastsp_r2a 16 30 31 158; beastsp_r2b 3 51 53 55 56 209; beastsp_r5 1 2; beastsp_r6
+    1 10 24; scn_bx_dust 11; scn_nv_r2_dust2 1; scn_r4_boss1 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1;
+    scn_w4b_r9_c122 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == (AIData(BattleObject(r5).AIDataPtr).ActorType
+      in [0, 1] or AIData(BattleObject(r5).AIDataPtr).AIIndex == 0)
+    round: 2
+  - when: AIData(BattleObject(r5).AIDataPtr).ActorType not in [0, 1] and AIData(BattleObject(r5).AIDataPtr).AIIndex
+      != 0
+    then: after(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr) == 0
+    round: 2
+  - when: AIData(BattleObject(r5).AIDataPtr).ActorType == 2 and AIData(BattleObject(r5).AIDataPtr).AIIndex
+      == 0 and result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) != 0
+    then: any_arg(GetBattleNaviStatsByte_AllianceFromBattleObject, 1, 0x2c) and (arg(spawn_t1_0x5_tempAttackObject_80B8E30,
+      4) & 0xFFFF) == 6 + (result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) << 8)
+    round: 2
+  - when: AIData(BattleObject(r5).AIDataPtr).ActorType == 2 and AIData(BattleObject(r5).AIDataPtr).AIIndex
+      == 0 and result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) in [11, 12]
+    then: (arg(spawn_t1_0x5_tempAttackObject_80B8E30, 4) >> 24) == (14 if result(callPossiblyGetBattleEmotion_8015B54,
+      0) == 2 else 0)
+    round: 2
 coverage:
 - battle
 - battles1
@@ -81,5 +125,13 @@ changes:
   what: rename sub_80EB572 -> battle_spawnTempAttackFromActorState
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Builds a type-1 subtype-5 temp-attack id from actor type (r4 base), AIIndex, caller arg,
+    and a high byte set from NaviStats 0x2c / emotion / AI flag 0x48 / NaviStats 0x10, then spawns via
+    spawn_t1_0x5_tempAttackObject_80B8E30; only zeroes oAIData_TempAttackObjectPtr when actor type is
+    0 and AIIndex is nonzero.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EB572

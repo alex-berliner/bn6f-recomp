@@ -3,9 +3,10 @@ address: '0x080116AE'
 kind: function
 previous_names:
 - sub_80116AE
-status: probable
-summary: Initializes AI attack vars (Unk_0c/Unk_03/Unk_18/Unk_2c), sets the battle object's AttackVar[4]
-  to 0x10, and immediately steps the AI attack state machine.
+status: confirmed
+summary: 'Sets up a battle object''s AI attack and starts it: stores r0 in AttackBoost2, r1 in AttackDuration
+  and r2 in AttackVariant of the AI attack variables, clears their target object pointer, calls object_setAttack4
+  with 0x10 and runs one step of the AI attack state machine at once.'
 interface: (r0 = byte to Unk_0c, r1 = u16 to Unk_18, r2 = byte to Unk_03, r5 = BattleObject*, r10 = toolkit)
   -> r0 = original r0 ; side effects writes AIAttackVars at AIDataPtr + 0xa0, then sets object AttackVar[4]
   = 0x10 and runs one step of the AI attack state machine
@@ -19,12 +20,15 @@ details: "Resolves r4 = [r5 + oBattleObject_AIDataPtr] (the AIData block belongi
   \ and calls sub_80EB234 — that path is dead in normal flow.\n  Many callers (sub_802D3CA, sub_80EB502,\
   \ sub_80EBEB2, sub_80EC490, sub_80EC67E, sub_80ED7A2, playerAI_sub_80F0354) all stash r5 (BattleObject*)\
   \ and r10 (toolkit) across a call; they only ever pass r0∈{1..4}, r1=4, r2=0/2, r3=0xffff (r0 seems\
-  \ to be an AI action enum, r1 a param, r2 an arg for Unk_03).\n"
+  \ to be an AI action enum, r1 a param, r2 an arg for Unk_03).\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Initializes AI attack vars (Unk_0c/Unk_03/Unk_18/Unk_2c), sets the battle object's\
+  \ AttackVar[4] to 0x10, and immediately steps the AI attack state machine.\n"
 evidence:
 - method: assembly-reading
   date: '2026-12-06'
-  detail: 'The three instructions after pop {r4,r7,pc} (mov r0, #0x3f; bl object_setAttack4; bl sub_80EB234) are dead:
-    no label, branch or ROM word reaches 0x080116CC. sub_80EB234 and its table off_80EB248 are excluded (5, docs/reviews/never-run-roots.md (Single-player battle groups, fourth pass)).'
+  detail: 'The three instructions after pop {r4,r7,pc} (mov r0, #0x3f; bl object_setAttack4; bl sub_80EB234)
+    are dead: no label, branch or ROM word reaches 0x080116CC. sub_80EB234 and its table off_80EB248 are
+    excluded (5, docs/reviews/never-run-roots.md (Single-player battle groups, fourth pass)).'
   refs:
   - symbols/coverage-exclude.tsv
   reproduce: python3 tools/rom_refs.py 0x080116CC
@@ -55,6 +59,37 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_initVarsAndStart_80116AE
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; story8
+    1
+  predictions:
+  - when: '1'
+    then: calls(object_setAttack4) == 1 and arg(object_setAttack4, 0) == 0x10
+    round: 2
+  - when: '1'
+    then: after(u8(BattleObject(r5).AIDataPtr + 0xac)) == r0 & 0xff
+    round: 2
+  - when: '1'
+    then: after(u16(BattleObject(r5).AIDataPtr + 0xb8)) == r1 & 0xffff
+    round: 2
+  - when: '1'
+    then: after(u8(BattleObject(r5).AIDataPtr + 0xa3)) == r2 & 0xff
+    round: 2
+  - when: '1'
+    then: after(u32(BattleObject(r5).AIDataPtr + 0xcc)) == 0
+    round: 2
+  - when: '1'
+    then: calls(aiAttack_stepStateMachine_80EB04C) == 1
+    round: 2
 open_questions:
 - 'Exact meaning of the values written: r0 to AttackVars.Unk_0c, r1 to Unk_18, r2 to Unk_03 — none of
   these fields are documented, so the action enum being passed through r0 is unknown. Settling it would
@@ -72,3 +107,9 @@ changes:
   what: rename sub_80116AE -> aiAttack_initVarsAndStart_80116AE
   where: bn6f d43feadd
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes AI attack vars (Unk_0c/Unk_03/Unk_18/Unk_2c), sets the battle object''s AttackVar[4]
+    to 0x10, and immediately steps the AI attack state machine.'
+  where: recomp
+  tool: tools/func_claims.py promote

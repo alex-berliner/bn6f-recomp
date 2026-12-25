@@ -1,9 +1,19 @@
 name: snakearmAI_rollRandomFlipBit_8114D44
 address: '0x08114D44'
 kind: function
-status: probable
-summary: 'Proposed name: snakearmAI_rollRandomFlipBit_8114D44. Returns a random 0 or 1 by taking the RNG
-  seed masked to 4 bits and indexing a fixed 16-entry table of 0s and 1s.'
+status: confirmed
+summary: 'Proposed name: snakearmAI_rollRandomFlipBit_8114D44. Draws a number with GetPositiveSignedRNG
+  and uses its low 4 bits to index the 16-entry table of 0s and 1s at byte_8114D64, returning that 0 or
+  1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: snakearmAI_rollRandomFlipBit_8114D44.
+  Returns a random 0 or 1 by taking the RNG seed masked to 4 bits and indexing a fixed 16-entry table
+  of 0s and 1s.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: for the Snakearm AI; that
+  the bit is a flip bit.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -29,6 +39,30 @@ evidence:
   date: '2026-12-15'
   detail: The given caller context for snakearmAI_8114CF2 describes a choice between two routines but
     does not show this function being called, so that link is not confirmed here.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmAI_rollRandomFlipBit_8114D44
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r4 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) in [0, 1]
+    round: 2
+  - when: '1'
+    then: calls(GetPositiveSignedRNG) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == u8(byte_8114D64 + (result(GetPositiveSignedRNG, 0) & 15))
+    round: 2
+  - when: '1'
+    then: out(r0) == ((result(GetPositiveSignedRNG, 0) ^ (result(GetPositiveSignedRNG, 0) >> 3)) & 1)
+    round: 2
 open_questions:
 - The meaning of the 0 and 1 values is not known from this code alone. The table is not clearly uniform,
   so the name may be too generic.
@@ -52,5 +86,11 @@ changes:
   what: rename sub_8114D44 -> snakearmAI_rollRandomFlipBit_8114D44
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: snakearmAI_rollRandomFlipBit_8114D44. Returns a random 0 or 1 by taking
+    the RNG seed masked to 4 bits and indexing a fixed 16-entry table of 0s and 1s.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8114D44

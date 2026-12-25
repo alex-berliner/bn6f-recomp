@@ -1,11 +1,26 @@
 name: battle_attackRandomPanelsTargetRowFirst_8103A20
 address: '0x08103A20'
 kind: function
-status: probable
-summary: 'Proposed name: battle_attackRandomPanelsTargetRowFirst_8103A20. Collects the panels in two alliance-picked
-  columns (3 and 6 for alliance 0, 1 and 4 for alliance 1) that pass the panel check, shuffles those in
-  the target''s row and the others separately, then attacks them in that order until the list ends or
-  the attack count reaches AttackBoost2 (at least one attack if the list is not empty).'
+status: confirmed
+summary: 'Proposed name: battle_attackRandomPanelsTargetRowFirst_8103A20. Checks six panels in two alliance-picked
+  columns (1 and 4 for alliance 1), shuffles passing panels and attacks them starting in the target''s
+  row, making no more than AttackBoost2 attacks (at least one if any panel passes).'
+details: 'Earlier reading by a model, judged not quite right: Collects the panels that pass a flag check
+  for the attacker''s alliance, shuffles them in random order, and runs an attack on each one.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_attackRandomPanelsTargetRowFirst_8103A20.
+  Collects the panels in two alliance-picked columns (3 and 6 for alliance 0, 1 and 4 for alliance 1)
+  that pass the panel check, shuffles those in the target''s row and the others separately, then attacks
+  them in that order until the list ends or the attack count reaches AttackBoost2 (at least one attack
+  if the list is not empty).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: columns 3 and 6 for alliance
+  0; shuffles those in the target''s row and the others separately; until the list ends or the attack
+  count reaches AttackBoost2 (for counts above 1, only the upper bound is tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -50,6 +65,37 @@ evidence:
     the index with AttackBoost2 only after each call.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_attackRandomPanelsTargetRowFirst_8103A20
+  result: 6 predictions held on every call that met their condition (7 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3; beastsp_r4 1; beastsp_r5 1; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_checkPanelParameters) == 6
+    round: 2
+  - when: BattleObject(r5).Alliance == 1
+    then: any_arg(object_checkPanelParameters, 0, 1) and any_arg(object_checkPanelParameters, 0, 4) and
+      not any_arg(object_checkPanelParameters, 0, 3) and not any_arg(object_checkPanelParameters, 0, 6)
+    round: 2
+  - when: result(object_checkPanelParameters, 0) != 0
+    then: calls(ShuffleByteList_PrimaryRNG) >= 1 and arg(ShuffleByteList_PrimaryRNG, 1) in [1, 2]
+    round: 2
+  - when: result(object_checkPanelParameters, 0) != 0
+    then: arg(ai_invokeAttack, 1) == u8(AIAttackVars(r7).TargetObjectPtr + 0x13)
+    round: 2
+  - when: '1'
+    then: calls(ai_invokeAttack) <= max(1, AIAttackVars(r7).AttackBoost2)
+    round: 2
+  - when: result(object_checkPanelParameters, 0) != 0 and AIAttackVars(r7).AttackBoost2 <= 1
+    then: calls(ai_invokeAttack) == 1
+    round: 2
 open_questions:
 - The context does not show what the panel mask bits mean, or why these columns are chosen.
 sources:
@@ -75,7 +121,13 @@ changes:
   what: rename sub_8103A20 -> battle_attackRandomPanelsTargetRowFirst_8103A20
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Collects the panels that pass a flag check
-  for the attacker''s alliance, shuffles them in random order, and runs an attack on each one.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_attackRandomPanelsTargetRowFirst_8103A20. Collects the panels in
+    two alliance-picked columns (3 and 6 for alliance 0, 1 and 4 for alliance 1) that pass the panel check,
+    shuffles those in the target''s row and the others separately, then attacks them in that order until
+    the list ends or the attack count reaches AttackBoost2 (at least one attack if the list is not empty).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8103A20

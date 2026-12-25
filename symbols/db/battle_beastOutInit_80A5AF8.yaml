@@ -3,9 +3,10 @@ address: '0x080A5AF8'
 kind: function
 previous_names:
 - sub_80A5AF8
-status: probable
-summary: Initialize a player's Beast Out transformation BattleObject (sprite, anim, OAM layer, then hand
-  off to the per-frame driver).
+status: confirmed
+summary: 'Initialises the overworld-style object that shows the player''s Beast Out: if the map has a
+  Beast Out entry, it takes the object''s position and animation from it, loads the sprite, loads form
+  parameters when event flag 0x5F2 is set, enters state 4 and runs the first tick.'
 interface: 'r5 = player BattleObject (BattleObject*) ; r10 = toolkit ; side effects: writes fields at
   offsets 0,5,6,7,8,0xc,0xd,0xe,0x10,0x24,0x34 of the object and schedules its first tick.'
 details: 'Sets the object''s CurState (offset 0) to 3 (probably BEAST_OUT_INIT phase). It calls sub_80A5D0C,
@@ -20,6 +21,14 @@ details: 'Sets the object''s CurState (offset 0) to 3 (probably BEAST_OUT_INIT p
   is tested — if set, sub_80A5FD0 is invoked. Finally CurState (object+8) is set to 4 (CUR_STATE_UPDATE)
   and battle_beastOutTick_80A5B70 is called once to drive the first frame. Captured calls show r2 alternating
   between two EWRAM BattleObject pointers (0x084450a0 / 0x08445230) with r3=0x40 (object stride).
+
+
+  The summary before the check on recorded calls (2026-12-25): Initialize a player''s Beast Out transformation
+  BattleObject (sprite, anim, OAM layer, then hand off to the per-frame driver).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: it marks the object active;
+  Without an entry it stops after marking the object.
 
   '
 evidence:
@@ -44,6 +53,36 @@ evidence:
   note: 'Proposed name (pending rename): battle_beastOutInit_80A5AF8
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastOutInit_80A5AF8
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2 7 8; beastsp_r2b 1 2 4 5
+  predictions:
+  - when: result(battle_beastOutGetMapEntry, 0) != 0
+    then: after(OverworldMapObject(r5).CurState) == 4 and calls(battle_beastOutTick_80A5B70) == 1
+    round: 2
+  - when: result(battle_beastOutGetMapEntry, 0) != 0
+    then: after(OverworldMapObject(r5).X) == u16(result(battle_beastOutGetMapEntry, 0)) << 16 and after(OverworldMapObject(r5).Y)
+      == u16(result(battle_beastOutGetMapEntry, 0) + 2) << 16
+    round: 2
+  - when: result(battle_beastOutGetMapEntry, 0) != 0
+    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x18 and
+      arg(sprite_load, 2) == 0x3c
+    round: 2
+  - when: result(battle_beastOutGetMapEntry, 0) != 0
+    then: arg(sprite_setAnimation, 0) == u16(result(battle_beastOutGetMapEntry, 0) + 6) and after(OverworldMapObject(r5).ExtraWord34)
+      == u16(result(battle_beastOutGetMapEntry, 0) + 6)
+    round: 2
+  - when: result(battle_beastOutGetMapEntry, 0) != 0
+    then: calls(battle_loadBeastOutFormParams) == after(event_flag(0x5F2))
+    round: 2
 open_questions:
 - 'The 16.16 "lsl #16" stores target +0xc/+0x10/+0x14, not the documented Coords @ 0x34; mapping of these
   offsets to BattleObject fields is inferred.'
@@ -60,3 +99,9 @@ changes:
   what: rename sub_80A5AF8 -> battle_beastOutInit_80A5AF8
   where: bn6f c4e8f87c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initialize a player''s Beast Out transformation BattleObject (sprite, anim, OAM layer,
+    then hand off to the per-frame driver).'
+  where: recomp
+  tool: tools/func_claims.py promote

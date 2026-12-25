@@ -1,21 +1,27 @@
 name: sub_800B428
 address: '0x0800B428'
 kind: function
-status: probable
-summary: 'Proposed name: battle_resetResultRecordForLinkSync_800B428. Reinitializes some global work structure,
-  stamps a magic word next to it, and issues a mode-4 request to the state/screen manager at sub_80200A4.'
-interface: void sub_800B428(void); // r1-r3 out are whatever sub_80200A4 left in them (passed straight through);
-  c/v out come from that call
-details: "Tiny orchestrator, three steps:\n1. Loads the pointer stored at dword_203CBE4 and calls sub_802C8FA on\
-  \ it. Given the\n   \"then reinit everything\" shape, this is most plausibly a clear/release/reset of the\n  \
-  \ structure that pointer refers to (its exact semantics live in sub_802C8FA).\n2. Stores the constant word 0x1F2F3F4F\
-  \ to dword_203CBE0, the word immediately before the\n   pointer slot. Writing a fixed magic next to a reset structure\
-  \ looks like a state marker /\n   \"this area is now in state X\" stamp (e.g. an initialized/valid tag or a mode\
-  \ selector\n   read elsewhere), not data.\n3. Sets r0 = 4 and tail-calls sub_80200A4, which by its call shape\
-  \ (r1-r3 results flowing\n   straight back to this function's caller) acts as a mode/operation dispatcher; mode\
-  \ 4 is\n   one of its switch cases. Note the magic word and mode 4 are adjacent concerns here and\n   probably\
-  \ describe the same requested state from two sides.\nTouches only the two IWRAM words dword_203CBE0 / dword_203CBE4\
-  \ plus the two callees;\npreserves r5-r7 (caller's r4/r10 inputs are simply not touched).\n"
+status: confirmed
+summary: 'Proposed name: battle_resetResultRecordForLinkSync_800B428. Refills the battle result record
+  buffer through battle_fillBattleResultRecord, stamps the buffer with a marker word, and requests battle
+  mode 4 through battle_requestSetBattleMode_80200A4.'
+interface: void sub_800B428(void); // r1-r3 out are whatever sub_80200A4 left in them (passed straight
+  through); c/v out come from that call
+details: "Tiny orchestrator, three steps:\n1. Loads the pointer stored at dword_203CBE4 and calls sub_802C8FA\
+  \ on it. Given the\n   \"then reinit everything\" shape, this is most plausibly a clear/release/reset\
+  \ of the\n   structure that pointer refers to (its exact semantics live in sub_802C8FA).\n2. Stores\
+  \ the constant word 0x1F2F3F4F to dword_203CBE0, the word immediately before the\n   pointer slot. Writing\
+  \ a fixed magic next to a reset structure looks like a state marker /\n   \"this area is now in state\
+  \ X\" stamp (e.g. an initialized/valid tag or a mode selector\n   read elsewhere), not data.\n3. Sets\
+  \ r0 = 4 and tail-calls sub_80200A4, which by its call shape (r1-r3 results flowing\n   straight back\
+  \ to this function's caller) acts as a mode/operation dispatcher; mode 4 is\n   one of its switch cases.\
+  \ Note the magic word and mode 4 are adjacent concerns here and\n   probably describe the same requested\
+  \ state from two sides.\nTouches only the two IWRAM words dword_203CBE0 / dword_203CBE4 plus the two\
+  \ callees;\npreserves r5-r7 (caller's r4/r10 inputs are simply not touched).\n\nThe summary before the\
+  \ check on recorded calls (2026-12-25): Proposed name: battle_resetResultRecordForLinkSync_800B428.\
+  \ Reinitializes some global work structure, stamps a magic word next to it, and issues a mode-4 request\
+  \ to the state/screen manager at sub_80200A4.\n\nRead from the code, not shown by the recorded calls\
+  \ tested on 2026-12-25: for link synchronisation; magic (the marker word was only tested to be non-zero).\n"
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -23,15 +29,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_1_800801C.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c sub_800B428
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 6' --file leaves_farm_6.c
+    sub_800B428
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_800B428
 
     ./wf verify --function sub_800B428 --snapshots build-snapshots'
-  result: 'captured calls: 7 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
-    domain (verify run convert-20261009-003921-verify-2)'
+  result: 'captured calls: 7 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261009-003921-verify-2)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -52,8 +59,8 @@ evidence:
   reproduce: grep -l '^0800b428 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_waitForResultScreenSync waits until both players' tracked ids equal 0x1f2f3f4f. This routine writes
-    that same value, so it is the marker a side sets to announce it is ready.
+  detail: battle_waitForResultScreenSync waits until both players' tracked ids equal 0x1f2f3f4f. This
+    routine writes that same value, so it is the marker a side sets to announce it is ready.
   refs:
   - cport/src/game/asm00_1_800801C.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800B428|battle_resetResultRecordForLinkSync_800B428'
@@ -61,32 +68,58 @@ evidence:
   result: '6 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Several link-battle sync and results handlers call this routine. That fits a step that prepares the result
-    record for a link exchange.
+  detail: Several link-battle sync and results handlers call this routine. That fits a step that prepares
+    the result record for a link exchange.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine calls sub_802C8FA on the record at dword_203CBE4, stores the marker in dword_203CBE0, then
-    calls battle_requestSetBattleMode_80200A4 with mode 4.
+  detail: The routine calls sub_802C8FA on the record at dword_203CBE4, stores the marker in dword_203CBE0,
+    then calls battle_requestSetBattleMode_80200A4 with mode 4.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story7 (first executed at game frame 6440; null deterministic): return:0: oam@6449 x111,
-    palette@6448 x112, vram_bg@6448 x112, vram_obj@6448 x112, display_io@6441 x888, sound_io@6441 x148, screen@22
-    x54; return:1: oam@6449 x111, palette@6448 x112, vram_bg@6448 x112, vram_obj@6448 x112, display_io@6441 x888,
-    sound_io@6441 x148, screen@22 x54; skip: oam@6449 x111, palette@6448 x112, vram_bg@6448 x112, vram_obj@6448
-    x112, display_io@6442 x960, sound_io@6442 x160, screen@22 x54. Screenshots: Baseline shows the RESULT window
-    (DeleteTime 0:49:50, Busting LV. 9, GET DATA panel) on the battle stage; in return:0, return:1 and skip the
-    window is gone and the stage is visible. Verdict probable: Removing the function removes the result window,
-    which fits a result-record function, but the screens say nothing about link sync, so the meaning is not singled
-    out.'
+  detail: 'interventions on story7 (first executed at game frame 6440; null deterministic): return:0:
+    oam@6449 x111, palette@6448 x112, vram_bg@6448 x112, vram_obj@6448 x112, display_io@6441 x888, sound_io@6441
+    x148, screen@22 x54; return:1: oam@6449 x111, palette@6448 x112, vram_bg@6448 x112, vram_obj@6448
+    x112, display_io@6441 x888, sound_io@6441 x148, screen@22 x54; skip: oam@6449 x111, palette@6448 x112,
+    vram_bg@6448 x112, vram_obj@6448 x112, display_io@6442 x960, sound_io@6442 x160, screen@22 x54. Screenshots:
+    Baseline shows the RESULT window (DeleteTime 0:49:50, Busting LV. 9, GET DATA panel) on the battle
+    stage; in return:0, return:1 and skip the window is gone and the stage is visible. Verdict probable:
+    Removing the function removes the result window, which fits a result-record function, but the screens
+    say nothing about link sync, so the meaning is not singled out.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_800B428 --intervention skip --route story7 --frames 120
-  result: 'skip: oam@6449 x111, palette@6448 x112, vram_bg@6448 x112, vram_obj@6448 x112, display_io@6442 x960,
-    sound_io@6442 x160, screen@22 x54'
+  result: 'skip: oam@6449 x111, palette@6448 x112, vram_bg@6448 x112, vram_obj@6448 x112, display_io@6442
+    x960, sound_io@6442 x160, screen@22 x54'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_800B428
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; scn_w4b_r9_c121 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(battle_fillBattleResultRecord_802C8FA) == 1
+    round: 2
+  - when: '1'
+    then: arg(battle_fillBattleResultRecord_802C8FA, 0) >= 0x02000000 and arg(battle_fillBattleResultRecord_802C8FA,
+      0) < 0x02040000
+    round: 2
+  - when: '1'
+    then: after(S203CBE0.BufferMarker) != 0
+    round: 2
+  - when: '1'
+    then: calls(battle_requestSetBattleMode_80200A4) == 1 and arg(battle_requestSetBattleMode_80200A4,
+      0) == 4
+    round: 2
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_6.c
@@ -97,8 +130,8 @@ changes:
   where: bn6f 0dbd5ac5
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm00_1_800801C.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_6.c to cport/src/game/asm00_1_800801C.c by tools/layout.py
+    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-10-14'
@@ -113,6 +146,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_resetResultRecordForLinkSync_800B428. Reinitializes some global
+    work structure, stamps a magic word next to it, and issues a mode-4 request to the state/screen manager
+    at sub_80200A4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battles1
@@ -120,9 +160,10 @@ coverage:
 open_questions:
 - What sub_802C8FA actually does with the dword_203CBE4 pointer (free vs. field-wise reset).
 - What structure lives at dword_203CBE4 and who reads the 0x1F2F3F4F stamp at dword_203CBE0.
-- What mode 4 means inside sub_80200A4 (screen change, task slot, fade, etc.), which would pin down the game-level
-  purpose of this routine.
-- Why r1-r3 are deliberately passed through to this function's caller (rare ABI quirk worth confirming at call sites).
+- What mode 4 means inside sub_80200A4 (screen change, task slot, fade, etc.), which would pin down the
+  game-level purpose of this routine.
+- Why r1-r3 are deliberately passed through to this function's caller (rare ABI quirk worth confirming
+  at call sites).
 sources:
 - tools/wf run convert-20261009-003921
 - tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
@@ -144,8 +185,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:e409635bd78271cb

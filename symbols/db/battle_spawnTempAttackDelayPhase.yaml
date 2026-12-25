@@ -1,10 +1,10 @@
 name: battle_spawnTempAttackDelayPhase
 address: '0x080BF8A8'
 kind: function
-status: probable
-summary: 'Attack-phase handler for a battle object: on first entry it sets animation 0xA, spawns a subtype-5
-  temp attack object linked to itself, plays sound effect 0x94, then waits 30 frames before advancing
-  to phase 4.'
+status: confirmed
+summary: 'Attack-phase handler of a battle object that launches a temporary attack and then waits: on
+  first entry it sets animation 0xA and a 30-frame Timer, spawns a subtype-5 temp attack object and plays
+  sound 0x94. Every call, the first included, counts Timer down.'
 interface: (r5 = battle object ptr, r4 = 0x10032 spawn param, r7 = r5+0x60 linked-object data) -> r0 clobbered;
   sets oBattleObject_CurAnim=0xA, oBattleObject_Timer=30, oBattleObject_PhaseInitialized=4, then oBattleObject_CurPhaseAndPhaseInitialized=4
   when timer expires
@@ -15,7 +15,18 @@ details: 'Standard battle-object phase step using the PhaseInitialized/Timer pat
   and marks the phase as initialized with value 4. On subsequent frames it decrements oBattleObject_Timer;
   when it reaches 0 it writes phase value 4 into the combined CurPhaseAndPhaseInitialized byte, ending
   the wait. The 0x10032 constant likely encodes spawn placement or flags for the temp attack; the exact
-  enemy/move identity can''t be read from this code alone.'
+  enemy/move identity can''t be read from this code alone.
+
+
+  The summary before the check on recorded calls (2026-12-25): Attack-phase handler for a battle object:
+  on first entry it sets animation 0xA, spawns a subtype-5 temp attack object linked to itself, plays
+  sound effect 0x94, then waits 30 frames before advancing to phase 4.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when the Timer runs out the
+  object moves to CurPhase 4 with PhaseInitialized cleared.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -32,6 +43,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BF8A8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnTempAttackDelayPhase
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 3 30; scn_w4b_r9_c111 1 2 3 30
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).CurPhase) == BattleObject(r5).CurPhase and after(BattleObject(r5).PhaseInitialized)
+      == BattleObject(r5).PhaseInitialized
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).CurAnim) == 0xA and after(BattleObject(r5).Timer) == 29 and after(BattleObject(r5).PhaseInitialized)
+      == 4
+    round: 2
+  - when: '1'
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == (BattleObject(r5).PhaseInitialized == 0)
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x94) == (BattleObject(r5).PhaseInitialized == 0)
+    round: 2
 open_questions:
 - Which boss/enemy attack this phase belongs to (needs callers or the object's spawn table)
 - Exact meaning of the 0x10032 constant passed to the subtype-5 spawn call
@@ -50,5 +90,12 @@ changes:
   what: rename sub_80BF8A8 -> battle_spawnTempAttackDelayPhase
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Attack-phase handler for a battle object: on first entry it sets animation 0xA, spawns
+    a subtype-5 temp attack object linked to itself, plays sound effect 0x94, then waits 30 frames before
+    advancing to phase 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BF8A8

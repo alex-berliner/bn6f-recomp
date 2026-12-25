@@ -1,18 +1,26 @@
 name: battleObject_animateAndQueueOam
 address: '0x08127F90'
 kind: function
-status: probable
-summary: Renders the current animation frame of a battle object (queues one OAM entry) and advances to
-  the next animation-table entry when the frame timer expires.
+status: confirmed
+summary: 'Draws an animated menu marker beside a list row: queues one OAM entry for the frame index at
+  r5+0x0F, placed by the row number at r5+0x2A (16 pixels per row), then counts down the frame timer at
+  r5+0x10. When the timer reaches zero it takes the next frame index and duration from the animation table.'
 interface: (r0 = object ptr in r5, no args in r0-r3) -> queues one OAM entry; updates obj->0x0F (frame
   row), obj->0x10 (frame timer)
-details: r5 is a battle object struct. The function builds a tile base 0x420000 + ([r5,#0x2A] << 4) +
+details: 'r5 is a battle object struct. The function builds a tile base 0x420000 + ([r5,#0x2A] << 4) +
   0x18 and calls battleObject_queueOamFromTableRow_811FAF4 with r2 = current frame row [r5,#0x0F], r3
   = OAM tile table byte_8127978, and 0x40000000 as an attribute/flags word. It then decrements the frame-duration
   counter at [r5,#0x10]; when it reaches 0, it calls battleObject_advanceAnimTableBy0xFF_8120CC8 with
   the animation table dword_8127980 to get the next frame row (stored to [r5,#0x0F]) and its duration
-  (stored to [r5,#0x10]). So fields 0x0F/0x10 act as the object's animation state (current row, frames
+  (stored to [r5,#0x10]). So fields 0x0F/0x10 act as the object''s animation state (current row, frames
   remaining), 0x2A selects the tile base, and the 0xFF sentinel in the animation table restarts it.
+
+
+  The summary before the check on recorded calls (2026-12-25): Renders the current animation frame of
+  a battle object (queues one OAM entry) and advances to the next animation-table entry when the frame
+  timer expires.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -30,6 +38,38 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_animateAndQueueOam
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4m_mail 1 2 6 12
+  predictions:
+  - when: '1'
+    then: calls(battleObject_queueOamFromTableRow_811FAF4) == 1
+    round: 2
+  - when: '1'
+    then: arg(battleObject_queueOamFromTableRow_811FAF4, 0) == (0x420000 | (u16(r5 + 0x2a) * 16 + 0x18))
+    round: 2
+  - when: '1'
+    then: arg(battleObject_queueOamFromTableRow_811FAF4, 2) == u8(r5 + 0xf)
+    round: 2
+  - when: u8(r5 + 0x10) != 1
+    then: after(u8(r5 + 0x10)) == ((u8(r5 + 0x10) - 1) & 0xFF)
+    round: 2
+  - when: u8(r5 + 0x10) != 1
+    then: unchanged(u8(r5 + 0xf)) and calls(battleObject_advanceAnimTableBy0xFF_8120CC8) == 0
+    round: 2
+  - when: u8(r5 + 0x10) == 1
+    then: calls(battleObject_advanceAnimTableBy0xFF_8120CC8) == 1 and after(u8(r5 + 0xf)) == (result(battleObject_advanceAnimTableBy0xFF_8120CC8,
+      0) & 0xFF) and after(u8(r5 + 0x10)) == (result(battleObject_advanceAnimTableBy0xFF_8120CC8, 1) &
+      0xFF)
+    round: 2
 open_questions:
 - exact meaning of [r5,#0x2A] (tile/sheet bank selector) and the 0x420000 base's bit layout
 - contents/role of byte_8127978 and dword_8127980 (per-object OAM table vs shared animation table)
@@ -45,5 +85,11 @@ changes:
   what: rename sub_8127F90 -> battleObject_animateAndQueueOam
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Renders the current animation frame of a battle object (queues one OAM entry) and advances
+    to the next animation-table entry when the frame timer expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8127F90

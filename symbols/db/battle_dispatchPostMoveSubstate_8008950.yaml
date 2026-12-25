@@ -3,9 +3,10 @@ address: '0x08008950'
 kind: function
 previous_names:
 - sub_8008950
-status: probable
-summary: Dispatches the battle's post-move substate by reading a state byte from EWRAM at 0x203CA70 and
-  tail-calling the matching handler
+status: confirmed
+summary: 'Runs one step of the battle''s state machine: calls the handler chosen by the state byte at
+  0x203CA70 (values 0, 4, 8, 12 and further steps of 4), then runs the battle object AI script and returns
+  the byte at 0x203CA74.'
 interface: '() -> r0 = byte loaded from *(0x203CA70 + 0x4) ; side effects: tail-calls one of seven handlers
   stored in `off_800896C`, preserving lr via r5'
 details: "The function pushes only r5+lr so it acts like a \"trampoline\" that returns via the saved lr.\
@@ -18,7 +19,10 @@ details: "The function pushes only r5+lr so it acts like a \"trampoline\" that r
   \ `dword_203CA70` buffer appears to be a small post-move state struct: byte 0 is the\n  dispatch index,\
   \ byte 4 is what gets returned to the caller. This matches a `battle_` subsystem\n  dispatcher pattern,\
   \ not the AI script runner (`battleObject_runAIScript_802DE5C` is only mentioned\n  by the linked listing\
-  \ because `bl` was emitted after the `bx`; it never executes).\n"
+  \ because `bl` was emitted after the `bx`; it never executes).\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Dispatches the battle's post-move substate by reading a state byte from EWRAM\
+  \ at 0x203CA70 and tail-calling the matching handler\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: handlers for state values 16, 20 and 24.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +48,39 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_dispatchPostMoveSubstate_8008950
+  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 61 62 1015 1016; scn_w4b_r2_m7_idle 1 2 61 62 3184 3185
+  predictions:
+  - when: '1'
+    then: u8(0x203CA70) in [0, 4, 8, 12, 16, 20, 24]
+    round: 2
+  - when: '1'
+    then: calls(battle_startCrossNet_800898C) == (u8(0x203CA70) == 0)
+    round: 2
+  - when: '1'
+    then: calls(battle_advancePostMovePhase_80089CC) == (u8(0x203CA70) == 4)
+    round: 2
+  - when: '1'
+    then: calls(battle_dispatchStateStep_8008A7C) == (u8(0x203CA70) == 8)
+    round: 2
+  - when: '1'
+    then: calls(battle_updateLoseSequence) == (u8(0x203CA70) == 12)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_runAIScript_802DE5C) >= 1
+    round: 2
+  - when: '1'
+    then: out(r0) == after(u8(0x203CA74))
+    round: 2
 open_questions:
 - The exact semantics of byte 0x4 of `dword_203CA70` (return value / state). Confirming it
 - represents a sub-phase counter or a small enum would settle whether r0 has game meaning or
@@ -63,3 +100,9 @@ changes:
   what: rename sub_8008950 -> battle_dispatchPostMoveSubstate_8008950
   where: bn6f 717c16f5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches the battle''s post-move substate by reading a state byte from EWRAM at 0x203CA70
+    and tail-calling the matching handler'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,19 @@
 name: battle_getSideCenterPanel_81064C4
 address: '0x081064C4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_getSideCenterPanel_81064C4. Returns in r0, r1 the centre panel (x, y)
-  of the half field picked by the Alliance byte of the object in r5: (2,2) for 0 and (5,2) for 1.'
+  of the half field picked by the Alliance byte of the object in r5: (2,2) for alliance 0 and (5,2) for
+  alliance 1.'
+details: 'Earlier reading by a model, judged not quite right: Reads a byte from the object at offset 0x16
+  and returns the matching two-byte parameter pair from a small table.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_getSideCenterPanel_81064C4.
+  Returns in r0, r1 the centre panel (x, y) of the half field picked by the Alliance byte of the object
+  in r5: (2,2) for 0 and (5,2) for 1.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -38,6 +48,24 @@ evidence:
     use as a panel chooser. The meaning rests on the code itself.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_getSideCenterPanel_81064C4
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
+  predictions:
+  - when: BattleObject(r5).Alliance <= 1
+    then: out(r0) == 2 + 3 * BattleObject(r5).Alliance and out(r1) == 2
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - The function only returns the byte pair. The context does not show how the callers use it, so reading
   it as a panel rests on the values and the readable C.
@@ -64,7 +92,12 @@ changes:
   what: rename sub_81064C4 -> battle_getSideCenterPanel_81064C4
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Reads a byte from the object at offset 0x16
-  and returns the matching two-byte parameter pair from a small table.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_getSideCenterPanel_81064C4. Returns in r0, r1 the centre panel
+    (x, y) of the half field picked by the Alliance byte of the object in r5: (2,2) for 0 and (5,2) for
+    1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81064C4

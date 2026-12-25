@@ -3,9 +3,11 @@ address: '0x080EB1C4'
 kind: function
 previous_names:
 - sub_80EB1C4
-status: probable
-summary: 'AI tick: decrements AIAttackVars.Unk_10 countdown; on expiry resolves an outcome and either
-  exits the attack state or advances a sub-step.'
+status: confirmed
+summary: AI attack step that counts AIAttackVars.StepTimer down and, when it runs out, ends the attack.
+  On expiry, if AttackVariant is not 1, it queues AttackBoost2 as the attack boost when a navi stat chance
+  roll succeeds (otherwise 0), and it exits through object_exitAttackState when battle_aiAttack_checkMysteryDataUnk_80F02A2
+  returns nonzero.
 interface: (r4 = AIDataPtr, r7 = AIAttackVarsPtr) -> r0 = 0..3 (success/result); side effects updates
   AIAttackVars.Unk_10, AIData.Unk_1a; may call object_exitAttackState.
 details: "1. push {lr} and read a halfword at [r7,#oAIAttackVars_Unk_10] (the AttackVars buffer at AIData+0xa0,\
@@ -19,7 +21,11 @@ details: "1. push {lr} and read a halfword at [r7,#oAIAttackVars_Unk_10] (the At
   \ and use that as the result.\n  5. strb r0,[r4,#oAIData_Unk_1a] (AIData.Unk_1a) storing the resolved\
   \ value (0..3) seen in the captured exits.\n  6. bl sub_80F02A2; if it returns non-zero, bl object_exitAttackState\
   \ to end the attack; otherwise bl sub_801171C to advance to the next sub-step.\n  7. pop {pc} returns.\
-  \ r0 carries the resolved outcome (0..3), matching all captured-call exit r0 values 0,1,2,3.\n"
+  \ r0 carries the resolved outcome (0..3), matching all captured-call exit r0 values 0,1,2,3.\n\nThe\
+  \ summary before the check on recorded calls (2026-12-25): AI tick: decrements AIAttackVars.Unk_10 countdown;\
+  \ on expiry resolves an outcome and either exits the attack state or advances a sub-step.\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-25: queues 0 without a chance roll when\
+  \ AttackVariant is 1.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +53,35 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepRunDecrement_80EB1C4
+  result: 4 predictions held on every call that met their condition (10 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 4; scn_n_r11_ai3 4; scn_st_r11_gs 1 4; scn_w4b_bxa_dustf3 4; scn_w4b_r9_c122 1 4;
+    story8 1 4
+  predictions:
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
+      == 0 and calls(object_exitAttackState_801171C) == 0
+    round: 2
+  - when: AIAttackVars(r7).StepTimer <= 1
+    then: calls(battle_aiAttack_checkMysteryDataUnk_80F02A2) == 1 and (calls(object_exitAttackState) >=
+      1 or calls(object_exitAttackState_801171C) == 1)
+    round: 2
+  - when: AIAttackVars(r7).StepTimer <= 1 and AIAttackVars(r7).AttackVariant != 1
+    then: calls(battle_RollNaviStatChance_8013FAE) == 1 and after(AIData(r4).QueuedAttackBoost) == (AIAttackVars(r7).AttackBoost2
+      if result(battle_RollNaviStatChance_8013FAE, 0) != 0 else 0)
+    round: 2
+  - when: AIAttackVars(r7).StepTimer <= 1 and result(battle_aiAttack_checkMysteryDataUnk_80F02A2, 0) !=
+      0
+    then: calls(object_exitAttackState) >= 1 and calls(object_exitAttackState_801171C) == 0
+    round: 2
 open_questions:
 - The semantic meaning of AIData.Unk_1a (stored result 0..3) and which sub-step sub_801171C advances to.
 - Why AIAttackVars.Unk_03 == 1 short-circuits to 0 (perhaps a "guaranteed miss" or already-resolved flag).
@@ -62,3 +97,10 @@ changes:
   what: rename sub_80EB1C4 -> ai_attackStepRunDecrement_80EB1C4
   where: bn6f 0c53d483
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI tick: decrements AIAttackVars.Unk_10 countdown; on expiry resolves an outcome and
+    either exits the attack state or advances a sub-step.; taken out as wrong against the assembly: exits
+    through object_exitAttackState_801171C when the mystery-data check says so'
+  where: recomp
+  tool: tools/func_claims.py promote

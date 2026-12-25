@@ -1,17 +1,27 @@
 name: battle_spawnLinkedChild2E
 address: '0x080C10C8'
 kind: function
-status: probable
-summary: Spawns battle object type 0x2E and links it to the calling object, copying its alliance/flip
-  and marking it with flag bit 4.
+status: confirmed
+summary: Spawns a type 0x2E battle object as a child of the calling object, passing r1-r3 on as spawn
+  arguments. It points the child's RelatedObject1Ptr at the caller, copies the caller's alliance and direction
+  flip, sets bit 2 (value 4) of the child's Flags, and returns the child in r0.
 interface: (r0..r3 passed through as spawn args for type 0x2E, r5 = parent BattleObject) -> r0 = spawned
   object ptr (null on failure); flags set by mov r0,r5
-details: Thin wrapper over object_spawnType1 with the object index hardcoded to 0x2E; the x/y/z/params
+details: 'Thin wrapper over object_spawnType1 with the object index hardcoded to 0x2E; the x/y/z/params
   arguments are forwarded unchanged from the caller. The parent object is passed in the nonstandard register
   r5, which the wrapper saves/restores around the call. On success it stores the parent pointer into the
-  new object's oBattleObject_RelatedObject1Ptr, copies oBattleObject_AllianceAndDirectionFlip from the
-  parent so the child shares its side and sprite-flip state, and sets bit 0x4 in the new object's oObjectHeader_Flags
-  — likely a 'linked/attached, follow parent' marker. On spawn failure it just returns the null pointer.
+  new object''s oBattleObject_RelatedObject1Ptr, copies oBattleObject_AllianceAndDirectionFlip from the
+  parent so the child shares its side and sprite-flip state, and sets bit 0x4 in the new object''s oObjectHeader_Flags
+  — likely a ''linked/attached, follow parent'' marker. On spawn failure it just returns the null pointer.
+
+
+  The summary before the check on recorded calls (2026-12-25): Spawns battle object type 0x2E and links
+  it to the calling object, copying its alliance/flip and marking it with flag bit 4.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 on failure.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +37,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C10C8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnLinkedChild2E
+  result: 6 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1; scn_st2_r11_ed 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType1) == 1 and arg(object_spawnType1, 0) == 0x2E
+    round: 2
+  - when: '1'
+    then: arg(object_spawnType1, 1) == r1 and arg(object_spawnType1, 2) == r2 and arg(object_spawnType1,
+      3) == r3
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(out(r0)).DirectionFlip)
+      == BattleObject(r5).DirectionFlip
+    round: 2
+  - when: out(r0) != 0
+    then: (after(BattleObject(out(r0)).Flags) & 4) != 0
+    round: 2
+  - when: '1'
+    then: out(r5) == r5 and out(r0) != r5
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +87,11 @@ changes:
   what: rename sub_80C10C8 -> battle_spawnLinkedChild2E
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns battle object type 0x2E and links it to the calling object, copying its alliance/flip
+    and marking it with flag bit 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C10C8

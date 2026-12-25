@@ -3,9 +3,9 @@ address: '0x0802FF10'
 kind: function
 previous_names:
 - sub_802FF10
-status: probable
-summary: AI helper that divides 0x100 by r3 (loop count), returning quotient in r3 and remainder in r1;
-  tail-called from sub_802FE7A.
+status: confirmed
+summary: AI helper that divides 0x100 by the number in r3 and returns the whole quotient in r3. r0, r1
+  and r2 come back unchanged and no memory is written.
 interface: (r1 = 0x100 dividend, r2 = 0, r3 = divisor) -> r1 = remainder, r3 = quotient ; caller-supplied
   r0/r2 pushed/popped, lr tail-returned
 details: "Pushes r1 and r2 to preserve caller values, sets r1 = 0x10 << 4 = 0x100, r2 = 0.\n  If r3 (divisor)\
@@ -16,7 +16,9 @@ details: "Pushes r1 and r2 to preserve caller values, sets r1 = 0x10 << 4 = 0x10
   \ r0 is always 0x0200a6f0 (the per-actor AIData buffer),\n  r3 alternates between 0x10/0x18/0x24, suggesting\
   \ the divisor comes from an AIData field (possibly\n  APwrAtk/BPwrAtk family at offsets 0x05/0x07/0x11).\
   \ r1 supplied by caller (0xC0 = 192, or 0x10 = 16)\n  is the dividend in some calls, but the helper\
-  \ itself hard-codes 0x100.\n"
+  \ itself hard-codes 0x100.\n\nThe summary before the check on recorded calls (2026-12-25): AI helper\
+  \ that divides 0x100 by r3 (loop count), returning quotient in r3 and remainder in r1; tail-called from\
+  \ sub_802FE7A.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -26,8 +28,8 @@ evidence:
     short-circuits when divisor is 0 to avoid infinite loop (`asm03_0.s:21147`). - `mov r3, r2` + `pop
     {r1,r2}` + `mov pc, lr` shows it returns quotient in r3, remainder in r1, with no stack frame beyond
     the two saved regs (`asm03_0.s:21154-21157`). - Caller sub_802FE7A LR 0x0802fea9 / 0x0802fed9 in captured
-    traces shows direct tail-call pattern (no `bl battle_aiDivMod_802FF10` epilogue, suggesting inlining or direct
-    jump).'
+    traces shows direct tail-call pattern (no `bl battle_aiDivMod_802FF10` epilogue, suggesting inlining
+    or direct jump).'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0802FF10
@@ -43,6 +45,36 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiDivMod_802FF10
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_bc 351; scn_w4m_cs_ug 1
+  predictions:
+  - when: r3 > 0 and r3 <= 0x100
+    then: out(r3) == 0x100 // r3
+    round: 2
+  - when: r3 > 0 and r3 <= 0x100
+    then: out(r3) * r3 <= 0x100 and (out(r3) + 1) * r3 > 0x100
+    round: 2
+  - when: '1'
+    then: out(r0) == r0 and out(r1) == r1 and out(r2) == r2
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
+  - when: r3 > 1 and r3 <= 0x100
+    then: out(r3) == 256 // r3
+    round: 2
+  - when: r3 > 1 and r3 < 0x100 and 0x100 % r3 != 0
+    then: out(r3) == (0x100 - 0x100 % r3) // r3
+    round: 2
 open_questions:
 - Whether the caller actually consumes r1 (remainder) or only r3 (quotient); the captured exit values
   keep r0 unchanged but don't expose r1/r3.
@@ -57,3 +89,9 @@ changes:
   what: rename sub_802FF10 -> battle_aiDivMod_802FF10
   where: bn6f 06d70503
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI helper that divides 0x100 by r3 (loop count), returning quotient in r3 and remainder
+    in r1; tail-called from sub_802FE7A.'
+  where: recomp
+  tool: tools/func_claims.py promote

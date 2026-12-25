@@ -1,27 +1,63 @@
 name: t3_0x61_80D0610
 address: '0x080D0610'
 kind: function
-status: probable
-summary: Per-frame state driver for a panel-based battle object. It runs the handler for the object's current state
-  from a jump table, then updates the object's sprite.
+status: confirmed
+summary: 'Per-frame update of the panel cracker battle object: CurState 0 initializes it (and runs the
+  timer step in the same frame), 4 runs the timer step, and 8 destroys it. After the state handler it
+  updates the object''s sprite.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state driver for a panel-based
+  battle object. It runs the handler for the object''s current state from a jump table, then updates the
+  object''s sprite.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads the object's CurState byte and uses it to index a three-entry table of handlers, calls
-    the selected handler, then calls object_updateSprite before returning.
+  detail: The code loads the object's CurState byte and uses it to index a three-entry table of handlers,
+    calls the selected handler, then calls object_updateSprite before returning.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table entries are battle_initPanelCrackerObject (state 0), battle_updateTimerObject (state 1) and
-    object_genericDestroy (state 2). Their descriptions show a crack and setup phase, a timer phase that destroys
-    the object at the end, and a final destroy phase.
+  detail: The table entries are battle_initPanelCrackerObject (state 0), battle_updateTimerObject (state
+    1) and object_genericDestroy (state 2). Their descriptions show a crack and setup phase, a timer phase
+    that destroys the object at the end, and a final destroy phase.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: scene_perFrame_paletteGroupRecordInit_8003E98 refers to this function, which fits a once-per-frame update
-    for battle objects. That caller's own summary mentions palette counts, so it may be a broader per-frame dispatcher.
+  detail: scene_perFrame_paletteGroupRecordInit_8003E98 refers to this function, which fits a once-per-frame
+    update for battle objects. That caller's own summary mentions palette counts, so it may be a broader
+    per-frame dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x61_80D0610' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x61_80D0610
+  result: 5 predictions held on every call that met their condition (18 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 3 9 485 486; scn_hp_r11_bass 1 2 3 9 601 602; scn_w4b_r9_c111 1 2 3 9 671 672
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battle_initPanelCrackerObject) == 1 and calls(object_genericDestroy) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battle_updateTimerObject) == 1 and calls(battle_initPanelCrackerObject) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_genericDestroy) == 1 and calls(battle_updateTimerObject) == 0 and calls(battle_initPanelCrackerObject)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battle_updateTimerObject) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_updateSprite) == 1
+    round: 2
 open_questions:
-- Which object type uses this handler, and what sets CurState to move it from the cracking phase to the timer phase.
+- Which object type uses this handler, and what sets CurState to move it from the cracking phase to the
+  timer phase.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +65,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state driver for a panel-based battle object. It runs the handler for the object''s
+    current state from a jump table, then updates the object''s sprite.'
+  where: recomp
+  tool: tools/func_claims.py promote

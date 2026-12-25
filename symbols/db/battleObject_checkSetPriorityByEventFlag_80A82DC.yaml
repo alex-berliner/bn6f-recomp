@@ -3,9 +3,10 @@ address: '0x080A82DC'
 kind: function
 previous_names:
 - sub_80A82DC
-status: probable
-summary: Checks a per-map/event-flag pair to decide if a battle object's sprite should be raised to OAM
-  priority 3, returning a bool.
+status: confirmed
+summary: Raises an overworld map object's sprite to OAM priority 3 when its event flag is set, returning
+  1 if it did and 0 if not. The flag is taken from a per-map list indexed by the object's Param1; the
+  list is chosen by MapNumber, or is list 3 when MapGroup is 0x85.
 interface: (r5 = BattleObjectPtr, r10 = ToolkitPtr) -> r0 = 1 if priority was raised else 0
 details: 'Loads the active MapGroup/MapNumber from the GameState pointed to by r10 (the standard toolkit->GameStatePtr
   at oToolkit_GameStatePtr). When MapGroup == 0x85 it uses a hardcoded MapNumber of 3; otherwise it reads
@@ -17,6 +18,10 @@ details: 'Loads the active MapGroup/MapNumber from the GameState pointed to by r
   return value signals the caller whether the priority bump was applied. The MapGroup==0x85 special case
   is a single grey-area map group (likely an underground/secret map in BN6) whose MapNumber is treated
   as a fixed value rather than read from GameState.
+
+
+  The summary before the check on recorded calls (2026-12-25): Checks a per-map/event-flag pair to decide
+  if a battle object''s sprite should be raised to OAM priority 3, returning a bool.
 
   '
 evidence:
@@ -44,6 +49,37 @@ evidence:
 
     '
   result: beastsp, maps
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_checkSetPriorityByEventFlag_80A82DC
+  result: 6 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 2122 2129; beastsp_r2a 1 2 3538 3539; beastsp_r2b 1 2 1597 1609
+  predictions:
+  - when: '1'
+    then: calls(sprite_setPriority_8002E14) == event_flag(arg(TestEventFlag, 0))
+    round: 2
+  - when: out(r0) == 1
+    then: arg(sprite_setPriority_8002E14, 0) == 3 and (after(OverworldMapObject(r5).OamPalettePriority)
+      & 0xC) == 0xC
+    round: 2
+  - when: GameState.MapGroup != 0x85
+    then: arg(TestEventFlag, 0) == u16(u32(off_80A8314 + 4 * GameState.MapNumber) + 2 * OverworldMapObject(r5).Param1)
+    round: 2
+  - when: GameState.MapGroup == 0x85
+    then: arg(TestEventFlag, 0) == u16(u32(off_80A8314 + 12) + 2 * OverworldMapObject(r5).Param1)
+    round: 2
+  - when: '1'
+    then: out(r0) == event_flag(arg(TestEventFlag, 0))
+    round: 2
+  - when: out(r0) == 0
+    then: stores() == 0
+    round: 2
 open_questions:
 - Why MapGroup 0x85 is special-cased (which map it represents); the precise meaning of the four flag arrays
   (likely per-chapter story flags gating a particular visual layer or object); which BattleObject fields
@@ -59,3 +95,9 @@ changes:
   what: rename sub_80A82DC -> battleObject_checkSetPriorityByEventFlag_80A82DC
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Checks a per-map/event-flag pair to decide if a battle object''s sprite should be raised
+    to OAM priority 3, returning a bool.'
+  where: recomp
+  tool: tools/func_claims.py promote

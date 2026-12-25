@@ -1,21 +1,54 @@
 name: t1_0x15_80BB608
 address: '0x080BB608'
 kind: function
-status: probable
-summary: 'Per-frame state dispatcher for a battle object: on state 0 it reloads the object''s visuals, on state
-  1 it runs the current action phase handler, on state 2 it frees the object slot, then it advances the sprite animation.'
+status: confirmed
+summary: 'Per-frame state dispatcher for a battle object: CurState 0 reloads the object''s sprite state,
+  4 runs the current action phase handler and 8 frees the object, after which it updates the sprite animation
+  with the time-stop-aware update.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
+  a battle object: on state 0 it reloads the object''s visuals, on state 1 it runs the current action
+  phase handler, on state 2 it frees the object slot, then it advances the sprite animation.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function indexes a three-entry pointer table with the object's CurState byte, calls the selected routine,
-    and then always calls object_updateSpriteTimestop. The table entries are object_reloadSpriteState, battle_objectDispatchCurActionPhaseHandler
-    and object_freeMemory.
+  detail: The function indexes a three-entry pointer table with the object's CurState byte, calls the
+    selected routine, and then always calls object_updateSpriteTimestop. The table entries are object_reloadSpriteState,
+    battle_objectDispatchCurActionPhaseHandler and object_freeMemory.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is sub_8003C7A, which refers to it. The callee names agree with a reload, act,
-    and free life cycle, so the purpose is consistent with the callees.
+  detail: Its only listed caller is sub_8003C7A, which refers to it. The callee names agree with a reload,
+    act, and free life cycle, so the purpose is consistent with the callees.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x15_80BB608' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t1_0x15_80BB608
+  result: 5 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 215; scn_c11_6 3 130
+  predictions:
+  - when: '1'
+    then: calls(battle_objectDispatchCurActionPhaseHandler) == (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: '1'
+    then: calls(object_reloadSpriteState) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_freeMemory) == 1
+    round: 2
+  - when: BattleObject(r5).CurState != 8
+    then: calls(object_freeMemory) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_updateSpriteTimestop) == 1
+    round: 2
 open_questions:
 - The meaning of the 0x15 part of the name is not shown. It is not known which object type uses this dispatcher,
   and the code reads CurState with no bounds check, so a state value above 2 would read past the table.
@@ -26,3 +59,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state dispatcher for a battle object: on state 0 it reloads the object''s visuals,
+    on state 1 it runs the current action phase handler, on state 2 it frees the object slot, then it
+    advances the sprite animation.'
+  where: recomp
+  tool: tools/func_claims.py promote

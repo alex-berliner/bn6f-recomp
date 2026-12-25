@@ -1,18 +1,25 @@
 name: ow_animWaitStep
 address: '0x080A7E6C'
 kind: function
-status: probable
-summary: 'Overworld NPC-script step: plays an animation variant, starts a ~30-frame wait, decrements a
-  repeat counter, then advances the script state.'
+status: confirmed
+summary: Overworld NPC-script step that plays animation (script byte 3) + 4, sets a 30-frame wait and
+  advances the object's action to 4. It lowers the script's repeat counter (byte 2) by 1, or to 0 if the
+  player's facing direction maps to the script's variant, and applies the form palette while repeats remain.
 interface: (r0-r3 = scratch; r5 = object struct ptr, r7 = script/state struct ptr) -> r0 = 4 written to
   [r5,#9]; no return value
-details: The state struct at r7 holds a remaining-count byte at +2 and an animation/direction index at
-  +3. It sets the object's sprite animation to ([r7,#3]+4) via sprite_setAnimation and reloads the animation
-  data, then stores 30 (0x1E) into the object's frame-timer field [r5,#0x24]. It fetches the player's
+details: 'The state struct at r7 holds a remaining-count byte at +2 and an animation/direction index at
+  +3. It sets the object''s sprite animation to ([r7,#3]+4) via sprite_setAnimation and reloads the animation
+  data, then stores 30 (0x1E) into the object''s frame-timer field [r5,#0x24]. It fetches the player''s
   overworld facing direction and calls sub_80A8038; if the result equals [r7,#3], the decrement amount
   becomes [r7,#2] instead of 1, so the counter is zeroed in that case. Otherwise it subtracts 1 (or the
   whole count) from [r7,#2] and, while the counter is still positive, calls sub_80A8020 to keep waiting.
-  Finally it writes state 4 into [r5,#9], presumably the object's AI/script phase byte, ending the step.
+  Finally it writes state 4 into [r5,#9], presumably the object''s AI/script phase byte, ending the step.
+
+
+  The summary before the check on recorded calls (2026-12-25): Overworld NPC-script step: plays an animation
+  variant, starts a ~30-frame wait, decrements a repeat counter, then advances the script state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +36,40 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080A7E6C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_animWaitStep
+  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 6; beastsp_r2b 1 2 3 5
+  predictions:
+  - when: '1'
+    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) == u8(r7 + 3) + 4
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x24)) == 30
+    round: 2
+  - when: result(ow_animVariantToAnimId, 0) != u8(r7 + 3)
+    then: after(u8(r7 + 2)) == ((u8(r7 + 2) - 1) & 0xFF)
+    round: 2
+  - when: result(ow_animVariantToAnimId, 0) == u8(r7 + 3)
+    then: after(u8(r7 + 2)) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_applyFormPalette_80A8020) == (result(ow_animVariantToAnimId, 0) != u8(r7 + 3) and
+      u8(r7 + 2) > 1)
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 9)) == 4
+    round: 2
+  - when: '1'
+    then: out(r0) == 4
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -46,5 +87,11 @@ changes:
   what: rename sub_80A7E6C -> ow_animWaitStep
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Overworld NPC-script step: plays an animation variant, starts a ~30-frame wait, decrements
+    a repeat counter, then advances the script state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A7E6C

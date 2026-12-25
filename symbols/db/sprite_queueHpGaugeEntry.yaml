@@ -1,19 +1,30 @@
 name: sprite_queueHpGaugeEntry
 address: '0x0800AE90'
 kind: function
-status: probable
-summary: Queues a 16-byte graphics-FIFO record that draws a small HP-gauge sprite at the given screen
-  position, alternating its record type every 8 frames and playing sfx 0x91 every 16 frames.
+status: confirmed
+summary: Draws a small HP-gauge sprite at screen position (r0, r1) by queueing a 16-byte graphics FIFO
+  record, switching between two tile frames every 8 frames.
 interface: (r0 = screen x, r1 = screen y) -> void; plays sfx 0x91 when (frame & 0xF)==0; pushes FIFO record
   only if x+16 < 0xFF and y+16 < 0xB0; clobbers r2-r7,r6 via calls
-details: The function takes an on-screen position, bounds-checks it (x+16 must stay under 0xFF, y+16 under
-  0xB0, i.e. inside the 240x160 screen with a 16px margin) and otherwise silently returns. It packs the
-  position as ((x | 0x400000) << 16) | y — the 0x400000 flag likely marking a gauge/HUD element — into
-  a 16-byte record pushed to the render FIFO ring buffer at dword_3002180 via fifo_pushRecord16_8009FF8.
-  The record's ID is 0xD3CA or 0xD3CE, selected by bit 3 of the current frame counter (r10->CurFramePtr),
+details: 'The function takes an on-screen position, bounds-checks it (x+16 must stay under 0xFF, y+16
+  under 0xB0, i.e. inside the 240x160 screen with a 16px margin) and otherwise silently returns. It packs
+  the position as ((x | 0x400000) << 16) | y — the 0x400000 flag likely marking a gauge/HUD element —
+  into a 16-byte record pushed to the render FIFO ring buffer at dword_3002180 via fifo_pushRecord16_8009FF8.
+  The record''s ID is 0xD3CA or 0xD3CE, selected by bit 3 of the current frame counter (r10->CurFramePtr),
   so the element alternates between two graphics every 8 frames, most plausibly a blinking gauge animation.
-  Independently, every 16 frames (frame & 0xF == 0) it plays sound effect 0x91, matching the caller's
-  documented 'gauge change sound' behavior.
+  Independently, every 16 frames (frame & 0xF == 0) it plays sound effect 0x91, matching the caller''s
+  documented ''gauge change sound'' behavior.
+
+
+  The summary before the check on recorded calls (2026-12-25): Queues a 16-byte graphics-FIFO record that
+  draws a small HP-gauge sprite at the given screen position, alternating its record type every 8 frames
+  and playing sfx 0x91 every 16 frames.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only while x+16 < 0xFF and
+  y+16 < 0xB0 (unsigned); It also plays sound 0x91 every 16 frames.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -32,6 +43,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0800AE90
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_queueHpGaugeEntry
+  result: 5 predictions held on every call that met their condition (11 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 16; beastsp_r6 1 11; scn_nc_3 1 2; scn_nc_4 1; scn_w4b_r9_tier 1 3; scn_w5b_r11_life
+    1 31
+  predictions:
+  - when: ((r0 + 16) & 0xFFFFFFFF) < 0xFF and ((r1 + 16) & 0xFFFFFFFF) < 0xB0
+    then: calls(fifo_pushRecord16_8009FF8) == 1
+    round: 2
+  - when: ((r0 + 16) & 0xFFFFFFFF) < 0xFF and ((r1 + 16) & 0xFFFFFFFF) < 0xB0
+    then: arg(fifo_pushRecord16_8009FF8, 0) == ((((r0 | 0x4000) << 16) | r1) & 0xFFFFFFFF)
+    round: 2
+  - when: ((r0 + 16) & 0xFFFFFFFF) < 0xFF and ((r1 + 16) & 0xFFFFFFFF) < 0xB0
+    then: arg(fifo_pushRecord16_8009FF8, 1) == 0xD3CA + ((u16(Toolkit.CurFramePtr) & 8) >> 1)
+    round: 2
+  - when: ((r0 + 16) & 0xFFFFFFFF) < 0xFF and ((r1 + 16) & 0xFFFFFFFF) < 0xB0
+    then: arg(fifo_pushRecord16_8009FF8, 2) == 0 and arg(fifo_pushRecord16_8009FF8, 3) == 0
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x91) == ((u16(Toolkit.CurFramePtr) & 0xF) == 0)
+    round: 2
 open_questions:
 - what record IDs 0xD3CA/0xD3CE resolve to in the FIFO record table (exact sprite/graphic drawn)
 - whether the 0x400000 flag in the packed coordinate has a documented meaning
@@ -47,5 +86,11 @@ changes:
   what: rename sub_800AE90 -> sprite_queueHpGaugeEntry
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Queues a 16-byte graphics-FIFO record that draws a small HP-gauge sprite at the given
+    screen position, alternating its record type every 8 frames and playing sfx 0x91 every 16 frames.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_800AE90

@@ -3,11 +3,10 @@ address: '0x0808F8AC'
 kind: function
 previous_names:
 - sub_808F8AC
-status: probable
-summary: After the Mr. Weather comp reset cutscene, places the overworld player sprite back on screen
-  at sprite 0x80 (palette index 3, animation 0x14), copies their current map coords into the player's
-  Next-coords with Z forced to 0x40, clears interaction-lock, and primes a latched state byte — returning
-  0 when done.
+status: confirmed
+summary: 'Puts the overworld player back on screen: reloads its sprite (0x80, 0x1C), starts its selected
+  animation without a shadow, restores the navi palette, re-sets its position with Z at 64.0, clears the
+  interaction lock and returns 0.'
 interface: '() -> r0 = 0 ; side effects: loads sprite 0x80/anim 0x1c on the OW player object, sets s2000aa0
   fields, writes NextX/NextY/NextZ=0x40 and propagates new position to the player object, clears InteractionLocked,
   writes 4 via loc_809E306'
@@ -27,7 +26,12 @@ details: "Pushes only {r5,lr}; r10 is the toolkit pointer (confirmed callee Read
   \ out=['r2'] only — meaning r2 was propagated to caller for reuse, not a return value.\n  Single caller\
   \ weatherComp_putPlayerBack_808F810 frames this as the \"player rebuild\" step after the Mr. Weather\
   \ comp reset writes flag 0xBE4; this function is the part that actually puts the sprite on screen and\
-  \ parks the player at a fixed Z.\n"
+  \ parks the player at a fixed Z.\n\nThe summary before the check on recorded calls (2026-12-25): After\
+  \ the Mr. Weather comp reset cutscene, places the overworld player sprite back on screen at sprite 0x80\
+  \ (palette index 3, animation 0x14), copies their current map coords into the player's Next-coords with\
+  \ Z forced to 0x40, clears interaction-lock, and primes a latched state byte — returning 0 when done.\n\
+  \nRead from the code, not shown by the recorded calls tested on 2026-12-25: after the Mr. Weather comp\
+  \ reset cutscene.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -53,6 +57,42 @@ evidence:
   note: 'Proposed name (pending rename): weatherComp_spawnPlayerAfterReset_808F8AC
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check weatherComp_spawnPlayerAfterReset_808F8AC
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x1c
+    round: 2
+  - when: '1'
+    then: arg(sprite_setAnimation, 0) == OWPlayerObject.AnimationSelect
+    round: 2
+  - when: '1'
+    then: calls(sprite_noShadow) == 1
+    round: 2
+  - when: '1'
+    then: arg(SetOWPlayerNaviPaletteIndex, 0) == u8(u32(u32(0x808F8FC)) + 0x1c)
+    round: 2
+  - when: '1'
+    then: after(OWPlayerObject.PreviousZ) == 0x400000
+    round: 2
+  - when: '1'
+    then: after(OWPlayerObject.NextX) == after(OWPlayerObject.X) and after(OWPlayerObject.NextY) == after(OWPlayerObject.Y)
+    round: 2
+  - when: '1'
+    then: after(OWPlayerObject.InteractionLocked) == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 open_questions:
 - The exact role of the trailing `mov r0,#4 ; bl loc_809E306` — whether 4 is a state id, a sub-jumptable
   offset, or a flag (0x4) for the OW player state at +0x08 — isn't inferrable from this function alone.
@@ -73,3 +113,11 @@ changes:
   what: rename sub_808F8AC -> weatherComp_spawnPlayerAfterReset_808F8AC
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: After the Mr. Weather comp reset cutscene, places the overworld player sprite back on
+    screen at sprite 0x80 (palette index 3, animation 0x14), copies their current map coords into the
+    player''s Next-coords with Z forced to 0x40, clears interaction-lock, and primes a latched state byte
+    — returning 0 when done.'
+  where: recomp
+  tool: tools/func_claims.py promote

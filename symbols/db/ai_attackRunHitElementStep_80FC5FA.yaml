@@ -1,10 +1,16 @@
 name: ai_attackRunHitElementStep_80FC5FA
 address: '0x080FC5FA'
 kind: function
-status: probable
-summary: 'Proposed name: ai_attackRunHitElementStep_80FC5FA. Runs the current step of an AI attack. It
-  loads the handler address from a table using the attack''s hit element byte as the byte offset, then
-  calls that handler.'
+status: confirmed
+summary: 'Proposed name: ai_attackRunHitElementStep_80FC5FA. Runs the current step of an AI attack: uses
+  the attack''s HitElement byte as a byte offset into a seven-entry handler table and calls that step
+  (0 sub_80FC628, 4 move, 8 wait and set hit element, 12 charge with front panel highlight, 16 strike
+  ahead, 20 wood countdown hit, 24 move to the future panel and exit).'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_attackRunHitElementStep_80FC5FA.
+  Runs the current step of an AI attack. It loads the handler address from a table using the attack''s
+  hit element byte as the byte offset, then calls that handler.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -34,6 +40,43 @@ evidence:
   date: '2026-12-15'
   detail: The only caller shown is sub_80FB886, which is still a hypothesis, and its proposed name (a
     facing check) does not suggest a step dispatch. The caller relationship is not confirmed by the context.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackRunHitElementStep_80FC5FA
+  result: 8 predictions held on every call that met their condition (20 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_pa_r9_2 1 87; scn_w4b_r9_c111 1 8 25 56 77; scn_w4b_r9_c121 1 4 7 27 91 112; scn_w4b_r9_c122
+    1 2 5 8 25 56 149
+  predictions:
+  - when: '1'
+    then: AIAttackVars(r7).HitElement % 4 == 0 and AIAttackVars(r7).HitElement <= 24
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(sub_80FC628) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_attackMoveStep) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackWaitSetHitElement) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(aiAttack_chargeWithFrontPanelHighlight_80FC6BC) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(ai_attackStrikeAheadStep) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 20
+    then: calls(ai_attackWoodCountdownHit) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 24
+    then: calls(aiAttack_moveToFuturePanelThenExit_80FC792) >= 1
+    round: 2
 open_questions:
 - The exact caller sub_80FB886 and what triggers it per frame are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -56,5 +99,12 @@ changes:
   what: rename sub_80FC5FA -> ai_attackRunHitElementStep_80FC5FA
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_attackRunHitElementStep_80FC5FA. Runs the current step of an AI attack.
+    It loads the handler address from a table using the attack''s hit element byte as the byte offset,
+    then calls that handler.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FC5FA

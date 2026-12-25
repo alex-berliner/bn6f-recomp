@@ -1,9 +1,19 @@
 name: aiAttack_tickTimerFireOwnPanel_80C3E46
 address: '0x080C3E46'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_tickTimerFireOwnPanel_80C3E46. Counts down an attack timer, fires the
-  attack on the object''s own panel at four checkpoints, and moves to phase 0xC when the timer ends.'
+status: confirmed
+summary: 'Proposed name: aiAttack_tickTimerFireOwnPanel_80C3E46. Per-frame step of an AI attack: when
+  the object''s Timer is 105, 85, 65 or 45 it fires the attack on the object''s own panel (helper argument
+  0, 1, 0, 1), and counts Timer down.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_tickTimerFireOwnPanel_80C3E46.
+  Counts down an attack timer, fires the attack on the object''s own panel at four checkpoints, and moves
+  to phase 0xC when the timer ends.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: On the frame entered with
+  Timer 0 it sets the animation to 0, reloads Timer with 20 and moves to phase 0xC.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -29,6 +39,31 @@ evidence:
     out, the function resets the animation to 0, sets Timer to 0x14, and moves to phase 0xC.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_tickTimerFireOwnPanel_80C3E46
+  result: 4 predictions held on every call that met their condition (20 different calls from 4 routes
+    or scenarios); the set passes for 4 of 24 other functions
+  calls: scn_n_r11_ai3 16 36 56 76; scn_n_r11_ai5 16 36 56 76 121; scn_n_r11_aib 1 16 36 56 76; scn_n_r11_aie
+    1 16 36 56 76 121
+  predictions:
+  - when: '1'
+    then: calls(aiAttack_fireAttackOnOwnPanel_80C3EBC) == (BattleObject(r5).Timer in [105, 85, 65, 45])
+    round: 2
+  - when: BattleObject(r5).Timer in [105, 65]
+    then: arg(aiAttack_fireAttackOnOwnPanel_80C3EBC, 0) == 0
+    round: 2
+  - when: BattleObject(r5).Timer in [85, 45]
+    then: arg(aiAttack_fireAttackOnOwnPanel_80C3EBC, 0) == 1
+    round: 2
+  - when: BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase)
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact game meaning of the four checkpoint values and of phase 0xC is not known from this context.
@@ -43,5 +78,11 @@ changes:
   what: rename sub_80C3E46 -> aiAttack_tickTimerFireOwnPanel_80C3E46
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_tickTimerFireOwnPanel_80C3E46. Counts down an attack timer, fires
+    the attack on the object''s own panel at four checkpoints, and moves to phase 0xC when the timer ends.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C3E46

@@ -1,21 +1,26 @@
 name: sub_8132614
 address: '0x08132614'
 kind: function
-status: probable
-summary: 'Proposed name: menu_advanceChoiceSubState_8132614. Dispatches on sub_8132290''s menu choice, sets a flag
-  byte, picks a sub-state via lookup, and writes the next handler index into the menu record.'
+status: confirmed
+summary: 'Proposed name: menu_advanceChoiceSubState_8132614. Menu step that calls sub_803EBB8, sets JumpOffset01
+  to 8 and uses the choice from menu_dispatchStateHandler to pick JumpOffset02: sub_81325F4 of the row
+  index for choice 0x18 or 0x1C, and 0x0C for 0x20 or 0x24. It then sets JumpOffset03 to 4.'
 interface: void sub_8132614(struct MenuRecord *r5) * ; returns nz=1 in Z due to `mov r0,
-details: "Calls `sub_803EBB8` (some menu helper), then forces `[R5+1] = 8` (a fixed \"menu open\" or\ntype byte).\
-  \ Calls `sub_8132290` (likely a \"wait for selection\" routine that returns the\nhighlighted/pressed option id\
-  \ 0x18/0x1C/0x20/0x24).\nDispatches on the returned choice:\n  * 0x18 or 0x1C -> read an 8-bit selection index\
-  \ from `[R5+0x12]`, call `sub_81325F4`\n    (probably resolves/corrects it via a table) and use its return as\
-  \ `[R5+2]`.\n  * 0x20 or 0x24 -> `[R5+2] = 0x0C`.\n  * anything else -> `[R5+2] = 0x10`.\nFinally writes `[R5+3]\
-  \ = 4` and returns with R0=4 (not the dispatch value), so R0 is\neffectively a constant \"done, state=4\" return\
-  \ rather than the menu pick itself. The\nobject layout touched is small: bytes at offsets 0x01, 0x02, 0x03, 0x12,\
-  \ strongly\nsuggesting a compact menu/state record.\nQuirk: R5 (the only input) is preserved across the calls\
-  \ (`push {lr}` only), so it is\nthe live working pointer the caller must keep valid. The \"8 / 0x0C / 0x10 / 4\"\
-  \ constants\nread like a small FSM phase/cursor field set.\n\nRegister form, old prompt; queued for retype (the\
-  \ farm's prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv)."
+details: "Calls `sub_803EBB8` (some menu helper), then forces `[R5+1] = 8` (a fixed \"menu open\" or\n\
+  type byte). Calls `sub_8132290` (likely a \"wait for selection\" routine that returns the\nhighlighted/pressed\
+  \ option id 0x18/0x1C/0x20/0x24).\nDispatches on the returned choice:\n  * 0x18 or 0x1C -> read an 8-bit\
+  \ selection index from `[R5+0x12]`, call `sub_81325F4`\n    (probably resolves/corrects it via a table)\
+  \ and use its return as `[R5+2]`.\n  * 0x20 or 0x24 -> `[R5+2] = 0x0C`.\n  * anything else -> `[R5+2]\
+  \ = 0x10`.\nFinally writes `[R5+3] = 4` and returns with R0=4 (not the dispatch value), so R0 is\neffectively\
+  \ a constant \"done, state=4\" return rather than the menu pick itself. The\nobject layout touched is\
+  \ small: bytes at offsets 0x01, 0x02, 0x03, 0x12, strongly\nsuggesting a compact menu/state record.\n\
+  Quirk: R5 (the only input) is preserved across the calls (`push {lr}` only), so it is\nthe live working\
+  \ pointer the caller must keep valid. The \"8 / 0x0C / 0x10 / 4\" constants\nread like a small FSM phase/cursor\
+  \ field set.\n\nRegister form, old prompt; queued for retype (the farm's prompt 6505961c4798, register-form\
+  \ C allowed; tools/abi/retype_queue.tsv).\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Proposed name: menu_advanceChoiceSubState_8132614. Dispatches on sub_8132290's menu choice, sets a\
+  \ flag byte, picks a sub-state via lookup, and writes the next handler index into the menu record.\n\
+  \nRead from the code, not shown by the recorded calls tested on 2026-12-25: otherwise 0x10.\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -23,16 +28,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm36.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
-    sub_8132614
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file
+    inbox_farm_old_5.c sub_8132614
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8132614
 
     ./wf verify --function sub_8132614 --snapshots build-snapshots'
-  result: 'captured calls: 4 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 297 out of
-    domain (verify run convert-20261011-053938-verify-3)'
+  result: 'captured calls: 4 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    297 out of domain (verify run convert-20261011-053938-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -53,36 +58,68 @@ evidence:
   reproduce: grep -l '^08132614 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function calls the menu state dispatcher, then compares the returned state against 0x18, 0x1C, 0x20
-    and 0x24. It stores 8 in [r5+1], a looked-up or fixed code in [r5+2], and 4 in [r5+3].
+  detail: The function calls the menu state dispatcher, then compares the returned state against 0x18,
+    0x1C, 0x20 and 0x24. It stores 8 in [r5+1], a looked-up or fixed code in [r5+2], and 4 in [r5+3].
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: chatbox_dispatchEventByOffset and chatbox_checkMaskPollInputs_812AEFC both call it to advance the menu-choice
-    handler, which fits a per-tick step of a menu state machine.
+  detail: chatbox_dispatchEventByOffset and chatbox_checkMaskPollInputs_812AEFC both call it to advance
+    the menu-choice handler, which fits a per-tick step of a menu state machine.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132614|menu_advanceChoiceSubState_8132614' bn6f
-    | grep -v '// symdb:'
-  result: '18 lines in 5 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s, and 1
-    more'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132614|menu_advanceChoiceSubState_8132614'
+    bn6f | grep -v '// symdb:'
+  result: '18 lines in 5 files: bn6f/asm/asm33.s, bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s,
+    and 1 more'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 11471; null deterministic): return:0: oam@11474
-    x113, vram_bg@11474 x112, vram_obj@11474 x112, display_io@11472 x876, sound_io@11472 x481, screen@18 x59; return:1:
-    oam@11474 x113, vram_bg@11474 x112, vram_obj@11474 x112, display_io@11472 x876, sound_io@11472 x481, screen@18
-    x59; skip: oam@11474 x113, vram_bg@11474 x112, vram_obj@11474 x112, display_io@11474 x804, sound_io@11474 x469,
-    screen@18 x59. Screenshots: Baseline shows the Compare menu with navigator text such as ''Compare Data Library'';
-    the patched runs show ''Please turn off the GBA and insert the Wireless Adapter.'' or ''Your friend isn''t ready!''
-    in that box, and the diff marks the navigator text and menu entries. Verdict probable: The menu''s navigator
-    text changes at the choice point, which fits dispatching on the menu choice and picking a sub-state. Return:0
-    and return:1 give the same screen, so the branch value is not singled out.'
+  detail: 'interventions on menus3 (first executed at game frame 11471; null deterministic): return:0:
+    oam@11474 x113, vram_bg@11474 x112, vram_obj@11474 x112, display_io@11472 x876, sound_io@11472 x481,
+    screen@18 x59; return:1: oam@11474 x113, vram_bg@11474 x112, vram_obj@11474 x112, display_io@11472
+    x876, sound_io@11472 x481, screen@18 x59; skip: oam@11474 x113, vram_bg@11474 x112, vram_obj@11474
+    x112, display_io@11474 x804, sound_io@11474 x469, screen@18 x59. Screenshots: Baseline shows the Compare
+    menu with navigator text such as ''Compare Data Library''; the patched runs show ''Please turn off
+    the GBA and insert the Wireless Adapter.'' or ''Your friend isn''t ready!'' in that box, and the diff
+    marks the navigator text and menu entries. Verdict probable: The menu''s navigator text changes at
+    the choice point, which fits dispatching on the menu choice and picking a sub-state. Return:0 and
+    return:1 give the same screen, so the branch value is not singled out.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_8132614 --intervention return:0 --route menus3 --frames 120
   result: 'return:0: oam@11474 x113, vram_bg@11474 x112, vram_obj@11474 x112, display_io@11472 x876, sound_io@11472
     x481, screen@18 x59'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8132614
+  result: 6 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 1 2 3 4; scn_w4m_comm 1
+  predictions:
+  - when: '1'
+    then: calls(menu_dispatchStateHandler) == 1
+    round: 2
+  - when: '1'
+    then: calls(sub_803EBB8) == 1
+    round: 2
+  - when: '1'
+    then: after(SubMenu(r5).JumpOffset01) == 8
+    round: 2
+  - when: result(menu_dispatchStateHandler, 0) in [0x18, 0x1C]
+    then: calls(sub_81325F4) == 1 and arg(sub_81325F4, 0) == after(u8(r5 + 0x12)) and after(SubMenu(r5).JumpOffset02)
+      == (result(sub_81325F4, 0) & 0xFF)
+    round: 2
+  - when: result(menu_dispatchStateHandler, 0) in [0x20, 0x24]
+    then: after(SubMenu(r5).JumpOffset02) == 0x0C
+    round: 2
+  - when: '1'
+    then: after(SubMenu(r5).JumpOffset03) == 4
+    round: 2
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -104,21 +141,29 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: menu_advanceChoiceSubState_8132614. Dispatches on sub_8132290''s menu
+    choice, sets a flag byte, picks a sub-state via lookup, and writes the next handler index into the
+    menu record.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm36.c
 coverage:
 - menus3
 open_questions:
-- What is the type/length of the record at R5 and what does byte +0x01=8, +0x02 (state), +0x03=4, and byte +0x12
-  (selection index) actually represent?
-- What menu does `sub_8132290` belong to, and what do the choices 0x18/0x1C/0x20/0x24 label in the UI (e.g. Yes/No/Buy/Sell,
-  Chip select slots, etc.)?
-- What does `sub_81325F4` do with `[R5+0x12]` -- is it clamping, validation, or a lookup that yields a real handler
-  index?
-- Why is R0 explicitly set to 4 on exit instead of the dispatch value? Is byte +0x03 a "ready" / "next handler id"
-  flag and 4 the universal "idle" phase?
-- Is `sub_803EBB8` a teardown of a previous menu or an init helper, given it runs before the type byte is rewritten?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
-  C (stages S3/S4)'
+- What is the type/length of the record at R5 and what does byte +0x01=8, +0x02 (state), +0x03=4, and
+  byte +0x12 (selection index) actually represent?
+- What menu does `sub_8132290` belong to, and what do the choices 0x18/0x1C/0x20/0x24 label in the UI
+  (e.g. Yes/No/Buy/Sell, Chip select slots, etc.)?
+- What does `sub_81325F4` do with `[R5+0x12]` -- is it clamping, validation, or a lookup that yields a
+  real handler index?
+- Why is R0 explicitly set to 4 on exit instead of the dispatch value? Is byte +0x03 a "ready" / "next
+  handler id" flag and 4 the universal "idle" phase?
+- Is `sub_803EBB8` a teardown of a previous menu or an init helper, given it runs before the type byte
+  is rewritten?
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
+  again as typed C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
@@ -141,8 +186,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 4 calls, struct sSubmenu'
   - 'result: captures at exit: r0 int 0x4'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:a5c9885cf8054f1d

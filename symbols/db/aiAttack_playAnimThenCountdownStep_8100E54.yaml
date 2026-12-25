@@ -1,11 +1,17 @@
 name: aiAttack_playAnimThenCountdownStep_8100E54
 address: '0x08100E54'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_playAnimThenCountdownStep_8100E54. Two-phase timed attack step: on first
-  call it marks the step as started, sets animation 7 and starts a 16-frame timer. Later calls count the
-  timer down, and when it runs out they write hit element 0xC and clear the started marker so the dispatcher
-  can move to the next phase.'
+status: confirmed
+summary: 'Proposed name: aiAttack_playAnimThenCountdownStep_8100E54. Two-phase timed attack step: the
+  first call marks the step as started (byte +1 of the attack variables = 4), sets animation 7 and starts
+  a 16-frame timer. Later calls count the timer down, and when it runs out they set the attack''s state
+  byte at +0 to 0xC and clear the started marker, so the dispatcher moves on to the next phase.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_playAnimThenCountdownStep_8100E54.
+  Two-phase timed attack step: on first call it marks the step as started, sets animation 7 and starts
+  a 16-frame timer. Later calls count the timer down, and when it runs out they write hit element 0xC
+  and clear the started marker so the dispatcher can move to the next phase.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -43,6 +49,36 @@ evidence:
     reads to pick the next step. The function itself does not call the next step.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_playAnimThenCountdownStep_8100E54
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 17; beastsp_r6 1 2 3 17
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).HitElement) == AIAttackVars(r7).HitElement
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 7
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 16
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer >= 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(BattleObject(r5).CurAnim)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 12 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 open_questions:
 - What animation 7 looks like in game is not visible in this context. The sibling ai_beginWoodStrikeAttack
   uses animations 5 and 6, so 7 may be a different action.
@@ -66,5 +102,13 @@ changes:
   what: rename sub_8100E54 -> aiAttack_playAnimThenCountdownStep_8100E54
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_playAnimThenCountdownStep_8100E54. Two-phase timed attack step:
+    on first call it marks the step as started, sets animation 7 and starts a 16-frame timer. Later calls
+    count the timer down, and when it runs out they write hit element 0xC and clear the started marker
+    so the dispatcher can move to the next phase.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8100E54

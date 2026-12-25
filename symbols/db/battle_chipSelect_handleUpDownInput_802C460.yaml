@@ -3,9 +3,11 @@ address: '0x0802C460'
 kind: function
 previous_names:
 - sub_802C460
-status: probable
-summary: handles up/down arrow D-pad input on the chip-select screen, advancing/retreating a cursor row
-  and animating the chip icon when it changes column
+status: confirmed
+summary: 'Updates the chip-select screen''s background tiles after a row position changes: when the signed
+  bytes at +6 and +7 (ChipSelectCursorPos) of the structure in r5 differ, it passes the row span between
+  them to battle_chipSelectClampRowSpan_802C490 and, if that returns a nonzero r2, redraws it through
+  call_sub_3005EBA. When the two bytes are equal, memory is left as it is.'
 interface: (r5 = s_20364C0_struct*, r6 = joypad/AI flags, r10 = Toolkit*) -> side effects on s_20364C0_struct
   and chip-select UI state
 details: "Reads two signed bytes from s_20364C0_struct+0x6 and +0x7 (APwrAtk row vs B-button row indices,\
@@ -17,7 +19,9 @@ details: "Reads two signed bytes from s_20364C0_struct+0x6 and +0x7 (APwrAtk row
   \ thunk) is called.\n    The constant 0x18 is a chip-slot row stride, 0x12 is the chip count visible\
   \ on screen, and 2 is the cursor \"Up\" or \"Down\" delta — this is the row-jump handler in the chip-select\
   \ UI invoked from battle_initChipSelect_802BD60.\n    Caller sub_802BD60 has the same contract shape\
-  \ (r5/r6/r10 in, no r0 return value) which fits a UI tick.\n"
+  \ (r5/r6/r10 in, no r0 return value) which fits a UI tick.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): handles up/down arrow D-pad input on the chip-select screen, advancing/retreating\
+  \ a cursor row and animating the chip icon when it changes column\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +48,43 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_chipSelect_handleUpDownInput_802C460
+  result: 7 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r5 1 3 18; beastsp_r6 1 18; beastsp_r8 1 3 18; scn_w4b_r9_c121 1 3; story8
+    1
+  predictions:
+  - when: '1'
+    then: calls(battle_chipSelectClampRowSpan_802C490) == (1 if s8(r5 + 6) != s8(r5 + 7) else 0)
+    round: 2
+  - when: s8(r5 + 6) != s8(r5 + 7)
+    then: arg(battle_chipSelectClampRowSpan_802C490, 4) == abs(s8(r5 + 6) - s8(r5 + 7))
+    round: 2
+  - when: s8(r5 + 6) != s8(r5 + 7)
+    then: arg(battle_chipSelectClampRowSpan_802C490, 0) == ((s8(r5 + 7) if s8(r5 + 6) > s8(r5 + 7) else
+      s8(r5 + 6) + 0x18) & 0xFFFFFFFF)
+    round: 2
+  - when: s8(r5 + 6) != s8(r5 + 7)
+    then: arg(battle_chipSelectClampRowSpan_802C490, 1) == 2 and arg(battle_chipSelectClampRowSpan_802C490,
+      5) == 0x12
+    round: 2
+  - when: calls(battle_chipSelectClampRowSpan_802C490) == 1
+    then: calls(call_sub_3005EBA) == (1 if result(battle_chipSelectClampRowSpan_802C490, 2) != 0 else
+      0)
+    round: 2
+  - when: calls(call_sub_3005EBA) == 1
+    then: arg(call_sub_3005EBA, 2) == 3 and arg(call_sub_3005EBA, 3) == 0
+    round: 2
+  - when: s8(r5 + 6) == s8(r5 + 7)
+    then: stores() == 0 and calls(call_sub_3005EBA) == 0
+    round: 2
 open_questions:
 - Which exact struct r5 points to (AIData vs S20364C0 vs something else); the offsets 6/7 are byte-wide
   and signed, which fits both APwrAtk/BPwrAtk and a chip-slot pair.
@@ -60,6 +101,12 @@ changes:
   what: rename sub_802C460 -> battle_chipSelect_handleUpDownInput_802C460
   where: bn6f d43feadd
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: handles up/down arrow D-pad input on the chip-select screen, advancing/retreating a cursor
+    row and animating the chip icon when it changes column'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:2f00b7b6f6c50e88
   range: 0x0802C460-0x0802C490

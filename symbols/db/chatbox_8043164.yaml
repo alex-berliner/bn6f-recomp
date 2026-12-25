@@ -1,33 +1,88 @@
 name: chatbox_8043164
 address: '0x08043164'
 kind: function
-status: probable
-summary: Runs one frame of a number entry menu. Held Up or Down changes the selected digit, the cursor moves between
-  rows, and confirming the last row closes the menu and advances the script pointer.
+status: confirmed
+summary: 'Runs one frame of the chatbox''s digit-code entry: a cursor covers eight digits and a confirm
+  position (8), with Up moving it by a neighbour table. Up and Down raise or lower the selected digit
+  (0 to 9, wrapping), and Start jumps to confirm. Pressing A on confirm closes the entry and advances
+  the script pointer held in r4 by 2.'
+details: 'The summary before the check on recorded calls (2026-12-25): Runs one frame of a number entry
+  menu. Held Up or Down changes the selected digit, the cursor moves between rows, and confirming the
+  last row closes the menu and advances the script pointer.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the d-pad moves the cursor
+  using a neighbour table, for Left, Right and Down (only Up was tested).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_FE_numberinput dispatches to this routine by chatbox state, so it is one of the number-input states.
+  detail: chatbox_FE_numberinput dispatches to this routine by chatbox state, so it is one of the number-input
+    states.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8043164' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The held bits 0x80 and 0x40 decrement and increment a digit between 0 and 9 stored at offset 0x4C plus
-    the cursor position. Cursor value 8 is a special row. Pressing A on that row clears the flags, sets the state,
-    and adds 2 to r4.
+  detail: The held bits 0x80 and 0x40 decrement and increment a digit between 0 and 9 stored at offset
+    0x4C plus the cursor position. Cursor value 8 is a special row. Pressing A on that row clears the
+    flags, sets the state, and adds 2 to r4.
   refs:
   - cport/src/game/chatbox.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine calls PlaySoundEffect on cursor moves and digit changes, and loops over 8 entries calling
-    chatbox_renderLineSubtitleGfx to redraw the lines.
+  detail: The routine calls PlaySoundEffect on cursor moves and digit changes, and loops over 8 entries
+    calling chatbox_renderLineSubtitleGfx to redraw the lines.
   refs:
   - cport/src/game/chatbox.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_8043164
+  result: 8 predictions held on every call that met their condition (18 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 33 47 55 61 103 112 251 252 253 258 259 418 424 2620 5823
+  predictions:
+  - when: '1'
+    then: calls(chatbox_clearFlags_3e) == (Chatbox(r5).CommandState == 1 and (Chatbox(r5).JoypadPressed
+      & 1) != 0 and after(Chatbox(r5).ChoiceCursorPos) == 8)
+    round: 2
+  - when: '1'
+    then: out(r4) == (r4 + 2 if calls(chatbox_clearFlags_3e) > 0 else r4)
+    round: 2
+  - when: (Chatbox(r5).JoypadDown & 0x40) != 0 and (Chatbox(r5).JoypadPressed & 8) == 0
+    then: after(Chatbox(r5).ChoiceCursorPos) == ((u16(r5 + 0xA4 + 16 * Chatbox(r5).ChoiceCursorPos) >>
+      12) & 15)
+    round: 2
+  - when: (Chatbox(r5).JoypadDown & 0xF0) == 0 and (Chatbox(r5).JoypadPressed & 8) == 0
+    then: after(Chatbox(r5).ChoiceCursorPos) == Chatbox(r5).ChoiceCursorPos
+    round: 2
+  - when: Chatbox(r5).ChoiceCursorPos < 8 and after(Chatbox(r5).ChoiceCursorPos) == Chatbox(r5).ChoiceCursorPos
+      and (Joypad.LowSensitivityHeld & 0xC0) == 0x40
+    then: after(u8(r5 + 0x4C + Chatbox(r5).ChoiceCursorPos)) == (u8(r5 + 0x4C + Chatbox(r5).ChoiceCursorPos)
+      + 1) % 10
+    round: 2
+  - when: Chatbox(r5).ChoiceCursorPos < 8 and after(Chatbox(r5).ChoiceCursorPos) == Chatbox(r5).ChoiceCursorPos
+      and (Joypad.LowSensitivityHeld & 0x80) != 0
+    then: after(u8(r5 + 0x4C + Chatbox(r5).ChoiceCursorPos)) == (u8(r5 + 0x4C + Chatbox(r5).ChoiceCursorPos)
+      + 9) % 10
+    round: 2
+  - when: Chatbox(r5).CommandState == 1 and (Chatbox(r5).JoypadPressed & 9) == 8
+    then: after(Chatbox(r5).ChoiceCursorPos) == 8
+    round: 2
+  - when: calls(chatbox_clearFlags_3e) > 0
+    then: after(Chatbox(r5).CommandState) == 0 and after(Chatbox(r5).PrintDelay) == 4
+    round: 2
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- What the 8 rendered entries hold, and what the value at offset 0x154 represents, is not shown in this context.
+- What the 8 rendered entries hold, and what the value at offset 0x154 represents, is not shown in this
+  context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +90,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Runs one frame of a number entry menu. Held Up or Down changes the selected digit, the
+    cursor moves between rows, and confirming the last row closes the menu and advances the script pointer.'
+  where: recomp
+  tool: tools/func_claims.py promote

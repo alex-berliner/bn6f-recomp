@@ -3,10 +3,10 @@ address: '0x08026840'
 kind: function
 previous_names:
 - sub_8026840
-status: probable
-summary: 'One-time-per-run init of the battle custom (chip-select) screen: resets battle state words,
-  loads the chip-select tilemap/OBJ graphics, initialises the eS20364C0 state (NaviIndex, folder chip
-  count, selectable PET-Navi candidates) and advances the battle phase counter.'
+status: confirmed
+summary: 'Sets up the battle custom (chip-select) screen each time it opens: clears the cust gauge, loads
+  its graphics, resets the chip-select state (navi index, folder chip count, Cross choices, tutorial step)
+  and advances BattleState.BattlePhase by 1.'
 interface: 'void battle_initCustomScreen(void) : r10 (toolkit) -> [r2 r3 r4 r5 r6 r8 r9] (callee-saved
   restored)'
 details: 'Reads oBattleState_Unk_07; on the first entry (==0) also zero-fills dword_20349A0 (0x14 bytes)
@@ -25,6 +25,16 @@ details: 'Reads oBattleState_Unk_07; on the first entry (==0) also zero-fills dw
   sprite_CopyObjTilesToVramSlot_80281D4 + sub_8029CD4 (4 OBJ tile slots), sub_8028476, sub_8015940, battle_ClearPendingEventFlag_802A0EC.
   Called once per custom-screen run by sub_8009338''s tick, which then polls sub_8026A28 until the screen
   finishes and advances the battle state machine.
+
+
+  The summary before the check on recorded calls (2026-12-25): One-time-per-run init of the battle custom
+  (chip-select) screen: resets battle state words, loads the chip-select tilemap/OBJ graphics, initialises
+  the eS20364C0 state (NaviIndex, folder chip count, selectable PET-Navi candidates) and advances the
+  battle phase counter.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: when BattlePhase is 0 on entry
+  it also does first-time clearing; picks the tutorial step from the battle mode when BattlePhase is 0.
 
   '
 evidence:
@@ -55,6 +65,50 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initCustomScreen_8026840
+  result: 10 predictions held on every call that met their condition (24 different calls from 14 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 24 36; beastsp_r2a 7; beastsp_r2b 10 11; menus2 1 3; scn_bl_tom 9; scn_n_r11_ai3
+    1 2; scn_nc_1 7; scn_nv_r2_dust2 2; scn_nv_r2_tom2 2; scn_st_r11_gs 1 2; scn_w4b_bxa_dustf3 1 2 8;
+    scn_w4b_bxa_tengu 9; scn_w4b_r2_dust_b 1; scn_w4b_r9_c122 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleState.BattlePhase) == BattleState.BattlePhase + 1
+    round: 2
+  - when: '1'
+    then: calls(ClearCustGauge) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_setUnk20349A5Flag_802A210) == (1 if BattleState.BattlePhase == 0 else 0)
+    round: 2
+  - when: '1'
+    then: any_arg(ZeroFillByWord, 1, 0x70) and after(S20364C0.NumChipsSelected) == 0
+    round: 2
+  - when: '1'
+    then: arg(GetBattleNaviStatsByte, 1) == 0x29 and arg(GetBattleNaviStatsByte, 0) == BattleState.PlayerSide
+    round: 2
+  - when: '1'
+    then: after(S20364C0.Unk_15) == (result(GetBattleNaviStatsByte, 0) & 0xFF)
+    round: 2
+  - when: '1'
+    then: after(S20364C0.Unk_05) == (result(battle_countFolderChips_8027D58, 0) & 0xFF)
+    round: 2
+  - when: calls(battle_buildSelectableNaviList_8029EF8) == 1
+    then: after(S20364C0.CrossChoiceCount) == (result(battle_buildSelectableNaviList_8029EF8, 0) & 0xFF)
+    round: 2
+  - when: BattleState.BattlePhase != 0 and result(GetBattleMode, 0) != 5
+    then: after(S20364C0.FirstBattleTutorialStep) == 0xFF
+    round: 2
+  - when: '1'
+    then: calls(CopyByEightWords) >= 1 and calls(tilemap_stampTileIndexRect_8027CCC) >= 1
+    round: 2
 related:
 - sub_8026A28
 - eS20364C0
@@ -73,3 +127,10 @@ changes:
   what: rename sub_8026840 -> battle_initCustomScreen_8026840
   where: bn6f 6ea2baf9
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: One-time-per-run init of the battle custom (chip-select) screen: resets battle state
+    words, loads the chip-select tilemap/OBJ graphics, initialises the eS20364C0 state (NaviIndex, folder
+    chip count, selectable PET-Navi candidates) and advances the battle phase counter.'
+  where: recomp
+  tool: tools/func_claims.py promote

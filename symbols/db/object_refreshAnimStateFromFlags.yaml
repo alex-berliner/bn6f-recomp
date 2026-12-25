@@ -1,9 +1,12 @@
 name: object_refreshAnimStateFromFlags
 address: '0x0811891C'
 kind: function
-status: probable
-summary: Reads an event-flag bit, an inline data flag and the item-flag table to compute a state byte
-  and an animation index; updates the sprite only when the new index differs from the cached one.
+status: confirmed
+summary: 'Refreshes a menu-style sprite object: sets its first byte to 1 or 0x23 according to bit 0x80
+  of the flag word at 2009F38, sets the animation index at [r5+0xc] to 2 if the data record''s byte at
+  +0x10 is nonzero, otherwise to 0 or 1 after an item flag check, and eases the linked record toward its
+  slot, leaving 0 or 1 at [r6+0xd]. The sprite animation is set and loaded only when the new index differs
+  from the cached one at [r5+0xd].'
 interface: (r5 = state struct ptr, r6 = object data ptr) -> r0 = sprite_loadAnimationData result path;
   writes state byte to [r5], new anim index to [r5+0xc], old-index flag to [r6+0xd]; no return value used
 details: 'First it tests event flag 0x80 via chatbox_mask_eFlags2009F38 and stores 1 (flag set) or 0x23
@@ -14,7 +17,19 @@ details: 'First it tests event flag 0x80 via chatbox_mask_eFlags2009F38 and stor
   current animation index. If the freshly chosen index differs from the current one, it calls sprite_setAnimation
   with the new index and sprite_loadAnimationData to apply the change; otherwise it returns without touching
   the sprite. The pattern is a per-frame/tick ''refresh my sprite from world state'' routine for one interactive
-  map object.'
+  map object.
+
+
+  The summary before the check on recorded calls (2026-12-25): Reads an event-flag bit, an inline data
+  flag and the item-flag table to compute a state byte and an animation index; updates the sprite only
+  when the new index differs from the cached one.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: which of animation 0 or 1
+  is picked from the item flag result; storing that 0/1 result at [r6+0xd] (only that the byte ends as
+  0 or 1).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -39,6 +54,40 @@ evidence:
     / mov r4,#0x23). State struct is r5, object ptr is r6.; run wf investigate investigate-20261018-230610;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_refreshAnimStateFromFlags
+  result: 6 predictions held on every call that met their condition (22 different calls from 4 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r11 119 122; beastsp_r2b 1 4 11 12 14 65 68 122; beastsp_r6 1 2 26 27 29 60 63 85; beastsp_r8
+    2 4 34 36
+  predictions:
+  - when: '1'
+    then: arg(chatbox_mask_eFlags2009F38,0) == 0x80 and after(u8(r5)) == (1 if result(chatbox_mask_eFlags2009F38,0)
+      != 0 else 0x23)
+    round: 2
+  - when: u8(r6+0x10) != 0
+    then: after(u8(r5+0xc)) == 2 and calls(battle_checkItemFlagFor_813B9B4) == 0
+    round: 2
+  - when: u8(r6+0x10) == 0
+    then: calls(battle_checkItemFlagFor_813B9B4) == 1 and arg(battle_checkItemFlagFor_813B9B4,0) == u16(r6+0x28)
+      and arg(battle_checkItemFlagFor_813B9B4,1) == u16(r6+0x2c) and after(u8(r5+0xc)) in [0,1]
+    round: 2
+  - when: '1'
+    then: calls(submenu_easeLinkedRecordToSlot_8118AB0) == 1 and after(u8(r6+0xd)) in [0,1]
+    round: 2
+  - when: '1'
+    then: calls(sprite_setAnimation) == (after(u8(r5+0xc)) != u8(r5+0xd)) and calls(sprite_loadAnimationData)
+      == calls(sprite_setAnimation)
+    round: 2
+  - when: calls(sprite_setAnimation) == 1
+    then: arg(sprite_setAnimation,0) == after(u8(r5+0xc))
+    round: 2
 open_questions:
 - No known caller, so which map object/NPC uses this and the meaning of the 0x23 state byte are unconfirmed
 - sub_8118AB0 is unknown; its return decides the base animation index and may reveal the object type
@@ -61,5 +110,11 @@ changes:
   what: rename sub_811891C -> object_refreshAnimStateFromFlags
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reads an event-flag bit, an inline data flag and the item-flag table to compute a state
+    byte and an animation index; updates the sprite only when the new index differs from the cached one.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811891C

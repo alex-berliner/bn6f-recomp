@@ -1,19 +1,31 @@
 name: e_bounceValue
 address: '0x08143FC4'
 kind: function
-status: probable
-summary: Advances a 16.16 fixed-point counter stored in eStruct2001010 by its velocity (which is then
-  incremented by acceleration). When the new value would fall below 0 it is clamped to 0; when it would
-  exceed 0x64<<16 it is clamped to 0x64<<16. In both clamp paths velocity is negated then has acceleration
-  added once. If the value on entry is 0, PlaySoundEffect is called with ID 440.
+status: confirmed
+summary: 'Animates a bouncing 16.16 value in eStruct2001010: adds the velocity to the value and the acceleration
+  to the velocity. If the new value is at least 100.0 it is clamped to that limit and the velocity becomes
+  the reverse of its old value; sound 440 plays when the value is 0 on entry.'
 interface: () -> void; no args, no return; operates on eStruct2001010+0x14 (value, 16.16 fixed), +0x18
   (velocity), +0x1C (acceleration)
-details: Reads value/velocity/acceleration from eStruct2001010 fields 0x14/0x18/0x1C, computes value+=velocity
+details: 'Reads value/velocity/acceleration from eStruct2001010 fields 0x14/0x18/0x1C, computes value+=velocity
   and velocity+=acceleration. If the new value would go below 0 it is clamped to 0 and velocity is negated
   (new velocity = -velocity), and likewise clamped to 100<<16 (0x640000) at the top with velocity negated
   — a bouncing spring/ease motion spanning 0..100 in 16.16 fixed point. If the value is currently 0 on
   entry, it plays sound effect 440 (0xB9+0xFF), so the sound ticks while the counter sits at zero before
   the velocity lifts it. Everything is stored back to the same three fields; no other state is touched.
+
+
+  The summary before the check on recorded calls (2026-12-25): Advances a 16.16 fixed-point counter stored
+  in eStruct2001010 by its velocity (which is then incremented by acceleration). When the new value would
+  fall below 0 it is clamped to 0; when it would exceed 0x64<<16 it is clamped to 0x64<<16. In both clamp
+  paths velocity is negated then has acceleration added once. If the value on entry is 0, PlaySoundEffect
+  is called with ID 440.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a new value below 0 is clamped
+  to 0; the velocity is reversed when the new value is below 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -34,6 +46,37 @@ evidence:
     ''e_bounceValue'' fits the bounce behavior better.; run wf investigate investigate-20261019-030611;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check e_bounceValue
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 4 608
+  predictions:
+  - when: signed(u32(eStruct2001010 + 0x14) + u32(eStruct2001010 + 0x18), 32) >= 0 and signed(u32(eStruct2001010
+      + 0x14) + u32(eStruct2001010 + 0x18), 32) < 0x640000
+    then: after(u32(eStruct2001010 + 0x14)) == ((u32(eStruct2001010 + 0x14) + u32(eStruct2001010 + 0x18))
+      & 0xFFFFFFFF) and after(u32(eStruct2001010 + 0x18)) == ((u32(eStruct2001010 + 0x18) + u32(eStruct2001010
+      + 0x1C)) & 0xFFFFFFFF)
+    round: 2
+  - when: signed(u32(eStruct2001010 + 0x14) + u32(eStruct2001010 + 0x18), 32) >= 0x640000
+    then: after(u32(eStruct2001010 + 0x14)) == 0x640000
+    round: 2
+  - when: signed(u32(eStruct2001010 + 0x14) + u32(eStruct2001010 + 0x18), 32) < 0 or signed(u32(eStruct2001010
+      + 0x14) + u32(eStruct2001010 + 0x18), 32) >= 0x640000
+    then: after(u32(eStruct2001010 + 0x18)) == ((-u32(eStruct2001010 + 0x18)) & 0xFFFFFFFF)
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 440) == (u32(eStruct2001010 + 0x14) == 0)
+    round: 2
+  - when: '1'
+    then: unchanged(u32(eStruct2001010 + 0x1C))
+    round: 2
 open_questions:
 - What game system owns eStruct2001010 and drives this 0..100 counter (caller sub_8092F76's purpose unknown),
   and what SFX 440 is, would confirm the exact feature (e.g. a gauge/percent animation)
@@ -53,5 +96,13 @@ changes:
   what: rename sub_8143FC4 -> e_bounceValue
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances a 16.16 fixed-point counter stored in eStruct2001010 by its velocity (which
+    is then incremented by acceleration). When the new value would fall below 0 it is clamped to 0; when
+    it would exceed 0x64<<16 it is clamped to 0x64<<16. In both clamp paths velocity is negated then has
+    acceleration added once. If the value on entry is 0, PlaySoundEffect is called with ID 440.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8143FC4

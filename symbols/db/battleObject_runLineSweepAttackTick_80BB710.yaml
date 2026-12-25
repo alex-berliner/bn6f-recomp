@@ -3,14 +3,25 @@ address: '0x080BB710'
 kind: function
 previous_names:
 - sub_80BB710
-status: probable
-summary: 'Proposed name: battleObject_runLineSweepAttackTick_80BB710. EraseMan sweep phase: sweeps a line
-  of panels every Param1 frames for up to 360 frames; the user''s A press during the time stop ends it
-  early.'
+status: confirmed
+summary: 'Proposed name: battleObject_runLineSweepAttackTick_80BB710. Line sweep attack phase: sweeps
+  a line of panels with sound 0x10E every Param1 frames while its timer runs. When the time runs out,
+  or the time-stop check battle_isTimeStopMirrorActive cuts it short, the object goes to action 0x0C.'
 interface: (r5 = battle object) -> void
 details: 'First call: phase 4, ExtraVars 3, battle_selectNextSweepPhase + battle_sweepLinePanels, Timer
   0x168, Timer2 Param1. Then battle_isTimeStopMirrorActive or Timer reaching 0 -> CurAction 0xC; else
-  a new sweep every Param1 frames. Reached from off_802CD5C[5] (EraseMan chips 0xEC-0xEE).'
+  a new sweep every Param1 frames. Reached from off_802CD5C[5] (EraseMan chips 0xEC-0xEE).
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runLineSweepAttackTick_80BB710.
+  EraseMan sweep phase: sweeps a line of panels every Param1 frames for up to 360 frames; the user''s
+  A press during the time stop ends it early.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: EraseMan''s; on entry it sweeps
+  a line of panels with sound 0x10E; for up to 360 frames.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-05'
@@ -41,6 +52,37 @@ evidence:
     to 0xC, which ends the attack.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runLineSweepAttackTick_80BB710
+  result: 4 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 3 17 33 101; scn_c11_6 1 2 3
+  predictions:
+  - when: BattleObject(r5).CurPhase != 0 and result(battle_isTimeStopMirrorActive, 0) == 0 and BattleObject(r5).Timer
+      > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and (result(battle_isTimeStopMirrorActive, 0) != 0 or BattleObject(r5).Timer
+      <= 1)
+    then: after(BattleObject(r5).CurAction) == 0x0C and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0 and calls(battle_sweepLinePanels) == 0
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and result(battle_isTimeStopMirrorActive, 0) == 0 and BattleObject(r5).Timer
+      > 1 and BattleObject(r5).Timer2 <= 1
+    then: calls(battle_sweepLinePanels) == 1 and any_arg(PlaySoundEffect, 0, 0x10E) and after(BattleObject(r5).Timer2)
+      == BattleObject(r5).Param1
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and result(battle_isTimeStopMirrorActive, 0) == 0 and BattleObject(r5).Timer
+      > 1 and BattleObject(r5).Timer2 > 1
+    then: calls(battle_sweepLinePanels) == 0 and after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2
+      - 1
+    round: 2
 sources:
 - Claude session_019re4QNxn4vzb3ZkL7vj4gs (chip input research, docs/reviews/chip-inputs.md)
 changes:
@@ -56,3 +98,10 @@ changes:
   what: rename sub_80BB710 -> battleObject_runLineSweepAttackTick_80BB710
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_runLineSweepAttackTick_80BB710. EraseMan sweep phase: sweeps
+    a line of panels every Param1 frames for up to 360 frames; the user''s A press during the time stop
+    ends it early.'
+  where: recomp
+  tool: tools/func_claims.py promote

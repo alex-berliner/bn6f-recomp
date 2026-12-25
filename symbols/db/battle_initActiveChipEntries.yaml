@@ -1,9 +1,9 @@
 name: battle_initActiveChipEntries
 address: '0x08027F42'
 kind: function
-status: probable
-summary: During chip-select turn initialization, walks the 12 active-chip records and refreshes each non-Mega/Giga
-  entry's selection index, slot chip id, and selected-chip pointer.
+status: confirmed
+summary: Walks the 12 active-chip records from index 11 down to 0. For each whose first byte is not 0x0A
+  or 0x0B, it clears a Mega/Giga chip and then updates the active chip slot id.
 interface: (void) -> void; only calls out, r6/r7 clobbered internally (saved)
 details: 'Counts r6 from 0xB down to 0, i.e. it iterates all 12 active-chip records used by the chip-select
   screen. For each index it fetches the 12-byte record via getLocOfActiveChips_8027E1C and reads the record''s
@@ -14,7 +14,18 @@ details: 'Counts r6 from 0xB down to 0, i.e. it iterates all 12 active-chip reco
   table). Its only caller is battle_initChipSelectTurn_8027E2C, which sets up the chip-select active state
   at the start of a turn, so this re-initializes per-entry selection state. The exact meaning of the 0xA/0xB
   test on byte 0 (chip class stored first vs. a per-record state flag) is not provable from this function
-  alone, but the skip-then-refresh shape is clear.'
+  alone, but the skip-then-refresh shape is clear.
+
+
+  The summary before the check on recorded calls (2026-12-25): During chip-select turn initialization,
+  walks the 12 active-chip records and refreshes each non-Mega/Giga entry''s selection index, slot chip
+  id, and selected-chip pointer.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: During chip-select turn initialization;
+  refreshes the selected-chip pointer.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +44,37 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08027F42
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initActiveChipEntries
+  result: 5 predictions held on every call that met their condition (14 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 90; beastsp_r6 1 5; scn_c11_4 2; scn_n_r11_ai3 1; scn_nc_2 1 2 3; scn_nc_3 1 2; scn_st_r11_gs
+    1; scn_w4b_bxa_tengu 1; scn_w4b_r9_c122 1; story8 1
+  predictions:
+  - when: '1'
+    then: arg(getLocOfActiveChips_8027E1C, 0) == 11 and calls(getLocOfActiveChips_8027E1C) >= 12
+    round: 2
+  - when: u8(result(getLocOfActiveChips_8027E1C, 0)) not in [10, 11]
+    then: arg(battle_clearActiveChipIfMegaGiga_8027F6A, 6) == 11 and arg(battle_clearActiveChipIfMegaGiga_8027F6A,
+      7) == result(getLocOfActiveChips_8027E1C, 0)
+    round: 2
+  - when: calls(battle_clearActiveChipIfMegaGiga_8027F6A) > 0
+    then: arg(battle_clearActiveChipIfMegaGiga_8027F6A, 0) not in [10, 11] and arg(battle_clearActiveChipIfMegaGiga_8027F6A,
+      0) == u8(arg(battle_clearActiveChipIfMegaGiga_8027F6A, 7))
+    round: 2
+  - when: '1'
+    then: calls(battle_clearActiveChipIfMegaGiga_8027F6A) <= 12
+    round: 2
+  - when: '1'
+    then: calls(battle_updateActiveChipSlotId_8027F84) == calls(battle_clearActiveChipIfMegaGiga_8027F6A)
+      and calls(sub_8027FDC) == calls(battle_clearActiveChipIfMegaGiga_8027F6A)
+    round: 2
 coverage:
 - battle
 - battles1
@@ -67,5 +109,11 @@ changes:
   what: rename sub_8027F42 -> battle_initActiveChipEntries
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: During chip-select turn initialization, walks the 12 active-chip records and refreshes
+    each non-Mega/Giga entry''s selection index, slot chip id, and selected-chip pointer.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8027F42

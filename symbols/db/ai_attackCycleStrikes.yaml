@@ -1,9 +1,11 @@
 name: ai_attackCycleStrikes
 address: '0x080F3628'
 kind: function
-status: probable
-summary: AI attack routine that drives a spawned attack object through repeated 2→3 state cycles, decrementing
-  a repeat counter, then reports completion in HitElement
+status: confirmed
+summary: AI attack step that makes a spawned attack object strike repeatedly. In its waiting sub-phase
+  (AttackElement nonzero) it counts down StepTimer. When the timer expires it sets the object's byte 0xB
+  to 3, counts down the strikes in AttackBoost2, writes 4 to HitElement for another strike or 0x20 when
+  none remain, and clears AttackElement (the step's sub-phase).
 interface: (r7 = AI attack vars struct; r0 unused input) -> r0 = result flags; writes oAIAttackVars_HitElement
   (4 = another cycle, 0x20 = done) and object state byte +0xB
 details: 'Reads oAIAttackVars_AttackElement as a phase: 0 means start — the ScratchVar pointer is dereferenced
@@ -13,7 +15,19 @@ details: 'Reads oAIAttackVars_AttackElement as a phase: 0 means start — the Sc
   nonzero writes 4 to HitElement to schedule the next cycle, else 0x20 (attack finished). If the object
   pointer is null at any check, the routine jumps straight to writing 0x20, i.e. aborts/completes. So
   the attack loops ''cycles'' times, each cycle lasting TimerOrCycles frames, animating the spawned object
-  via state bytes 2 and 3.'
+  via state bytes 2 and 3.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack routine that drives a spawned
+  attack object through repeated 2→3 state cycles, decrementing a repeat counter, then reports completion
+  in HitElement
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: once the object''s CurAction
+  is 0 it sets the object''s byte 0xB to 2; waits TimerOrCycles frames; writes 0x20 when the object is
+  gone.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +42,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F3628
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackCycleStrikes
+  result: 4 predictions held on every call that met their condition (7 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai1 1 2 3 31 62 93 124
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement, AIAttackVars(r7).AttackBoost2)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1 and u32(AIAttackVars(r7).ScratchVarWord)
+      != 0
+    then: after(u8(u32(AIAttackVars(r7).ScratchVarWord) + 0xb)) == 3
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).AttackBoost2) == ((AIAttackVars(r7).AttackBoost2 - 1) & 0xff)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == (0x20 if AIAttackVars(r7).AttackBoost2 == 1 else 4) and
+      after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +86,11 @@ changes:
   what: rename sub_80F3628 -> ai_attackCycleStrikes
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack routine that drives a spawned attack object through repeated 2→3 state cycles,
+    decrementing a repeat counter, then reports completion in HitElement'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F3628

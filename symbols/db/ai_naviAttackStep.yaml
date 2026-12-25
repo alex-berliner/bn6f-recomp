@@ -1,54 +1,114 @@
 name: ai_naviAttackStep
 address: '0x080EEB68'
 kind: function
-status: probable
-summary: 'Per-frame navi AI attack step: on first entry resets counter, plays anim 5, SFX 0xB0, and spawns a type-1
-  subtype-5 attack object with a navi-id-derived param, then sets ObjectFlags1 bit 22; on the frame the StepTimer
-  (init 0x15) equals 0xC it iterates the four opposing actors calling sub_80EEC08; finally the timer is decremented
-  and when it underflows HitElement is set to 4 to terminate.'
-interface: () -> void; reads/writes oAIAttackVars (AttackElement, StepTimer, HitElement) via the current object
-  context in r5/r7
-details: Runs on a shared AI-attack variable block (r7/r5 point to oAIAttackVars; r10 holds the toolkit with the
-  battle state). On first entry (AttackElement == 0) it resets the object counter timer, plays animation 5 and sound
-  effect 0xB0, then builds a parameter word (naviId from battle_getNaviIdFromActor, shifted <<8, combined with a
-  value from sub_80EBB34) and spawns a type-1 subtype-5 temp attack object via spawn_t1_0x5_tempAttackObject_80B8E30;
-  it also sets ObjectFlags1 bit 0x400000, stores StepTimer = 0x15 and marks AttackElement = 4. Each subsequent frame,
-  when the timer hits 0xC it loads the AliveBattleActors array, and for the four slots of the opposite alliance
-  (Alliance byte XOR 1, stride 0x10) calls sub_80EEC08 on each actor pointer. The timer then counts down; when it
-  would go negative the attack ends by writing HitElement = 4.
+status: confirmed
+summary: 'Per-frame step of a navi AI attack: on first entry it sets the default counter time, plays animation
+  5 and sound 0xB0, spawns a temporary attack object whose parameter combines a tier value with the navi
+  ID, sets ObjectFlags1 bit 22 and starts StepTimer at 0x15. When StepTimer is 0xC it spawns four panel
+  damage regions; it counts StepTimer down and on underflow ends the attack by writing 4 to the halfword
+  at HitElement (clearing AttackElement).'
+interface: () -> void; reads/writes oAIAttackVars (AttackElement, StepTimer, HitElement) via the current
+  object context in r5/r7
+details: 'Runs on a shared AI-attack variable block (r7/r5 point to oAIAttackVars; r10 holds the toolkit
+  with the battle state). On first entry (AttackElement == 0) it resets the object counter timer, plays
+  animation 5 and sound effect 0xB0, then builds a parameter word (naviId from battle_getNaviIdFromActor,
+  shifted <<8, combined with a value from sub_80EBB34) and spawns a type-1 subtype-5 temp attack object
+  via spawn_t1_0x5_tempAttackObject_80B8E30; it also sets ObjectFlags1 bit 0x400000, stores StepTimer
+  = 0x15 and marks AttackElement = 4. Each subsequent frame, when the timer hits 0xC it loads the AliveBattleActors
+  array, and for the four slots of the opposite alliance (Alliance byte XOR 1, stride 0x10) calls sub_80EEC08
+  on each actor pointer. The timer then counts down; when it would go negative the attack ends by writing
+  HitElement = 4.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame navi AI attack step: on first
+  entry resets counter, plays anim 5, SFX 0xB0, and spawns a type-1 subtype-5 attack object with a navi-id-derived
+  param, then sets ObjectFlags1 bit 22; on the frame the StepTimer (init 0x15) equals 0xC it iterates
+  the four opposing actors calling sub_80EEC08; finally the timer is decremented and when it underflows
+  HitElement is set to 4 to terminate.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the four panel damage regions
+  are for the ''opposing actor slots'' (only the count of four was tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'sub_80EEB68: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne skips the init block, so the routine
-    is a re-entering state step; init block: PlaySoundEffect(0xB0), object_setAnimation(5), spawn_t1_0x5_tempAttackObject_80B8E30
+  detail: 'sub_80EEB68: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne skips the init block, so the
+    routine is a re-entering state step; init block: PlaySoundEffect(0xB0), object_setAnimation(5), spawn_t1_0x5_tempAttackObject_80B8E30
     with (sub_80EBB34() | naviId<<8); timer==0xC block: Alliance byte XOR 1 * 0x10 indexes oBattleState_AliveBattleActors
-    and calls sub_80EEC08 on 4 opposing actor pointers; tail: StepTimer 0x15 decrement, on negative store oAIAttackVars_HitElement
-    = 4 — the state machine hand-off to the hit phase'
+    and calls sub_80EEC08 on 4 opposing actor pointers; tail: StepTimer 0x15 decrement, on negative store
+    oAIAttackVars_HitElement = 4 — the state machine hand-off to the hit phase'
   refs:
   - bn6f/asm/asm31.s:118320
   - 0x080005CC PlaySoundEffect
   - 0x080EBAE8 battle_getNaviIdFromActor
   - 0x0800F2B6 object_setAnimation
   reproduce: python3 tools/asmcat.py 0x080EEB68
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The proposed
-    name and summary are close but slightly off. AttackElement is set to 4 (not 5, that''s the animation ID); the
-    timer is stored as 0x15 and the loop fires when it equals 0xC, then counts down, and on underflow HitElement
-    is set to 4 (word strh, but it''s the same byte/word field alias). The spawn is type-1 subtype-5 attack object
-    inheriting alliance/direction. The proposed name ''ai_naviAttackStep'' is fine; the summary should mention HitElement
-    terminator instead of ''marks AttackElement = 4''. Actually a better summary: per-frame navi attack step that
-    spawns a type-1 attack object once and ends by writing HitElement=4 after the timer expires.; run wf investigate
-    investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The proposed name and summary are close but slightly off. AttackElement is set to 4 (not 5, that''s
+    the animation ID); the timer is stored as 0x15 and the loop fires when it equals 0xC, then counts
+    down, and on underflow HitElement is set to 4 (word strh, but it''s the same byte/word field alias).
+    The spawn is type-1 subtype-5 attack object inheriting alliance/direction. The proposed name ''ai_naviAttackStep''
+    is fine; the summary should mention HitElement terminator instead of ''marks AttackElement = 4''.
+    Actually a better summary: per-frame navi attack step that spawns a type-1 attack object once and
+    ends by writing HitElement=4 after the timer expires.; run wf investigate investigate-20261018-223614;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_naviAttackStep
+  result: 9 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 10 22; scn_c11_5 1 2 3 10 19
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_setAnimation, 0, 5) and any_arg(PlaySoundEffect, 0, 0xB0) and calls(object_setDefaultCounterTime)
+      == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 1 and arg(spawn_t1_0x5_tempAttackObject_80B8E30,
+      4) == result(aiAttack_lookupTierAttackValue_80EBB34, 0) + (result(battle_getNaviIdFromActor, 0)
+      << 8)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_setFlag1, 0, 0x400000)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 0x14 and after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(ai_attackSpawnPanelDamageRegion) == (4 if AIAttackVars(r7).StepTimer == 0xC else 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and after(AIAttackVars(r7).AttackElement)
+      == AIAttackVars(r7).AttackElement
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0
+    then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0xC
+    then: calls(ai_attackSpawnPanelDamageRegion) == 4 and after(AIAttackVars(r7).StepTimer) == 0xB
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(ai_attackSpawnPanelDamageRegion) == 0
+    round: 2
 open_questions:
 - what sub_80EEC08 does per opposing actor (likely spawns the actual hit/attack on each enemy)
-- which navi/attack this is — AttackElement/HitElement value 4's meaning and what sub_80EBB34 contributes to the
-  spawn parameter word
-- 'The proposed name and summary are close but slightly off. AttackElement is set to 4 (not 5, that''s the animation
-  ID); the timer is stored as 0x15 and the loop fires when it equals 0xC, then counts down, and on underflow HitElement
-  is set to 4 (word strh, but it''s the same byte/word field alias). The spawn is type-1 subtype-5 attack object
-  inheriting alliance/direction. The proposed name ''ai_naviAttackStep'' is fine; the summary should mention HitElement
-  terminator instead of ''marks AttackElement = 4''. Actually a better summary: per-frame navi attack step that
-  spawns a type-1 attack object once and ends by writing HitElement=4 after the timer expires.'
+- which navi/attack this is — AttackElement/HitElement value 4's meaning and what sub_80EBB34 contributes
+  to the spawn parameter word
+- 'The proposed name and summary are close but slightly off. AttackElement is set to 4 (not 5, that''s
+  the animation ID); the timer is stored as 0x15 and the loop fires when it equals 0xC, then counts down,
+  and on underflow HitElement is set to 4 (word strh, but it''s the same byte/word field alias). The spawn
+  is type-1 subtype-5 attack object inheriting alliance/direction. The proposed name ''ai_naviAttackStep''
+  is fine; the summary should mention HitElement terminator instead of ''marks AttackElement = 4''. Actually
+  a better summary: per-frame navi attack step that spawns a type-1 attack object once and ends by writing
+  HitElement=4 after the timer expires.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -64,5 +124,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b06b927d
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame navi AI attack step: on first entry resets counter, plays anim 5, SFX 0xB0,
+    and spawns a type-1 subtype-5 attack object with a navi-id-derived param, then sets ObjectFlags1 bit
+    22; on the frame the StepTimer (init 0x15) equals 0xC it iterates the four opposing actors calling
+    sub_80EEC08; finally the timer is decremented and when it underflows HitElement is set to 4 to terminate.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EEB68

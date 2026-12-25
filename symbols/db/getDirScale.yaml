@@ -1,9 +1,10 @@
 name: getDirScale
 address: '0x080A8580'
 kind: function
-status: probable
-summary: Returns a fixed-point scalar (0x24000 normally, 0x12000 when calcAngle of (r6 - r5) yields exactly
-  0x20 or 0xA0) loaded from byte_80A85AC at offset r4; r4 is 0 or 4 based on the diagonal test.
+status: confirmed
+summary: Returns a 16.16 scale chosen by the direction from the point at r5+0xC/+0x10 (16.16 x, y) to
+  the point at r6+0x1A/+0x1C (integer halfword x, y). The scale is 0x12000 (1.125) when calcAngle of that
+  offset gives exactly 0x20 or 0xA0 (two opposite diagonals), and 0x24000 (2.25) otherwise.
 interface: (r5 = ptr to struct with 16.16 fixed x,y at +0xC/+0x10, r6 = ptr to struct with integer x,y
   at +0x1A/+0x1B) -> r0 = 0x24000 (2.25) normally, 0x12000 (1.125) on diagonal; clobbers r0-r3, lr
 details: 'It forms the 16.16 fixed vector (r6 x - r5 x, r6 y - r5 y) by shifting r6''s 16-bit coords up
@@ -12,7 +13,14 @@ details: 'It forms the 16.16 fixed vector (r6 x - r5 x, r6 y - r5 y) by shifting
   — it selects table entry 1 instead of 0. It then returns the word loaded from byte_80A85AC at offset
   r4: 0x00024000 normally, 0x00012000 for the diagonal case, i.e. the diagonal case yields exactly half
   the value. r6''s fields at 0x1A/0x1C look like an object/entity position pair and r5''s 0xC/0x10 another
-  tracked point.'
+  tracked point.
+
+
+  The summary before the check on recorded calls (2026-12-25): Returns a fixed-point scalar (0x24000 normally,
+  0x12000 when calcAngle of (r6 - r5) yields exactly 0x20 or 0xA0) loaded from byte_80A85AC at offset
+  r4; r4 is 0 or 4 based on the diagonal test.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +46,30 @@ evidence:
     by a diagonal direction test, used by caller 0x080A85B4.; run wf investigate investigate-20261018-203615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check getDirScale
+  result: 4 predictions held on every call that met their condition (7 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 184; beastsp_r2b 1 2 469 940
+  predictions:
+  - when: result(calcAngle_800117C, 0) in [0x20, 0xA0]
+    then: out(r0) == 0x12000
+    round: 2
+  - when: result(calcAngle_800117C, 0) not in [0x20, 0xA0]
+    then: out(r0) == 0x24000
+    round: 2
+  - when: '1'
+    then: arg(calcAngle_800117C, 0) == (((u16(r6 + 0x1a) << 16) - u32(r5 + 0xc)) & 0xffffffff)
+    round: 2
+  - when: '1'
+    then: arg(calcAngle_800117C, 1) == (((u16(r6 + 0x1c) << 16) - u32(r5 + 0x10)) & 0xffffffff)
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -65,5 +97,11 @@ changes:
   what: rename sub_80A8580 -> getDirScale
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns a fixed-point scalar (0x24000 normally, 0x12000 when calcAngle of (r6 - r5) yields
+    exactly 0x20 or 0xA0) loaded from byte_80A85AC at offset r4; r4 is 0 or 4 based on the diagonal test.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A8580

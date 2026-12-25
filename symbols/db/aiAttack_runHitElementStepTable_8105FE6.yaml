@@ -1,9 +1,16 @@
 name: aiAttack_runHitElementStepTable_8105FE6
 address: '0x08105FE6'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_runHitElementStepTable_8105FE6. Looks up the current attack step in
-  a jump table indexed by the HitElement value, then calls that step handler through a register.'
+status: confirmed
+summary: 'Proposed name: aiAttack_runHitElementStepTable_8105FE6. Runs the current step of a multi-step
+  AI attack by using HitElement as a byte offset into a table of step handlers and calling the selected
+  one: 0 telegraph and arm hit, 4 sub_810604A, 8 teleport to panel, 0xC charge panel highlight, 0x10 repeat
+  cycle, 0x14 lunge, 0x18 hold then exit.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runHitElementStepTable_8105FE6.
+  Looks up the current attack step in a jump table indexed by the HitElement value, then calls that step
+  handler through a register.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -31,6 +38,48 @@ evidence:
   date: '2026-12-15'
   detail: sub_8106014 sets HitElement to 4 when its timer ends, and offset 4 in the table is sub_810604A.
     This matches the step chain the table implies.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_runHitElementStepTable_8105FE6
+  result: 8 predictions held on every call that met their condition (23 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bx_dust 1 135 140; scn_c11_1 1 32 37 42 63; scn_w4b_bxa_dustf3 1 32 37 42 63 135; scn_w4p_cs2
+    135 140; scn_w4p_cs5 1 32 37 42 63 135 140
+  predictions:
+  - when: '1'
+    then: calls(aiAttack_telegraphWindupThenArmHit_8106014) == (AIAttackVars(r7).HitElement == 0) and
+      calls(sub_810604A) == (AIAttackVars(r7).HitElement == 4) and calls(ai_attackTeleportToPanelStep)
+      == (AIAttackVars(r7).HitElement == 8) and calls(aiAttack_chargeHighlightPanelTick_81060D8) == (AIAttackVars(r7).HitElement
+      == 12) and calls(ai_attackCycleRepeatStep) == (AIAttackVars(r7).HitElement == 16) and calls(aiAttackStepLunge)
+      == (AIAttackVars(r7).HitElement == 20) and calls(aiAttack_holdForDurationThenExit_81061B2) == (AIAttackVars(r7).HitElement
+      == 24)
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(aiAttack_telegraphWindupThenArmHit_8106014) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(sub_810604A) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackTeleportToPanelStep) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(aiAttack_chargeHighlightPanelTick_81060D8) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(ai_attackCycleRepeatStep) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 20
+    then: calls(aiAttackStepLunge) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 24
+    then: calls(aiAttack_holdForDurationThenExit_81061B2) == 1
+    round: 2
 open_questions:
 - The meaning of each table entry is only known for the named callees. The three unnamed entries (sub_8106014,
   sub_810604A, sub_81060D8, sub_81061B2) are not yet named.
@@ -54,5 +103,11 @@ changes:
   what: rename sub_8105FE6 -> aiAttack_runHitElementStepTable_8105FE6
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_runHitElementStepTable_8105FE6. Looks up the current attack step
+    in a jump table indexed by the HitElement value, then calls that step handler through a register.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8105FE6

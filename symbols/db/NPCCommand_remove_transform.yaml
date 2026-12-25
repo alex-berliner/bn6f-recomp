@@ -1,34 +1,60 @@
 name: NPCCommand_remove_transform
 address: '0x0809F150'
 kind: function
-status: probable
-summary: Script command that returns the current NPC's sprite to normal unscaled drawing and moves the script past
-  its one-byte opcode.
+status: confirmed
+summary: NPC script command that returns the current NPC's sprite to normal unscaled drawing through sprite_makeUnscalable
+  and advances the script pointer (r6) past its one-byte opcode.
+details: 'The summary before the check on recorded calls (2026-12-25): Script command that returns the
+  current NPC''s sprite to normal unscaled drawing and moves the script past its one-byte opcode.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls sprite_makeUnscalable and then adds 1 to the script pointer r6. It takes no operand
-    bytes, so it is a one-byte opcode.
+  detail: The function calls sprite_makeUnscalable and then adds 1 to the script pointer r6. It takes
+    no operand bytes, so it is a one-byte opcode.
   refs:
   - cport/src/game/npc.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee sprite_makeUnscalable is described as clearing the scale bits and the scalable flag bit of
-    the sprite, which is the reverse of a transform.
+  detail: The callee sprite_makeUnscalable is described as clearing the scale bits and the scalable flag
+    bit of the sprite, which is the reverse of a transform.
   refs:
   - cport/src/game/npc.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller npc_decrementSecondaryTimer_809ec1c runs secondary NPC scripts, which is where this opcode
-    is read.
+  detail: The caller npc_decrementSecondaryTimer_809ec1c runs secondary NPC scripts, which is where this
+    opcode is read.
   refs:
   - cport/src/game/npc.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_remove_transform' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'NPCCommand_remove_transform' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/npc.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check NPCCommand_remove_transform
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: story6 1 2; story7 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_makeUnscalable) == 1
+    round: 2
+  - when: '1'
+    then: after(OverworldNPCObject(r5).OamModeFlags) & 3 == 0
+    round: 2
+  - when: '1'
+    then: out(r6) == r6 + 1
+    round: 2
 readable_c: cport/src/game/npc.c
 open_questions:
-- The context does not say which earlier command sets the scale, so the transform being removed is inferred from
-  the name and the callee.
+- The context does not say which earlier command sets the scale, so the transform being removed is inferred
+  from the name and the callee.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -36,3 +62,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Script command that returns the current NPC''s sprite to normal unscaled drawing and
+    moves the script past its one-byte opcode.'
+  where: recomp
+  tool: tools/func_claims.py promote

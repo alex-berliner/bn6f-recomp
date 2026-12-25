@@ -1,46 +1,95 @@
 name: sub_811239A
 address: '0x0811239A'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_loadVersionParamsAndStart_811239A. If the attacker has moved, loads the attack
-  timing, damage and sub-step values for its version, aims at the closest enemy and starts attack 10; otherwise
-  clears the extra variable and ends the state.'
+status: confirmed
+summary: 'Proposed name: aiAttack_loadVersionParamsAndStart_811239A. Starts an attack: when the attack-succeeded
+  flag is set, it loads step timer, duration, cycle count, sub-step and damage from per-version tables,
+  with extra damage 10, targets the closest enemy and starts action 10.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_loadVersionParamsAndStart_811239A.
+  If the attacker has moved, loads the attack timing, damage and sub-step values for its version, aims
+  at the closest enemy and starts attack 10; otherwise clears the extra variable and ends the state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: once its attack-succeeded
+  flag is set (after moving); that it is an enemy''s follow-up attack.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When oAIAttackVars_AttackSucceeded is set, the code reads several byte tables indexed by oAIData_Version_16 and
-    stores them into the AI attack vars (StepTimer, AttackDuration, TimerOrCycles, SubStepIndex, Damage). It also
-    stores a panel choose callback and a target object pointer.
+  detail: When oAIAttackVars_AttackSucceeded is set, the code reads several byte tables indexed by oAIData_Version_16
+    and stores them into the AI attack vars (StepTimer, AttackDuration, TimerOrCycles, SubStepIndex, Damage).
+    It also stores a panel choose callback and a target object pointer.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The target is chosen with battleObject_findClosestEnemyBattleObject_80103F8 using the opposite alliance,
-    and the function then calls object_setAttack0 with attack 10. The final step writes 0 to oAIState_ScriptId,
-    which ends this AI state.
+  detail: The target is chosen with battleObject_findClosestEnemyBattleObject_80103F8 using the opposite
+    alliance, and the function then calls object_setAttack0 with attack 10. The final step writes 0 to
+    oAIState_ScriptId, which ends this AI state.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_runStateDispatch calls this routine as one of the AI state handlers selected by script id, which matches
-    a one-shot attack setup step.
+  detail: ai_runStateDispatch calls this routine as one of the AI state handlers selected by script id,
+    which matches a one-shot attack setup step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811239A|aiAttack_loadVersionParamsAndStart_811239A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus4 (first executed at game frame 9136; null deterministic): return:0:
-    oam@9139 x117, palette@9181 x75, vram_bg@9139 x103, vram_obj@9139 x103, display_io@9137 x873, sound_io@9137
-    x385, screen@20 x59; return:1: oam@9139 x117, palette@9181 x75, vram_bg@9139 x103, vram_obj@9139 x103, display_io@9137
-    x873, sound_io@9137 x385, screen@20 x59; skip: oam@9139 x117, palette@9181 x75, vram_bg@9139 x103, vram_obj@9139
-    x103, display_io@9137 x945, sound_io@9137 x397, screen@20 x59. Screenshots: At frame 20 the attacker sits in
-    a different place in the patched run; at frame 80 the baseline shows a sword slash and the top-left HP reads
-    58 while the patched run shows a different panel highlight and HP reads 100. Verdict probable: The missing slash
-    and the unchanged player HP in the patched run fit loading attack damage and starting an attack, but any attack
-    starter would stop the damage and slash, so this does not single out the version-parameter load.'
+  detail: 'interventions on scn_battles1_virus4 (first executed at game frame 9136; null deterministic):
+    return:0: oam@9139 x117, palette@9181 x75, vram_bg@9139 x103, vram_obj@9139 x103, display_io@9137
+    x873, sound_io@9137 x385, screen@20 x59; return:1: oam@9139 x117, palette@9181 x75, vram_bg@9139 x103,
+    vram_obj@9139 x103, display_io@9137 x873, sound_io@9137 x385, screen@20 x59; skip: oam@9139 x117,
+    palette@9181 x75, vram_bg@9139 x103, vram_obj@9139 x103, display_io@9137 x945, sound_io@9137 x397,
+    screen@20 x59. Screenshots: At frame 20 the attacker sits in a different place in the patched run;
+    at frame 80 the baseline shows a sword slash and the top-left HP reads 58 while the patched run shows
+    a different panel highlight and HP reads 100. Verdict probable: The missing slash and the unchanged
+    player HP in the patched run fit loading attack damage and starting an attack, but any attack starter
+    would stop the damage and slash, so this does not single out the version-parameter load.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152641 (spare)
-  reproduce: ./wf intervene --function sub_811239A --intervention skip --route scn_battles1_virus4 --frames 120
-  result: 'skip: oam@9139 x117, palette@9181 x75, vram_bg@9139 x103, vram_obj@9139 x103, display_io@9137 x945, sound_io@9137
-    x397, screen@20 x59'
+  reproduce: ./wf intervene --function sub_811239A --intervention skip --route scn_battles1_virus4 --frames
+    120
+  result: 'skip: oam@9139 x117, palette@9181 x75, vram_bg@9139 x103, vram_obj@9139 x103, display_io@9137
+    x945, sound_io@9137 x397, screen@20 x59'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_811239A
+  result: 7 predictions held on every call that met their condition (4 different calls from 3 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 1 2; beastsp_r6 1; scn_battles1_virus4 1
+  predictions:
+  - when: AIAttackVars(r7).AttackSucceeded != 0
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == 10
+    round: 2
+  - when: AIAttackVars(r7).AttackSucceeded != 0
+    then: arg(battleObject_findClosestEnemyBattleObject_80103F8, 0) == (BattleObject(r5).Alliance ^ 1)
+    round: 2
+  - when: AIAttackVars(r7).AttackSucceeded != 0
+    then: after(AIAttackVars(r7).TargetObjectPtr) == result(battleObject_findClosestEnemyBattleObject_80103F8,
+      0)
+    round: 2
+  - when: AIAttackVars(r7).AttackSucceeded != 0
+    then: after(AIAttackVars(r7).StepTimer) == u8(u32(0x81126A0) + AIData(r4).Version_16) and after(AIAttackVars(r7).AttackDuration)
+      == u8(u32(0x81126A4) + AIData(r4).Version_16)
+    round: 2
+  - when: AIAttackVars(r7).AttackSucceeded != 0
+    then: after(AIAttackVars(r7).TimerOrCycles) == u8(u32(0x81126A8) + AIData(r4).Version_16) and after(AIAttackVars(r7).SubStepIndex)
+      == u8(u32(0x81126AC) + AIData(r4).Version_16)
+    round: 2
+  - when: AIAttackVars(r7).AttackSucceeded != 0
+    then: after(AIAttackVars(r7).Damage) == u8(u32(0x81126B0) + AIData(r4).Version_16) and after(AIAttackVars(r7).ExtraDamage)
+      == 10
+    round: 2
+  - when: AIAttackVars(r7).AttackSucceeded != 0
+    then: after(AIAttackVars(r7).PanelChooseCallback) == r5 + 0x6c
+    round: 2
 open_questions:
-- The meaning of the table contents and the exact attack 10 behaviour are not known from this context alone.
+- The meaning of the table contents and the exact attack 10 behaviour are not known from this context
+  alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -54,3 +103,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_loadVersionParamsAndStart_811239A. If the attacker has moved,
+    loads the attack timing, damage and sub-step values for its version, aims at the closest enemy and
+    starts attack 10; otherwise clears the extra variable and ends the state.'
+  where: recomp
+  tool: tools/func_claims.py promote

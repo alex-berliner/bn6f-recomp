@@ -1,9 +1,11 @@
 name: battle_objDestroyWithPanelEffect
 address: '0x080CE3C4'
 kind: function
-status: probable
-summary: 'Destruction handler for a 3-variant battle object: it removes itself from collision, spawns
-  a pair of timed panel effects, plays a per-variant sound, and switches to the destroy state.'
+status: confirmed
+summary: 'Destruction handler for a 3-variant battle object (variant in Param1): it clears its collision
+  region, spawns panel effects and changes the panel type around its own panel, using shape 1 if it collided
+  with something (FlagsFromCollision nonzero) and shape 0x0F otherwise. It then plays the variant''s sound
+  and switches to the destroy state (8), which it returns in r0.'
 interface: (r0 = battle object ptr, r5 also points to it, corrupted) -> r0 = CUR_STATE_DESTROY stored
   to object state; no return value
 details: 'The routine first calls object_clearCollisionRegion on the object at r5 so it stops registering
@@ -15,7 +17,14 @@ details: 'The routine first calls object_clearCollisionRegion on the object at r
   effect or a panel-state change). It then plays the halfword sound ID from byte_80CE418 selected by Param1*2
   (0x90, 0x118, 0x11B) and finally writes CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized.
   The three-entry tables suggest the object has three param-driven variants (e.g. levels or elements)
-  sharing one death animation.'
+  sharing one death animation.
+
+
+  The summary before the check on recorded calls (2026-12-25): Destruction handler for a 3-variant battle
+  object: it removes itself from collision, spawns a pair of timed panel effects, plays a per-variant
+  sound, and switches to the destroy state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -33,6 +42,51 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CE3C4
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objDestroyWithPanelEffect
+  result: 9 predictions held on every call that met their condition (12 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_n_r11_ai3 1; scn_n_r11_ai4 2; scn_n_r11_ai5 1
+    2; scn_n_r11_aie 1; scn_st2_r11_gn 1; scn_st_r11_ed 1 2; scn_st_r11_gs 1
+  predictions:
+  - when: '1'
+    then: calls(battle_setPanelTypeShape) == 1 and after(BattleObject(r5).CurState) == 8
+    round: 2
+  - when: '1'
+    then: calls(object_clearCollisionRegion) == 1
+    round: 2
+  - when: '1'
+    then: arg(object_spawnPanelPatternEffect, 0) == BattleObject(r5).PanelX and arg(object_spawnPanelPatternEffect,
+      1) == BattleObject(r5).PanelY and arg(object_spawnPanelPatternEffect, 2) == (0x3C if BattleObject(r5).Param1
+      == 2 else 0x3B)
+    round: 2
+  - when: '1'
+    then: arg(battle_setPanelTypeShape, 0) == BattleObject(r5).PanelX and arg(battle_setPanelTypeShape,
+      1) == BattleObject(r5).PanelY and arg(battle_setPanelTypeShape, 2) == (4 if BattleObject(r5).Param1
+      == 0 else 7 if BattleObject(r5).Param1 == 1 else 6)
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision != 0
+    then: arg(battle_setPanelTypeShape, 3) == 1 and arg(object_spawnPanelPatternEffect, 3) == 1
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision == 0
+    then: arg(battle_setPanelTypeShape, 3) == 0x0F and arg(object_spawnPanelPatternEffect, 3) == 0x0F
+    round: 2
+  - when: '1'
+    then: calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect, 0) == (0x90 if BattleObject(r5).Param1
+      == 0 else 0x118 if BattleObject(r5).Param1 == 1 else 0x11B)
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
+  - when: '1'
+    then: out(r0) == 8
+    round: 2
 open_questions:
 - What sub_80CE468 and sub_80CE424 actually do (spawn effect object vs. alter panel terrain/state) — their
   bodies would pin down the effect semantics
@@ -49,5 +103,11 @@ changes:
   what: rename sub_80CE3C4 -> battle_objDestroyWithPanelEffect
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Destruction handler for a 3-variant battle object: it removes itself from collision,
+    spawns a pair of timed panel effects, plays a per-variant sound, and switches to the destroy state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CE3C4

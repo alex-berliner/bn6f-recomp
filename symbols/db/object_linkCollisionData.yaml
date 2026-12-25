@@ -1,9 +1,11 @@
 name: object_linkCollisionData
 address: '0x030075FC'
 kind: function
-status: probable
-summary: During battle (skipped when paused), links one object's collision record to every battle entity
-  whose bit is set in a per-group mask table, recording the connection on both sides.
+status: confirmed
+summary: Unless battle_isPaused reports a pause, links the collision record in r2 with not-yet-linked
+  records according to the mask word for panel (r0 = column, r1 = row) in unk_2034F60, doing nothing when
+  that word is zero. Each of the two records gets the other's index bit in LinkedCollisionIndices, and
+  object_checkCollisionFlagsAndLinkPair is run both ways to apply the collision effects.
 interface: (r0 = battle object ptr, only used as arg to battle_isPaused, r1 = collision group index into
   unk_2034F60, r2 = oCollisionData of the linking object) -> r0,r1,r2 preserved; returns via flags from
   battle_isPaused (bne if paused/flag set)
@@ -14,7 +16,18 @@ details: 'First calls battle_isPaused and bails out if the pause flag is set (pu
   if they already overlap the link is skipped, otherwise the mask is merged into r2''s LinkedCollisionIndices
   and r2''s oCollisionData_CollisionIndexBit is OR''d into the candidate''s +0x68 bitfield. Finally it
   calls sub_3007650 twice, once in each argument order, apparently to register the link symmetrically
-  on both records.'
+  on both records.
+
+
+  The summary before the check on recorded calls (2026-12-25): During battle (skipped when paused), links
+  one object''s collision record to every battle entity whose bit is set in a per-group mask table, recording
+  the connection on both sides.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: links with each such record
+  flagged in the mask word, not only that linked partners are handled.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +45,48 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x030075FC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_linkCollisionData
+  result: 8 predictions held on every call that met their condition (22 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 473 1302 1507 2197 3660; scn_st_r11_gs 1 273 276 327 2356 4409; scn_w4b_bxa_dustf3
+    390 392 400 1259 2379; scn_w4b_r9_c122 1 190 285 1411 1755 15743
+  predictions:
+  - when: calls(object_checkCollisionFlagsAndLinkPair) > 0
+    then: calls(object_checkCollisionFlagsAndLinkPair) % 2 == 0 and arg(object_checkCollisionFlagsAndLinkPair,
+      0) == r2 and (arg(object_checkCollisionFlagsAndLinkPair, 1) - Toolkit.CollisionDataPtr) % 0xa8 ==
+      0
+    round: 2
+  - when: out(Z) == 0
+    then: stores() == 0 and calls(object_checkCollisionFlagsAndLinkPair) == 0
+    round: 2
+  - when: '1'
+    then: calls(battle_isPaused) == 1
+    round: 2
+  - when: u32(unk_2034F60 + (r0 + r1 * 8) * 4) == 0
+    then: stores() == 0 and calls(object_checkCollisionFlagsAndLinkPair) == 0
+    round: 2
+  - when: calls(object_checkCollisionFlagsAndLinkPair) > 0
+    then: (after(CollisionData(r2).LinkedCollisionIndices) & CollisionData(arg(object_checkCollisionFlagsAndLinkPair,
+      1)).CollisionIndexBit) == CollisionData(arg(object_checkCollisionFlagsAndLinkPair, 1)).CollisionIndexBit
+    round: 2
+  - when: calls(object_checkCollisionFlagsAndLinkPair) > 0
+    then: (after(CollisionData(arg(object_checkCollisionFlagsAndLinkPair, 1)).LinkedCollisionIndices)
+      & CollisionData(r2).CollisionIndexBit) == CollisionData(r2).CollisionIndexBit
+    round: 2
+  - when: calls(object_checkCollisionFlagsAndLinkPair) > 0
+    then: (CollisionData(r2).LinkedCollisionIndices & CollisionData(arg(object_checkCollisionFlagsAndLinkPair,
+      1)).CollisionIndexBit) == 0
+    round: 2
+  - when: calls(object_checkCollisionFlagsAndLinkPair) == 0
+    then: stores() == 0
+    round: 2
 coverage:
 - battle
 - battles1
@@ -66,5 +121,11 @@ changes:
   what: rename sub_30075FC -> object_linkCollisionData
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: During battle (skipped when paused), links one object''s collision record to every battle
+    entity whose bit is set in a per-group mask table, recording the connection on both sides.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_30075FC

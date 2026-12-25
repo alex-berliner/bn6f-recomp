@@ -1,14 +1,22 @@
 name: chatbox_skipRows
 address: '0x03006C72'
 kind: function
-status: probable
-summary: Advances the caller's chatbox output pointer past a variable number of rows.
+status: confirmed
+summary: 'Finishes off the chatbox''s remaining rows: calls chatbox_addOffsetToRow with offset 0 for each
+  row from the current one (r4) up to the row count (the byte at *(r10+0x38)). It then returns r0 advanced
+  by 1 and clears r4.'
 interface: (r0 = chatbox output pointer, r10+0x38 -> byte count of rows to skip) -> r0 = advanced pointer
   + 1; r4 cleared
-details: Reads a row count from a pointer at r10+0x38, loops that many times calling chatbox_addOffsetToRow
-  with r1=0 (no word shift), and finally increments r0 by 1 and returns with r4=0. The caller's r4 acts
+details: 'Reads a row count from a pointer at r10+0x38, loops that many times calling chatbox_addOffsetToRow
+  with r1=0 (no word shift), and finally increments r0 by 1 and returns with r4=0. The caller''s r4 acts
   as the loop counter and r0 as the current row pointer that is advanced in-place. Used wherever the chatbox
   layout wants to leave vertical gaps.
+
+
+  The summary before the check on recorded calls (2026-12-25): Advances the caller''s chatbox output pointer
+  past a variable number of rows.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
@@ -21,6 +29,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x03006C72
   result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-005336'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_skipRows
+  result: 5 predictions held on every call that met their condition (8 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r5 92; beastsp_r6 1; scn_n_r11_ai3 1; scn_w4m_bc 1 2; scn_w4m_unl 1 27; story8 1
+  predictions:
+  - when: signed(r4, 32) < u8(u32(r10 + 0x38))
+    then: calls(chatbox_addOffsetToRow) == u8(u32(r10 + 0x38)) - signed(r4, 32)
+    round: 2
+  - when: calls(chatbox_addOffsetToRow) > 0
+    then: arg(chatbox_addOffsetToRow, 1) == 0 and arg(chatbox_addOffsetToRow, 4) == r4
+    round: 2
+  - when: '1'
+    then: out(r0) == r0 + 1
+    round: 2
+  - when: '1'
+    then: out(r4) == 0
+    round: 2
+  - when: signed(r4, 32) >= u8(u32(r10 + 0x38))
+    then: calls(chatbox_addOffsetToRow) == 0 and stores() == 0
+    round: 2
 coverage:
 - battles1
 - battles2
@@ -46,5 +81,10 @@ changes:
   what: rename sub_3006C72 -> chatbox_skipRows
   where: bn6f 918ff5ca
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances the caller''s chatbox output pointer past a variable number of rows.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_3006C72

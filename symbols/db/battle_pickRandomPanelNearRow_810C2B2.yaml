@@ -3,9 +3,19 @@ address: '0x0810C2B2'
 kind: function
 previous_names:
 - sub_810C2B2
-status: probable
-summary: 'Proposed name: battle_pickRandomPanelNearRow_810C2B2. Quaker panel picker: three GetAllianceDependentPanelParamArgs
-  + object_getPanelsInRowFiltered candidate sets, then one GetPositiveSignedRNG % count roll (svc 6).'
+status: confirmed
+summary: 'Proposed name: battle_pickRandomPanelNearRow_810C2B2. Attack target picker: collects the panels
+  that pass alliance-dependent filter parameters in the row of the object passed in r0 and returns one
+  of them chosen at random, column in r0 and row in r1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_pickRandomPanelNearRow_810C2B2.
+  Quaker panel picker: three GetAllianceDependentPanelParamArgs + object_getPanelsInRowFiltered candidate
+  sets, then one GetPositiveSignedRNG % count roll (svc 6).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: widening to the rows above
+  and below if there are none; and then to any alliance-filtered panel.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -34,6 +44,34 @@ evidence:
     values are panel coordinates. The existing entry already marks this as a probable panel picker.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_pickRandomPanelNearRow_810C2B2
+  result: 5 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1) <= 3
+    round: 2
+  - when: '1'
+    then: arg(GetAllianceDependentPanelParamArgs, 0) == u8(r0 + 0x13)
+    round: 2
+  - when: '1'
+    then: arg(GetAllianceDependentPanelParamArgs, 3) == byte_810C310 and calls(GetAllianceDependentPanelParamArgs)
+      == calls(object_getPanelsInRowFiltered)
+    round: 2
+  - when: result(object_getPanelsInRowFiltered, 0) != 0
+    then: calls(object_getPanelsInRowFiltered) == 1 and out(r1) == u8(r0 + 0x13)
+    round: 2
+  - when: calls(battle_pickRandomAllianceFilteredPanel_8015C48) == 0
+    then: calls(GetPositiveSignedRNG) == 1
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -54,3 +92,9 @@ changes:
   what: rename sub_810C2B2 -> battle_pickRandomPanelNearRow_810C2B2
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_pickRandomPanelNearRow_810C2B2. Quaker panel picker: three GetAllianceDependentPanelParamArgs
+    + object_getPanelsInRowFiltered candidate sets, then one GetPositiveSignedRNG % count roll (svc 6).'
+  where: recomp
+  tool: tools/func_claims.py promote

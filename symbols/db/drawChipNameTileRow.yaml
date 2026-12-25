@@ -1,20 +1,31 @@
 name: drawChipNameTileRow
 address: '0x0802C75C'
 kind: function
-status: probable
-summary: Renders a chip name text graphic and a fixed 2-row tilemap block into the 24-wide row buffer
-  at unk_2034B30, writing to unk_2035320/unk_2035520.
+status: confirmed
+summary: 'Draws a chip name for display: it renders the name picked by r0 (low byte chip index, high byte
+  choosing TextScriptChipNames0 or 1) into unk_2035320 and a second text, entry r1 of TextScript86EF71C,
+  into unk_2035520. It also blits two tile blocks into a row buffer to show the graphics.'
 interface: '(r0 = (table<<8)|chipIndex packed: low byte chip index 0-0xFF, high byte selects TextScriptChipNames0/1)
   -> void; clobbers r5, writes text-render state unk_2035320/unk_2035520 and the row buffer'
-details: r0's low byte is the chip index and r0>>8<<2 indexes a 2-entry table of text-script bases (TextScriptChipNames0/1);
+details: 'r0''s low byte is the chip index and r0>>8<<2 indexes a 2-entry table of text-script bases (TextScriptChipNames0/1);
   that base plus the index is passed to renderTextGfx_8045F8C with glyph VRAM base 0x600BA80 and palette/font
   params (8,1,dword_86B7AE0,8). It then blits a fixed 2x12 tilemap block (byte_802C7EC, tile indices 0x91D4-0x91E3
   + 0x90C5) into the row buffer via blitTileBlockToRowBuffer_802C4B6, followed by a 2x1 block of tiles
-  0x91E4/0x91E5 (0x91E4 strh'd inline, incremented for the second halfword). Finally it re-uses the saved
-  r0/r1 (pop {r0,r1,r6} restores the caller's original arguments, so r1 is the caller's r1, not the chip
-  index) to render a second fixed string TextScript86EF71C with glyph base 0x600BC80 into unk_2035520.
+  0x91E4/0x91E5 (0x91E4 strh''d inline, incremented for the second halfword). Finally it re-uses the saved
+  r0/r1 (pop {r0,r1,r6} restores the caller''s original arguments, so r1 is the caller''s r1, not the
+  chip index) to render a second fixed string TextScript86EF71C with glyph base 0x600BC80 into unk_2035520.
   The row buffer is the same one blitTileBlockToRowBuffer_802C4B6 documents, so the output is a slice
   of a wider banner, drawn every frame from menus and story routes.
+
+
+  The summary before the check on recorded calls (2026-12-25): Renders a chip name text graphic and a
+  fixed 2-row tilemap block into the 24-wide row buffer at unk_2034B30, writing to unk_2035320/unk_2035520.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the second blitted tile
+  block is 2 rows high.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -41,6 +52,40 @@ evidence:
     which is what the asm shows. The 2x12 size in the proposal is contradicted by mov r4,#2 immediately
     before the blit.; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check drawChipNameTileRow
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(renderTextGfx_8045F8C) == 2 and arg(renderTextGfx_8045F8C, 1) == (r0 & 0xFF)
+    round: 2
+  - when: (r0 >> 8) in [0, 1]
+    then: arg(renderTextGfx_8045F8C, 0) == (TextScriptChipNames1 if r0 >> 8 else TextScriptChipNames0)
+    round: 2
+  - when: '1'
+    then: arg(renderTextGfx_8045F8C, 2) == unk_2035320 and arg(renderTextGfx_8045F8C, 3) == 0x600BA80
+    round: 2
+  - when: '1'
+    then: any_arg(renderTextGfx_8045F8C, 0, TextScript86EF71C) and any_arg(renderTextGfx_8045F8C, 1, r1)
+      and any_arg(renderTextGfx_8045F8C, 2, unk_2035520)
+    round: 2
+  - when: '1'
+    then: calls(blitTileBlockToRowBuffer_802C4B6) == 2 and arg(blitTileBlockToRowBuffer_802C4B6, 0) ==
+      2 and arg(blitTileBlockToRowBuffer_802C4B6, 1) == 12 and arg(blitTileBlockToRowBuffer_802C4B6, 3)
+      == 9 and arg(blitTileBlockToRowBuffer_802C4B6, 4) == 2
+    round: 2
+  - when: '1'
+    then: any_arg(blitTileBlockToRowBuffer_802C4B6, 0, 11) and any_arg(blitTileBlockToRowBuffer_802C4B6,
+      3, 1)
+    round: 2
 coverage:
 - battles1
 - battles2
@@ -73,5 +118,11 @@ changes:
   what: rename sub_802C75C -> drawChipNameTileRow
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Renders a chip name text graphic and a fixed 2-row tilemap block into the 24-wide row
+    buffer at unk_2034B30, writing to unk_2035320/unk_2035520.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802C75C

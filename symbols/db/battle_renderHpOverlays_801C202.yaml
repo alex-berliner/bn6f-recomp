@@ -3,9 +3,10 @@ address: '0x0801C202'
 kind: function
 previous_names:
 - sub_801C202
-status: probable
-summary: Render the four floating battle HP readouts (players + enemies) by queueing one OAM entry per
-  active panel, drawing the HP digits and conditionally loading battle portraits.
+status: confirmed
+summary: 'Draws the up to four floating battle HP readouts: for each active slot it renders the HP digits,
+  uploads their tile graphics and queues at most one OAM sprite, projecting the slot''s object to the
+  screen for slots that follow an object.'
 interface: '(r10 = toolkit) -> void ; side effects: queues OAM entries, decompresses portrait tiles into
   VRAM, reads/writes small per-portrait state on byte_203EB50'
 details: "Iterates r6=4 times over a per-portrait state array at byte_203EB50 (advanced by 0x14 each iteration),\
@@ -24,7 +25,11 @@ details: "Iterates r6=4 times over a per-portrait state array at byte_203EB50 (a
   \ 0x80004000 (OAM attr0 base) and tile = 0xeb30 + loop_idx (0xeb30,0xeb38,0xeb40,0xeb48). The queued\
   \ entry goes through sprite_queueOamEntryThunk_802FE28 (r0 = packed attr, r1 = tile16, r2 = 2 = count,\
   \ r3 = 0xdf = palette bank). No caller-visible return value; r4-r7/lr are callee-saved, scratch regs\
-  \ get trashed.\n"
+  \ get trashed.\n\nThe summary before the check on recorded calls (2026-12-25): Render the four floating\
+  \ battle HP readouts (players + enemies) by queueing one OAM entry per active panel, drawing the HP\
+  \ digits and conditionally loading battle portraits.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: the sprite is placed at the projected position; no sprite when the projection\
+  \ fails.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -65,6 +70,38 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_renderHpOverlays_801C202
+  result: 5 predictions held on every call that met their condition (20 different calls from 13 routes
+    or scenarios); the set passes for 4 of 24 other functions
+  calls: beastsp_r2b 22208; beastsp_r6 79796; scn_hp_r11_falzar 8056; scn_n_r11_ai1 4561; scn_n_r11_ai17
+    4018; scn_n_r11_ai3 50; scn_n_r11_ai5 1132 3742 4442 4443; scn_n_r11_aie 4705; scn_st_r11_gs 1 114;
+    scn_vm_1 82; scn_w4b_bxa_dustf3 1 50; scn_w4b_r9_c122 1 50; scn_w4m_cs_ug 1 96
+  predictions:
+  - when: '1'
+    then: calls(renderHpDigits_801C296) == ((u8(byte_203EB50) & 2) + (u8(byte_203EB50 + 20) & 2) + (u8(byte_203EB50
+      + 40) & 2) + (u8(byte_203EB50 + 60) & 2)) // 2
+    round: 2
+  - when: '1'
+    then: calls(chatbox_uploadFrameTileGFX_801C304) == calls(renderHpDigits_801C296)
+    round: 2
+  - when: '1'
+    then: calls(sprite_queueOamEntryThunk_802FE28) <= calls(renderHpDigits_801C296) and calls(sprite_queueOamEntryThunk_802FE28)
+      >= calls(renderHpDigits_801C296) - calls(projectObjectToScreen_800362C)
+    round: 2
+  - when: calls(sprite_queueOamEntryThunk_802FE28) > 0
+    then: arg(sprite_queueOamEntryThunk_802FE28, 2) == 2 and arg(sprite_queueOamEntryThunk_802FE28, 3)
+      == 0xDF
+    round: 2
+  - when: (u8(byte_203EB50) & 6) == 2
+    then: arg(projectObjectToScreen_800362C, 0) == u32(byte_203EB50 + 12) + 0x34
+    round: 2
 open_questions:
 - Whether byte_203EB50 is an array of "HP overlay state" structs or holds AIData pointers; the +0xC slot
   loaded as a pointer into projectObjectToScreen suggests AIData ptrs, but the +4/+5 signed byte offsets
@@ -84,3 +121,10 @@ changes:
   what: rename sub_801C202 -> battle_renderHpOverlays_801C202
   where: bn6f 06d70503
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Render the four floating battle HP readouts (players + enemies) by queueing one OAM entry
+    per active panel, drawing the HP digits and conditionally loading battle portraits.; taken out as
+    wrong against the assembly: placed at the slot''s fixed screen position'
+  where: recomp
+  tool: tools/func_claims.py promote

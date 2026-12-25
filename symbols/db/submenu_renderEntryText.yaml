@@ -1,9 +1,12 @@
 name: submenu_renderEntryText
 address: '0x08118134'
 kind: function
-status: probable
-summary: Renders the text/gfx for one entry of the submenu's item list into a per-slot text buffer, after
-  classifying the entry's state.
+status: confirmed
+summary: 'Draws one visible row of the submenu''s item list: for the entry at index CursorB + slot - 2
+  (slot = byte r5+4), when it lies inside the list, it stores a row state at r5+0x0E (4 for item id 0x14C,
+  else 2 if the entry''s quantity is 0, else 0), puts the number to print (0x14C for that id, else the
+  quantity) in the word at Unk200a220+8, and renders the item''s text (script index (id - 0x90) / 4) into
+  that slot''s graphics buffer. Entries are 4-byte id/quantity pairs at 0x201DA80.'
 interface: (r0 = base index from sSubmenu.unk_24, r1 = entry offset from r5 (slot id at [r5,#4]), r5 =
   submenu slot struct) -> void; stores state byte at [r5,#0xE] and a halfword at toolkit->Unk200a220+8
 details: 'Computes an index as sSubmenu.unk_24 + [r5,#4] - 2 and bounds-checks it against sSubmenu.unk_1E;
@@ -14,7 +17,13 @@ details: 'Computes an index as sSubmenu.unk_24 + [r5,#4] - 2 and bounds-checks i
   r1 = (textId - 0x90) >> 2 as glyph-chunk index, r2 = one of seven 0x400-spaced buffers (byte_2017A00..unk_2019200)
   selected by slot, r3 = a per-slot tile/palette offset from byte_81181C0 (0x33C0, 0x2BC0, ... stepping
   8), and fixed r4=8, r5=1, r6=dword_86B7AE0, r7=0. The seven buffers plus seven tile offsets suggest
-  the submenu displays up to seven such entries simultaneously.'
+  the submenu displays up to seven such entries simultaneously.
+
+
+  The summary before the check on recorded calls (2026-12-25): Renders the text/gfx for one entry of the
+  submenu''s item list into a per-slot text buffer, after classifying the entry''s state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +42,42 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08118134
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_renderEntryText
+  result: 6 predictions held on every call that met their condition (19 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 3 6 7; beastsp_r11 3 77 84; beastsp_r2a 3 14 21; beastsp_r2b 3 41 42; beastsp_r6 3
+    62 63; beastsp_r8 1 3 69 70
+  predictions:
+  - when: '1'
+    then: calls(renderTextGfx_8045F8C) == (1 if SubMenu.CursorB + u8(r5 + 4) - 2 >= 0 and SubMenu.CursorB
+      + u8(r5 + 4) - 2 < SubMenu.EntryCount else 0)
+    round: 2
+  - when: calls(renderTextGfx_8045F8C) == 1
+    then: after(u8(r5 + 14)) == (4 if u16(0x201DA80 + 4 * (SubMenu.CursorB + u8(r5 + 4) - 2)) == 0x14C
+      else (2 if u16(0x201DA82 + 4 * (SubMenu.CursorB + u8(r5 + 4) - 2)) == 0 else 0))
+    round: 2
+  - when: calls(renderTextGfx_8045F8C) == 1
+    then: after(u32(Toolkit.Unk200a220_Ptr + 8)) == (0x14C if u16(0x201DA80 + 4 * (SubMenu.CursorB + u8(r5
+      + 4) - 2)) == 0x14C else u16(0x201DA82 + 4 * (SubMenu.CursorB + u8(r5 + 4) - 2)))
+    round: 2
+  - when: calls(renderTextGfx_8045F8C) == 1 and u16(0x201DA80 + 4 * (SubMenu.CursorB + u8(r5 + 4) - 2))
+      >= 0x90
+    then: arg(renderTextGfx_8045F8C, 0) == 0x873EA50 and arg(renderTextGfx_8045F8C, 1) == (u16(0x201DA80
+      + 4 * (SubMenu.CursorB + u8(r5 + 4) - 2)) - 0x90) >> 2
+    round: 2
+  - when: calls(renderTextGfx_8045F8C) == 1
+    then: arg(renderTextGfx_8045F8C, 2) == 0x2017A00 + 0x400 * u8(r5 + 4)
+    round: 2
+  - when: SubMenu.CursorB + u8(r5 + 4) - 2 < 0 or SubMenu.CursorB + u8(r5 + 4) - 2 >= SubMenu.EntryCount
+    then: stores() == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -50,5 +95,11 @@ changes:
   what: rename sub_8118134 -> submenu_renderEntryText
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Renders the text/gfx for one entry of the submenu''s item list into a per-slot text buffer,
+    after classifying the entry''s state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8118134

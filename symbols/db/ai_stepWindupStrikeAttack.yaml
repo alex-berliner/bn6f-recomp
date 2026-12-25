@@ -1,9 +1,11 @@
 name: ai_stepWindupStrikeAttack
 address: '0x08108454'
 kind: function
-status: probable
-summary: 'AI enemy attack step: starts a 30-frame windup (anim 0xC, element 4), plays the strike anim
-  at frame 20, and registers the hit (HitElement 0xC) when the timer runs out'
+status: confirmed
+summary: 'AI enemy attack step: its first tick (sub-step byte AttackElement 0) starts a windup (sub-step
+  4, anim 0xC, counter time 0xC, 30-tick StepTimer), and later ticks count the timer down. With 20 ticks
+  left it launches the strike through battle_playSideVariantAnim with the attack''s Damage, and when the
+  timer runs out it advances the attack to step HitElement 0xC and resets the sub-step to 0.'
 interface: (r5 = battle object, r7 = oAIAttackVars of that object) -> updates oAIAttackVars_AttackElement/StepTimer/HitElement
   and object anim; no return value used
 details: 'On first entry (AttackElement == 0) it initializes the attack: AttackElement = 4, CurAnim =
@@ -11,7 +13,14 @@ details: 'On first entry (AttackElement == 0) it initializes the attack: AttackE
   when it reaches 20 it calls battle_playSideVariantAnim with r4 = 3 and r6 = oAIAttackVars_Damage, i.e.
   the strike animation variant chosen from the four side/facing variants. When the timer reaches 0 it
   sets HitElement = 0xC, which presumably applies the attack''s hit/element to the target. The element
-  value 4 and hit element 0xC identify which scripted attack this handles.'
+  value 4 and hit element 0xC identify which scripted attack this handles.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI enemy attack step: starts a 30-frame
+  windup (anim 0xC, element 4), plays the strike anim at frame 20, and registers the hit (HitElement 0xC)
+  when the timer runs out
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -27,6 +36,41 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08108454
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_stepWindupStrikeAttack
+  result: 7 predictions held on every call that met their condition (24 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1 2 11 31; beastsp_r2b 1 2 3 11 31 32 42 62; beastsp_r9 1 2 11 31; scn_n_r11_ai18
+    1 2 11 31; scn_n_r4_ai18 1 2 11 31
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(battle_playSideVariantAnim) == (1 if AIAttackVars(r7).StepTimer == 21 else 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 0xC and after(AIAttackVars(r7).StepTimer)
+      == 30
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setCounterTime) == 1 and arg(object_setCounterTime, 0) == 0xC
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 21
+    then: arg(battle_playSideVariantAnim, 6) == u32(r7 + 8)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0xC and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 2
 open_questions:
 - Which boss/enemy and which attack this element-4 windup corresponds to (needs caller or AI dispatch
   table)
@@ -43,5 +87,11 @@ changes:
   what: rename sub_8108454 -> ai_stepWindupStrikeAttack
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI enemy attack step: starts a 30-frame windup (anim 0xC, element 4), plays the strike
+    anim at frame 20, and registers the hit (HitElement 0xC) when the timer runs out'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8108454

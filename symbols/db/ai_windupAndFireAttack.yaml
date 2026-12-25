@@ -1,21 +1,30 @@
 name: ai_windupAndFireAttack
 address: '0x080EF0E2'
 kind: function
-status: probable
-summary: 'Per-frame AI handler: on first entry (AttackElement==0) sets ObjectFlags1 bit22, plays animation
-  0xA, spawns a t1 subtype-5 temp attack object from AIDataPtr+0x68, adds AttackBoost into Damage, calls
-  sub_80D2B8E with r7=object+0x4C and r3=0x100000, resets the counter timer, loads StepTimer=TimerOrCycles+0xA,
-  plays SFX 0x1BF, and marks AttackElement=4. Then every frame decrements StepTimer and when it expires
+status: confirmed
+summary: 'Per-frame AI attack handler: on first entry (AttackElement==0) it sets object flag bit 22, plays
+  animation 0xA, spawns a t1 subtype-5 temporary attack object (r4=0x120, r7=AIData+0x68) and a linked
+  attack object with power Damage+AttackBoost, sets the default counter time, loads StepTimer with TimerOrCycles+0xA,
+  plays sound 0x1BF and sets AttackElement=4. Every frame it counts StepTimer down, and when it expires
   writes HitElement=0xC to advance to the next phase.'
 interface: (working battle object in r5, AI attack vars in r7) -> void; sets ObjectFlags1 bit22, animation
   0xA, AttackElement=4, HitElement=0xC when timer expires
-details: If AttackElement is already non-zero the spawn block is skipped and it just decrements oAIAttackVars_StepTimer,
+details: 'If AttackElement is already non-zero the spawn block is skipped and it just decrements oAIAttackVars_StepTimer,
   writing HitElement=0xC when it hits zero (the next attack phase). Otherwise it sets flag bit 22 on the
   object, plays animation 0xA, builds r4 = 0x120 from the AiDifficultyTier and reads the attack definition
   at AIDataPtr+0x68, then spawns a type-1 subtype-5 temp attack object via spawn_t1_0x5_tempAttackObject_80B8E30.
   It then adds AttackBoost into Damage, calls sub_80D2B8E with r7 = object+0x4C and r3 = 0x100000, resets
   the object counter to default, loads StepTimer = TimerOrCycles+0xA, plays sound effect 0xBF, and marks
   AttackElement=4 so the wind-up only happens once.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame AI handler: on first entry (AttackElement==0)
+  sets ObjectFlags1 bit22, plays animation 0xA, spawns a t1 subtype-5 temp attack object from AIDataPtr+0x68,
+  adds AttackBoost into Damage, calls sub_80D2B8E with r7=object+0x4C and r3=0x100000, resets the counter
+  timer, loads StepTimer=TimerOrCycles+0xA, plays SFX 0x1BF, and marks AttackElement=4. Then every frame
+  decrements StepTimer and when it expires writes HitElement=0xC to advance to the next phase.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -44,6 +53,51 @@ evidence:
     marking wind-up done, not HitElement. The flow is essentially correct so revise the summary to fix
     these.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised by
     MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_windupAndFireAttack
+  result: 10 predictions held on every call that met their condition (10 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 34; beastsp_r4 1; beastsp_r5 1 2 34; beastsp_r6 1; beastsp_r9 1; scn_dc_5 1 2
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_setFlag1, 0, 0x400000)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(object_setAnimation, 0, 0xA)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 1 and arg(spawn_t1_0x5_tempAttackObject_80B8E30,
+      4) == 0x120 and arg(spawn_t1_0x5_tempAttackObject_80B8E30, 7) == BattleObject(r5).AIDataPtr + 0x68
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(battle_spawnLinkedType71Object_80D2B8E) == 1 and arg(battle_spawnLinkedType71Object_80D2B8E,
+      6) == (u32(r7 + 8) + AIAttackVars(r7).AttackBoost) & 0xFFFFFFFF and arg(battle_spawnLinkedType71Object_80D2B8E,
+      7) == r5 + 0x4C
+    round: 2
+  - when: '1'
+    then: calls(object_setDefaultCounterTime) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).TimerOrCycles + 9
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x1BF) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4
+    then: (after(AIAttackVars(r7).HitElement) == 0xC) if AIAttackVars(r7).StepTimer == 1 else unchanged(AIAttackVars(r7).HitElement)
+    round: 2
 open_questions:
 - What sub_80D2B8E does with object+0x4C and r3=0x100000 (damage/attribute setup?)
 - Which enemy/AI uses this and what element/attack the spawned subtype-5 object is
@@ -76,5 +130,14 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bfc4d430
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame AI handler: on first entry (AttackElement==0) sets ObjectFlags1 bit22, plays
+    animation 0xA, spawns a t1 subtype-5 temp attack object from AIDataPtr+0x68, adds AttackBoost into
+    Damage, calls sub_80D2B8E with r7=object+0x4C and r3=0x100000, resets the counter timer, loads StepTimer=TimerOrCycles+0xA,
+    plays SFX 0x1BF, and marks AttackElement=4. Then every frame decrements StepTimer and when it expires
+    writes HitElement=0xC to advance to the next phase.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EF0E2

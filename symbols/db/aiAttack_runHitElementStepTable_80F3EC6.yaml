@@ -1,9 +1,19 @@
 name: aiAttack_runHitElementStepTable_80F3EC6
 address: '0x080F3EC6'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_runHitElementStepTable_80F3EC6. Dispatches the current hit element step
-  through a six-entry jump table, calling the matching attack step routine.'
+status: confirmed
+summary: 'Proposed name: aiAttack_runHitElementStepTable_80F3EC6. Runs the current step of an AI attack,
+  chosen by the step byte HitElement: 0 checks the row, 4 tries to step toward the target''s row, 8 slides
+  toward the future panel, 12 spawns a marker and waits, and 16 ticks a wood attack charge.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runHitElementStepTable_80F3EC6.
+  Dispatches the current hit element step through a six-entry jump table, calling the matching attack
+  step routine.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 20 waits out the duration
+  and then exits.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -35,6 +45,36 @@ evidence:
   date: '2026-12-15'
   detail: HitElement values seen elsewhere (4, 8, 0xC) are multiples of 4 and act as byte offsets into
     the table. sub_80F3E7A sets 8 and sub_80F3FB0 sets 4 or 0xC, which fit this indexing.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_runHitElementStepTable_80F3EC6
+  result: 6 predictions held on every call that met their condition (12 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai2 1 2 3 4 8 9 39 40 112 113 120 121
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_attackCheckRow) >= 1 and arg(ai_attackCheckRow, 7) == r7
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_tryStepTowardTargetRow) >= 1 and arg(ai_tryStepTowardTargetRow, 7) == r7
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(aiAttack_slideTowardFuturePanelTick_80F3FB0) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(aiAttack_spawnMarkerAndWaitTick_80F4008) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(ai_woodAttackChargeTick) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement != 0
+    then: calls(ai_attackCheckRow) == 0
+    round: 2
 open_questions:
 - The caller link to ai_highlightPanelUnderObject does not fit an attack dispatcher, so the true caller
   and the purpose of the two unnamed table entries (sub_80F3FB0, sub_80F4008, sub_80F40B4) are still unknown.
@@ -58,5 +98,11 @@ changes:
   what: rename sub_80F3EC6 -> aiAttack_runHitElementStepTable_80F3EC6
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_runHitElementStepTable_80F3EC6. Dispatches the current hit element
+    step through a six-entry jump table, calling the matching attack step routine.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F3EC6

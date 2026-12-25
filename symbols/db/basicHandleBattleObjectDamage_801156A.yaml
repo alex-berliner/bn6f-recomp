@@ -1,36 +1,96 @@
 name: basicHandleBattleObjectDamage_801156A
 address: '0x0801156A'
 kind: function
-status: probable
-summary: Takes collision damage from a battle object's HP (except for hit kind 1), flashes it white and plays a
-  hit sound on a hit, and returns -1 if the object is destroyed, 1 for kind 1 hits, or 0 otherwise.
+status: confirmed
+summary: 'Applies a frame''s collision damage to a battle object: spawns the hit effect and, unless the
+  hit kind (r0) is 1, subtracts the damage from HP, returning -1 at once if HP drops to zero or below.
+  Otherwise it resets the sprite''s flash and returns 0, except that nonzero damage flashes the sprite
+  white and then plays a hit sound for kinds 0 and 2 (sound 0x6D for kind 2), or returns 1 with no sound
+  for kind 1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Takes collision damage from a battle
+  object''s HP (except for hit kind 1), flashes it white and plays a hit sound on a hit, and returns -1
+  if the object is destroyed, 1 for kind 1 hits, or 0 otherwise.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It first calls object_spawnHiteffect, then gets the total damage from the panel-damage sum routine. For
-    kinds other than 1 it subtracts that damage from oBattleObject_HP, and it stores -1 as the result when the HP
-    is no longer above zero.
+  detail: It first calls object_spawnHiteffect, then gets the total damage from the panel-damage sum routine.
+    For kinds other than 1 it subtracts that damage from oBattleObject_HP, and it stores -1 as the result
+    when the HP is no longer above zero.
   refs:
   - cport/src/game/asm00_2.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'On a non-zero hit it clears the palette tint, forces a white palette, and plays a sound chosen by the
-    kind: SOUND_UNK_85 for kind 0, sound 0x6d for kind 2. Other kinds return 1.'
+  detail: 'On a non-zero hit it clears the palette tint, forces a white palette, and plays a sound chosen
+    by the kind: SOUND_UNK_85 for kind 0, sound 0x6d for kind 2. Other kinds return 1.'
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers are collision and hit handlers such as object_applyDamage, battleObject_handleCollisionFrame_80CB9E2,
-    battle_objectThink and object_tickHandleDamageAndDispatch, all of which handle damage to a battle object.
+    battle_objectThink and object_tickHandleDamageAndDispatch, all of which handle damage to a battle
+    object.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'basicHandleBattleObjectDamage_801156A' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'basicHandleBattleObjectDamage_801156A' bn6f
+    | grep -v '// symdb:'
   result: '16 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check basicHandleBattleObjectDamage_801156A
+  result: 10 predictions held on every call that met their condition (21 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1635 1636; beastsp_r2b 1 389 673; beastsp_r3 169 943; beastsp_r4 23 39 278; beastsp_r5
+    1; beastsp_r6 1 599 854; scn_c11_1 1124; scn_n_r11_ai3 1; scn_n_r11_ai5 1 1390; scn_w4b_bxa_dustf3
+    1; scn_w4b_r9_tier 104; scn_w4p_cs5 778
+  predictions:
+  - when: r0 != 1
+    then: after(BattleObject(r5).HP) == ((BattleObject(r5).HP - result(calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE,
+      0)) & 0xFFFF)
+    round: 2
+  - when: r0 == 1
+    then: unchanged(BattleObject(r5).HP)
+    round: 2
+  - when: r0 != 1
+    then: (out(r0) == 0xFFFFFFFF) == (BattleObject(r5).HP <= result(calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE,
+      0))
+    round: 2
+  - when: out(r0) == 0xFFFFFFFF
+    then: calls(sprite_forceWhitePalette) == 0 and calls(PlaySoundEffect) == 0 and calls(sprite_clearFinalPalette)
+      == 0
+    round: 2
+  - when: out(r0) != 0xFFFFFFFF
+    then: calls(sprite_clearFinalPalette) == 1 and calls(sprite_forceWhitePalette) == (result(calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE,
+      0) != 0)
+    round: 2
+  - when: r0 in [0, 2] and out(r0) != 0xFFFFFFFF
+    then: calls(PlaySoundEffect) == (result(calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE,
+      0) != 0)
+    round: 2
+  - when: r0 == 2 and calls(PlaySoundEffect) >= 1
+    then: arg(PlaySoundEffect, 0) == 0x6D
+    round: 2
+  - when: r0 == 1 and result(calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE,
+      0) != 0
+    then: out(r0) == 1 and calls(PlaySoundEffect) == 0
+    round: 2
+  - when: out(r0) != 0xFFFFFFFF and (r0 in [0, 2] or result(calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE,
+      0) == 0)
+    then: out(r0) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_spawnHiteffect) == 1
+    round: 2
 readable_c: cport/src/game/asm00_2.c
 open_questions:
-- The meaning of each hit kind value is not known from this context. The reason kind 1 skips the HP loss is also
-  unclear.
+- The meaning of each hit kind value is not known from this context. The reason kind 1 skips the HP loss
+  is also unclear.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -38,3 +98,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Takes collision damage from a battle object''s HP (except for hit kind 1), flashes it
+    white and plays a hit sound on a hit, and returns -1 if the object is destroyed, 1 for kind 1 hits,
+    or 0 otherwise.'
+  where: recomp
+  tool: tools/func_claims.py promote

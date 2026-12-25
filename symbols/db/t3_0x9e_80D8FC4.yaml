@@ -1,9 +1,16 @@
 name: t3_0x9e_80D8FC4
 address: '0x080D8FC4'
 kind: function
-status: probable
-summary: 'Per-frame state dispatcher for a battle object: state 0 runs the init routine, state 1 runs
-  sub_80D9024, state 2 destroys the object.'
+status: confirmed
+summary: 'Per-frame handler of a type-3 battle object, dispatching on CurState: state 4 runs sub_80D9024,
+  and state 8 destroys the object with object_genericDestroy.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
+  a battle object: state 0 runs the init routine, state 1 runs sub_80D9024, state 2 destroys the object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 runs battle_initStatusEffect.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -21,6 +28,28 @@ evidence:
   detail: The listed caller is described as a palette-count recorder, which does not match a dispatcher.
     The link to this routine is therefore weak, and the caller is probably just the place that runs it
     each frame.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x9e_80D8FC4
+  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 2 3 88
+  predictions:
+  - when: '1'
+    then: calls(battle_initStatusEffect) == (BattleObject(r5).CurState == 0) and calls(sub_80D9024) ==
+      (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(sub_80D9024) == 1 and calls(battle_initStatusEffect) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_genericDestroy) == 1 and calls(sub_80D9024) == 0
+    round: 2
 open_questions:
 - What sub_80D9024 does in game terms, and what kind of battle object uses this table. The caller's description
   does not explain the dispatch.
@@ -38,3 +67,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 2535ce16
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state dispatcher for a battle object: state 0 runs the init routine, state
+    1 runs sub_80D9024, state 2 destroys the object.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,9 +3,10 @@ address: '0x0802BDC0'
 kind: function
 previous_names:
 - sub_802BDC0
-status: probable
-summary: 'chip-select state dispatcher: indexes a jump table by chip-select state and forwards to the
-  matching handler, then plays the chip-select sound'
+status: confirmed
+summary: 'Runs one step of the battle chip-select screen: calls the handler for the state byte at r5+1
+  through a jump table, then draws the meter blocks and calls sound_pushRequest_802CA5C, which updates
+  byte_3000EA8.'
 interface: (r0 = chipSelectStateBase, r5 = chipSelectStruct (S20364C0*), r10 = Toolkit*, lr) -> r0 = return
   value of last handler called
 details: "Pushes lr then reads `ldrb r0, [r5,#1]` (offset 0x1 in S20364C0, second jumptable offset).\n\
@@ -17,7 +18,9 @@ details: "Pushes lr then reads `ldrb r0, [r5,#1]` (offset 0x1 in S20364C0, secon
   \  which queues the sound effect requested by the chip-select step. Captured calls show r0=4\n  on entry\
   \ and a non-zero (handled) return value on exit, consistent with handler 4 / `battle_advanceFade_802C328`\n\
   \  firing on snap_story2 snaps; the popup pointer in r3 (`02036828`) is unchanged.\n  Likely called\
-  \ once per chip-select advancement after the player confirms or hits OK.\n"
+  \ once per chip-select advancement after the player confirms or hits OK.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): chip-select state dispatcher: indexes a jump table by chip-select\
+  \ state and forwards to the matching handler, then plays the chip-select sound\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -25,10 +28,10 @@ evidence:
     exposes as a dispatcher index. - `ldr r1, off_802BDD8 // =off_802BDDC` followed by `ldr r1, [r1,r0]`
     is a direct table lookup, with `off_802BDDC` containing five `+1` Thumb addresses. - `mov lr, pc;
     bx r1` is the canonical Thumb-tailswitch via LR; combined with `pop {pc}` at end, the dispatched handler''s
-    return goes straight to battle_chipSelectStep_802BDC0''s original caller. - r5 in S20364C0-based dispatchers throughout
-    bn6f is the chip-select state struct (see `battle_initChipSelect_802BD60` and `oS20364C0`). - Captured
-    exit r0=0x41dd0015 differs across calls only in low bits, matching a state-counter return value handed
-    back to whichever driver loop owned the chip select phase.'
+    return goes straight to battle_chipSelectStep_802BDC0''s original caller. - r5 in S20364C0-based dispatchers
+    throughout bn6f is the chip-select state struct (see `battle_initChipSelect_802BD60` and `oS20364C0`).
+    - Captured exit r0=0x41dd0015 differs across calls only in low bits, matching a state-counter return
+    value handed back to whichever driver loop owned the chip select phase.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0802BDC0
@@ -43,6 +46,40 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, menus3, story2, story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_chipSelectStep_802BDC0
+  result: 7 predictions held on every call that met their condition (22 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 100 125; beastsp_r2b 1 19 100 124; beastsp_r5 1 19 101 128; beastsp_r6 1 19 97 116;
+    beastsp_r8 1 19 207; scn_w4b_r9_c121 1 19; story8 1 19 126
+  predictions:
+  - when: u8(r5 + 1) == 0
+    then: calls(object_dispatchByStep) >= 1
+    round: 2
+  - when: u8(r5 + 1) == 4
+    then: calls(battle_dispatchBattleObjectState_802BE90) == 1
+    round: 2
+  - when: u8(r5 + 1) == 8
+    then: calls(battle_chipSelectWaitButtonThenBranch_802C280) == 1
+    round: 2
+  - when: u8(r5 + 1) == 16
+    then: calls(battle_advanceFade_802C328) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_chipSelectDrawMeterBlocks_802C85C) == 1
+    round: 2
+  - when: '1'
+    then: calls(sound_pushRequest_802CA5C) == 1
+    round: 2
+  - when: '1'
+    then: changed(u8(byte_3000EA8))
+    round: 2
 open_questions:
 - Which handler each `(r0 = chipSelectStateBase)` value maps to in practice, and what `sub_802C85C` does
   (its only caller here), would settle the per-call meaning.
@@ -57,3 +94,9 @@ changes:
   what: rename sub_802BDC0 -> battle_chipSelectStep_802BDC0
   where: bn6f 6a79e2de
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: chip-select state dispatcher: indexes a jump table by chip-select state and forwards
+    to the matching handler, then plays the chip-select sound'
+  where: recomp
+  tool: tools/func_claims.py promote

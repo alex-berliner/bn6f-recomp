@@ -1,17 +1,24 @@
 name: object_checkPanelBehindObject
 address: '0x080FCDBA'
 kind: function
-status: probable
-summary: Returns whether the panel directly behind a battle object (opposite its facing direction) matches
-  caller-supplied panel flag masks.
+status: confirmed
+summary: Checks the panel directly behind a battle object (one column opposite its facing direction, same
+  row) against caller-supplied required and forbidden panel flag masks. Returns that panel's column if
+  it matches, else 0.
 interface: (r0 = battle object ptr, r2/r3 = required/forbidden panel flag masks passed through) -> r0
   = 1 if the behind-panel matches, else 0
-details: Reads the object's panel coordinates at +0x12 (x) and +0x13 (y). Gets the alliance facing multiplier
+details: 'Reads the object''s panel coordinates at +0x12 (x) and +0x13 (y). Gets the alliance facing multiplier
   from object_getFrontDirection, negates it, and adds it to x, yielding the coordinates of the panel one
   tile behind the object relative to its facing. It then calls object_checkPanelParameters with those
-  x/y in r0/r1 and the caller's r2/r3 mask pair (preserved via push/pop across the first call) and returns
+  x/y in r0/r1 and the caller''s r2/r3 mask pair (preserved via push/pop across the first call) and returns
   that result unchanged; on failure it forces r0 = 0. No state is modified, it is a pure coordinate-shifting
   wrapper around the panel test.
+
+
+  The summary before the check on recorded calls (2026-12-25): Returns whether the panel directly behind
+  a battle object (opposite its facing direction) matches caller-supplied panel flag masks.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +34,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FCDBA
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_checkPanelBehindObject
+  result: 4 predictions held on every call that met their condition (10 different calls from 6 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: scn_anti_r9_1 1; scn_pa_r9_2 1; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1 2 3; scn_w4b_r9_c122 1 3
+    4; scn_w4b_r9_tier 1
+  predictions:
+  - when: '1'
+    then: arg(object_checkPanelParameters, 0) == BattleObject(r0).PanelX - signed(result(object_getFrontDirection,
+      0), 32)
+    round: 2
+  - when: '1'
+    then: arg(object_checkPanelParameters, 1) == BattleObject(r0).PanelY
+    round: 2
+  - when: '1'
+    then: arg(object_checkPanelParameters, 2) == r2 and arg(object_checkPanelParameters, 3) == r3
+    round: 2
+  - when: '1'
+    then: out(r0) == (arg(object_checkPanelParameters, 0) if result(object_checkPanelParameters, 0) else
+      0)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -44,5 +78,11 @@ changes:
   what: rename sub_80FCDBA -> object_checkPanelBehindObject
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns whether the panel directly behind a battle object (opposite its facing direction)
+    matches caller-supplied panel flag masks.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FCDBA

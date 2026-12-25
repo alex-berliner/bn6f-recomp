@@ -1,16 +1,23 @@
 name: ai_attackWoodCountdownHit
 address: '0x080FC772'
 kind: function
-status: probable
-summary: 'Enemy AI attack step: arms a wood-element attack with AttackDuration frames of delay, then flags
-  the hit (HitElement=0x18) when the timer expires.'
+status: confirmed
+summary: 'Waiting step of an enemy AI attack: on its first visit (AttackElement 0) it loads StepTimer
+  from AttackDuration and sets AttackElement to 4, then counts StepTimer down once per call. When the
+  timer runs out it moves the attack on by setting HitElement to 0x18 and resetting AttackElement to 0.'
 interface: (r7 = oAIAttackVars struct, no args in r0-r3) -> r0 clobbered; no return value
 details: 'Reads oAIAttackVars_AttackElement from the struct at r7: if it is 0, this is the initialization
   pass, so it writes element 4 (wood) into AttackElement and copies oAIAttackVars_AttackDuration into
   oAIAttackVars_StepTimer. On subsequent calls it decrements StepTimer each frame; when the count reaches
   0 it stores 0x18 into oAIAttackVars_HitElement, which the shared AI battle logic presumably consumes
   as the actual attack/hit. Until the timer expires, HitElement is left untouched. AttackElement remaining
-  nonzero is what distinguishes ''attack already armed'' from ''not yet armed''.'
+  nonzero is what distinguishes ''attack already armed'' from ''not yet armed''.
+
+
+  The summary before the check on recorded calls (2026-12-25): Enemy AI attack step: arms a wood-element
+  attack with AttackDuration frames of delay, then flags the hit (HitElement=0x18) when the timer expires.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -24,6 +31,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FC772
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackWoodCountdownHit
+  result: 6 predictions held on every call that met their condition (15 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_anti_r9_1 2 21; scn_pa_r9_2 1 2 21; scn_w4b_r9_c111 1 2; scn_w4b_r9_c121 1 21; scn_w4b_r9_c122
+    1 2 38; scn_w4b_r9_tier 1 2 21
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xffff
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and unchanged(AIAttackVars(r7).HitElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x18
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer
+      < 0x8000
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -40,5 +79,11 @@ changes:
   what: rename sub_80FC772 -> ai_attackWoodCountdownHit
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Enemy AI attack step: arms a wood-element attack with AttackDuration frames of delay,
+    then flags the hit (HitElement=0x18) when the timer expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FC772

@@ -1,10 +1,19 @@
 name: aiAttack_diveLandAfterDelayTick_810F660
 address: '0x0810F660'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_diveLandAfterDelayTick_810F660. Dive attack step: after a fixed 40-frame
-  wait it spawns a panel flip effect at the object''s panel, blocks sliding and sets the hit element to
-  4.'
+status: confirmed
+summary: 'Proposed name: aiAttack_diveLandAfterDelayTick_810F660. Attack step that plays sound 0x1C9 and
+  sets animation 1 on entry, then counts 40 ticks in the object''s byte 0x6E. On the 40th it spawns a
+  panel effect at the object''s panel, sets an object flag, records in byte 0x7F whether object flags
+  0xA000 are set, and moves the attack to step 4 (attack variable byte 0, sub-step reset to 0).'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_diveLandAfterDelayTick_810F660.
+  Dive attack step: after a fixed 40-frame wait it spawns a panel flip effect at the object''s panel,
+  blocks sliding and sets the hit element to 4.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Dive attack; blocks sliding.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -43,6 +52,46 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: The caller sub_810F5D0 is the dive handler that runs this step, which supports the dive name.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_diveLandAfterDelayTick_810F660
+  result: 8 predictions held on every call that met their condition (18 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2; beastsp_r6 1 2 3 40 41 80; scn_st2_r11_ed 1 2 40 80; scn_st_r11_ed 1 2 3 40 41
+    80
+  predictions:
+  - when: u8(r5 + 0x6e) != 39
+    then: after(u8(r5 + 0x6e)) == (u8(r5 + 0x6e) + 1) & 0xff and calls(battle_spawnEffectAtPanelFlipped_811016C)
+      == 0 and unchanged(AIAttackVars(r7).HitElement)
+    round: 2
+  - when: u8(r5 + 0x6e) == 39
+    then: after(u8(r5 + 0x6e)) == 0
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x1c9) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and u8(r5 + 0x6e) != 39
+    then: after(BattleObject(r5).CurAnim) == 1 and after(AIAttackVars(r7).AttackElement) == 1
+    round: 2
+  - when: u8(r5 + 0x6e) == 39
+    then: calls(battle_spawnEffectAtPanelFlipped_811016C) == 1 and arg(battle_spawnEffectAtPanelFlipped_811016C,
+      0) == BattleObject(r5).PanelX and arg(battle_spawnEffectAtPanelFlipped_811016C, 1) == BattleObject(r5).PanelY
+      and arg(battle_spawnEffectAtPanelFlipped_811016C, 2) == 0x200000
+    round: 2
+  - when: '1'
+    then: calls(object_setFlag1) == (u8(r5 + 0x6e) == 39)
+    round: 2
+  - when: u8(r5 + 0x6e) == 39
+    then: after(u8(r5 + 0x7f)) == ((result(object_getFlag, 0) & 0xa000) != 0)
+    round: 2
+  - when: u8(r5 + 0x6e) == 39
+    then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 open_questions:
 - The exact meaning of the landing or impact effect and of the 0xA000 flag check at offset 0x7F is not
   clear from this code alone.
@@ -66,5 +115,12 @@ changes:
   what: rename sub_810F660 -> aiAttack_diveLandAfterDelayTick_810F660
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_diveLandAfterDelayTick_810F660. Dive attack step: after a fixed
+    40-frame wait it spawns a panel flip effect at the object''s panel, blocks sliding and sets the hit
+    element to 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810F660

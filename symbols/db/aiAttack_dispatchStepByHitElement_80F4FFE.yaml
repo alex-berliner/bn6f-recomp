@@ -1,10 +1,18 @@
 name: aiAttack_dispatchStepByHitElement_80F4FFE
 address: '0x080F4FFE'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4FFE. Dispatches to one of six AI attack
-  step handlers, chosen by the HitElement byte in the attack variables (used as a byte offset into a table
-  of code addresses in steps of 4).'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_80F4FFE. Runs the current step of an AI attack,
+  chosen by the HitElement byte of the attack variables (steps of 4): 4 ai_attackAdvancePanelStep, 8 ai_dashAttack,
+  12 sub_80F5168, 16 ai_woodAttackStep, 20 ai_attackWaitTimer.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchStepByHitElement_80F4FFE.
+  Dispatches to one of six AI attack step handlers, chosen by the HitElement byte in the attack variables
+  (used as a byte offset into a table of code addresses in steps of 4).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 ai_panelStep.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -39,6 +47,33 @@ evidence:
     the six handlers, which matches a step dispatcher.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchStepByHitElement_80F4FFE
+  result: 5 predictions held on every call that met their condition (12 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 2 5 6 9 10 52 53 116 117 132 133
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_attackAdvancePanelStep) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_dashAttack) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(sub_80F5168) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(ai_woodAttackStep) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 20
+    then: calls(ai_attackWaitTimer) >= 1
+    round: 2
 open_questions:
 - The exact meaning of sub_80F4778 and the table index values are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -61,5 +96,12 @@ changes:
   what: rename sub_80F4FFE -> aiAttack_dispatchStepByHitElement_80F4FFE
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchStepByHitElement_80F4FFE. Dispatches to one of six AI
+    attack step handlers, chosen by the HitElement byte in the attack variables (used as a byte offset
+    into a table of code addresses in steps of 4).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F4FFE

@@ -3,9 +3,18 @@ address: '0x0810EE64'
 kind: function
 previous_names:
 - sub_810EE64
-status: probable
-summary: 'Proposed name: aiAttack_stepAttackAnimation_810EE64. Puffy AI step with no RNG: frame-parameter
-  checks and sub_801171C timer setup.'
+status: confirmed
+summary: 'Proposed name: aiAttack_stepAttackAnimation_810EE64. AI attack step: on its first call (HitElement
+  0) it sets HitElement to 1 and starts attack animation 3 if AttackBoost2 is 1, else 7. On later calls
+  it waits for the sprite frame flag 0x80 marking the animation''s end, then ends the attack through object_exitAttackState_801171C.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_stepAttackAnimation_810EE64.
+  Puffy AI step with no RNG: frame-parameter checks and sub_801171C timer setup.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Puffy (the character this
+  attack belongs to).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -29,6 +38,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810EE64|aiAttack_stepAttackAnimation_810EE64'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_stepAttackAnimation_810EE64
+  result: 5 predictions held on every call that met their condition (21 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 13; beastsp_r2a 1 2 13 14; beastsp_r2b 1 2 13; beastsp_r4 1 2 13 14; beastsp_r6
+    1 3 13 14 17 36 58
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: after(AIAttackVars(r7).HitElement) == 1 and calls(object_exitAttackState_801171C) == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: after(BattleObject(r5).CurAnim) == (3 if AIAttackVars(r7).AttackBoost2 == 1 else 7)
+    round: 2
+  - when: '1'
+    then: calls(sprite_getFrameParameters) == (AIAttackVars(r7).HitElement != 0)
+    round: 2
+  - when: AIAttackVars(r7).HitElement != 0
+    then: calls(object_exitAttackState_801171C) == ((result(sprite_getFrameParameters, 0) & 0x80) != 0)
+    round: 2
+  - when: AIAttackVars(r7).HitElement != 0 and calls(object_exitAttackState_801171C) == 0
+    then: unchanged(AIAttackVars(r7).HitElement, BattleObject(r5).CurAnim, BattleObject(r5).CurAction)
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -54,3 +91,9 @@ changes:
   what: rename sub_810EE64 -> aiAttack_stepAttackAnimation_810EE64
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_stepAttackAnimation_810EE64. Puffy AI step with no RNG: frame-parameter
+    checks and sub_801171C timer setup.'
+  where: recomp
+  tool: tools/func_claims.py promote

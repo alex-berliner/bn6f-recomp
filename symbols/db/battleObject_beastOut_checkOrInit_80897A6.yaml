@@ -3,10 +3,11 @@ address: '0x080897A6'
 kind: function
 previous_names:
 - sub_80897A6
-status: probable
-summary: Beast-Out AI/sub-behavior tick that, when not yet active, gates on chatbox state and either triggers
-  the Beast-Out scenario or starts the timer-driven Beast-Out state, writing state bytes to the AIData/AIState
-  pointed at by r5.
+status: confirmed
+summary: 'A step of the Beast Out sequence, run on the state block at r5: while byte r5+0x13 is 0, it
+  checks chatbox flag 0x80 and the chatbox state. If the chatbox state is nonzero it queues the Beast
+  chips and sets state byte r5 to 0xC; otherwise it frees the map object trio, ticks the Beast Out countdown,
+  sets a timer of 10 at r5+0x18 and sets the state to 0x20. It always returns 1.'
 interface: '(r0 = unused, r1 = unused, r2 = unused, r3 = unused, r5 = AIData/AIState object ptr) -> r0
   = 1 (always) ; side effects: writes state fields in *r5, calls chatbox/Battle scenario helpers'
 details: "Reads `r5+0x13` (the AIState \"active\"/\"done\" flag, `oAIState+0x3` per `ai_state_struct`\
@@ -19,7 +20,11 @@ details: "Reads `r5+0x13` (the AIState \"active\"/\"done\" flag, `oAIState+0x3` 
   \ (AIData byte 0 — beast-out initiated flag) before returning 1.\n  The unconditional `mov r0, #1 ;\
   \ pop {r4-r7,pc}` epilogue means the function always returns 1 to its caller.\n  Snapshot filename `snap_beastsp_0180000_*`\
   \ and the AIData+AIState-r5+0x13 gating make this clearly the Beast-Out (Cross/BeastSP) per-frame kicker\
-  \ for the controlled Navi.\n"
+  \ for the controlled Navi.\n\nThe summary before the check on recorded calls (2026-12-25): Beast-Out\
+  \ AI/sub-behavior tick that, when not yet active, gates on chatbox state and either triggers the Beast-Out\
+  \ scenario or starts the timer-driven Beast-Out state, writing state bytes to the AIData/AIState pointed\
+  \ at by r5.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: only while\
+  \ chatbox flag 0x80 is clear.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +50,42 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_beastOut_checkOrInit_80897A6
+  result: 7 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 52 54 101 2066; beastsp_r2b 1 21 53 102
+  predictions:
+  - when: calls(chatbox_GetState_8045F4C) > 0 and result(chatbox_GetState_8045F4C, 0) == 0
+    then: after(u8(r5)) == 0x20 and calls(ow_freeMapObjectTrio) == 1 and calls(battleObject_beastOutTickCountdown_81421B2)
+      == 1
+    round: 2
+  - when: calls(chatbox_GetState_8045F4C) > 0 and result(chatbox_GetState_8045F4C, 0) == 0
+    then: calls(battle_clearEntryFlagAndMakeUnscalable_80468EC) == 1 and arg(battle_clearEntryFlagAndMakeUnscalable_80468EC,
+      0) == 1
+    round: 2
+  - when: u8(r5 + 0x13) != 0
+    then: stores() == 0 and calls(chatbox_mask_eFlags2009F38) == 0
+    round: 2
+  - when: u8(r5 + 0x13) == 0
+    then: calls(chatbox_mask_eFlags2009F38) >= 1 and arg(chatbox_mask_eFlags2009F38, 0) == 0x80
+    round: 2
+  - when: calls(chatbox_GetState_8045F4C) > 0 and result(chatbox_GetState_8045F4C, 0) != 0
+    then: after(u8(r5)) == 0xC and calls(battle_initBeastSpAIChipQueues) == 1 and calls(ow_freeMapObjectTrio)
+      == 0
+    round: 2
+  - when: calls(ai_setAIDataUnk18_8089CB0) > 0
+    then: arg(ai_setAIDataUnk18_8089CB0, 0) == 0xA and after(u16(r5 + 0x18)) == 0xA
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
 open_questions:
 - Exact identity of `sub_8089CB0` / `sub_8089D0E` / `sub_8089D26` / `sub_80468EC`; the function's behavior
   follows what they're documented as here.
@@ -62,3 +103,10 @@ changes:
   what: rename sub_80897A6 -> battleObject_beastOut_checkOrInit_80897A6
   where: bn6f ffe506a3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Beast-Out AI/sub-behavior tick that, when not yet active, gates on chatbox state and
+    either triggers the Beast-Out scenario or starts the timer-driven Beast-Out state, writing state bytes
+    to the AIData/AIState pointed at by r5.'
+  where: recomp
+  tool: tools/func_claims.py promote

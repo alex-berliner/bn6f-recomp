@@ -1,9 +1,14 @@
 name: battleObject_dispatchPhaseHandler_80BF56A
 address: '0x080BF56A'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_dispatchPhaseHandler_80BF56A. Runs the current phase handler of
-  a battle object by indexing a three-entry phase table with CurPhase.'
+status: confirmed
+summary: 'Proposed name: battleObject_dispatchPhaseHandler_80BF56A. Runs the current phase of a battle
+  object''s attack by CurPhase: 0 chases toward an enemy panel, 4 updates the falling impact, and 8 waits
+  60 frames and then destroys the object.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_dispatchPhaseHandler_80BF56A.
+  Runs the current phase handler of a battle object by indexing a three-entry phase table with CurPhase.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -34,6 +39,31 @@ evidence:
     selects the phase behaviour of a battle object.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchPhaseHandler_80BF56A
+  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 11 12 27 28; scn_w4b_r9_c111 1 2 11 12 27 28
+  predictions:
+  - when: '1'
+    then: calls(battle_chaseTowardEnemyPanelPhase) + calls(battle_fallingImpactObjectUpdate) + calls(object_wait60ThenDestroy)
+      == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(battle_chaseTowardEnemyPanelPhase) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 4
+    then: calls(battle_fallingImpactObjectUpdate) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 8
+    then: calls(object_wait60ThenDestroy) == 1
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact game-level name of the phase table is not in the context, so the name describes the dispatch
@@ -49,5 +79,11 @@ changes:
   what: rename sub_80BF56A -> battleObject_dispatchPhaseHandler_80BF56A
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_dispatchPhaseHandler_80BF56A. Runs the current phase handler
+    of a battle object by indexing a three-entry phase table with CurPhase.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BF56A

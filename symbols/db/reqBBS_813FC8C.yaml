@@ -1,42 +1,92 @@
 name: reqBBS_813FC8C
 address: '0x0813FC8C'
 kind: function
-status: probable
-summary: One step of the Request BBS state machine. It advances a counter, shows a text script when the slot check
-  passes, sends the request when chatbox flag bit 8 is set, and otherwise refreshes the idle sub-states.
+status: confirmed
+summary: 'One per-frame step of the Request BBS menu: if reqBBS_81408F0 returns a nonzero script index
+  it runs that Request BBS text script and sets the menu state byte at r5 to 0x44. Otherwise it checks
+  chatbox flag mask 0x8, and on the path that calls chatbox_8040818 switches the state byte to 0x14. It
+  redraws the menu and returns 0.'
+details: 'The summary before the check on recorded calls (2026-12-25): One step of the Request BBS state
+  machine. It advances a counter, shows a text script when the slot check passes, sends the request when
+  chatbox flag bit 8 is set, and otherwise refreshes the idle sub-states.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: ramps a counter in the menu''s
+  work data by 8 up to 0x40 (keeping counter>>4 beside it); if chatbox flag mask 0x8 is set (as the condition
+  for hiding); it hides the chatbox.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A counter at toolkit state offset 6 goes up by 8 while below 0x40, its high nibble is copied to offset
-    4, and the GUI byte at offset 9 is set to 0x1B. This is a timer-style step that runs on every call.
+  detail: A counter at toolkit state offset 6 goes up by 8 while below 0x40, its high nibble is copied
+    to offset 4, and the GUI byte at offset 9 is set to 0x1B. This is a timer-style step that runs on
+    every call.
   refs:
   - cport/src/game/reqBBS.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If reqBBS_81408F0 returns nonzero, the code runs chatbox_runScript on the request text archive, sets the
-    request byte to 0x44, and jumps to the idle refresh tail. reqBBS_81408F0 is described as validating PET/Navi
-    slot availability and chatbox state, which fits a prompt shown before sending.
+  detail: If reqBBS_81408F0 returns nonzero, the code runs chatbox_runScript on the request text archive,
+    sets the request byte to 0x44, and jumps to the idle refresh tail. reqBBS_81408F0 is described as
+    validating PET/Navi slot availability and chatbox state, which fits a prompt shown before sending.
   refs:
   - cport/src/game/reqBBS.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If chatbox_mask_eFlags2009F38(8) is set, the code calls reqBBS_813FE54 to load the entries, sets the request
-    state to 0x14, writes 0xF7, 4 and 0x40 into the toolkit state, and then calls reqBBS_813F8F0 and reqBBS_813FEB0.
-    The send branch matches reqBBS_813FD14.
+  detail: If chatbox_mask_eFlags2009F38(8) is set, the code calls reqBBS_813FE54 to load the entries,
+    sets the request state to 0x14, writes 0xF7, 4 and 0x40 into the toolkit state, and then calls reqBBS_813F8F0
+    and reqBBS_813FEB0. The send branch matches reqBBS_813FD14.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: reqBBS_subsystemCotnrol is the only listed caller, and its note only says the helper restores registers.
-    The caller side is thin, so the role is inferred mostly from the callees.
+  detail: reqBBS_subsystemCotnrol is the only listed caller, and its note only says the helper restores
+    registers. The caller side is thin, so the role is inferred mostly from the callees.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813FC8C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check reqBBS_813FC8C
+  result: 8 predictions held on every call that met their condition (14 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 22; beastsp_r2a 1 21; beastsp_r2b 1 22 244 277; beastsp_r4 1 18; beastsp_r6 1 2
+    21 43
+  predictions:
+  - when: '1'
+    then: calls(reqBBS_81408F0) == 1 and calls(chatbox_runScript) == (result(reqBBS_81408F0,0) != 0)
+    round: 2
+  - when: result(reqBBS_81408F0,0) != 0
+    then: arg(chatbox_runScript,1) == result(reqBBS_81408F0,0)
+    round: 2
+  - when: result(reqBBS_81408F0,0) != 0
+    then: after(u8(r5)) == 0x44
+    round: 2
+  - when: result(reqBBS_81408F0,0) == 0
+    then: any_arg(chatbox_mask_eFlags2009F38, 0, 8)
+    round: 2
+  - when: calls(chatbox_8040818) > 0
+    then: after(u8(r5)) == 0x14
+    round: 2
+  - when: '1'
+    then: calls(reqBBS_813F8F0) == 1
+    round: 2
+  - when: calls(chatbox_8040818) == 0
+    then: calls(reqBBS_8140588) == 1 and calls(reqBBS_81402CC) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- What the request states 0x14, 0x44, 0xF7 and 0x40 mean, why the counter stops at 0x40, and what chatbox flag bit
-  8 represents.
+- What the request states 0x14, 0x44, 0xF7 and 0x40 mean, why the counter stops at 0x40, and what chatbox
+  flag bit 8 represents.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -44,3 +94,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: One step of the Request BBS state machine. It advances a counter, shows a text script
+    when the slot check passes, sends the request when chatbox flag bit 8 is set, and otherwise refreshes
+    the idle sub-states.'
+  where: recomp
+  tool: tools/func_claims.py promote

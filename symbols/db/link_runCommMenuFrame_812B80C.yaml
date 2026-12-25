@@ -1,11 +1,25 @@
 name: link_runCommMenuFrame_812B80C
 address: '0x0812B80C'
 kind: function
-status: probable
-summary: 'Proposed name: link_runCommMenuFrame_812B80C. Comm menu frame: draws the battle bottom bar if
-  the 0x200BC30 first byte is 8, runs the handler selected by r5+2, runs battle_runFrameUpdate(0x12),
-  and calls the chip cursor routine (0xDA, 2) if that byte is nonzero; state 0x14 with substate 4 skips
-  the bar and the update.'
+status: confirmed
+summary: 'Proposed name: link_runCommMenuFrame_812B80C. Runs one frame of the link communication menu:
+  runs the step handler selected by the byte at r5+2 (step 0x10 goes to link_dispatchSubStateHandler_812BC14)
+  and, in the ordinary menu steps, runs battle_runFrameUpdate(0x12).'
+details: 'Earlier reading by a model, judged not quite right: Runs one frame of the link comm menu: draws
+  the bottom bar when needed, runs the sub-state handler picked by the state byte, and draws the chip
+  cursor while a link state is active.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: link_runCommMenuFrame_812B80C.
+  Comm menu frame: draws the battle bottom bar if the 0x200BC30 first byte is 8, runs the handler selected
+  by r5+2, runs battle_runFrameUpdate(0x12), and calls the chip cursor routine (0xDA, 2) if that byte
+  is nonzero; state 0x14 with substate 4 skips the bar and the update.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets up the custom chip cursor
+  (0xDA, 2) if that byte is nonzero; step handler selection for values of r5+2 other than 0x10.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -50,6 +64,30 @@ evidence:
   detail: HandleCommMenu81291E8, a confirmed comm menu dispatcher, refers to this function.
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check link_runCommMenuFrame_812B80C
+  result: 4 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_compare.a 0 1 2 3 4 5 6 7; link_compare.b 0
+  predictions:
+  - when: u8(r5 + 2) == 0x10
+    then: calls(link_dispatchSubStateHandler_812BC14) >= 1
+    round: 2
+  - when: u8(r5 + 2) != 0x14
+    then: calls(battle_drawBattleBottomBar) == (u8(0x200BC30) == 8)
+    round: 2
+  - when: u8(r5 + 2) != 0x14
+    then: calls(battle_runFrameUpdate) == 1 and arg(battle_runFrameUpdate, 0) == 0x12
+    round: 2
+  - when: '1'
+    then: calls(battleObject_setupCustomChipCursorState_803C59C) == (after(u8(0x200BC30)) != 0)
+    round: 2
 open_questions:
 - The context does not show what the values of the 0x200BC30 first byte stand for.
 sources:
@@ -75,8 +113,14 @@ changes:
   what: rename sub_812B80C -> link_runCommMenuFrame_812B80C
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs one frame of the link comm menu: draws
-  the bottom bar when needed, runs the sub-state handler picked by the state byte, and draws the chip
-  cursor while a link state is active.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: link_runCommMenuFrame_812B80C. Comm menu frame: draws the battle bottom
+    bar if the 0x200BC30 first byte is 8, runs the handler selected by r5+2, runs battle_runFrameUpdate(0x12),
+    and calls the chip cursor routine (0xDA, 2) if that byte is nonzero; state 0x14 with substate 4 skips
+    the bar and the update.; taken out as wrong against the assembly: draws the battle bottom bar when
+    the first byte at 0x200BC30 is 8'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_812B80C

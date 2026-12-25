@@ -3,9 +3,11 @@ address: '0x0801A5EE'
 kind: function
 previous_names:
 - sub_801A5EE
-status: probable
-summary: Per-tick handler that decrements and finishes a battle object's flashing/invisibility duration,
-  clearing the invis flag and playing the disappearance SFX.
+status: confirmed
+summary: 'Per-tick handler, active while battle flag bit 0 is set, for a battle object''s flashing/invisibility
+  period: ObjectFlags2 bit 0x2 starts a 0x78-tick period when the timer is idle, and while FlashingInvisTimer
+  is counting down the object keeps flag 0x200 set. When the timer is at zero it clears object flags 0x202,
+  playing sound 0x94 if the period has just run out and object flag 0x2 is set.'
 interface: '(r5 = BattleObjectPtr) -> void ; side effects: mutates FlashingInvisTimer and ObjectFlags1/ObjectFlags2
   of r5->CollisionDataPtr; may call PlaySoundEffect(0x94)'
 details: "1. Reads oBattleState_Unk_32 via battle_getFlags; if bit 0 is clear, returns immediately (no\
@@ -22,7 +24,9 @@ details: "1. Reads oBattleState_Unk_32 via battle_getFlags; if bit 0 is clear, r
   \ effect (e.g. invisibility chips like Invisible).\ndetails: |\n  Note: step 5 and step 7 above share\
   \ the loc_801A632 label; the PlaySoundEffect + object_clearFlag(0x202) pair is the \"invis expired\"\
   \ branch (timer hit 0 and object was actually invisible), while the bgt branch at loc_801A63A is \"\
-  still flashing, keep the FLASHING flag set\".\n"
+  still flashing, keep the FLASHING flag set\".\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Per-tick handler that decrements and finishes a battle object's flashing/invisibility duration, clearing\
+  \ the invis flag and playing the disappearance SFX.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -55,6 +59,57 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_handleFlashingInvisTick_801A5EE
+  result: 9 predictions held on every call that met their condition (20 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 95165; beastsp_r6 1509; scn_n_r11_ai3 216 218 454; scn_r4_boss1 699; scn_st_r11_gs
+    115 182 183 301; scn_w4b_bxa_dustf3 101 102 1299 1773 2011; scn_w4b_r9_c122 1 101 555 557 793
+  predictions:
+  - when: result(battle_getFlags,0) & 1 and CollisionData(BattleObject(r5).CollisionDataPtr).FlashingInvisTimer
+      > 0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).FlashingInvisTimer) == CollisionData(BattleObject(r5).CollisionDataPtr).FlashingInvisTimer
+      - 1
+    round: 2
+  - when: result(battle_getFlags,0) & 1 and CollisionData(BattleObject(r5).CollisionDataPtr).FlashingInvisTimer
+      > 1
+    then: any_arg(object_setFlag1,0,0x200) and calls(object_clearFlag) == 0 and after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1)
+      & 0x200 != 0
+    round: 2
+  - when: result(battle_getFlags,0) & 1 and CollisionData(BattleObject(r5).CollisionDataPtr).FlashingInvisTimer
+      == 1
+    then: any_arg(object_clearFlag,0,0x202) and calls(object_setFlag1) == 0 and after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1)
+      & 0x202 == 0
+    round: 2
+  - when: result(battle_getFlags,0) & 1
+    then: calls(PlaySoundEffect) == (1 if (CollisionData(BattleObject(r5).CollisionDataPtr).FlashingInvisTimer
+      == 1 and CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 2) else 0)
+    round: 2
+  - when: calls(PlaySoundEffect) > 0
+    then: arg(PlaySoundEffect,0) == 0x94
+    round: 2
+  - when: result(battle_getFlags,0) & 1 and CollisionData(BattleObject(r5).CollisionDataPtr).FlashingInvisTimer
+      == 0 and CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags2 & 2
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).FlashingInvisTimer) == 0x77
+    round: 2
+  - when: result(battle_getFlags,0) & 1 and CollisionData(BattleObject(r5).CollisionDataPtr).FlashingInvisTimer
+      == 0 and not (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags2 & 2)
+    then: any_arg(object_clearFlag,0,0x202) and after(CollisionData(BattleObject(r5).CollisionDataPtr).FlashingInvisTimer)
+      == 0
+    round: 2
+  - when: result(battle_getFlags,0) & 1
+    then: any_arg(object_clearFlag2,0,2) and after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags2)
+      & 2 == 0
+    round: 2
+  - when: not (result(battle_getFlags,0) & 1)
+    then: stores() == 0
+    round: 2
 open_questions:
 - Exact semantics of ObjectFlags2 bit 0x2 (seed trigger) and the global BattleState Unk_32 bit 0 (master
   enable) — confirming them requires matching the flag names in the enum with the code's effect; the assembly
@@ -72,3 +127,9 @@ changes:
   what: rename sub_801A5EE -> battleObject_handleFlashingInvisTick_801A5EE
   where: bn6f 00be3514
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-tick handler that decrements and finishes a battle object''s flashing/invisibility
+    duration, clearing the invis flag and playing the disappearance SFX.'
+  where: recomp
+  tool: tools/func_claims.py promote

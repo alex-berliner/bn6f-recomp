@@ -1,9 +1,20 @@
 name: battleObject_spawnPanelEffects_801BD3C
 address: '0x0801BD3C'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_spawnPanelEffects_801BD3C. Spawns an effect object on a set of battle
-  panels, chosen by an offset list or by a panel flag filter, mirrored to the object''s side.'
+status: confirmed
+summary: 'Proposed name: battleObject_spawnPanelEffects_801BD3C. Spawns battle panel effect objects: it
+  gets the side direction for r4 and, when bit 7 of r3 is clear, checks panels for validity and spawns
+  an effect at the coordinates of valid ones, with height r7 and parameters r2.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_spawnPanelEffects_801BD3C.
+  Spawns an effect object on a set of battle panels, chosen by an offset list or by a panel flag filter,
+  mirrored to the object''s side.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: its low 7 bits pick the list;
+  each offset is added to the panel (r0, r1); with the column offset mirrored by the side direction; a
+  list number of 0 spawns nothing.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -30,6 +41,37 @@ evidence:
     call at its coordinates from object_getCoordinatesForPanels.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnPanelEffects_801BD3C
+  result: 5 predictions held on every call that met their condition (16 different calls from 12 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1 3; beastsp_r6 1 4; beastsp_r8 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1;
+    scn_n_r11_aie 1; scn_pa_r9_3 1 2; scn_w4b_r9_bomb 1 2; scn_w4b_r9_c111 1; story5 1; story8 1
+  predictions:
+  - when: (r3 & 0x80) == 0 and calls(object_isValidPanel) > 0 and result(object_isValidPanel, 0) == 1
+    then: calls(spawn_t1_0x0_EffectObject) >= 1 and arg(object_getCoordinatesForPanels, 0) == arg(object_isValidPanel,
+      0) and arg(object_getCoordinatesForPanels, 1) == arg(object_isValidPanel, 1)
+    round: 2
+  - when: (r3 & 0x80) == 0
+    then: calls(spawn_t1_0x0_EffectObject) <= calls(object_isValidPanel) and calls(object_getCoordinatesForPanels)
+      == calls(spawn_t1_0x0_EffectObject)
+    round: 2
+  - when: '1'
+    then: calls(object_getAllianceDirection) >= 1 and arg(object_getAllianceDirection, 0) == r4
+    round: 2
+  - when: (r3 & 0x80) == 0 and calls(spawn_t1_0x0_EffectObject) > 0
+    then: arg(spawn_t1_0x0_EffectObject, 1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject,
+      2) == result(object_getCoordinatesForPanels, 1)
+    round: 2
+  - when: (r3 & 0x80) == 0 and calls(spawn_t1_0x0_EffectObject) > 0
+    then: arg(spawn_t1_0x0_EffectObject, 4) == r2 and arg(spawn_t1_0x0_EffectObject, 3) == r7
+    round: 2
 readable_c: cport/src/game/asm00_2_801B9E6.c
 open_questions:
 - The exact effect type spawned and the specific attacks that use each spec mode are not fully known from
@@ -45,5 +87,11 @@ changes:
   what: rename sub_801BD3C -> battleObject_spawnPanelEffects_801BD3C
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_spawnPanelEffects_801BD3C. Spawns an effect object on a set
+    of battle panels, chosen by an offset list or by a panel flag filter, mirrored to the object''s side.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801BD3C

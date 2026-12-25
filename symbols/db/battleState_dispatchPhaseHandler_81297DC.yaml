@@ -1,12 +1,12 @@
 name: battleState_dispatchPhaseHandler_81297DC
 address: '0x081297DC'
 kind: function
-status: probable
-summary: 'Proposed name: battleState_dispatchPhaseHandler_81297DC. Battle-state dispatcher. Reads the state byte
-  at r5+3, calls the matching handler from the table at off_81297F4, then calls battle_runFrameUpdate with message
-  0x12.'
-interface: 'void sub_81297DC(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) -> u32 r5, u32 r8, u32 r9, u32 r10, u32 r11,
-  u32 r12. Clobbers: n, z, c, v, r0, r1, r2, r3, r4, r6, r7, lr. Preserves: none.'
+status: confirmed
+summary: 'Proposed name: battleState_dispatchPhaseHandler_81297DC. Per-frame dispatcher of a battle menu
+  screen: the step byte at r5+3 selects a handler (steps 0, 4, 8 and 16 go to sub_8129808, sub_812982C,
+  menu_verticalListTickInput_8129870 and sub_81298F8). It also calls battle_runFrameUpdate with 0x12.'
+interface: 'void sub_81297DC(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10) -> u32 r5, u32 r8, u32 r9, u32 r10,
+  u32 r11, u32 r12. Clobbers: n, z, c, v, r0, r1, r2, r3, r4, r6, r7, lr. Preserves: none.'
 details: 'Pushes lr for the tail call. Loads the base of the handler table at off_81297F4 (= off_81297F4),
 
   indexes it by the unsigned byte at r5+3 (interpreted as a table slot 0..4), and indirect-calls
@@ -31,6 +31,15 @@ details: 'Pushes lr for the tail call. Loads the base of the handler table at of
 
   battle-action / phase selector rather than a pure phase number.
 
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battleState_dispatchPhaseHandler_81297DC.
+  Battle-state dispatcher. Reads the state byte at r5+3, calls the matching handler from the table at
+  off_81297F4, then calls battle_runFrameUpdate with message 0x12.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the fifth handler (step 12);
+  the handlers come from the table at off_81297F4.
+
   '
 evidence:
 - method: readable-c
@@ -39,15 +48,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 84' --file inbox_farm_84.c sub_81297DC
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 84' --file inbox_farm_84.c
+    sub_81297DC
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_81297DC
 
     ./wf verify --function sub_81297DC --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261011-224100-verify-5)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-224100-verify-5)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -68,14 +78,15 @@ evidence:
   reproduce: grep -l '^081297dc ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads the byte at r5+3, indexes the five-entry table off_81297F4 with it, and indirect-calls the chosen
-    handler. It then calls battle_runFrameUpdate with r0 = 0x12.
+  detail: Reads the byte at r5+3, indexes the five-entry table off_81297F4 with it, and indirect-calls
+    the chosen handler. It then calls battle_runFrameUpdate with r0 = 0x12.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its table entries include sub_8129808 and sub_812982C, which both work on battle objects or battle state.
-    The caller menu_screens3Dispatch is a menu state dispatcher, so the wider context is not fully clear.
+  detail: Its table entries include sub_8129808 and sub_812982C, which both work on battle objects or
+    battle state. The caller menu_screens3Dispatch is a menu state dispatcher, so the wider context is
+    not fully clear.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81297DC|battleState_dispatchPhaseHandler_81297DC'
@@ -83,17 +94,17 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads the byte at [r5,#3], indexes the table at off_81297F4 with it, and calls the handler
-    with mov lr, pc and bx r0. The handler returns to the instruction after bx.
+  detail: The assembly loads the byte at [r5,#3], indexes the table at off_81297F4 with it, and calls
+    the handler with mov lr, pc and bx r0. The handler returns to the instruction after bx.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81297DC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: After the handler returns, the code sets r0 to 0x12 and calls battle_runFrameUpdate. The entry names this
-    callee sub_812B25C, which the generated wrapper also maps to battle_runFrameUpdate, so the posting of message
-    0x12 matches.
+  detail: After the handler returns, the code sets r0 to 0x12 and calls battle_runFrameUpdate. The entry
+    names this callee sub_812B25C, which the generated wrapper also maps to battle_runFrameUpdate, so
+    the posting of message 0x12 matches.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
@@ -104,10 +115,37 @@ evidence:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller menu_screens3Dispatch is a state-machine dispatcher that jumps through a table by a state byte,
-    the same pattern used here.
+  detail: The caller menu_screens3Dispatch is a state-machine dispatcher that jumps through a table by
+    a state byte, the same pattern used here.
   refs:
   - cport/src/game/asm33_81263D0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleState_dispatchPhaseHandler_81297DC
+  result: 5 predictions held on every call that met their condition (14 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 1 2 9 10 15 16 62 63 263 264; scn_w4m_comm 15 16 54 55
+  predictions:
+  - when: u8(r5 + 3) == 0
+    then: calls(sub_8129808) >= 1
+    round: 2
+  - when: u8(r5 + 3) == 4
+    then: calls(sub_812982C) >= 1
+    round: 2
+  - when: u8(r5 + 3) == 8
+    then: calls(menu_verticalListTickInput_8129870) >= 1
+    round: 2
+  - when: u8(r5 + 3) == 16
+    then: calls(sub_81298F8) >= 1
+    round: 2
+  - when: '1'
+    then: any_arg(battle_runFrameUpdate, 0, 0x12)
+    round: 2
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm33_81263D0.c
@@ -137,13 +175,21 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleState_dispatchPhaseHandler_81297DC. Battle-state dispatcher. Reads
+    the state byte at r5+3, calls the matching handler from the table at off_81297F4, then calls battle_runFrameUpdate
+    with message 0x12.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
 open_questions:
 - What does the byte at r5+3 actually represent (action id, phase index, sub-state)?
 - What is the meaning of battle message 0x12 posted after every slot handler?
-- Why are only r5, r8, r9, r10, r11, r12 returned live to the caller (i.e. contract for post-dispatch result)?
+- Why are only r5, r8, r9, r10, r11, r12 returned live to the caller (i.e. contract for post-dispatch
+  result)?
 - Does the order of r1 = state_byte matter, since r1 is also passed as argument slot?
 sources:
 - tools/wf run convert-20261011-224100
@@ -178,12 +224,12 @@ signature:
   - 'r6: readable: battle_dispatch_and_post(u32 r6) in cport/src/game/asm33_81263D0.c'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
   - 'r7: readable: battle_dispatch_and_post(u32 r7) in cport/src/game/asm33_81263D0.c'
-  - 'model minimax/MiniMax-M3: Dropped r4, r6, r7 from upper bound: callee sub_812B25C reads only r0 (set here),
-    and the jump-table dispatch reads r0/r1 derived from r5; r4/r6/r7 are never used by this function.'
+  - 'model minimax/MiniMax-M3: Dropped r4, r6, r7 from upper bound: callee sub_812B25C reads only r0 (set
+    here), and the jump-table dispatch reads r0/r1 derived from r5; r4/r6/r7 are never used by this function.'
   - 'disagreement: drops r4, which it passes unchanged to sub_812B25C (an argument there)'
   - 'disagreement: drops r6, which it passes unchanged to sub_812B25C (an argument there)'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:03c198560eb36004

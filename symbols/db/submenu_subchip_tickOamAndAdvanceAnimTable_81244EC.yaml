@@ -3,9 +3,10 @@ address: '0x081244EC'
 kind: function
 previous_names:
 - sub_81244EC
-status: probable
-summary: Sub-chip submenu per-frame OAM tick — queues an OAM entry from a sprite/animation row table,
-  advances the local anim timer, and on expiry looks up the next anim row.
+status: confirmed
+summary: 'Sub-chip submenu animation tick: when the byte at r5+0xC is nonzero, it queues an OAM entry
+  for the frame at r5+0xD, positioned by the halfword at r5+0x14, and counts down the timer at r5+0x12;
+  when the timer reaches zero it takes the next frame and duration from the animation table dword_8123F3C.'
 interface: '(r5 = submenu state base, r10 = toolkit) -> void (out only preserves r5) ; side effects: writes
   OAM via battleObject_queueOamFromTableRow_811FAF4, mutates r5+0xc/0xd/0x12'
 details: "Reads r5+0xc; if it's 0 the function returns without doing anything (\"active\" flag gate).\n\
@@ -19,7 +20,11 @@ details: "Reads r5+0xc; if it's 0 the function returns without doing anything (\
   \ (next anim row) and the new timer duration is stored at r5+0x12.\n  Net effect each call: if the timer\
   \ is enabled, push one sprite frame and either decrement the per-frame timer or roll to the next anim\
   \ index + reset timer.\n  Callers (submenu_subchip_81240BC, submenu_subchip_81240D0, submenu_subchip_8124350)\
-  \ all feed it the same SubMenu pointer in r5 and toolkit in r10.\n"
+  \ all feed it the same SubMenu pointer in r5 and toolkit in r10.\n\nThe summary before the check on\
+  \ recorded calls (2026-12-25): Sub-chip submenu per-frame OAM tick — queues an OAM entry from a sprite/animation\
+  \ row table, advances the local anim timer, and on expiry looks up the next anim row.\n\nRead from the\
+  \ code, not shown by the recorded calls tested on 2026-12-25: only while the byte at r5+0xC is nonzero\
+  \ (the zero case was never tested).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +49,37 @@ evidence:
 
     '
   result: battles1, beastsp, fuzz, maps, menus3, story4, story6
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_subchip_tickOamAndAdvanceAnimTable_81244EC
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 6; beastsp_r5 6; beastsp_r6 1 6; scn_w4m_unl 1
+  predictions:
+  - when: u8(r5 + 0xc) != 0
+    then: calls(battleObject_queueOamFromTableRow_811FAF4) == 1
+    round: 2
+  - when: u8(r5 + 0xc) != 0
+    then: arg(battleObject_queueOamFromTableRow_811FAF4, 2) == u8(r5 + 0xd) and arg(battleObject_queueOamFromTableRow_811FAF4,
+      0) == (0x40000 | (u16(r5 + 0x14) * 16 + 0x30))
+    round: 2
+  - when: u8(r5 + 0xc) != 0 and u8(r5 + 0x12) != 1
+    then: after(u8(r5 + 0x12)) == (u8(r5 + 0x12) - 1) & 0xFF and unchanged(u8(r5 + 0xd)) and calls(battleObject_advanceAnimTableBy0xFF_8120CC8)
+      == 0
+    round: 2
+  - when: u8(r5 + 0xc) != 0 and u8(r5 + 0x12) == 1
+    then: calls(battleObject_advanceAnimTableBy0xFF_8120CC8) == 1 and arg(battleObject_advanceAnimTableBy0xFF_8120CC8,
+      1) == dword_8123F3C
+    round: 2
+  - when: u8(r5 + 0xc) != 0 and u8(r5 + 0x12) == 1
+    then: after(u8(r5 + 0xd)) == result(battleObject_advanceAnimTableBy0xFF_8120CC8, 0) & 0xFF and after(u8(r5
+      + 0x12)) == result(battleObject_advanceAnimTableBy0xFF_8120CC8, 1) & 0xFF
+    round: 2
 open_questions:
 - Which exact OAM sprite table byte_8123F34 corresponds to for the sub-chip submenu is unverified; identifying
   it would let us rename r5+0xc (enable) and r5+0xd (anim row) to actual field names and probably drop
@@ -62,6 +98,12 @@ changes:
   what: rename sub_81244EC -> submenu_subchip_tickOamAndAdvanceAnimTable_81244EC
   where: bn6f 6a79e2de
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sub-chip submenu per-frame OAM tick — queues an OAM entry from a sprite/animation row
+    table, advances the local anim timer, and on expiry looks up the next anim row.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:1fad638ef501fd88
   range: 0x081244EC-0x0812453C

@@ -3,8 +3,9 @@ address: '0x08003E98'
 kind: function
 previous_names:
 - sub_8003E98
-status: probable
-summary: Records the current queued-sprite palette count into group slot 1 once per frame, then returns.
+status: confirmed
+summary: Scene step that records the current queued-sprite palette count into sprite palette group slot
+  1 by calling sprite_recordPaletteCountToGroupSlot_80028C0 with 1.
 interface: '() -> r0 = 1 ; side effects: writes byte_200F389 + 1 to sprite group counter; tail-only dead
   init branch is unreachable'
 details: "Entry is push {lr}; mov r0, #1; bl sprite_recordPaletteCountToGroupSlot_80028C0; pop {pc}.\n\
@@ -14,7 +15,9 @@ details: "Entry is push {lr}; mov r0, #1; bl sprite_recordPaletteCountToGroupSlo
   \ is unreachable tail code (after the function has already returned via pop {pc}). The tail would have\
   \ iterated 0x20 T1BattleObject entries starting at eT1BattleObject0 and zeroed object_sprite+0x24 of\
   \ each, but no caller reaches it because of the pop {pc}.\n  Lives across all the overworld/PET/battle\
-  \ per-frame handlers that pass lr through.\n"
+  \ per-frame handlers that pass lr through.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Records the current queued-sprite palette count into group slot 1 once per frame, then returns.\n\n\
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the slot is the byte at 0x200F38A.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -35,6 +38,25 @@ evidence:
   note: 'Proposed name (pending rename): scene_perFrame_paletteGroupRecordInit_8003E98
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check scene_perFrame_paletteGroupRecordInit_8003E98
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: calls(sprite_recordPaletteCountToGroupSlot_80028C0) == 1 and arg(sprite_recordPaletteCountToGroupSlot_80028C0,
+      0) == 1
+    round: 2
+  - when: '1'
+    then: stores() <= 1 and unchanged(u8(0x200F389))
+    round: 2
 open_questions:
 - Why this palette group count needs recording on every per-frame pipeline step (battle, overworld, PET,
   scenario, chatbox) -- looks like a per-frame sprite palette bookkeeping sweep across all of these subsystems.
@@ -52,6 +74,12 @@ changes:
   what: rename sub_8003E98 -> scene_perFrame_paletteGroupRecordInit_8003E98
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Records the current queued-sprite palette count into group slot 1 once per frame, then
+    returns.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:4cce9cad1ba7ea3c
   range: 0x08003E98-0x08004218

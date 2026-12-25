@@ -1,23 +1,53 @@
 name: getCurChipInBattleHand_8010004
 address: '0x08010004'
 kind: function
-status: probable
-summary: Returns the chip ID from the battle hand of the battle object's alliance that is currently in use.
+status: confirmed
+summary: 'Returns the chip ID currently in use from the battle hand of the battle object''s alliance:
+  the hand''s first byte is the current position, and the halfword chip IDs start at offset 2.'
+details: 'The summary before the check on recorded calls (2026-12-25): Returns the chip ID from the battle
+  hand of the battle object''s alliance that is currently in use.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads the alliance byte from the battle object, calls getBattleHandAddr_8010018 to get that alliance's
-    hand address, reads the count byte at offset 0, and returns the halfword at offset 2 plus twice the count.
+  detail: The code loads the alliance byte from the battle object, calls getBattleHandAddr_8010018 to
+    get that alliance's hand address, reads the count byte at offset 0, and returns the halfword at offset
+    2 plus twice the count.
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its callers aiTrySelectChipFromHand_801336C, battle_aiPlayerUseChipAction_8017AB4 and playerAI_stepTryAttackChipOnTarget
-    describe acting on the chip waiting in hand or the currently selected chip, which matches a lookup of the current
-    chip.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'getCurChipInBattleHand_8010004' bn6f | grep -v '// symdb:'
+    describe acting on the chip waiting in hand or the currently selected chip, which matches a lookup
+    of the current chip.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'getCurChipInBattleHand_8010004' bn6f | grep
+    -v '// symdb:'
   result: '10 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check getCurChipInBattleHand_8010004
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8
+    1
+  predictions:
+  - when: '1'
+    then: out(r0) == u16(result(getBattleHandAddr_8010018,0) + 2 + 2 * u8(result(getBattleHandAddr_8010018,0)))
+    round: 2
+  - when: '1'
+    then: calls(getBattleHandAddr_8010018) == 1 and arg(getBattleHandAddr_8010018,0) == BattleObject(r5).Alliance
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
-- The offset computed is 2 plus twice the count, which is the slot just past the last counted chip. It is not clear
-  from this context whether the hand stores the current chip there or whether the layout works another way.
+- The offset computed is 2 plus twice the count, which is the slot just past the last counted chip. It
+  is not clear from this context whether the hand stores the current chip there or whether the layout
+  works another way.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -25,3 +55,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns the chip ID from the battle hand of the battle object''s alliance that is currently
+    in use.'
+  where: recomp
+  tool: tools/func_claims.py promote

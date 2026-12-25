@@ -1,44 +1,99 @@
 name: chatbox_8042B38
 address: '0x08042B38'
 kind: function
-status: probable
-summary: 'Runs one Zenny step of a chatbox script: gives Zenny, takes Zenny, protects Zenny, or compares the protected
-  Zenny with the operand and picks a follow-up script entry.'
+status: confirmed
+summary: Runs a chatbox script's command that gives (subcommand 0x0E) or takes (0x0F) the Zenny amount
+  written in the command; giving also plays sound 0x73, and an amount of 0xFFFFFFFF gives the value in
+  the chatbox's TextParam3, which receives the amount given. When the script entry selected by the result
+  is 0xFF it moves past the 9-byte command, and it returns 1.
+details: 'The summary before the check on recorded calls (2026-12-25): Runs one Zenny step of a chatbox
+  script: gives Zenny, takes Zenny, protects Zenny, or compares the protected Zenny with the operand and
+  picks a follow-up script entry.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: picks a follow-up script entry
+  by the result when that entry is not 0xFF.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_EF_checkflag dispatches script opcodes through a jump table, and this handler is one of the entries
-    it reaches. The readable C for this function is only a thin wrapper around run_chatbox_command, so the real
-    behaviour comes from the assembly.
+  detail: chatbox_EF_checkflag dispatches script opcodes through a jump table, and this handler is one
+    of the entries it reaches. The readable C for this function is only a thin wrapper around run_chatbox_command,
+    so the real behaviour comes from the assembly.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_8042B38' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The sub-opcode at script+1 minus 0x0E selects one of three paths. Case 0 calls GiveZenny and case 1 calls
-    TakeZenny, both with a 4-byte little-endian amount at script+2..5. If that amount is 0xFFFFFFFF, the stored
-    value at chatbox ParamC is used instead. Case 2 calls protectZenny_803D02C and advances the script by 6 bytes.
+  detail: The sub-opcode at script+1 minus 0x0E selects one of three paths. Case 0 calls GiveZenny and
+    case 1 calls TakeZenny, both with a 4-byte little-endian amount at script+2..5. If that amount is
+    0xFFFFFFFF, the stored value at chatbox ParamC is used instead. Case 2 calls protectZenny_803D02C
+    and advances the script by 6 bytes.
   refs:
   - cport/src/game/chatbox.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The cases 0 and 1 play sound effect SOUND_UNK_73 after the Zenny call and then read a follow-up byte at
-    script+6 as a chatbox script ID. A value of 0xFF skips the 9-byte entry. Any other value is passed to chatbox_config_80408D0.
+  detail: The cases 0 and 1 play sound effect SOUND_UNK_73 after the Zenny call and then read a follow-up
+    byte at script+6 as a chatbox script ID. A value of 0xFF skips the 9-byte entry. Any other value is
+    passed to chatbox_config_80408D0.
   refs:
   - cport/src/game/chatbox.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Any other sub-opcode calls protectedZennyOrZero_803D06C and compares its result with the operand. Equal,
-    greater, and less pick follow-up bytes at script+6, +7, or +8. This looks like a three-way branch on the protected
-    Zenny amount.
+  detail: Any other sub-opcode calls protectedZennyOrZero_803D06C and compares its result with the operand.
+    Equal, greater, and less pick follow-up bytes at script+6, +7, or +8. This looks like a three-way
+    branch on the protected Zenny amount.
   refs:
   - cport/src/game/chatbox.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_8042B38
+  result: 9 predictions held on every call that met their condition (15 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 15 17; beastsp_r2a 1 3; beastsp_r2b 1 3 8 15 16; beastsp_r6 1; scn_w4m_bc 1; story2
+    1; story5 1; story9 1
+  predictions:
+  - when: u8(r4 + 1) == 0x0e
+    then: calls(GiveZenny) == 1 and calls(TakeZenny) == 0
+    round: 2
+  - when: u8(r4 + 1) == 0x0f
+    then: calls(TakeZenny) == 1 and calls(GiveZenny) == 0 and arg(TakeZenny, 0) == u8(r4+2) + (u8(r4+3)
+      << 8) + (u8(r4+4) << 16) + (u8(r4+5) << 24)
+    round: 2
+  - when: u8(r4 + 1) == 0x0e and u8(r4+2) + (u8(r4+3) << 8) + (u8(r4+4) << 16) + (u8(r4+5) << 24) != 0xffffffff
+    then: arg(GiveZenny, 0) == u8(r4+2) + (u8(r4+3) << 8) + (u8(r4+4) << 16) + (u8(r4+5) << 24)
+    round: 2
+  - when: u8(r4 + 1) == 0x0e and u8(r4+2) + (u8(r4+3) << 8) + (u8(r4+4) << 16) + (u8(r4+5) << 24) == 0xffffffff
+    then: arg(GiveZenny, 0) == Chatbox(r5).TextParam3
+    round: 2
+  - when: u8(r4 + 1) == 0x0e
+    then: after(Chatbox(r5).TextParam3) == arg(GiveZenny, 0)
+    round: 2
+  - when: u8(r4 + 1) in [0x0e, 0x0f]
+    then: any_arg(PlaySoundEffect, 0, 0x73) == (u8(r4 + 1) == 0x0e) and calls(PlaySoundEffect) == (u8(r4
+      + 1) == 0x0e)
+    round: 2
+  - when: u8(r4 + 1) == 0x0e and u8(r4 + 6 + result(GiveZenny, 0)) == 0xff
+    then: out(r4) == r4 + 9
+    round: 2
+  - when: u8(r4 + 1) == 0x0f and u8(r4 + 6 + result(TakeZenny, 0)) == 0xff
+    then: out(r4) == r4 + 9
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- The exact script byte layout and the meaning of the 0xFF skip value are inferred from the code, not from a format
-  document. The chatbox_config_80408D0 callee is not in the callee list here, so its role is only taken from its
-  comment.
+- The exact script byte layout and the meaning of the 0xFF skip value are inferred from the code, not
+  from a format document. The chatbox_config_80408D0 callee is not in the callee list here, so its role
+  is only taken from its comment.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -46,3 +101,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Runs one Zenny step of a chatbox script: gives Zenny, takes Zenny, protects Zenny, or
+    compares the protected Zenny with the operand and picks a follow-up script entry.'
+  where: recomp
+  tool: tools/func_claims.py promote

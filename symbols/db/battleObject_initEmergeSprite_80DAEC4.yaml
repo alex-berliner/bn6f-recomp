@@ -1,10 +1,20 @@
 name: battleObject_initEmergeSprite_80DAEC4
 address: '0x080DAEC4'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_initEmergeSprite_80DAEC4. Sets up a battle object before it emerges:
-  snaps it to its panel, sinks it below the floor, loads its sprite and palette, then sets it to update
-  either paused on the panel (Param1 is 0) or animating (Param1 is nonzero).'
+status: confirmed
+summary: 'Proposed name: battleObject_initEmergeSprite_80DAEC4. Sets up a battle object that is about
+  to emerge: snaps it to its panel, sinks it below the floor according to Param2, and loads its sprite
+  without a shadow, with animation 0 and palette 0. It then puts the object into the update state, at
+  action 0 when Param1 is nonzero.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_initEmergeSprite_80DAEC4.
+  Sets up a battle object before it emerges: snaps it to its panel, sinks it below the floor, loads its
+  sprite and palette, then sets it to update either paused on the panel (Param1 is 0) or animating (Param1
+  is nonzero).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: at action 4 if Param1 is 0.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -49,6 +59,39 @@ evidence:
     with the assembly.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initEmergeSprite_80DAEC4
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1 2; scn_w4b_r9_c121 1 2
+  predictions:
+  - when: BattleObject(r5).Param1 != 0
+    then: after(BattleObject(r5).CurState) == 4 and after(BattleObject(r5).CurAction) == 0 and after(u16(r5
+      + 10)) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1 and arg(object_setCoordinatesFromPanels, 5) == r5
+    round: 2
+  - when: '1'
+    then: calls(battle_sinkObjectByParam2) == 1 and signed(after(BattleObject(r5).ZCoord), 32) <= 0
+    round: 2
+  - when: '1'
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == 0x54
+      and calls(sprite_noShadow) == 1
+    round: 2
+  - when: '1'
+    then: arg(sprite_setAnimation, 0) == 0 and arg(sprite_setPalette, 0) == 0 and after(BattleObject(r5).CurAnim)
+      == 0
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Flags) & 2 == 2
+    round: 2
 open_questions:
 - The exact emerge animation and what Param1 selects are not fully confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -71,5 +114,12 @@ changes:
   what: rename sub_80DAEC4 -> battleObject_initEmergeSprite_80DAEC4
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_initEmergeSprite_80DAEC4. Sets up a battle object before
+    it emerges: snaps it to its panel, sinks it below the floor, loads its sprite and palette, then sets
+    it to update either paused on the panel (Param1 is 0) or animating (Param1 is nonzero).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DAEC4

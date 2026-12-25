@@ -1,10 +1,21 @@
 name: battleObject_runPerFrameUpdate_80DB148
 address: '0x080DB148'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_runPerFrameUpdate_80DB148. Runs one frame of a battle object: sets
-  its visible header bit, clears its final palette, resolves a queued hit, counts down its timer, runs
-  the action handler from table off_80DB174, updates its sprite, and presents its collision data.'
+  its visible header bit, clears its final palette, resolves a queued hit and runs its timer countdown.
+  It then runs the object''s action handler from table off_80DB174, updates its sprite and presents its
+  collision data.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runPerFrameUpdate_80DB148.
+  Runs one frame of a battle object: sets its visible header bit, clears its final palette, resolves a
+  queued hit, counts down its timer, runs the action handler from table off_80DB174, updates its sprite,
+  and presents its collision data.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the countdown is of Timer2
+  (only the call to the countdown helper was tested).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -39,6 +50,39 @@ evidence:
     entries, so the AI runs through the action dispatch rather than as a separate direct call.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runPerFrameUpdate_80DB148
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2; scn_w4b_r9_c122 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_updateAction) == 1 and arg(object_updateAction, 0) == 0x80DB174
+    round: 2
+  - when: after(BattleObject(r5).Flags) != 0
+    then: after(BattleObject(r5).Flags) & 2 == 2
+    round: 2
+  - when: '1'
+    then: calls(sprite_clearFinalPalette) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_resolveCollisionHit) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_objectTimerCountdown) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_updateSprite) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_presentCollisionData) == 1
+    round: 2
 open_questions:
 - The exact role of the flag bit 2 it sets on the object's flags byte is not clear from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -61,5 +105,12 @@ changes:
   what: rename sub_80DB148 -> battleObject_runPerFrameUpdate_80DB148
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_runPerFrameUpdate_80DB148. Runs one frame of a battle object:
+    sets its visible header bit, clears its final palette, resolves a queued hit, counts down its timer,
+    runs the action handler from table off_80DB174, updates its sprite, and presents its collision data.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DB148

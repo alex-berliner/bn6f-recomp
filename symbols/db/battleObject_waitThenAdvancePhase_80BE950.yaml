@@ -1,9 +1,18 @@
 name: battleObject_waitThenAdvancePhase_80BE950
 address: '0x080BE950'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_waitThenAdvancePhase_80BE950. Waits 10 frames once the pending words
-  are clear, then moves the battle object to its next phase.'
+status: confirmed
+summary: 'Proposed name: battleObject_waitThenAdvancePhase_80BE950. A battle object''s timed phase step:
+  once started it counts Timer down, and when it expires clears Timer2 and moves the object to phase 0x0C
+  with PhaseInitialized cleared.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_waitThenAdvancePhase_80BE950.
+  Waits 10 frames once the pending words are clear, then moves the battle object to its next phase.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: once ExtraWord6c and ExtraWord70
+  are both zero; waits 10 frames (the starting call included).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +37,28 @@ evidence:
     counts it down. When the timer runs out it clears Timer2 and writes phase 0xC into CurPhaseAndPhaseInitialized.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_waitThenAdvancePhase_80BE950
+  result: 3 predictions held on every call that met their condition (10 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 225 226 234; scn_c12_1 87; scn_w4b_r9_c121 1 225 226 227 234
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurPhase) == 0x0C and after(BattleObject(r5).Timer) == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase,
+      BattleObject(r5).PhaseInitialized)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).Timer2) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - What the pending words at ExtraVars +0xC and +0x10 hold is not shown in the context.
@@ -42,5 +73,11 @@ changes:
   what: rename sub_80BE950 -> battleObject_waitThenAdvancePhase_80BE950
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_waitThenAdvancePhase_80BE950. Waits 10 frames once the pending
+    words are clear, then moves the battle object to its next phase.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BE950

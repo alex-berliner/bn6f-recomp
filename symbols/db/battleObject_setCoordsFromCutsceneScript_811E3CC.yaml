@@ -3,9 +3,10 @@ address: '0x0811E3CC'
 kind: function
 previous_names:
 - sub_811E3CC
-status: probable
-summary: Adjusts a battle object's sprite X/Y using a cutscene-script-relative offset (subtract 0x14/0x10-byte
-  row, +8) when its source-cutscene script slot index 0 matches, then runs sprite_update
+status: confirmed
+summary: 'Shows, places and updates a sprite (r5): sets flag bit 0x02 when byte r6+0xD is 0 and puts the
+  sprite at X 0xDC, Y 0xC plus 0x10 per row of the scenario effect state, or shifted 0x14 left and 8 down.
+  It checks the original cutscene script position against dword_8089128 and runs sprite_update.'
 interface: '(r5 = BattleObject*, r6 = ?, r10 = Toolkit/CutsceneState base; lr = return into caller) ->
   (r0 = 0x1AC, NZ flag set) ; side effects: writes Object[5] in scratch mem, sets Coordinates of object''s
   sprite sub-entry, runs sprite_update'
@@ -22,7 +23,11 @@ details: "Steps:\n  1. push {lr}; load byte at [r5] -> r4 (object header byte 0)
   \n  40 recorded snapshots cover many `0x08 7d d8 e5` cutscene-script positions (the BattleSP cutscenes),\
   \ so this is the BeastSP cutscene slot-position handler.\n  All routing through the cutscene-check return\
   \ flag decides the \"scenario-adjusted offset\" variant; only differs from the trivial pass-through\
-  \ by -0x14/+8.\n"
+  \ by -0x14/+8.\n\nThe summary before the check on recorded calls (2026-12-25): Adjusts a battle object's\
+  \ sprite X/Y using a cutscene-script-relative offset (subtract 0x14/0x10-byte row, +8) when its source-cutscene\
+  \ script slot index 0 matches, then runs sprite_update\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: flag bit 0x02 is cleared when byte r6+0xD is nonzero; the shift happens\
+  \ when the check of the cutscene script position against dword_8089128 is nonzero.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -51,6 +56,35 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_setCoordsFromCutsceneScript_811E3CC
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_setCoordinates) == 1 and arg(sprite_setCoordinates, 0) in [0xdc, 0xc8]
+    round: 2
+  - when: '1'
+    then: arg(sprite_setCoordinates, 1) == ((result(battle_getScenarioEffectStateField_81421D0, 0) * 16
+      + 12 + (8 if arg(sprite_setCoordinates, 0) == 0xc8 else 0)) & 0xffffffff)
+    round: 2
+  - when: u8(r6 + 13) == 0
+    then: after(u8(r5)) == (u8(r5) | 2)
+    round: 2
+  - when: '1'
+    then: calls(cutscene_checkOriginalCutsceneScriptPos_8036F70) == 1 and arg(cutscene_checkOriginalCutsceneScriptPos_8036F70,
+      0) == 0x8089128
+    round: 2
+  - when: '1'
+    then: calls(sprite_update) == 1
+    round: 2
 open_questions:
 - Exactly what r6 is and which byte at r6#0xD gates the header bit 1 (OBJECT_HEADER flags bit).
 - Whether the dword_8089128 (CutsceneScript) embed used here is per-BeastSP cutscene or a generic one
@@ -70,3 +104,9 @@ changes:
   what: rename sub_811E3CC -> battleObject_setCoordsFromCutsceneScript_811E3CC
   where: bn6f d76a3a2d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Adjusts a battle object''s sprite X/Y using a cutscene-script-relative offset (subtract
+    0x14/0x10-byte row, +8) when its source-cutscene script slot index 0 matches, then runs sprite_update'
+  where: recomp
+  tool: tools/func_claims.py promote

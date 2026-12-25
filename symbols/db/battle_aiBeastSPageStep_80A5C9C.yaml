@@ -3,9 +3,12 @@ address: '0x080A5C9C'
 kind: function
 previous_names:
 - sub_80A5C9C
-status: probable
-summary: 'Drives one step of an AIData''s "Beast SP" text-page sub-state: starts the text script the first
-  time, then polls chatbox state to finish and unlock the player.'
+status: confirmed
+summary: 'Runs an object''s conversation with the player, with its phase in the byte at r5+0xA: phase
+  0 faces the sprite toward the player, locks the player, turns them to the object, starts the request-BBS
+  WhoAmI text script (index from r5+6), sets phase 1 and returns 2. Later it returns 2 while chatbox flag
+  0x80 is set, then resets the phase, unlocks the player and returns 1 if the chatbox state is 0, else
+  0.'
 interface: '(r5 = AIDataPtr, r10 = ToolkitPtr) -> r0 = 2 while running, 1 if page ended cleanly, 0 if
   chatbox flag 0x80 was already cleared at entry ; side effects: locks/unlocks OW player and clears eFlags2009F38
   dialogue busy state'
@@ -18,7 +21,9 @@ details: "- On first call (r5->offset 0xa == 0): runs sub_80A5CE4 (likely page-i
   \ 0) and calls\n    owPlayer_unlockPlayerAfterNonNPCDialogue_809E122 to free the player.\n  - Uses r5\
   \ (callee-saved) as the per-actor AIData pointer; r10 is the toolkit\n    required by the dialogue helpers.\
   \ The return value matches the AIData\n    sub-state pattern (2 = busy, 1 = done, 0 = done-with-skip)\
-  \ used by sibling\n    sub-states of sub_80A5B70.\n"
+  \ used by sibling\n    sub-states of sub_80A5B70.\n\nThe summary before the check on recorded calls\
+  \ (2026-12-25): Drives one step of an AIData's \"Beast SP\" text-page sub-state: starts the text script\
+  \ the first time, then polls chatbox state to finish and unlock the player.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -43,6 +48,39 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiBeastSPageStep_80A5C9C
+  result: 6 predictions held on every call that met their condition (11 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 3 68 69 136; beastsp_r2b 1 2 3 117 118 200
+  predictions:
+  - when: u8(r5 + 10) == 0
+    then: calls(reqBBS_RunTextScriptWhoAmI) == 1 and arg(reqBBS_RunTextScriptWhoAmI, 0) == 0 and arg(reqBBS_RunTextScriptWhoAmI,
+      1) == u8(r5 + 6)
+    round: 2
+  - when: u8(r5 + 10) == 0
+    then: calls(sprite_updateAnimFacingPlayer) >= 1 and calls(owPlayer_lockPlayerForNonNPCDialogue_809E0B0)
+      == 1 and calls(owPlayer_faceTowardTargetObject_80A5E44) == 1
+    round: 2
+  - when: u8(r5 + 10) == 0
+    then: out(r0) == 2 and after(u8(r5 + 10)) == 1
+    round: 2
+  - when: u8(r5 + 10) > 0 and (u32(eFlags2009F38) & 0x80) != 0
+    then: out(r0) == 2 and unchanged(u8(r5 + 10)) and calls(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122)
+      == 0
+    round: 2
+  - when: u8(r5 + 10) > 0 and (u32(eFlags2009F38) & 0x80) == 0
+    then: after(u8(r5 + 10)) == 0 and calls(owPlayer_unlockPlayerAfterNonNPCDialogue_809E122) == 1
+    round: 2
+  - when: calls(chatbox_GetState_8045F4C) > 0
+    then: out(r0) == (1 if result(chatbox_GetState_8045F4C, 0) == 0 else 0)
+    round: 2
 open_questions:
 - Exact semantics of sub_80A5CE4 and sub_80A5E44 are not in this evidence; the
 - '"init / setup" split is inferred from call ordering relative to the player-lock'
@@ -61,3 +99,9 @@ changes:
   what: rename sub_80A5C9C -> battle_aiBeastSPageStep_80A5C9C
   where: bn6f d76a3a2d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Drives one step of an AIData''s "Beast SP" text-page sub-state: starts the text script
+    the first time, then polls chatbox state to finish and unlock the player.'
+  where: recomp
+  tool: tools/func_claims.py promote

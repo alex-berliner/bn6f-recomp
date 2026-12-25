@@ -1,9 +1,10 @@
 name: battle_objectStepBack
 address: '0x080BBC80'
 kind: function
-status: probable
-summary: Per-frame handler that backs a battle object away from the player at -0x8000 X-velocity for ~26
-  frames, changes animation and plays sound 0xE6 near the end, then transitions to action 8.
+status: confirmed
+summary: 'Per-frame handler that steps a battle object backward: it counts Timer down, moving X by 0x8000
+  per frame against the object''s facing while Timer is 25 down to 10. When Timer drops to 25 it sets
+  animation 0x11 and plays sound 0xE6.'
 interface: (r0 unused; r5 = battle object struct) -> void; updates CurPhase, CurAnim, XVelocity, X, Timer,
   CurAction
 details: 'On entry (CurPhase 0) it sets CurPhase=4, CurAnim=0, computes XVelocity = -object_getFrontDirection()
@@ -12,7 +13,18 @@ details: 'On entry (CurPhase 0) it sets CurPhase=4, CurAnim=0, computes XVelocit
   backward for that window. When the timer reaches 25 it changes CurAnim to 0x11 and plays sound effect
   0xE6, presumably a wind-up or recovery cue. When the timer counts down to 0 it sets CurAction=8 and
   clears CurPhaseAndPhaseInitialized so the next action starts fresh. Fields touched are the standard
-  oBattleObject layout: CurPhase, CurAnim, X, XVelocity, Timer, CurAction.'
+  oBattleObject layout: CurPhase, CurAnim, X, XVelocity, Timer, CurAction.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame handler that backs a battle object
+  away from the player at -0x8000 X-velocity for ~26 frames, changes animation and plays sound 0xE6 near
+  the end, then transitions to action 8.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: first sets an X velocity of
+  0x8000 against its front direction; a 40-frame Timer; when it runs out it goes to action 8.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -35,6 +47,43 @@ evidence:
     X-update window is Timer 0x1A-0x0B (26..11) before decrement. A better name would emphasize the step-back
     rather than ''Update'' suffix.; run wf investigate investigate-20261019-010606; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectStepBack
+  result: 7 predictions held on every call that met their condition (9 different calls from 1 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r10 1 2 3 16 17 18 33 34 41
+  predictions:
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer >= 10 and BattleObject(r5).Timer <=
+      25
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and (BattleObject(r5).Timer < 10 or BattleObject(r5).Timer >
+      25)
+    then: unchanged(BattleObject(r5).XCoord)
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0
+    then: any_arg(PlaySoundEffect, 0, 0xE6) == (BattleObject(r5).Timer == 26)
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 26
+    then: after(BattleObject(r5).CurAnim) == 0x11
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: unchanged(BattleObject(r5).CurAction)
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer >= 10 and BattleObject(r5).Timer <=
+      25
+    then: signed((after(BattleObject(r5).XCoord) - BattleObject(r5).XCoord) & 0xFFFFFFFF, 32) == -0x8000
+      * (1 - 2 * (BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip))
+    round: 2
 open_questions:
 - Which enemy/attack script invokes this routine (no callers known), so the flavor of anim 0x11 and SFX
   0xE6 (attack wind-up vs. recoil) is unconfirmed
@@ -57,5 +106,11 @@ changes:
   what: rename sub_80BBC80 -> battle_objectStepBack
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame handler that backs a battle object away from the player at -0x8000 X-velocity
+    for ~26 frames, changes animation and plays sound 0xE6 near the end, then transitions to action 8.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BBC80

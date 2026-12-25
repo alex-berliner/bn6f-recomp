@@ -1,32 +1,77 @@
 name: snakearmAI_update_0x0_8114824
 address: '0x08114824'
 kind: function
-status: probable
-summary: Idle state handler for the snakearm. It resets two extra variables, checks a condition, and moves the enemy
-  to state 8 if a free target is found. Otherwise it moves to state 4.
+status: confirmed
+summary: 'Snakearm idle state: it clears the object''s words at offsets 0x7C and 0x80, then asks snakearmAI_8114CF2
+  whether it can attack. If not, it sets the AI state byte (at r6) to 4. If so, it searches snakearm actors
+  (types 0x97, 0x9C) for a holder of the claim word at offset 0x74, and when there is none it claims it
+  (sets it to 1) and sets the state byte to 8 to attack.'
+details: 'The summary before the check on recorded calls (2026-12-25): Idle state handler for the snakearm.
+  It resets two extra variables, checks a condition, and moves the enemy to state 8 if a free target is
+  found. Otherwise it moves to state 4.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if a snakearm actor already
+  holds the claim word, it does not claim it and sets the state byte to 4.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function zeroes two extra variables at offsets 0x1c and 0x20. It then calls snakearmAI_8114CF2. If
-    that returns nonzero, it calls FindBattleActorsWithNonzeroParam_ReturnCountAndSum with offset 0x14 and the values
-    0x97 and 0x9c.
+  detail: The function zeroes two extra variables at offsets 0x1c and 0x20. It then calls snakearmAI_8114CF2.
+    If that returns nonzero, it calls FindBattleActorsWithNonzeroParam_ReturnCountAndSum with offset 0x14
+    and the values 0x97 and 0x9c.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the count from that search is zero, the function sets the variable at offset 0x14 to 1 and writes 8
-    to the AI script id. Otherwise it writes 4 to the script id. These writes are the state transitions.
+  detail: If the count from that search is zero, the function sets the variable at offset 0x14 to 1 and
+    writes 8 to the AI script id. Otherwise it writes 4 to the script id. These writes are the state transitions.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A comment in the code suggests the variable at 0x14 may be set when a snakearm is targeting an actor.
-    This matches the claim-and-transition logic.
+  detail: A comment in the code suggests the variable at 0x14 may be set when a snakearm is targeting
+    an actor. This matches the claim-and-transition logic.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: snakearmAI_main_update_81147F4 calls this function as the handler for state 0, so the state numbering
-    agrees with this being the idle or search state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_update_0x0_8114824' bn6f | grep -v '// symdb:'
+  detail: snakearmAI_main_update_81147F4 calls this function as the handler for state 0, so the state
+    numbering agrees with this being the idle or search state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_update_0x0_8114824' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmAI_update_0x0_8114824
+  result: 5 predictions held on every call that met their condition (12 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 8 11; beastsp_r4 1 2; beastsp_r6 1 2 9 14; scn_st2_r11_ed 1 4
+  predictions:
+  - when: '1'
+    then: calls(snakearmAI_8114CF2) == 1 and (after(u8(r6)) in [4, 8] or after(u8(r6 + 1)) in [4, 8] or
+      after(u8(r6 + 2)) in [4, 8] or after(u8(r6 + 3)) in [4, 8])
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x7c)) == 0 and after(u32(r5 + 0x80)) == 0
+    round: 2
+  - when: result(snakearmAI_8114CF2, 0) == 0
+    then: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) == 0 and (after(u8(r6)) == 4 or after(u8(r6
+      + 1)) == 4 or after(u8(r6 + 2)) == 4 or after(u8(r6 + 3)) == 4)
+    round: 2
+  - when: result(snakearmAI_8114CF2, 0) != 0
+    then: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) == 1 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,
+      0) == 0x74 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum, 1) == 0x97 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,
+      2) == 0x9c
+    round: 2
+  - when: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) == 1 and result(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,
+      0) == 0
+    then: after(u32(r5 + 0x74)) == 1 and (after(u8(r6)) == 8 or after(u8(r6 + 1)) == 8 or after(u8(r6
+      + 2)) == 8 or after(u8(r6 + 3)) == 8)
+    round: 2
 open_questions:
-- The exact meaning of the 0x97 and 0x9c values and of snakearmAI_8114CF2 is not known. The game reason for state
-  4 and state 8 is also unclear, since their handlers are not in this context.
+- The exact meaning of the 0x97 and 0x9c values and of snakearmAI_8114CF2 is not known. The game reason
+  for state 4 and state 8 is also unclear, since their handlers are not in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -34,3 +79,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Idle state handler for the snakearm. It resets two extra variables, checks a condition,
+    and moves the enemy to state 8 if a free target is found. Otherwise it moves to state 4.'
+  where: recomp
+  tool: tools/func_claims.py promote

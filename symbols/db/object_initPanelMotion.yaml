@@ -1,10 +1,11 @@
 name: object_initPanelMotion
 address: '0x080DE67E'
 kind: function
-status: probable
-summary: 'Initializes a battle object''s panel-relative motion: records the current panel into 0x60/0x61,
-  loads Param1-indexed YVelocity from byte_80DE3DC, derives facing-relative XVelocity via object_getFrontDirection,
-  and precomputes 0x280000/YVelocity and 0x80/quotient into 0x65/0x66 while zeroing 0x62-0x64.'
+status: confirmed
+summary: 'Sets up a battle object''s panel-relative motion: saves the current panel at 0x60/0x61, loads
+  YVelocity from the Param1-indexed table byte_80DE3DC and sets XVelocity to that speed times the object''s
+  front direction. It stores q = 0x280000/YVelocity at 0x65 and, when q is nonzero, 0x80/q at 0x66, and
+  returns 0.'
 interface: (r0 = unused, r5 = battle object ptr) -> r0 = final div result (side effect); sets object fields
   0x60-0x66, uses no flags meaningfully
 details: 'Copies the object''s PanelX/PanelY into fields 0x60/0x61, evidently the destination panel for
@@ -13,7 +14,15 @@ details: 'Copies the object''s PanelX/PanelY into fields 0x60/0x61, evidently th
   it by object_getFrontDirection(r5) to get a facing-relative XVelocity. Uses SWI 6 (Div) twice: 0x280000
   / velocity stored at field 0x65, and if nonzero, 0x80 / that quotient stored at field 0x66 — precomputed
   reciprocals/step sizes so later per-frame motion code avoids division. Finally zeroes fields 0x62, 0x63
-  and 0x64, which look like per-frame motion state (angle, sub-position, timer).'
+  and 0x64, which look like per-frame motion state (angle, sub-position, timer).
+
+
+  The summary before the check on recorded calls (2026-12-25): Initializes a battle object''s panel-relative
+  motion: records the current panel into 0x60/0x61, loads Param1-indexed YVelocity from byte_80DE3DC,
+  derives facing-relative XVelocity via object_getFrontDirection, and precomputes 0x280000/YVelocity and
+  0x80/quotient into 0x65/0x66 while zeroing 0x62-0x64.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -35,6 +44,37 @@ evidence:
     neutral name better reflects what the code actually does without overclaiming.; run wf investigate
     investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_initPanelMotion
+  result: 6 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1; scn_c11_3 1 2; scn_w4b_r9_c113 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).YVelocity) == u32(byte_80DE3DC + 4 * BattleObject(r5).Param1)
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 0x60)) == BattleObject(r5).PanelX and after(u8(r5 + 0x61)) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: calls(object_getFrontDirection) == 1 and after(BattleObject(r5).XVelocity) == (result(object_getFrontDirection,
+      0) * after(BattleObject(r5).YVelocity)) & 0xFFFFFFFF
+    round: 2
+  - when: signed(after(BattleObject(r5).YVelocity), 32) > 0
+    then: after(u8(r5 + 0x65)) == (0x280000 // after(BattleObject(r5).YVelocity)) & 0xFF
+    round: 2
+  - when: after(BattleObject(r5).YVelocity) > 0 and after(BattleObject(r5).YVelocity) <= 0x280000
+    then: after(u8(r5 + 0x66)) == (0x80 // (0x280000 // after(BattleObject(r5).YVelocity))) & 0xFF
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 open_questions:
 - Exact semantics of fields 0x62-0x66 (angle, sine step, frame counter?) — need the per-frame user of
   these fields
@@ -57,5 +97,13 @@ changes:
   what: rename sub_80DE67E -> object_initPanelMotion
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a battle object''s panel-relative motion: records the current panel into
+    0x60/0x61, loads Param1-indexed YVelocity from byte_80DE3DC, derives facing-relative XVelocity via
+    object_getFrontDirection, and precomputes 0x280000/YVelocity and 0x80/quotient into 0x65/0x66 while
+    zeroing 0x62-0x64.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DE67E

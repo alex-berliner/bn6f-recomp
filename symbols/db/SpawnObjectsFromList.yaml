@@ -2,35 +2,41 @@ name: SpawnObjectsFromList
 address: '0x08003570'
 kind: function
 previous_names: []
-status: probable
-summary: Spawns every object of a list of 0x14-byte ObjectSpawnData entries (ended by a type byte 0xFF) through
-  SpawnObjectJumptable[type]; returns how many spawned.
-interface: i32 SpawnObjectsFromList(const ObjectSpawnData *list /* r0 */) -> r0 = number of entries whose spawn
-  routine returned an object (r5 != 0); r4-r7 preserved (push/pop); r1-r3, lr, flags and whatever the spawn routines
-  clobber are not
-details: 'Body (asm00_1.s:801-851). Entry layout (include/rom_structs/ObjectSpawnData.inc): +0 Type (u8), +1 Index
-  (u8),
+status: confirmed
+summary: 'Spawns every object in a list at r0 of 0x14-byte entries ended by a type byte 0xFF, calling
+  the spawner for the entry''s type (observed: SpawnOverworldMapObject) with byte 1 as index, the words
+  at 4, 8 and 12 as position and the word at 16 as parameters. Returns the number of objects spawned.'
+interface: i32 SpawnObjectsFromList(const ObjectSpawnData *list /* r0 */) -> r0 = number of entries whose
+  spawn routine returned an object (r5 != 0); r4-r7 preserved (push/pop); r1-r3, lr, flags and whatever
+  the spawn routines clobber are not
+details: 'Body (asm00_1.s:801-851). Entry layout (include/rom_structs/ObjectSpawnData.inc): +0 Type (u8),
+  +1 Index (u8),
 
-  +2/+3 padding, +4 X, +8 Y, +0xC Z (u32, s16.16), +0x10 ObjectID (u32); 0x14 bytes. For each entry until a Type
+  +2/+3 padding, +4 X, +8 Y, +0xC Z (u32, s16.16), +0x10 ObjectID (u32); 0x14 bytes. For each entry until
+  a Type
 
   of 0xFF: r6 = SpawnObjectJumptable[Type] (asm00_1.s:2: 0 SpawnOWPlayerObject, 1 object_spawnType1,
 
   2 SpawnOverworldNPCObject, 3 object_spawnType3, 4 object_spawnType4, 5 SpawnOverworldMapObject), then
 
-  r0 = Index, r1 = X, r2 = Y, r3 = Z, r4 = ObjectID and `mov lr, pc; bx r6` (r4 and the list pointer r7 are
+  r0 = Index, r1 = X, r2 = Y, r3 = Z, r4 = ObjectID and `mov lr, pc; bx r6` (r4 and the list pointer r7
+  are
 
   pushed around the call). A spawn routine returns the new object in r5 (0 = no free slot, as in
 
-  SpawnOverworldMapObject''s .noFreeMapObjects); a nonzero r5 counts the entry. The list pointer advances 0x14
+  SpawnOverworldMapObject''s .noFreeMapObjects); a nonzero r5 counts the entry. The list pointer advances
+  0x14
 
-  either way. The lists in the map folders use map_object_spawn_data_struct (MapObjectSpawnData.inc), which is
+  either way. The lists in the map folders use map_object_spawn_data_struct (MapObjectSpawnData.inc),
+  which is
 
   this layout with Type 5 (OBJECT_SPAWN_TYPE_OVERWORLD_MAP), and end with `.word 0xFF`.
 
-  26 direct calls: the 22 areas'' *_SpawnMapObjectsForMap in bn6f/maps/*/loader.s (towns and internet areas;
+  26 direct calls: the 22 areas'' *_SpawnMapObjectsForMap in bn6f/maps/*/loader.s (towns and internet
+  areas;
 
-  e.g. MrWeatherComp_SpawnMapObjectsForMap, reached on map entry and through InternetSpawnMapObjectJumptable), sub_8035450
-  (asm03_1_0.s:3216),
+  e.g. MrWeatherComp_SpawnMapObjectsForMap, reached on map entry and through InternetSpawnMapObjectJumptable),
+  sub_8035450 (asm03_1_0.s:3216),
 
   beast_spawnObjectsAndSetup_8141F7C (asm37_1.s:618), MapScriptCmd_spawn_or_free_objects (map_script_cutscene.s:1411)
 
@@ -40,12 +46,22 @@ details: 'Body (asm00_1.s:801-851). Entry layout (include/rom_structs/ObjectSpaw
 
   spawn chain; vidsync never reads or writes anything of it.
 
+
+  The summary before the check on recorded calls (2026-12-25): Spawns every object of a list of 0x14-byte
+  ObjectSpawnData entries (ended by a type byte 0xFF) through SpawnObjectJumptable[type]; returns how
+  many spawned.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: calling SpawnObjectJumptable[type]
+  for types other than the one that reaches SpawnOverworldMapObject; returns how many spawns gave an object,
+  as opposed to how many were attempted.
+
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-17'
-  detail: Loop, call convention and count read; the entry layout from ObjectSpawnData.inc, the routine table SpawnObjectJumptable
-    (asm00_1.s:2-8, through SpawnObjectJumptable_p at asm00_1.s:1144).
+  detail: Loop, call convention and count read; the entry layout from ObjectSpawnData.inc, the routine
+    table SpawnObjectJumptable (asm00_1.s:2-8, through SpawnObjectJumptable_p at asm00_1.s:1144).
   refs:
   - bn6f/asm/asm00_1.s:801
   - bn6f/asm/asm00_1.s:2
@@ -56,21 +72,21 @@ evidence:
     sed -n ''1,8p'' bn6f/asm/asm00_1.s; sed -n ''12,25p'' bn6f/include/rom_structs/ObjectSpawnData.inc
 
     '
-  result: 'push {r4-r7,lr}; r7 = list, r4 = 0; loop: ldrb type, 0xFF -> done; r6 = table[type]; push {r4,r7}; r0
-    = [r7+1] (byte), r1-r4 = [r7+4..+0x10]; mov lr, pc; bx r6; pop {r4,r7}; r5 != 0 -> r4 += 1; r7 += 0x14; done:
-    r0 = r4; pop {r4-r7,pc}'
+  result: 'push {r4-r7,lr}; r7 = list, r4 = 0; loop: ldrb type, 0xFF -> done; r6 = table[type]; push {r4,r7};
+    r0 = [r7+1] (byte), r1-r4 = [r7+4..+0x10]; mov lr, pc; bx r6; pop {r4,r7}; r5 != 0 -> r4 += 1; r7
+    += 0x14; done: r0 = r4; pop {r4-r7,pc}'
 - method: caller-analysis
   date: '2026-10-17'
-  detail: 26 direct bl sites, 22 of them the areas' *_SpawnMapObjectsForMap in loader.s files; no other reference
-    (no table or literal pool entry points at it).
+  detail: 26 direct bl sites, 22 of them the areas' *_SpawnMapObjectsForMap in loader.s files; no other
+    reference (no table or literal pool entry points at it).
   reproduce: 'grep -rnE ''bl SpawnObjectsFromList\b'' bn6f/asm bn6f/maps | wc -l
 
     grep -rlE ''bl SpawnObjectsFromList\b'' bn6f/maps | wc -l
 
     grep -rnE ''bl SpawnObjectsFromList\b'' bn6f/asm
 
-    grep -rnE ''SpawnObjectsFromList\+1|=SpawnObjectsFromList'' bn6f/asm bn6f/maps bn6f/data || echo ''no other
-    reference''
+    grep -rnE ''SpawnObjectsFromList\+1|=SpawnObjectsFromList'' bn6f/asm bn6f/maps bn6f/data || echo ''no
+    other reference''
 
     '
   result: 26; 22; asm03_1_0.s:3216, asm37_1.s:618, map_script_cutscene.s:1411 and 5594; no other reference
@@ -79,14 +95,53 @@ evidence:
   detail: Executed in all 20 recorded routes, so lockstep checks it there.
   reproduce: grep -l '^08003570 ' tools/traces/coverage/*.prof | wc -l
   result: '20'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check SpawnObjectsFromList
+  result: 7 predictions held on every call that met their condition (9 different calls from 8 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r8 25; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1 2; scn_w4b_r9_c122 1; scn_w4m_bc
+    1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: calls(SpawnOverworldMapObject) >= 1
+    then: arg(SpawnOverworldMapObject, 0) == u8(r0 + 1) and arg(SpawnOverworldMapObject, 1) == u32(r0
+      + 4) and arg(SpawnOverworldMapObject, 2) == u32(r0 + 8) and arg(SpawnOverworldMapObject, 3) == u32(r0
+      + 12) and arg(SpawnOverworldMapObject, 4) == u32(r0 + 16)
+    round: 2
+  - when: calls(SpawnOverworldMapObject) >= 1
+    then: out(r0) == calls(SpawnOverworldMapObject)
+    round: 2
+  - when: u8(r0) == 0xFF
+    then: out(r0) == 0 and stores() == 0
+    round: 2
+  - when: '1'
+    then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 2
+  - when: u8(r0) != 0xFF and u8(r0 + 0x14) == u8(r0) and calls(SpawnOverworldMapObject) >= 1
+    then: any_arg(SpawnOverworldMapObject, 1, u32(r0 + 0x18)) and any_arg(SpawnOverworldMapObject, 4,
+      u32(r0 + 0x24))
+    round: 2
+  - when: u8(r0) != 0xFF and u8(r0 + 0x14) == u8(r0) and u8(r0 + 0x28) == 0xFF and calls(SpawnOverworldMapObject)
+      >= 1
+    then: calls(SpawnOverworldMapObject) == 2
+    round: 2
+  - when: u8(r0) != 0xFF and u8(r0 + 0x14) == u8(r0) and u8(r0 + 0x28) == u8(r0) and u8(r0 + 0x3c) ==
+      0xFF and calls(SpawnOverworldMapObject) >= 1
+    then: calls(SpawnOverworldMapObject) == 3 and any_arg(SpawnOverworldMapObject, 1, u32(r0 + 0x2c))
+    round: 2
 related:
 - SpawnOverworldMapObject
 - MrWeatherComp_SpawnMapObjectsForMap
 - InternetSpawnMapObjectJumptable
 - npc_freeAllObjectsThenSpawnObjectsFromList
 open_questions:
-- The spawn routines of types 1, 3 and 4 (object_spawnType1/3/4) were not read; that they too return the object
-  in r5 is assumed from the shared loop.
+- The spawn routines of types 1, 3 and 4 (object_spawnType1/3/4) were not read; that they too return the
+  object in r5 is assumed from the shared loop.
 sources:
 - vidsync docs/vidsync/BN6F_SYMBOLS.md
 - Claude session_01DywpM9x1GYhwUsv45iVPi1 (review of Hyper glm-5.3-flash drafts)
@@ -95,3 +150,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f b95be76c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns every object of a list of 0x14-byte ObjectSpawnData entries (ended by a type byte
+    0xFF) through SpawnObjectJumptable[type]; returns how many spawned.'
+  where: recomp
+  tool: tools/func_claims.py promote

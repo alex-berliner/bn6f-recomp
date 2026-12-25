@@ -3,10 +3,11 @@ address: '0x080A8748'
 kind: function
 previous_names:
 - sub_80A8748
-status: probable
-summary: Initialize/sync an overworld map object whose sprite depends on the current scenario/effect index
-  (Beast/Link style); positions it relative to the player, plays an optional SFX, and runs one sprite
-  update.
+status: confirmed
+summary: 'Sets up an overworld map object whose look depends on a scenario effect index (the current scenario
+  effect state when Param1 is zero): loads the matching sprite and animation, places it at the player''s
+  height plus a per-index offset, plays the index''s sound if it has one, sets CurState to 4 and updates
+  the sprite.'
 interface: '(r5 = owoPtr, r10 = toolkit) -> r0 = scenario/effect index byte (0xE8 sentinel) ; side effects:
   writes object+0x0, +0x14 (panel coords), +0xC (spr layer), object sprite, plays optional sound effect'
 details: "- Function is registered/used in the ObjectHandler jumptable based on entry r0 (the asm starts\
@@ -34,7 +35,11 @@ details: "- Function is registered/used in the ObjectHandler jumptable based on 
   \ with active+visible bits), and value 4 to CurState (=CUR_STATE_STANDARD).\n  - sprite_update finalizes\
   \ the first render of the freshly-loaded sprite/animation, then returns.\n  - One-shot init for an OW\
   \ NPC spawned from a script-triggered scenario state (Beast/Link/WaterFall etc.). Re-running for the\
-  \ same object is a no-op because [r5,#4] != 0 short-circuits the scenario byte reload.\n"
+  \ same object is a no-op because [r5,#4] != 0 short-circuits the scenario byte reload.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Initialize/sync an overworld map object whose sprite\
+  \ depends on the current scenario/effect index (Beast/Link style); positions it relative to the player,\
+  \ plays an optional SFX, and runs one sprite update.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: its Param1 (used as the index when nonzero).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -64,6 +69,47 @@ evidence:
   note: 'Proposed name (pending rename): overworldObject_spawnFromScenarioEffectIndex_80A8748
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check overworldObject_spawnFromScenarioEffectIndex_80A8748
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: OverworldMapObject(r5).Param1 == 0
+    then: calls(battle_getScenarioEffectStateField_81421D0) == 1
+    round: 2
+  - when: OverworldMapObject(r5).Param1 == 0
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == (0x1C if result(battle_getScenarioEffectStateField_81421D0,
+      0) < 3 else 0x14) and arg(sprite_load, 2) == (0x4F if result(battle_getScenarioEffectStateField_81421D0,
+      0) < 3 else 4)
+    round: 2
+  - when: OverworldMapObject(r5).Param1 == 0
+    then: arg(sprite_setAnimation, 0) == (1 if result(battle_getScenarioEffectStateField_81421D0, 0) ==
+      0 else (2 if result(battle_getScenarioEffectStateField_81421D0, 0) == 2 else 0))
+    round: 2
+  - when: OverworldMapObject(r5).Param1 == 0
+    then: after(OverworldMapObject(r5).Z) == (OWPlayerObject.Z + (0x100000 if result(battle_getScenarioEffectStateField_81421D0,
+      0) == 3 else (0x80000 if result(battle_getScenarioEffectStateField_81421D0, 0) == 4 else 0))) &
+      0xFFFFFFFF
+    round: 2
+  - when: OverworldMapObject(r5).Param1 == 0
+    then: calls(PlaySoundEffect) == (result(battle_getScenarioEffectStateField_81421D0, 0) != 4)
+    round: 2
+  - when: OverworldMapObject(r5).Param1 == 0 and calls(PlaySoundEffect) > 0
+    then: arg(PlaySoundEffect, 0) == (0xFA if result(battle_getScenarioEffectStateField_81421D0, 0) ==
+      0 else (0xB0 if result(battle_getScenarioEffectStateField_81421D0, 0) == 1 else (0x10A if result(battle_getScenarioEffectStateField_81421D0,
+      0) == 2 else 0xAF)))
+    round: 2
+  - when: '1'
+    then: after(OverworldMapObject(r5).Flags) == 3 and after(OverworldMapObject(r5).CurState) == 4 and
+      calls(sprite_update) == 1
+    round: 2
 open_questions:
 - Exact identity of the OW map object at r5 (NPC vs MapObject vs PlayerObject is most consistent with
   NPC given offset 0x8 CurState + 0x4 ObjectHeader.Index gate).
@@ -84,3 +130,10 @@ changes:
   what: rename sub_80A8748 -> overworldObject_spawnFromScenarioEffectIndex_80A8748
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initialize/sync an overworld map object whose sprite depends on the current scenario/effect
+    index (Beast/Link style); positions it relative to the player, plays an optional SFX, and runs one
+    sprite update.'
+  where: recomp
+  tool: tools/func_claims.py promote

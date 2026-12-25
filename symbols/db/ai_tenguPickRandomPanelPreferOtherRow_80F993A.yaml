@@ -3,9 +3,18 @@ address: '0x080F993A'
 kind: function
 previous_names:
 - sub_80F993A
-status: probable
-summary: 'Proposed name: ai_tenguPickRandomPanelPreferOtherRow_80F993A. TenguMan picker: GetPositiveSignedRNG
-  % count (svc 6) over the candidates.'
+status: confirmed
+summary: 'Proposed name: ai_tenguPickRandomPanelPreferOtherRow_80F993A. Panel picker: returns in r0 and
+  r1 the column and row of a random panel passing the caller''s filters (r2, r3), preferring rows other
+  than the object''s current one.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_tenguPickRandomPanelPreferOtherRow_80F993A.
+  TenguMan picker: GetPositiveSignedRNG % count (svc 6) over the candidates.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: TenguMan''s; If there is none
+  it picks among all filtered panels except the current one; failing that returns the current panel.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -32,6 +41,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F993A|ai_tenguPickRandomPanelPreferOtherRow_80F993A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_tenguPickRandomPanelPreferOtherRow_80F993A
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2; scn_n_r11_ai8 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1) <= 3
+    round: 2
+  - when: '1'
+    then: calls(object_getPanelsIgnoreColumnFiltered) == 1 and arg(object_getPanelsIgnoreColumnFiltered,
+      0) == BattleObject(r5).PanelY and arg(object_getPanelsIgnoreColumnFiltered, 2) == r2 and arg(object_getPanelsIgnoreColumnFiltered,
+      3) == r3
+    round: 2
+  - when: result(object_getPanelsIgnoreColumnFiltered, 0) != 0
+    then: out(r1) != BattleObject(r5).PanelY and calls(object_getPanelsExceptCurrentFiltered) == 0
+    round: 2
+  - when: result(object_getPanelsIgnoreColumnFiltered, 0) != 0
+    then: calls(GetPositiveSignedRNG) == 1
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -52,3 +87,9 @@ changes:
   what: rename sub_80F993A -> ai_tenguPickRandomPanelPreferOtherRow_80F993A
   where: bn6f 71c7054c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_tenguPickRandomPanelPreferOtherRow_80F993A. TenguMan picker: GetPositiveSignedRNG
+    % count (svc 6) over the candidates.'
+  where: recomp
+  tool: tools/func_claims.py promote

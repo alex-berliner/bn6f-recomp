@@ -1,10 +1,19 @@
 name: custMenu_formProgramAdvance_80292CC
 address: '0x080292CC'
 kind: function
-status: probable
-summary: 'Proposed name: custMenu_formProgramAdvance_80292CC. Forms a Program Advance in the hand. The
-  used chips at the start of the run are replaced by one new chip, and the remaining chips shift up behind
-  it.'
+status: confirmed
+summary: 'Proposed name: custMenu_formProgramAdvance_80292CC. Forms a Program Advance in the hand: the
+  first of the r2 used entries (at byte offset r1) gets the new chip r0, its damage, its chip-data byte
+  6 and the low flag bit of any used chip. The entry following the used ones moves up behind it.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: custMenu_formProgramAdvance_80292CC.
+  Forms a Program Advance in the hand. The used chips at the start of the run are replaced by one new
+  chip, and the remaining chips shift up behind it.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the remaining entries, through
+  the 0xFFFF end mark, shift up (only the first following entry was checked).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -36,6 +45,40 @@ evidence:
     layout.
   refs:
   - cport/src/game/asm03_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check custMenu_formProgramAdvance_80292CC
+  result: 6 predictions held on every call that met their condition (8 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; scn_c11_1 1; scn_co_r11_own 1; scn_w4b_r9_c111 1 2; scn_w4b_r9_c121 1 2
+  predictions:
+  - when: r2 >= 2
+    then: after(u16(u32(off_80293D4)+r1)) == r0
+    round: 2
+  - when: r2 >= 2
+    then: arg(battle_chipEffectDispatcher_80109A4,0) == r0 and arg(battle_chipEffectDispatcher_80109A4,1)
+      == BattleState.PlayerSide and after(u16(u32(off_80293D4)+r1+0xc)) == (result(battle_chipEffectDispatcher_80109A4,0)
+      & 0xFFFF)
+    round: 2
+  - when: r2 >= 2
+    then: arg(getChip8021DA8,0) == r0 and after(u16(u32(off_80293D4)+r1+0x24)) == u8(result(getChip8021DA8,0)+6)
+    round: 2
+  - when: r2 == 3
+    then: after(u16(u32(off_80293D4)+r1+0x3c)) == (u16(u32(off_80293D4)+r1+0x3c) | ((u16(u32(off_80293D4)+r1+0x3e)
+      | u16(u32(off_80293D4)+r1+0x40)) & 1))
+    round: 2
+  - when: r2 >= 2
+    then: after(u16(u32(off_80293D4)+r1+2)) == u16(u32(off_80293D4)+r1+2*r2)
+    round: 2
+  - when: r2 >= 2
+    then: after(u16(u32(off_80293D4)+r1+0xe)) == u16(u32(off_80293D4)+r1+0xc+2*r2) and after(u16(u32(off_80293D4)+r1+0x26))
+      == u16(u32(off_80293D4)+r1+0x24+2*r2) and after(u16(u32(off_80293D4)+r1+0x3e)) == u16(u32(off_80293D4)+r1+0x3c+2*r2)
+    round: 2
 readable_c: cport/src/game/asm03_0.c
 open_questions:
 - The name Program Advance comes from the readable C comment. The context does not show the game's own
@@ -51,5 +94,12 @@ changes:
   what: rename sub_80292CC -> custMenu_formProgramAdvance_80292CC
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: custMenu_formProgramAdvance_80292CC. Forms a Program Advance in the hand.
+    The used chips at the start of the run are replaced by one new chip, and the remaining chips shift
+    up behind it.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80292CC

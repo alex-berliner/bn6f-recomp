@@ -1,9 +1,14 @@
 name: t1_0x7_80B9078
 address: '0x080B9078'
 kind: function
-status: probable
-summary: 'Per-frame state dispatcher for a third battle object type: runs the handler for its current state, advances
-  its sprite unless time is stopped, and frees it in the third state.'
+status: confirmed
+summary: 'Per-frame update of a battle object: runs the handler for its CurState (0: sub_80B909C, 4: battleObject_dispatchCurActionPhase_80B90E4,
+  8: object_freeMemory), then updates its sprite with the time-stop-aware sprite update.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
+  a third battle object type: runs the handler for its current state, advances its sprite unless time
+  is stopped, and frees it in the third state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -14,10 +19,34 @@ evidence:
   detail: sub_8003C7A refers to this routine, along with the other per-type dispatchers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x7_80B9078' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t1_0x7_80B9078
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1 2 3 118; scn_w4b_r9_c121 1 2 3 118
+  predictions:
+  - when: '1'
+    then: calls(battleObject_dispatchCurActionPhase_80B90E4) == (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: '1'
+    then: calls(sub_80B909C) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: '1'
+    then: calls(object_freeMemory) == (BattleObject(r5).CurState == 8)
+    round: 2
+  - when: '1'
+    then: calls(object_updateSpriteTimestop) == 1
+    round: 2
 open_questions:
-- The handlers sub_80B909C and sub_80B90E4 are not documented, so the meaning of states 0 and 1 is unknown. The
-  routine is nearly identical to t1_0x6_80B8EA0 apart from its handlers, which suggests a shared design, but the
-  context does not show which object type this is.
+- The handlers sub_80B909C and sub_80B90E4 are not documented, so the meaning of states 0 and 1 is unknown.
+  The routine is nearly identical to t1_0x6_80B8EA0 apart from its handlers, which suggests a shared design,
+  but the context does not show which object type this is.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -25,3 +54,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state dispatcher for a third battle object type: runs the handler for its current
+    state, advances its sprite unless time is stopped, and frees it in the third state.'
+  where: recomp
+  tool: tools/func_claims.py promote

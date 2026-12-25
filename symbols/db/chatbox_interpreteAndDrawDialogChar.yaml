@@ -1,32 +1,74 @@
 name: chatbox_interpreteAndDrawDialogChar
 address: '0x0803FF50'
 kind: function
-status: probable
-summary: Reads the dialog script from the chatbox text cursor, draws each printable character as a glyph, and runs
-  bytecode commands for control bytes until it hits a stop.
+status: confirmed
+summary: 'Advances the chatbox dialog script: while a print delay (CharInPrint) is pending it counts it
+  down; otherwise it draws the character at the text cursor as a glyph or runs the bytecode command there.'
+details: 'The summary before the check on recorded calls (2026-12-25): Reads the dialog script from the
+  chatbox text cursor, draws each printable character as a glyph, and runs bytecode commands for control
+  bytes until it hits a stop.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0xE4 prefixes a two-byte character;
+  continuing until the delay or a command stops it.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is chatbox_onUpdate, so it runs as the chatbox update step that advances the dialog
-    text.
+  detail: Its only listed caller is chatbox_onUpdate, so it runs as the chatbox update step that advances
+    the dialog text.
   refs:
   - cport/src/game/chatbox.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_interpreteAndDrawDialogChar' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_interpreteAndDrawDialogChar' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop reads bytes at the text script cursor. Bytes at or above TS_COMMANDS_START go through a bytecode
-    jump table. Lower bytes, including the 0xE4 two-byte prefix, are passed to chatbox_blitGlyph and the cursor
-    is advanced.
+  detail: The loop reads bytes at the text script cursor. Bytes at or above TS_COMMANDS_START go through
+    a bytecode jump table. Lower bytes, including the 0xE4 two-byte prefix, are passed to chatbox_blitGlyph
+    and the cursor is advanced.
   refs:
   - cport/src/game/chatbox.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A print-speed counter in the chatbox struct gates each character, and a sound effect is played when that
-    counter resets. After the loop it redraws the background tiles and the text grid when the box is visible.
+  detail: A print-speed counter in the chatbox struct gates each character, and a sound effect is played
+    when that counter resets. After the loop it redraws the background tiles and the text grid when the
+    box is visible.
   refs:
   - cport/src/game/chatbox.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_interpreteAndDrawDialogChar
+  result: 5 predictions held on every call that met their condition (24 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 525 541; beastsp_r2b 176 177 194; beastsp_r4 128; scn_r4_boss2 51; scn_st_r11_gs 2
+    12 13 47 48 50 51 53 80 83 155 156; scn_w4m_cs_ug 13 37; story6 923 2232; story8 59
+  predictions:
+  - when: Chatbox(r5).CharInPrint == 0 and u8(Chatbox(r5).TextScriptCursorPtr) < 0xE4
+    then: calls(chatbox_blitGlyph) >= 1 and arg(chatbox_blitGlyph, 1) == u8(Chatbox(r5).TextScriptCursorPtr)
+    round: 2
+  - when: Chatbox(r5).CharInPrint > 0
+    then: after(Chatbox(r5).CharInPrint) == Chatbox(r5).CharInPrint - 1 and after(Chatbox(r5).TextScriptCursorPtr)
+      == Chatbox(r5).TextScriptCursorPtr and calls(chatbox_blitGlyph) == 0
+    round: 2
+  - when: Chatbox(r5).CharInPrint == 0 and Chatbox(r5).TextScriptPrintSpeed > 0 and u8(Chatbox(r5).TextScriptCursorPtr)
+      < 0xE4
+    then: calls(chatbox_blitGlyph) == 1 and after(Chatbox(r5).TextScriptCursorPtr) == Chatbox(r5).TextScriptCursorPtr
+      + 1 and after(Chatbox(r5).CharInPrint) == Chatbox(r5).TextScriptPrintSpeed - 1
+    round: 2
+  - when: Chatbox(r5).CharInPrint == 0 and u8(Chatbox(r5).TextScriptCursorPtr) == 0xEF
+    then: calls(chatbox_EF_checkflag) >= 1
+    round: 2
+  - when: Chatbox(r5).CharInPrint == 0 and Chatbox(r5).TextScriptPrintSpeed > 0 and u8(Chatbox(r5).TextScriptCursorPtr)
+      < 0xE4 and calls(PlaySoundEffect) > 0
+    then: arg(PlaySoundEffect, 0) == u16(r5 + 0x68)
+    round: 2
 readable_c: cport/src/game/chatbox.c
 open_questions:
 - The exact meaning of the bytecode commands and the sound ID are not in the context.
@@ -37,3 +79,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reads the dialog script from the chatbox text cursor, draws each printable character
+    as a glyph, and runs bytecode commands for control bytes until it hits a stop.'
+  where: recomp
+  tool: tools/func_claims.py promote

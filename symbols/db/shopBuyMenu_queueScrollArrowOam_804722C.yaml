@@ -1,16 +1,27 @@
 name: shopBuyMenu_queueScrollArrowOam_804722C
 address: '0x0804722C'
 kind: function
-status: probable
-summary: Queues one animated list scroll arrow sprite of the buy menu at x = r0, y = r1, at the top (r2
-  = 0) or the bottom (r2 = 1) of the list, unless [r5+5] is nonzero.
+status: confirmed
+summary: Unless the menu byte [r5+5] is nonzero, queues one animated list scroll arrow sprite at x = r0,
+  y = r1. r2 selects the top (0) or bottom (1) arrow graphic, and the frame counter switches between its
+  two animation frames in a 32-frame cycle.
 interface: (r0 = x, r1 = y, r2 = 0 top / 1 bottom arrow, r5 = menu struct) -> void; r0-r4, r6, r7 clobbered
-details: Returns at once when byte [r5+5] is nonzero. Otherwise it packs r0 << 16 | r1 as the position,
+details: 'Returns at once when byte [r5+5] is nonzero. Otherwise it packs r0 << 16 | r1 as the position,
   takes the low 5 bits of the frame counter (oToolkit_CurFramePtr) times 2 to index the halfword table
   byte_8047268 (32 entries in runs of 0xE00F, 0xE00E, 0xE011 and 0xE010, one per frame of a 32-frame cycle),
   adds r2 * 2 to it and calls sprite_queueOamEntryThunk_802FE28 with r3 = 1. The two callers in shopBuyMenu_updateFrame_8047134
   draw the r2 = 0 arrow at (0x50, 3) when the halfword [r5+0x18] is nonzero and the r2 = 1 arrow at (0x50,
   0x55) when [r5+0x12] minus [r5+0x18] is more than 5, which fits a scroll offset and a list length.
+
+
+  The summary before the check on recorded calls (2026-12-25): Queues one animated list scroll arrow sprite
+  of the buy menu at x = r0, y = r1, at the top (r2 = 0) or the bottom (r2 = 1) of the list, unless [r5+5]
+  is nonzero.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: of the buy menu.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-04'
@@ -31,15 +42,42 @@ evidence:
 - method: runtime
   date: '2026-12-04'
   detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r8, first executed at game frame
-    30625 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0
-    differing frames. No anchor changed in any intervention (skip, return:0, return:1: 0
-    differing frames; the null run is deterministic with 0). The buy menu scroll arrows appear not to be queued in this window (possibly [r5+5] is nonzero or the list is not scrolling; not checked), so nothing changes in OAM; the route is not a clear test of the function. The
-    entry stays probable. Screenshots were not available in the run directory; the verdict rests
-    on the anchor diffs.'
+    30625 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames.
+    No anchor changed in any intervention (skip, return:0, return:1: 0 differing frames; the null run
+    is deterministic with 0). The buy menu scroll arrows appear not to be queued in this window (possibly
+    [r5+5] is nonzero or the list is not scrolling; not checked), so nothing changes in OAM; the route
+    is not a clear test of the function. The entry stays probable. Screenshots were not available in the
+    run directory; the verdict rests on the anchor diffs.'
   refs:
   - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
-  reproduce: ./wf intervene --function shopBuyMenu_queueScrollArrowOam_804722C --intervention skip --route beastsp_r8
-  result: 'no anchor changed in any intervention'
+  reproduce: ./wf intervene --function shopBuyMenu_queueScrollArrowOam_804722C --intervention skip --route
+    beastsp_r8
+  result: no anchor changed in any intervention
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check shopBuyMenu_queueScrollArrowOam_804722C
+  result: 4 predictions held on every call that met their condition (8 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1 2; beastsp_r8 1; beastsp_r9 1; scn_w4m_ncs 1 21 22
+  predictions:
+  - when: u8(r5 + 5) == 0
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 1 and arg(sprite_queueOamEntryThunk_802FE28, 0)
+      == (((r0 << 16) | r1) & 0xffffffff)
+    round: 2
+  - when: u8(r5 + 5) == 0 and u16(Toolkit.CurFramePtr) % 32 < 20
+    then: arg(sprite_queueOamEntryThunk_802FE28, 1) == 0xE00F + 2 * r2
+    round: 2
+  - when: u8(r5 + 5) == 0 and u16(Toolkit.CurFramePtr) % 32 >= 20
+    then: arg(sprite_queueOamEntryThunk_802FE28, 1) == 0xE00E + 2 * r2
+    round: 2
+  - when: u8(r5 + 5) != 0
+    then: stores() == 0 and calls(sprite_queueOamEntryThunk_802FE28) == 0
+    round: 2
 changes:
 - date: '2026-12-04'
   what: doc comment (symdb block) at the definition
@@ -49,5 +87,11 @@ changes:
   what: rename sub_804722C -> shopBuyMenu_queueScrollArrowOam_804722C
   where: bn6f 5d070dd9
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Queues one animated list scroll arrow sprite of the buy menu at x = r0, y = r1, at the
+    top (r2 = 0) or the bottom (r2 = 1) of the list, unless [r5+5] is nonzero.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_804722C

@@ -1,64 +1,120 @@
 name: ai_enemyFrontStepStrike
 address: '0x080EC044'
 kind: function
-status: probable
-summary: 'Enemy AI front-step strike: on first call spawns a t1 subtype-5 step object on the front panel, adds AttackBoost
-  to Damage, spawns a 0x1B strike effect (sub_80CEAA2 or sub_80E85FA at difficulty 1) into RelatedObject1Ptr, arms
-  a 30-frame timer, and advances AttackElement to 4. On later calls, marks HitElement=4 once the spawned object
-  is cleared.'
-interface: (r5 = battle object via working register, r7 = AI attack vars block) -> r0 = clobbered; no meaningful
-  return
-details: 'Guarded by oAIAttackVars_AttackElement == 0, so it runs once per attack: sets animation 0xA, resets the
-  counter timer to default, spawns a type-1 subtype-5 temp attack object linked to the enemy, and computes a target
-  panel X as PanelX + object_getFrontDirection(). It adds oAIAttackVars_AttackBoost to Damage for the attack, then
-  calls sub_80CEAA2 (or sub_80E85FA when AiDifficultyTier == 1) with parameter 0x1B to create an effect object,
-  storing it in oBattleObject_RelatedObject1Ptr. It sets oAIAttackVars_StepTimer to 0x1E (30 frames) and sets AttackElement
-  to 4 (attack in progress). On later calls (AttackElement != 0), it only checks RelatedObject1Ptr and sets HitElement
-  to 4 once the spawned object is gone, ending the step.'
+status: confirmed
+summary: 'Enemy AI front-step strike: on its first call (AttackElement 0) it sets animation 0xA, spawns
+  a t1 subtype-5 attack object, spawns a strike with Damage plus AttackBoost on the panel in front into
+  RelatedObject1Ptr, arms a 30-frame StepTimer and advances AttackElement to 4. Once RelatedObject1Ptr
+  is clear it sets HitElement to 4 and AttackElement back to 0.'
+interface: (r5 = battle object via working register, r7 = AI attack vars block) -> r0 = clobbered; no
+  meaningful return
+details: 'Guarded by oAIAttackVars_AttackElement == 0, so it runs once per attack: sets animation 0xA,
+  resets the counter timer to default, spawns a type-1 subtype-5 temp attack object linked to the enemy,
+  and computes a target panel X as PanelX + object_getFrontDirection(). It adds oAIAttackVars_AttackBoost
+  to Damage for the attack, then calls sub_80CEAA2 (or sub_80E85FA when AiDifficultyTier == 1) with parameter
+  0x1B to create an effect object, storing it in oBattleObject_RelatedObject1Ptr. It sets oAIAttackVars_StepTimer
+  to 0x1E (30 frames) and sets AttackElement to 4 (attack in progress). On later calls (AttackElement
+  != 0), it only checks RelatedObject1Ptr and sets HitElement to 4 once the spawned object is gone, ending
+  the step.
+
+
+  The summary before the check on recorded calls (2026-12-25): Enemy AI front-step strike: on first call
+  spawns a t1 subtype-5 step object on the front panel, adds AttackBoost to Damage, spawns a 0x1B strike
+  effect (sub_80CEAA2 or sub_80E85FA at difficulty 1) into RelatedObject1Ptr, arms a 30-frame timer, and
+  advances AttackElement to 4. On later calls, marks HitElement=4 once the spawned object is cleared.
+
+  '
 evidence:
 - method: coverage
   date: '2026-12-06'
-  detail: 'AIAttackJumptable action 8 (chip family 0x18: YoYo subfamily 0, GreatYo 0x154 subfamily 1). AiDifficultyTier is
-    the subfamily, so only GreatYo takes the tier-1 branch (battle_spawnType1BStrike, T4 0x70). Reached with a pile of
-    30 GreatYo against ProtoMan.'
+  detail: 'AIAttackJumptable action 8 (chip family 0x18: YoYo subfamily 0, GreatYo 0x154 subfamily 1).
+    AiDifficultyTier is the subfamily, so only GreatYo takes the tier-1 branch (battle_spawnType1BStrike,
+    T4 0x70). Reached with a pile of 30 GreatYo against ProtoMan.'
   refs:
   - tools/traces/scenarios/scn_w5b_r9_yoyo.toml
   reproduce: python3 tools/verify/coverage.py target --spare --by-route | grep scn_w5b_r9_yoyo
 - method: assembly-reading
   date: '2026-10-18'
-  detail: tst on [r7,#oAIAttackVars_AttackElement] with bne skip makes the spawn block run only once per attack
-    state; bl spawn_t1_0x5_tempAttackObject_80B8E30 right after object_setAnimation/object_setDefaultCounterTime
-    spawns the attack object; add r0,r0,PanelX after object_getFrontDirection computes the adjacent-panel X for
-    the strike; difficulty branch picks sub_80CEAA2 vs sub_80E85FA (both with r3=0x1B) and stores the result in
-    oBattleObject_RelatedObject1Ptr; exit path waits on RelatedObject1Ptr and writes HitElement=4, the standard
-    AI attack-state handoff
+  detail: tst on [r7,#oAIAttackVars_AttackElement] with bne skip makes the spawn block run only once per
+    attack state; bl spawn_t1_0x5_tempAttackObject_80B8E30 right after object_setAnimation/object_setDefaultCounterTime
+    spawns the attack object; add r0,r0,PanelX after object_getFrontDirection computes the adjacent-panel
+    X for the strike; difficulty branch picks sub_80CEAA2 vs sub_80E85FA (both with r3=0x1B) and stores
+    the result in oBattleObject_RelatedObject1Ptr; exit path waits on RelatedObject1Ptr and writes HitElement=4,
+    the standard AI attack-state handoff
   refs:
   - bn6f/asm/asm31.s:112534
   - 0x0800E2CA object_getFrontDirection
   - 0x0800F2B6 object_setAnimation
   - 0x0800FDB6 object_setDefaultCounterTime
   reproduce: python3 tools/asmcat.py 0x080EC044
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary''s
-    mention of Damage and AttackBoost matches the code: `add r6, r6, r3` where r3 is `oAIAttackVars_AttackBoost`
-    and r6 holds Damage, which is then passed to sub_80CEAA2/sub_80E85FA. The front-panel spawn also matches: `object_getFrontDirection`
-    + PanelX gives the target X, and PanelY is loaded but only used to position the spawned t1_0x5 object (not the
-    strike). The HitElement write at loc_80EC0B4 matches the proposal. However the name is misleading: this is not
-    a generic ''attackStep'' but specifically the ''enemy steps onto front panel and strikes'' behavior (t1 subtype
-    5 = FrontStep). A name like `ai_enemyFrontStepStrike` better reflects the t1_0x5 spawn, and the summary should
-    note the spawned t1 object inherits panel XY (used for the step), while sub_80CEAA2 creates the actual strike
-    effect.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The summary''s mention of Damage and AttackBoost matches the code: `add r6, r6, r3` where r3 is
+    `oAIAttackVars_AttackBoost` and r6 holds Damage, which is then passed to sub_80CEAA2/sub_80E85FA.
+    The front-panel spawn also matches: `object_getFrontDirection` + PanelX gives the target X, and PanelY
+    is loaded but only used to position the spawned t1_0x5 object (not the strike). The HitElement write
+    at loc_80EC0B4 matches the proposal. However the name is misleading: this is not a generic ''attackStep''
+    but specifically the ''enemy steps onto front panel and strikes'' behavior (t1 subtype 5 = FrontStep).
+    A name like `ai_enemyFrontStepStrike` better reflects the t1_0x5 spawn, and the summary should note
+    the spawned t1 object inherits panel XY (used for the step), while sub_80CEAA2 creates the actual
+    strike effect.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised
+    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_enemyFrontStepStrike
+  result: 10 predictions held on every call that met their condition (15 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 54; scn_n_r11_ai18 54; scn_n_r11_ai3 1 2 54; scn_n_r11_ai4 1 2 54; scn_n_r11_ai5
+    1; scn_n_r11_aib 1; scn_n_r11_aie 1; scn_w5b_r9_yoyo 1 48
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).AttackVariant != 1
+    then: calls(battle_spawnType52) == 1 and signed(arg(battle_spawnType52, 0), 32) == BattleObject(r5).PanelX
+      + signed(result(object_getFrontDirection, 0), 32) and arg(battle_spawnType52, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).AttackVariant == 1
+    then: calls(battle_spawnType1BStrike) == 1 and signed(arg(battle_spawnType1BStrike, 0), 32) == BattleObject(r5).PanelX
+      + signed(result(object_getFrontDirection, 0), 32)
+    round: 2
+  - when: '1'
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).AttackVariant != 1
+    then: arg(battle_spawnType52, 6) == (u32(r7 + 8) + AIAttackVars(r7).AttackBoost) & 0xFFFFFFFF
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).AttackVariant != 1
+    then: after(BattleObject(r5).RelatedObject1Ptr) == result(battle_spawnType52, 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 30
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and after(BattleObject(r5).RelatedObject1Ptr) != 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: after(BattleObject(r5).RelatedObject1Ptr) == 0
+    then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 4 and BattleObject(r5).RelatedObject1Ptr != 0
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(object_setAnimation, 0) == 0xA
+    round: 2
 open_questions:
-- Which enemy/attack this belongs to and what object type 0x1B (passed to sub_80CEAA2/sub_80E85FA) actually spawns
+- Which enemy/attack this belongs to and what object type 0x1B (passed to sub_80CEAA2/sub_80E85FA) actually
+  spawns
 - What sub_80CEAA2 and sub_80E85FA do differently besides the difficulty-tier split
 - 'The summary''s mention of Damage and AttackBoost matches the code: `add r6, r6, r3` where r3 is `oAIAttackVars_AttackBoost`
-  and r6 holds Damage, which is then passed to sub_80CEAA2/sub_80E85FA. The front-panel spawn also matches: `object_getFrontDirection`
-  + PanelX gives the target X, and PanelY is loaded but only used to position the spawned t1_0x5 object (not the
-  strike). The HitElement write at loc_80EC0B4 matches the proposal. However the name is misleading: this is not
-  a generic ''attackStep'' but specifically the ''enemy steps onto front panel and strikes'' behavior (t1 subtype
-  5 = FrontStep). A name like `ai_enemyFrontStepStrike` better reflects the t1_0x5 spawn, and the summary should
-  note the spawned t1 object inherits panel XY (used for the step), while sub_80CEAA2 creates the actual strike
-  effect.'
+  and r6 holds Damage, which is then passed to sub_80CEAA2/sub_80E85FA. The front-panel spawn also matches:
+  `object_getFrontDirection` + PanelX gives the target X, and PanelY is loaded but only used to position
+  the spawned t1_0x5 object (not the strike). The HitElement write at loc_80EC0B4 matches the proposal.
+  However the name is misleading: this is not a generic ''attackStep'' but specifically the ''enemy steps
+  onto front panel and strikes'' behavior (t1 subtype 5 = FrontStep). A name like `ai_enemyFrontStepStrike`
+  better reflects the t1_0x5 spawn, and the summary should note the spawned t1 object inherits panel XY
+  (used for the step), while sub_80CEAA2 creates the actual strike effect.'
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -78,5 +134,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f faaddfc2
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Enemy AI front-step strike: on first call spawns a t1 subtype-5 step object on the front
+    panel, adds AttackBoost to Damage, spawns a 0x1B strike effect (sub_80CEAA2 or sub_80E85FA at difficulty
+    1) into RelatedObject1Ptr, arms a 30-frame timer, and advances AttackElement to 4. On later calls,
+    marks HitElement=4 once the spawned object is cleared.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EC044

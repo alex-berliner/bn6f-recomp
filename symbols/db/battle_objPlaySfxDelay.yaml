@@ -1,18 +1,25 @@
 name: battle_objPlaySfxDelay
 address: '0x080D7358'
 kind: function
-status: probable
-summary: Battle-object phase that plays sound 0x12 once, waits 14 frames, then ends the phase and advances
-  the object to action 4.
+status: confirmed
+summary: Battle-object phase that on its first frame plays sound 0x112 and starts a 14-frame timer, counting
+  it down once per frame. On the frame it finds the timer already at 0 it ends the phase, advances the
+  object to action 4 and returns 0.
 interface: (r0 = sound id 0x12 (constant), r5 = battle object ptr) -> r0 = 0 after completion; updates
   oBattleObject_Timer, PhaseInitialized, CurAction, CurPhaseAndPhaseInitialized
-details: On first entry (PhaseInitialized byte == 0) it stores 0xE into the 16-bit Timer field, plays
+details: 'On first entry (PhaseInitialized byte == 0) it stores 0xE into the 16-bit Timer field, plays
   sound effect 0x12 (0x13-1) via PlaySoundEffect, and sets PhaseInitialized = 4 so the init runs only
   once. Each subsequent call decrements Timer with flags set; while the result is non-negative it just
   returns. When the timer underflows (bge not taken) it writes 4 to the CurAction byte and clears CurPhaseAndPhaseInitialized
-  (phase=0, initialized=0), handing control back to the object's action dispatcher. This matches the standard
-  phase-handler structure shared by battle objects; the 14-frame delay with a sound cue suggests a wind-up/charge
-  telegraph before the object performs its action.
+  (phase=0, initialized=0), handing control back to the object''s action dispatcher. This matches the
+  standard phase-handler structure shared by battle objects; the 14-frame delay with a sound cue suggests
+  a wind-up/charge telegraph before the object performs its action.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase that plays sound 0x12
+  once, waits 14 frames, then ends the phase and advances the object to action 4.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -33,6 +40,40 @@ evidence:
     so a name like ''battle_objPlaySfxDelay'' reads more naturally.; run wf investigate investigate-20261019-022109;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objPlaySfxDelay
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2 3 15 16 30
+  predictions:
+  - when: '1'
+    then: calls(PlaySoundEffect) == (1 if BattleObject(r5).PhaseInitialized == 0 else 0) and (BattleObject(r5).PhaseInitialized
+      != 0 or arg(PlaySoundEffect, 0) == 0x112)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 13 and after(BattleObject(r5).PhaseInitialized) == 4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0 and BattleObject(r5).Timer
+      < 0x8000
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurAction) == 4 and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
+    then: out(r0) == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0 and BattleObject(r5).Timer
+      < 0x8000
+    then: unchanged(BattleObject(r5).CurAction)
+    round: 2
 open_questions:
 - No caller is known, so which object type (enemy, obstacle, boss part) uses this phase and what action
   4 triggers afterwards is unconfirmed
@@ -52,5 +93,11 @@ changes:
   what: rename sub_80D7358 -> battle_objPlaySfxDelay
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object phase that plays sound 0x12 once, waits 14 frames, then ends the phase
+    and advances the object to action 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D7358

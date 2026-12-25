@@ -1,30 +1,68 @@
 name: battle_incrementRelatedObjectCounter
 address: '0x080DFB80'
 kind: function
-status: probable
-summary: 'Per-battle-object updater: when a type-dependent collision flag is set, adds a fixed amount to a related
-  object''s counter field, clamped to its max field.'
-interface: (r5 = battle object ptr, r0-r4 clobbered) -> void; sets flags via the final bl/cmp chain only from sub_80DFBE4
-details: 'Reads the object''s id byte at battleObject+0x60 and indexes byte_80DFBC0 (id*4) for a mask (0x10 or 0x20)
-  that is ANDed with the collision data''s FlagsFromCollision; if nonzero, it indexes byte_80DFBD8 (id*2) for an
-  increment (0x02 or 0x00). That increment is added to RelatedObject1Ptr''s halfword at +0x60 and the result is
-  clamped to that object''s halfword at +0x62 (the cap), storing it back. Finally it tail-calls sub_80DFBE4. The
-  two tables are per-id: which collision flag enables the effect, and how much is added per call, so some ids do
-  nothing and others tick the counter up.'
+status: confirmed
+summary: 'Battle-object updater for a bump hit: if the collision flags received contain the bit for this
+  object''s kind (byte +0x60), it adds that kind''s amount to the related object''s halfword counter at
+  +0x60. It then always spawns a bump effect.'
+interface: (r5 = battle object ptr, r0-r4 clobbered) -> void; sets flags via the final bl/cmp chain only
+  from sub_80DFBE4
+details: 'Reads the object''s id byte at battleObject+0x60 and indexes byte_80DFBC0 (id*4) for a mask
+  (0x10 or 0x20) that is ANDed with the collision data''s FlagsFromCollision; if nonzero, it indexes byte_80DFBD8
+  (id*2) for an increment (0x02 or 0x00). That increment is added to RelatedObject1Ptr''s halfword at
+  +0x60 and the result is clamped to that object''s halfword at +0x62 (the cap), storing it back. Finally
+  it tail-calls sub_80DFBE4. The two tables are per-id: which collision flag enables the effect, and how
+  much is added per call, so some ids do nothing and others tick the counter up.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-battle-object updater: when a type-dependent
+  collision flag is set, adds a fixed amount to a related object''s counter field, clamped to its max
+  field.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0x1000 for kinds 0-2, 0x2000
+  for kinds 3-4 (not each kind''s bit); 2 for kinds 0 and 2, otherwise 0 (not each kind''s amount); capped
+  at the halfword at +0x62.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'ldrb r0,[r5,#0x60]; lsl #2; ldr off_80DFBBC -> byte_80DFBC0 mask AND [r1,#oCollisionData_FlagsFromCollision];
-    beq skips the update; ldrh r0,[off_80DFBD4 table] at id*2 gives increment values 0x2/0x0; ldrh r2/r3 from RelatedObject1Ptr+0x60/+0x62;
-    add, cmp ble, strh back to +0x60 implements add-with-cap; tail bl sub_80DFBE4 before pop shows this is one step
-    of a per-object update chain'
+    beq skips the update; ldrh r0,[off_80DFBD4 table] at id*2 gives increment values 0x2/0x0; ldrh r2/r3
+    from RelatedObject1Ptr+0x60/+0x62; add, cmp ble, strh back to +0x60 implements add-with-cap; tail
+    bl sub_80DFBE4 before pop shows this is one step of a per-object update chain'
   refs:
   - bn6f/asm/asm31.s:85743
   - 0x080DFA58 sub_80DFA58
   - 0x080DFBE4 sub_80DFBE4
   reproduce: python3 tools/asmcat.py 0x080DFB80
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
-    investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
+    run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_incrementRelatedObjectCounter
+  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 7 9
+  predictions:
+  - when: u8(r5 + 0x60) < 5 and (CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision &
+      (0x1000 if u8(r5 + 0x60) < 3 else 0x2000)) != 0
+    then: after(u16(BattleObject(r5).RelatedObject1Ptr + 0x60)) == min(u16(BattleObject(r5).RelatedObject1Ptr
+      + 0x60) + (2 if u8(r5 + 0x60) in [0, 2] else 0), u16(BattleObject(r5).RelatedObject1Ptr + 0x62))
+    round: 2
+  - when: u8(r5 + 0x60) < 5 and (CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision &
+      (0x1000 if u8(r5 + 0x60) < 3 else 0x2000)) == 0
+    then: unchanged(u16(BattleObject(r5).RelatedObject1Ptr + 0x60))
+    round: 2
+  - when: '1'
+    then: calls(battle_spawnBumpEffect) == 1
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +84,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9c652f19
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-battle-object updater: when a type-dependent collision flag is set, adds a fixed
+    amount to a related object''s counter field, clamped to its max field.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DFB80

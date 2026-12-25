@@ -1,11 +1,12 @@
 name: ai_attackPhaseSubStep
 address: '0x08112928'
 kind: function
-status: probable
-summary: 'Per-frame sub-step driver for an AI attack: initializes on first call (sets element=1, plays
-  charge SFX 0x1A8, loads ChargeCycles into StepTimer), decrements StepTimer each tick, and on expiry
-  either loops back to re-charge (while SubStepIndex < AttackStepIndex) or enters the hit phase by loading
-  AttackDuration into StepTimer and setting HitElement=0xC.'
+status: confirmed
+summary: 'Per-frame driver for a multi-hit AI attack: when AttackElement is 0 it sets it to 1, queues
+  an attack from the front panel, plays sound 0x1A8 and loads ChargeCycles into StepTimer, which is then
+  counted down each frame. On expiry it advances SubStepIndex and, while that is below AttackStepIndex,
+  clears AttackElement to attack again; otherwise it loads AttackDuration into StepTimer and sets HitElement
+  to 0xC.'
 interface: (r0 = unused/scratch, object in r7) -> r0 = 0 or scratch; updates oAIAttackVars fields (AttackElement,
   StepTimer, SubStepIndex, HitElement)
 details: 'Runs on an AI battle object whose attack vars are at [r7+oAIAttackVars_*]. When AttackElement==0
@@ -13,7 +14,15 @@ details: 'Runs on an AI battle object whose attack vars are at [r7+oAIAttackVars
   and copies ChargeCycles into StepTimer. Otherwise it decrements StepTimer; at zero it increments SubStepIndex.
   If SubStepIndex < AttackStepIndex it clears AttackElement so the whole charge (with sound) repeats;
   otherwise it sets StepTimer=AttackDuration and HitElement=0xC, signaling the attack''s damaging phase.
-  The 0xC hit element and multi-step loop suggest a repeated charge-then-strike AI attack pattern.'
+  The 0xC hit element and multi-step loop suggest a repeated charge-then-strike AI attack pattern.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame sub-step driver for an AI attack:
+  initializes on first call (sets element=1, plays charge SFX 0x1A8, loads ChargeCycles into StepTimer),
+  decrements StepTimer each tick, and on expiry either loops back to re-charge (while SubStepIndex < AttackStepIndex)
+  or enters the hit phase by loading AttackDuration into StepTimer and setting HitElement=0xC.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -37,6 +46,44 @@ evidence:
     HitElement=0xC), so a name reflecting the full sub-state machine is more accurate.; run wf investigate
     investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackPhaseSubStep
+  result: 8 predictions held on every call that met their condition (18 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2 3 30 31 60 90; beastsp_r2a 1 2 3 11; scn_battles1_virus4 1 2 3 30 31 60 90
+  predictions:
+  - when: '1'
+    then: calls(ai_queueAttackFromFrontPanel) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).ChargeCycles > 1
+    then: after(AIAttackVars(r7).AttackElement) == 1
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0x1A8) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).ChargeCycles > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).ChargeCycles - 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).SubStepIndex)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).SubStepIndex) == AIAttackVars(r7).SubStepIndex + 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1 and AIAttackVars(r7).SubStepIndex
+      + 1 < AIAttackVars(r7).AttackStepIndex
+    then: after(AIAttackVars(r7).AttackElement) == 0 and unchanged(AIAttackVars(r7).HitElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1 and AIAttackVars(r7).SubStepIndex
+      + 1 >= AIAttackVars(r7).AttackStepIndex
+    then: after(AIAttackVars(r7).HitElement) == 0xC and after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -61,5 +108,13 @@ changes:
   what: rename sub_8112928 -> ai_attackPhaseSubStep
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame sub-step driver for an AI attack: initializes on first call (sets element=1,
+    plays charge SFX 0x1A8, loads ChargeCycles into StepTimer), decrements StepTimer each tick, and on
+    expiry either loops back to re-charge (while SubStepIndex < AttackStepIndex) or enters the hit phase
+    by loading AttackDuration into StepTimer and setting HitElement=0xC.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8112928

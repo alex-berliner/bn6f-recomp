@@ -1,11 +1,21 @@
 name: textGfx_renderScriptToBuffer_3006B94
 address: '0x03006B94'
 kind: function
-status: probable
-summary: 'Proposed name: textGfx_renderScriptToBuffer_3006B94. Walks a text script byte by byte and draws
-  each glyph row through chatbox row offsets. Bytes 0xE5 and above dispatch control-code handlers from
-  a jump table, and byte 0xE4 takes a following byte as an offset. It queues a GFX upload when the flag
-  is set and returns the glyph count.'
+status: confirmed
+summary: 'Proposed name: textGfx_renderScriptToBuffer_3006B94. Renders the text script at r0 into a tile
+  graphics buffer at r2, drawing glyph bytes below 0xE4 through chatbox_addOffsetToRow. If r3 is nonzero
+  it then queues the rendered bytes at r2 for upload to r3.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: textGfx_renderScriptToBuffer_3006B94.
+  Walks a text script byte by byte and draws each glyph row through chatbox row offsets. Bytes 0xE5 and
+  above dispatch control-code handlers from a jump table, and byte 0xE4 takes a following byte as an offset.
+  It queues a GFX upload when the flag is set and returns the glyph count.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0xE4 adds 0xE4 to the following
+  byte to name a glyph; bytes 0xE5 and above run control-code handlers until one ends the script; it returns
+  the number of glyphs counted (only >= 1 was tested).
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -40,6 +50,35 @@ evidence:
   detail: The function sets up the state block at [r10+0x38] and stores a context table pointer into it.
     The callers renderTextGfx_8045F8C, battle_dispatchEventScript_8119018 and submenu_renderFolderName
     all pass a text script into it.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check textGfx_renderScriptToBuffer_3006B94
+  result: 5 predictions held on every call that met their condition (19 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 20052 76271; beastsp_r6 2402 5628 8785 8787 14660; scn_n_r11_ai3 1 7 13; scn_st_r11_gs
+    10 14; scn_w4b_r9_c121 721; scn_w4b_r9_c122 1; scn_w4m_unl 1 17; story8 5 7 6062
+  predictions:
+  - when: u8(r0) < 0xE4
+    then: arg(chatbox_addOffsetToRow, 0) == r0 and arg(chatbox_addOffsetToRow, 1) == u8(r0)
+    round: 2
+  - when: '1'
+    then: calls(QueueEightWordAlignedGFXTransfer) == (r3 != 0)
+    round: 2
+  - when: r3 != 0
+    then: arg(QueueEightWordAlignedGFXTransfer, 0) == r2 and arg(QueueEightWordAlignedGFXTransfer, 1)
+      == r3
+    round: 2
+  - when: u8(r0) <= 0xE4
+    then: out(r0) >= 1
+    round: 2
+  - when: '1'
+    then: after(S200A220.Unk_00) == (r4 & 0xFF) and after(S200A220.Unk_01) == ((r4 * r5) & 0xFF)
+    round: 2
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
@@ -53,6 +92,14 @@ changes:
   what: rename sub_3006B94 -> textGfx_renderScriptToBuffer_3006B94
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: textGfx_renderScriptToBuffer_3006B94. Walks a text script byte by byte
+    and draws each glyph row through chatbox row offsets. Bytes 0xE5 and above dispatch control-code handlers
+    from a jump table, and byte 0xE4 takes a following byte as an offset. It queues a GFX upload when
+    the flag is set and returns the glyph count.'
+  where: recomp
+  tool: tools/func_claims.py promote
 open_questions:
 - The exact meaning of the control-code table off_3006B18 and of the flag in r1 is not known from this
   context.

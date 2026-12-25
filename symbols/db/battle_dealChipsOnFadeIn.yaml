@@ -1,21 +1,31 @@
 name: battle_dealChipsOnFadeIn
 address: '0x08129A28'
 kind: function
-status: probable
-summary: Per-tick handler that advances chip-deal animations, allocates the next chip entry while a slot
-  is free, and once three chips are dealt writes state 0x14 to the record, triggers entity animation 3,
-  and starts the screen fade.
+status: confirmed
+summary: 'Per-tick chip-dealing step: advances the chip-deal animations using the value at r5+0x1d, calls
+  sub_812B218 when an empty slot is reported, and once three chips are dealt sets the state byte at r5+3
+  to 0x14, sets entity animation 3 and starts a screen fade.'
 interface: (r0 = [r5,#0x1d] record/object id; r5 = battle record) -> void; r1 out of the advance call
   = slot-free flag, r2 = count of dealt chips; writes state 0x14 to [r5,#3] and starts a screen fade when
   count reaches 3.
-details: Each tick it calls battleObject_advanceChipAnimFrames_812B318 on the record id in [r5,#0x1d];
+details: 'Each tick it calls battleObject_advanceChipAnimFrames_812B318 on the record id in [r5,#0x1d];
   that callee increments the +0x1C frame counter over the chip-select entries in unk_20251A0 and returns
-  both a 'slot empty, can deal next' flag (r1) and the number of ready/dealt entries (r2, saved to r4).
-  While r1 is set it calls sub_812B218 to allocate the next chip entry into the record's slot, i.e. keep
-  dealing cards. Once the dealt count equals 3, it stores state byte 0x14 into the record's +3 state-machine
-  field, sets the entity's sprite animation to 3, and calls SetScreenFade(8, 0x10) to begin the transition
+  both a ''slot empty, can deal next'' flag (r1) and the number of ready/dealt entries (r2, saved to r4).
+  While r1 is set it calls sub_812B218 to allocate the next chip entry into the record''s slot, i.e. keep
+  dealing cards. Once the dealt count equals 3, it stores state byte 0x14 into the record''s +3 state-machine
+  field, sets the entity''s sprite animation to 3, and calls SetScreenFade(8, 0x10) to begin the transition
   to the next phase. It is a leaf-style state handler invoked with r5 pointing at a battle record; no
   callers are known in the shown context.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-tick handler that advances chip-deal
+  animations, allocates the next chip entry while a slot is free, and once three chips are dealt writes
+  state 0x14 to the record, triggers entity animation 3, and starts the screen fade.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: allocates the next chip entry.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +48,38 @@ evidence:
     cleaner lowerCamel name with the required prefix fits better.; run wf investigate investigate-20261018-230610;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_dealChipsOnFadeIn
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: link_trade.a 0 1 2 3
+  predictions:
+  - when: '1'
+    then: calls(battleObject_advanceChipAnimFrames_812B318) == 1 and arg(battleObject_advanceChipAnimFrames_812B318,
+      0) == u8(r5 + 0x1d)
+    round: 2
+  - when: '1'
+    then: calls(sub_812B218) == (result(battleObject_advanceChipAnimFrames_812B318, 1) != 0)
+    round: 2
+  - when: result(battleObject_advanceChipAnimFrames_812B318, 2) == 3
+    then: after(u8(r5 + 3)) == 0x14
+    round: 2
+  - when: result(battleObject_advanceChipAnimFrames_812B318, 2) == 3
+    then: calls(sprite_setEntityAnimation) == 1 and arg(sprite_setEntityAnimation, 0) == 3 and arg(sprite_setEntityAnimation,
+      1) == 0
+    round: 2
+  - when: result(battleObject_advanceChipAnimFrames_812B318, 2) == 3
+    then: calls(SetScreenFade) == 1 and arg(SetScreenFade, 0) == 8 and arg(SetScreenFade, 1) == 0x10
+    round: 2
+  - when: result(battleObject_advanceChipAnimFrames_812B318, 2) != 3
+    then: calls(SetScreenFade) == 0 and after(u8(r5 + 3)) == u8(r5 + 3)
+    round: 2
 open_questions:
 - What game phase exactly this serves (battle intro vs. mid-battle card dealing) — the caller and the
   meaning of state byte 0x14 in the record's +3 field would confirm it
@@ -58,5 +100,12 @@ changes:
   what: rename sub_8129A28 -> battle_dealChipsOnFadeIn
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-tick handler that advances chip-deal animations, allocates the next chip entry while
+    a slot is free, and once three chips are dealt writes state 0x14 to the record, triggers entity animation
+    3, and starts the screen fade.; taken out as wrong against the assembly: r5+0x1d is an id'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8129A28

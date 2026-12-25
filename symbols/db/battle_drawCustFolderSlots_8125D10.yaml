@@ -3,9 +3,10 @@ address: '0x08125D10'
 kind: function
 previous_names:
 - sub_8125D10
-status: probable
-summary: 'Battle chip-select / custom-screen background draw pass: paints the chip-slot strips, packed-up
-  chips and 2x14 chip graphics for the custom-cust screen using BG tile block 2.'
+status: confirmed
+summary: 'Background draw pass for the chip list of the battle custom/folder screen: using the list position
+  at r5+0x18 and the horizontal position at r5+0x74, it draws the row numbers, chip names, chip icons,
+  packed selection slots and the surrounding tile strips through background tile block 2.'
 interface: (r5 = battleStatePtr, r10 = toolkitPtr) -> void ; writes tile-block 2 graphics via the bg_
   / pack helpers
 details: '1. Saves r4-r7, lr; r7 := r5 (the battle-state pointer that all the battle-scene sub-functions
@@ -43,6 +44,11 @@ details: '1. Saves r4-r7, lr; r7 := r5 (the battle-state pointer that all the ba
   / custom screen; multiple callers invoke it (battle_init, the object tick, the per-frame update, menu/state
   updates), confirming it is the chip-folder draw helper.
 
+
+  The summary before the check on recorded calls (2026-12-25): Battle chip-select / custom-screen background
+  draw pass: paints the chip-slot strips, packed-up chips and 2x14 chip graphics for the custom-cust screen
+  using BG tile block 2.
+
   '
 evidence:
 - method: assembly-reading
@@ -66,6 +72,42 @@ evidence:
   note: 'Proposed name (pending rename): battle_drawCustFolderSlots_8125D10
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_drawCustFolderSlots_8125D10
+  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r9 1 2; scn_lib_r11 1 2; story2 1 2
+  predictions:
+  - when: '1'
+    then: calls(battle_drawBcdRowNumbers_81261FC) == 1 and calls(bg_drawTileStrip3Wide) == 1 and calls(submenu_drawChipNameTiles)
+      == 1 and calls(battle_loadChipIconSprites_8126430) == 1 and calls(packSelectionSlots_8126494) ==
+      1 and calls(bg_copyTilePatchBlock2_81264E4) == 1
+    round: 2
+  - when: '1'
+    then: arg(battle_drawBcdRowNumbers_81261FC, 0) == u16(r5 + 0x18) and arg(submenu_drawChipNameTiles,
+      0) == u16(r5 + 0x18) and arg(submenu_drawChipNameTiles, 1) == 0x201DC20
+    round: 2
+  - when: '1'
+    then: arg(battle_loadChipIconSprites_8126430, 0) == u16(r5 + 0x18) and arg(packSelectionSlots_8126494,
+      0) == u16(r5 + 0x18) and arg(packSelectionSlots_8126494, 1) == 0x201DC20
+    round: 2
+  - when: '1'
+    then: arg(bg_drawTileStrip3Wide, 0) == ((u32(r5 + 0x74) - 0x94) & 0xFFFFFFFF) and arg(bg_drawTileStrip3Wide,
+      1) == 4
+    round: 2
+  - when: '1'
+    then: arg(bg_drawTileRegion2x14_8126484, 0) == ((u32(r5 + 0x74) - 0x91) & 0xFFFFFFFF) and arg(bg_copyTilePatchBlock2_81264E4,
+      0) == ((u32(r5 + 0x74) - 0x87) & 0xFFFFFFFF)
+    round: 2
+  - when: calls(CopyBackgroundTiles) >= 1
+    then: arg(CopyBackgroundTiles, 2) == 2
+    round: 2
 open_questions:
 - What the exact 0x14/0x18/0x1A offsets inside battleState mean (some look like UI row cursors), and which
   "row" each draw targets; the function always uses `[r7+0x18]` (a u16) as the row index, so it likely
@@ -82,3 +124,9 @@ changes:
   what: rename sub_8125D10 -> battle_drawCustFolderSlots_8125D10
   where: bn6f 7ddd2238
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle chip-select / custom-screen background draw pass: paints the chip-slot strips,
+    packed-up chips and 2x14 chip graphics for the custom-cust screen using BG tile block 2.'
+  where: recomp
+  tool: tools/func_claims.py promote

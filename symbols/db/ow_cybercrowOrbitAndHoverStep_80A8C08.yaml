@@ -1,10 +1,19 @@
 name: ow_cybercrowOrbitAndHoverStep_80A8C08
 address: '0x080A8C08'
 kind: function
-status: probable
-summary: 'Proposed name: ow_cybercrowOrbitAndHoverStep_80A8C08. Moves the Cybercrow one step around the
-  overworld player using the angle from the player to the crow, sets its height to a fixed hover value,
-  and updates its sprite.'
+status: confirmed
+summary: 'Proposed name: ow_cybercrowOrbitAndHoverStep_80A8C08. Per-frame update of an overworld Cybercrow:
+  it moves the crow one step along the angle from the player to the crow and holds it 0x140000 (20 pixels)
+  above the player''s height. It can free the map object, and it always updates the sprite.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ow_cybercrowOrbitAndHoverStep_80A8C08.
+  Moves the Cybercrow one step around the overworld player using the angle from the player to the crow,
+  sets its height to a fixed hover value, and updates its sprite.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: unless updates are blocked;
+  when its sprite flag check comes up clear; refreshes its sprite priority.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -37,6 +46,39 @@ evidence:
     update this frame, and it refreshes sprite priority from the z value before sprite_update.
   refs:
   - cport/src/game/asm29.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_cybercrowOrbitAndHoverStep_80A8C08
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 32 34
+  predictions:
+  - when: calls(calcAngle_800117C) == 1
+    then: after(OverworldMapObject(r5).X) == ((OverworldMapObject(r5).X + s16(math_cosTable + 2 * (result(calcAngle_800117C,
+      0) & 0xff)) * 0x1000) & 0xffffffff)
+    round: 2
+  - when: calls(calcAngle_800117C) == 1
+    then: after(OverworldMapObject(r5).Y) == ((OverworldMapObject(r5).Y + s16(math_sinTable + 2 * (result(calcAngle_800117C,
+      0) & 0xff)) * 0x1000) & 0xffffffff)
+    round: 2
+  - when: calls(calcAngle_800117C) == 1
+    then: arg(calcAngle_800117C, 0) == ((OverworldMapObject(r5).Y - OWPlayerObject.Y) & 0xffffffff) and
+      arg(calcAngle_800117C, 1) == ((OverworldMapObject(r5).X - OWPlayerObject.X) & 0xffffffff)
+    round: 2
+  - when: calls(calcAngle_800117C) == 1
+    then: after(OverworldMapObject(r5).Z) == ((OWPlayerObject.Z + 0x140000) & 0xffffffff)
+    round: 2
+  - when: '1'
+    then: calls(sprite_update) == 1
+    round: 2
+  - when: calls(FreeOverworldMapObject) > 0
+    then: after(u8(r7)) == 0 and (after(u8(r5)) & 1) == 0
+    round: 2
 readable_c: cport/src/game/asm29.c
 open_questions:
 - The sign of the step means the crow may move away from the player rather than around it, so the exact
@@ -53,5 +95,12 @@ changes:
   what: rename sub_80A8C08 -> ow_cybercrowOrbitAndHoverStep_80A8C08
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_cybercrowOrbitAndHoverStep_80A8C08. Moves the Cybercrow one step around
+    the overworld player using the angle from the player to the crow, sets its height to a fixed hover
+    value, and updates its sprite.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A8C08

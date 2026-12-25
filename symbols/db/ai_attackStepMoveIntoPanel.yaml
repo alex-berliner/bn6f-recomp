@@ -1,16 +1,28 @@
 name: ai_attackStepMoveIntoPanel
 address: '0x080F6052'
 kind: function
-status: probable
-summary: 'AI attack-state step: slides the enemy into its target panel on the first call, then after 3
-  frames marks the hit element as charged.'
+status: confirmed
+summary: 'AI attack step that moves the enemy into its target panel: on the first call it sets animation
+  3, releases the panel reservations, moves the object to its future panel, clears object flag 0x40, sets
+  another object flag and starts a 3-frame timer. When the timer runs out it advances the attack to state
+  0x30 (stored in HitElement, with AttackElement reset to 0).'
 interface: (r5 = battle object, r7 = AI attack vars) -> void; no return value
 details: 'State machine step keyed on oAIAttackVars_AttackElement in the r7 AI attack var block. If it
   is zero, this is the windup frame: writes element 4, sets the object''s CurAnim to 3, calls object_removePanelReserve
   for both PanelX/Y and FuturePanelX/Y, copies FuturePanel into Panel (committing the move), re-releases
   the reserve, recomputes pixel coordinates and collision panels, clears collision flag 0x40, sets the
   CURRENTLY_MOVING flag, and loads StepTimer with 3. Subsequent calls decrement StepTimer and, on expiry,
-  write 0x30 to oAIAttackVars_HitElement, advancing the attack to its hit phase.'
+  write 0x30 to oAIAttackVars_HitElement, advancing the attack to its hit phase.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack-state step: slides the enemy
+  into its target panel on the first call, then after 3 frames marks the hit element as charged.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: marks it as moving (only that
+  some single flag bit is set, not which).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +39,43 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F6052
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepMoveIntoPanel
+  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai4 1 2 3 4 5 8; scn_w4b_r11_erase 1 2 3 4 5 8
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
+      == BattleObject(r5).FuturePanelY and calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels)
+      == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_removePanelReserve) == 2 and (arg(object_removePanelReserve, 0) & 0xFF) == BattleObject(r5).PanelX
+      and (arg(object_removePanelReserve, 1) & 0xFF) == BattleObject(r5).PanelY
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 3 and after(AIAttackVars(r7).StepTimer)
+      == 3
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(object_clearFlag, 0) == 0x40 and calls(object_setFlag1) == 1 and arg(object_setFlag1, 0)
+      != 0 and (arg(object_setFlag1, 0) & (arg(object_setFlag1, 0) - 1)) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement) and calls(object_setCoordinatesFromPanels) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x30 and after(AIAttackVars(r7).AttackElement) == 0 and
+      after(AIAttackVars(r7).StepTimer) == 0
+    round: 2
 open_questions:
 - meaning of AttackElement value 4 and HitElement value 0x30 (element/hit-type constants not yet labeled)
 - which caller/state machine feeds r7 and what the preceding attack stage is
@@ -41,5 +90,11 @@ changes:
   what: rename sub_80F6052 -> ai_attackStepMoveIntoPanel
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack-state step: slides the enemy into its target panel on the first call, then
+    after 3 frames marks the hit element as charged.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F6052

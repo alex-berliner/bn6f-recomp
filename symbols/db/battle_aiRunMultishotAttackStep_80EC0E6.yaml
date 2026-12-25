@@ -1,10 +1,20 @@
 name: battle_aiRunMultishotAttackStep_80EC0E6
 address: '0x080EC0E6'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_aiRunMultishotAttackStep_80EC0E6. Runs the current step of a multishot
-  AI attack. The byte in AIAttackVars HitElement is a byte offset into a 3-entry handler table: 0 sets
+  AI attack, chosen by the byte AIAttackVars HitElement as an offset into a 3-entry handler table: 0 sets
   the attack charge, 4 steps the multishot attack, 8 waits out the recovery.'
+details: 'Earlier reading by a model, judged not quite right: Jump-table dispatcher that picks one of
+  three attack handlers by the attack hit element byte and calls it.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_aiRunMultishotAttackStep_80EC0E6.
+  Runs the current step of a multishot AI attack. The byte in AIAttackVars HitElement is a byte offset
+  into a 3-entry handler table: 0 sets the attack charge, 4 steps the multishot attack, 8 waits out the
+  recovery.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -39,6 +49,35 @@ evidence:
     that order. Their probable meanings match charge, firing and wind-down.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiRunMultishotAttackStep_80EC0E6
+  result: 4 predictions held on every call that met their condition (14 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2 18; scn_c11_3 1 2; scn_c11_4 1 2 50; scn_dc_5 2; scn_w4b_r9_c113 1 2 18; scn_w4b_r9_c114
+    1 2
+  predictions:
+  - when: AIAttackVars(r7).HitElement in [0, 4, 8]
+    then: calls(battle_aiSetAttackCharge) + calls(ai_stepMultishotAttack) + calls(ai_attackRecoverWait)
+      == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(battle_aiSetAttackCharge) == 1 and arg(battle_aiSetAttackCharge, 7) == r7 and arg(battle_aiSetAttackCharge,
+      5) == r5
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_stepMultishotAttack) == 1 and arg(ai_stepMultishotAttack, 7) == r7 and calls(battle_aiSetAttackCharge)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackRecoverWait) == 1 and arg(ai_attackRecoverWait, 7) == r7 and calls(ai_stepMultishotAttack)
+      == 0
+    round: 2
 open_questions:
 - The only listed referrer is nullsub_105, so the context does not show which attack state reaches this
   dispatcher.
@@ -65,7 +104,12 @@ changes:
   what: rename sub_80EC0E6 -> battle_aiRunMultishotAttackStep_80EC0E6
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Jump-table dispatcher that picks one of
-  three attack handlers by the attack hit element byte and calls it.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_aiRunMultishotAttackStep_80EC0E6. Runs the current step of a multishot
+    AI attack. The byte in AIAttackVars HitElement is a byte offset into a 3-entry handler table: 0 sets
+    the attack charge, 4 steps the multishot attack, 8 waits out the recovery.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EC0E6

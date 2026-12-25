@@ -1,9 +1,11 @@
 name: object_thundercloudStrikeUpdate
 address: '0x080E6EA0'
 kind: function
-status: probable
-summary: Battle object that strikes lightning (thunderbolt) on a panel up to six times, highlighting the
-  panel as a warning.
+status: confirmed
+summary: Thundercloud update that strikes its panel with a thunderbolt up to six times. Each cycle lasts
+  from a Timer of Param1+30 (picking the next panel first if Param2, the strike count, is nonzero), blinks
+  the panel highlight as a warning, spawns the thunderbolt when Timer reaches 30, and after the sixth
+  cycle sets the destroy state.
 interface: (r4 = object pointer, r5 = object pointer) -> r0 = none; destroys object via CurStateActionPhase
   after 6 strikes
 details: 'Reads/writes the standard battle object struct: CurPhase, Param1 (extra initial delay added
@@ -13,7 +15,13 @@ details: 'Reads/writes the standard battle object struct: CurPhase, Param1 (extr
   target panel coords. Phase 4 increments Timer2, calls object_highlightPanel every 8th tick (Timer2>>3
   carry), decrements Timer; at Timer==0x1E it calls spawnThunderboltObject_80C7D50 with panel X, Y, Element,
   r4=0 and the object''s damage field; when Timer goes negative it increments Param2 and either loops
-  back to phase 0 or destroys the object at 6 strikes.'
+  back to phase 0 or destroys the object at 6 strikes.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle object that strikes lightning (thunderbolt)
+  on a panel up to six times, highlighting the panel as a warning.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -31,6 +39,50 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E6EA0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_thundercloudStrikeUpdate
+  result: 8 predictions held on every call that met their condition (21 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 3 5 6 11 42 43 53; beastsp_r6 1 2 3 5 6 11 42 43 53 84 85 252
+  predictions:
+  - when: '1'
+    then: calls(spawnThunderboltObject_80C7D50) == (BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer
+      == 31)
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 31
+    then: arg(spawnThunderboltObject_80C7D50, 0) == BattleObject(r5).PanelX and arg(spawnThunderboltObject_80C7D50,
+      1) == BattleObject(r5).PanelY and arg(spawnThunderboltObject_80C7D50, 2) == BattleObject(r5).Element
+    round: 2
+  - when: '1'
+    then: calls(object_highlightPanel) == (BattleObject(r5).CurPhase != 0 and ((BattleObject(r5).Timer2
+      + 1) & 4) == 0)
+    round: 2
+  - when: calls(object_highlightPanel) > 0
+    then: arg(object_highlightPanel, 0) == BattleObject(r5).PanelX and arg(object_highlightPanel, 1) ==
+      BattleObject(r5).PanelY
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).Timer) == BattleObject(r5).Param1
+      + 30 and after(BattleObject(r5).Timer2) == 0
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(object_thundercloudNextPanelStep) == (BattleObject(r5).Param2 != 0)
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0 and BattleObject(r5).Param2 >=
+      5
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0 and BattleObject(r5).Param2 <
+      5
+    then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).Param2) == BattleObject(r5).Param2
+      + 1
+    round: 2
 open_questions:
 - What sub_80E6F32 does exactly (likely random panel selection) is unconfirmed
 - Which in-game attack spawns this object, and the meaning of Param1's source, would be shown by the caller
@@ -45,5 +97,11 @@ changes:
   what: rename sub_80E6EA0 -> object_thundercloudStrikeUpdate
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle object that strikes lightning (thunderbolt) on a panel up to six times, highlighting
+    the panel as a warning.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E6EA0

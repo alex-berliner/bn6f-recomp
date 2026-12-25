@@ -1,16 +1,24 @@
 name: battle_applyHitModifierFlags
 address: '0x0801AF0E'
 kind: function
-status: probable
-summary: Converts a battle object's hit-modifier byte (bits 0 and 1) into sticky flags2 bits (0x4 and
-  0x2), skipping the bit-0 write when the object's collision flags word has any of bits 0x220000 set.
+status: confirmed
+summary: Turns bits 0 and 1 of the hit-modifier byte in the collision data at r7 into flags2 bits 0x4
+  and 0x2 of battle object r5's collision data. The 0x4 bit is skipped when that object's collision flags1
+  word has any of bits 0x220000 set.
 interface: (r0 = unused; r7 = battle object) -> r0 = clobbered; sets bits in the object's collision flags2
-details: Reads the object's oCollisionData_HitModifierFinal byte from the object in r7 and fetches its
+details: 'Reads the object''s oCollisionData_HitModifierFinal byte from the object in r7 and fetches its
   first collision flag word via object_getFlag. If neither of the bits 0x20000/0x200000 (armor/flinch-immunity
   style flags) is set, and hit-modifier bit 0 is set, it sets flags2 bit 0x4 via object_setFlag2 — the
-  0x220000 guard makes that bit skipped for objects that can't flinch. Independently, if hit-modifier
-  bit 1 is set it always sets flags2 bit 0x2. So it converts a computed 'how I was hit' modifier into
-  sticky per-hit status flags on the object's collision data.
+  0x220000 guard makes that bit skipped for objects that can''t flinch. Independently, if hit-modifier
+  bit 1 is set it always sets flags2 bit 0x2. So it converts a computed ''how I was hit'' modifier into
+  sticky per-hit status flags on the object''s collision data.
+
+
+  The summary before the check on recorded calls (2026-12-25): Converts a battle object''s hit-modifier
+  byte (bits 0 and 1) into sticky flags2 bits (0x4 and 0x2), skipping the bit-0 write when the object''s
+  collision flags word has any of bits 0x220000 set.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +39,30 @@ evidence:
     The name is acceptable but `battle_applyHitModifierFlags` is cleaner.; run wf investigate investigate-20261018-200615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_applyHitModifierFlags
+  result: 3 predictions held on every call that met their condition (8 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 78; scn_c11_1 1 197; scn_n_r11_ai5 1 236; scn_w4p_cs5 1 974
+  predictions:
+  - when: '1'
+    then: any_arg(object_setFlag2, 0, 4) == ((CollisionData(r7).HitModifierFinal & 1) != 0 and (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1
+      & 0x220000) == 0)
+    round: 2
+  - when: '1'
+    then: any_arg(object_setFlag2, 0, 2) == ((CollisionData(r7).HitModifierFinal & 2) != 0)
+    round: 2
+  - when: '1'
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags2) == (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags2
+      | (4 if (CollisionData(r7).HitModifierFinal & 1) != 0 and (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1
+      & 0x220000) == 0 else 0) | (2 if (CollisionData(r7).HitModifierFinal & 2) != 0 else 0))
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -51,5 +83,12 @@ changes:
   what: rename sub_801AF0E -> battle_applyHitModifierFlags
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Converts a battle object''s hit-modifier byte (bits 0 and 1) into sticky flags2 bits
+    (0x4 and 0x2), skipping the bit-0 write when the object''s collision flags word has any of bits 0x220000
+    set.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801AF0E

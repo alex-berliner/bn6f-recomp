@@ -1,11 +1,23 @@
 name: battleObject_stepFrontLungeDash_80DAF98
 address: '0x080DAF98'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_stepFrontLungeDash_80DAF98. Advances a lunging battle object one
-  frame along its row. On the first frame it starts the front lunge. Later frames move it by its X velocity,
-  spawn a collision region when its panel column changes, and destroy it when the timer runs out or the
-  next panel blocks it (with an effect spawned at the blocked point).'
+  frame along its row: the first frame (CurPhase 0) starts the front lunge; later frames add XVelocity
+  to X, spawn a collision region when the panel column changes, and count Timer down, setting the destroy
+  state (8) when it runs out. If the panel it has reached fails the panel check, it spawns an effect there
+  and goes to the destroy state at once.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_stepFrontLungeDash_80DAF98.
+  Advances a lunging battle object one frame along its row. On the first frame it starts the front lunge.
+  Later frames move it by its X velocity, spawn a collision region when its panel column changes, and
+  destroy it when the timer runs out or the next panel blocks it (with an effect spawned at the blocked
+  point).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the panel check applies
+  only to a valid panel.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -58,6 +70,44 @@ evidence:
     consistent with this being a per-frame lunge step.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_stepFrontLungeDash_80DAF98
+  result: 7 predictions held on every call that met their condition (14 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 2 3 4 11 12 32 42; scn_w4b_r9_c121 1 3 4 11 12 32 42
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(object_startFrontLunge) == 1 and after(BattleObject(r5).CurPhase) == 4 and calls(object_spawnCollisionRegionAtBattleObject)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+      and calls(object_startFrontLunge) == 0
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).PanelY) == BattleObject(r5).PanelY
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and calls(battle_spawnEffect0AtSelf) == 0
+    then: calls(object_spawnCollisionRegionAtBattleObject) == (after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX)
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and calls(battle_spawnEffect0AtSelf) == 0 and BattleObject(r5).CurState
+      != 8
+    then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xFFFF and (after(BattleObject(r5).CurState)
+      == 8) == (BattleObject(r5).Timer <= 1)
+    round: 2
+  - when: calls(object_checkPanelParameters) == 1
+    then: calls(battle_spawnEffect0AtSelf) == (result(object_checkPanelParameters, 0) == 0)
+    round: 2
+  - when: calls(battle_spawnEffect0AtSelf) > 0
+    then: after(BattleObject(r5).CurState) == 8 and unchanged(BattleObject(r5).Timer) and calls(object_spawnCollisionRegionAtBattleObject)
+      == 0
+    round: 2
 open_questions:
 - The exact attack this dash belongs to is not shown in the context, and the phase numbering is not documented.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -80,5 +130,13 @@ changes:
   what: rename sub_80DAF98 -> battleObject_stepFrontLungeDash_80DAF98
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_stepFrontLungeDash_80DAF98. Advances a lunging battle object
+    one frame along its row. On the first frame it starts the front lunge. Later frames move it by its
+    X velocity, spawn a collision region when its panel column changes, and destroy it when the timer
+    runs out or the next panel blocks it (with an effect spawned at the blocked point).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DAF98

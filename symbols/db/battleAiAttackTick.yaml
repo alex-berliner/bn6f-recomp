@@ -1,15 +1,27 @@
 name: battleAiAttackTick
 address: '0x0810D8B2'
 kind: function
-status: probable
-summary: Advances an AI-controlled attack's substep and timer, then resets it to the animation and duration
-  state for the next cycle.
+status: confirmed
+summary: 'Per-frame tick of an AI attack''s repeating phase: while the word pointed to by ScratchVarWord
+  is nonzero, it counts SubStepIndex down (reloading 16 and playing sound 0x12B at zero) and counts StepTimer
+  down. When StepTimer runs out it moves on: CurAnim = 3, StepTimer = AttackDuration, ChargeCycles = 0x16
+  and HitElement = 8.'
 interface: (r5 = battleObject, r7 = AIAttackVars) -> void; flags conditionally modified
-details: If ScratchVar is nonzero, the function decrements SubStepIndex and cycles it from 1 back to 16;
-  that transition plays sound effect 44. It then decrements StepTimer, leaving the existing state unchanged
-  until the timer expires. On expiration or when ScratchVar is zero, it sets the battle object's animation
-  to 3, copies AttackDuration into StepTimer, and initializes ChargeCycles to 22 and HitElement to 8.
-  The function is reached by recorded battle, beast, and story routes, but no direct caller is identified.
+details: 'If ScratchVar is nonzero, the function decrements SubStepIndex and cycles it from 1 back to
+  16; that transition plays sound effect 44. It then decrements StepTimer, leaving the existing state
+  unchanged until the timer expires. On expiration or when ScratchVar is zero, it sets the battle object''s
+  animation to 3, copies AttackDuration into StepTimer, and initializes ChargeCycles to 22 and HitElement
+  to 8. The function is reached by recorded battle, beast, and story routes, but no direct caller is identified.
+
+
+  The summary before the check on recorded calls (2026-12-25): Advances an AI-controlled attack''s substep
+  and timer, then resets it to the animation and duration state for the next cycle.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: moves on when the ScratchVarWord
+  word is zero (''or that word is zero'').
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
@@ -24,6 +36,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810D8B2
   result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-024121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleAiAttackTick
+  result: 4 predictions held on every call that met their condition (16 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 150; beastsp_r2b 1 2 259; beastsp_r4 1 2; beastsp_r6 1 2 146; story4 1 2 98;
+    story6 1 90
+  predictions:
+  - when: u32(AIAttackVars(r7).ScratchVarWord) != 0 and AIAttackVars(r7).StepTimer != 1
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF and unchanged(BattleObject(r5).CurAnim,
+      AIAttackVars(r7).ChargeCycles, AIAttackVars(r7).HitElement)
+    round: 2
+  - when: u32(AIAttackVars(r7).ScratchVarWord) != 0
+    then: after(AIAttackVars(r7).SubStepIndex) == (16 if AIAttackVars(r7).SubStepIndex == 1 else (AIAttackVars(r7).SubStepIndex
+      - 1) & 0xFF)
+    round: 2
+  - when: u32(AIAttackVars(r7).ScratchVarWord) != 0
+    then: any_arg(PlaySoundEffect, 0, 0x12B) == (AIAttackVars(r7).SubStepIndex == 1)
+    round: 2
+  - when: u32(AIAttackVars(r7).ScratchVarWord) != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(BattleObject(r5).CurAnim) == 3 and after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+      and after(AIAttackVars(r7).ChargeCycles) == 0x16 and after(AIAttackVars(r7).HitElement) == 8
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -45,5 +85,11 @@ changes:
   what: rename sub_810D8B2 -> battleAiAttackTick
   where: bn6f 36db7a37
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances an AI-controlled attack''s substep and timer, then resets it to the animation
+    and duration state for the next cycle.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810D8B2

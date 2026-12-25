@@ -1,18 +1,25 @@
 name: object_breakEnemyCrackedPanel
 address: '0x080CA510'
 kind: function
-status: probable
-summary: If the panel under the object is cracked and owned by the opposing side, converts it to panel
-  type 6 (hole/broken panel).
+status: confirmed
+summary: 'Attacks the enemy''s floor under a battle object: while the object''s related object 1 is still
+  listed, if the panel under the object has parameter flag 0x10 and belongs to the opposing side, it changes
+  that panel to panel type 6.'
 interface: (r5 = battle object) -> r0 = destroyed; reads oBattleObject_PanelX/PanelY/Alliance/RelatedObject1Ptr
-details: First requires the object's RelatedObject1Ptr to have a nonzero ListIndex, otherwise returns.
-  It reads the object's PanelX/PanelY and fetches the panel's status flags via object_getPanelParameters.
+details: 'First requires the object''s RelatedObject1Ptr to have a nonzero ListIndex, otherwise returns.
+  It reads the object''s PanelX/PanelY and fetches the panel''s status flags via object_getPanelParameters.
   If flag 0x10 (cracked panel) is not set it returns. It then computes alliance*0x20 (0x20 = player-owned,
-  0x40 = enemy-owned panel ownership flags) and returns if the panel's ownership bit already matches the
-  object's own alliance; only when the cracked panel belongs to the other side does it call object_setPanelType(x,
+  0x40 = enemy-owned panel ownership flags) and returns if the panel''s ownership bit already matches
+  the object''s own alliance; only when the cracked panel belongs to the other side does it call object_setPanelType(x,
   y, 6), turning the panel into type 6. The dword 0xFF800000 right after suggests the routine sits in
   a table of object step/handler pointers. Typical use would be an attack/effect that punches through
   cracked enemy panels, converting them to holes.
+
+
+  The summary before the check on recorded calls (2026-12-25): If the panel under the object is cracked
+  and owned by the opposing side, converts it to panel type 6 (hole/broken panel).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +36,37 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CA510
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_breakEnemyCrackedPanel
+  result: 5 predictions held on every call that met their condition (22 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 4 14; beastsp_r10 1; beastsp_r2b 1 4 15 79; beastsp_r6 1 4 14; beastsp_r9 51; scn_n_r11_ai18
+    15; scn_n_r11_ai3 1 4 14; scn_n_r11_ai5 4 12; scn_n_r11_aie 1 4 14; scn_w4b_bxa_tom 1
+  predictions:
+  - when: calls(object_setPanelType) > 0
+    then: arg(object_setPanelType, 0) == BattleObject(r5).PanelX and arg(object_setPanelType, 1) == BattleObject(r5).PanelY
+      and arg(object_setPanelType, 2) == 6
+    round: 2
+  - when: calls(object_getPanelParameters) >= 1
+    then: calls(object_setPanelType) == ((result(object_getPanelParameters, 0) & 0x10) != 0 and (result(object_getPanelParameters,
+      0) & 0x20) != BattleObject(r5).Alliance * 0x20)
+    round: 2
+  - when: calls(object_setPanelType) > 0
+    then: (result(object_getPanelParameters, 0) & 0x20) != BattleObject(r5).Alliance * 0x20
+    round: 2
+  - when: u8(BattleObject(r5).RelatedObject1Ptr + 3) == 0
+    then: calls(object_getPanelParameters) == 0 and stores() == 0
+    round: 2
+  - when: u8(BattleObject(r5).RelatedObject1Ptr + 3) != 0
+    then: arg(object_getPanelParameters, 0) == BattleObject(r5).PanelX and arg(object_getPanelParameters,
+      1) == BattleObject(r5).PanelY
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -46,5 +84,11 @@ changes:
   what: rename sub_80CA510 -> object_breakEnemyCrackedPanel
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: If the panel under the object is cracked and owned by the opposing side, converts it
+    to panel type 6 (hole/broken panel).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CA510

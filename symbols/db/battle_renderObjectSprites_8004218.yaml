@@ -3,9 +3,11 @@ address: '0x08004218'
 kind: function
 previous_names:
 - sub_8004218
-status: probable
-summary: Per-frame, iterate the active battle-object list and project, ensure gfx, and queue visible sprite
-  frame pieces for each one (then record the post-group OBJ palette count).
+status: confirmed
+summary: 'Per-frame drawing pass over the active battle-object list: objects with flag 0x02 are projected,
+  have their graphics ensured and their frame pieces queued; others have their sprite render data pointer
+  cleared, and those with flag 0x01 are still projected without being queued. It then records the group''s
+  OBJ palette count (slot 3) and returns 3.'
 interface: (r10 = ToolkitPtr) -> r0 = 3 ; no other side-effectful return; clobbers nz/c/v + r0..r6
 details: "Loads the Toolkit (r10) and walks the array at dword_203A010 (interpreted as a pointer-to-pointer\
   \ list, stepping by 4 each iteration). The outer bound is the byte at dword_203CA7C, used as a \"remaining\
@@ -17,7 +19,11 @@ details: "Loads the Toolkit (r10) and walks the array at dword_203A010 (interpre
   \ is also set, only `sprite_projectAndCull` is called.\n  After all slots are processed, `sub_80028C0(3)`\
   \ is called to commit the OBJ palette count for the last \"group\" (slot 3, the high priority back row).\n\
   \  Note the dual use of r4: both a high register and a callee-saved stack slot. `r10` is preserved implicitly\
-  \ (saved to r6/pushed and restored into r12 slot).\n"
+  \ (saved to r6/pushed and restored into r12 slot).\n\nThe summary before the check on recorded calls\
+  \ (2026-12-25): Per-frame, iterate the active battle-object list and project, ensure gfx, and queue\
+  \ visible sprite frame pieces for each one (then record the post-group OBJ palette count).\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-25: others are only projected if flag\
+  \ 0x01 is set (that objects with neither flag are not projected).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -48,6 +54,44 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_renderObjectSprites_8004218
+  result: 7 predictions held on every call that met their condition (23 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 2276; scn_n_r11_ai3 1 343 382 384 2977; scn_st_r11_gs 441 451 464 511 514 555 721;
+    scn_w4b_bxa_dustf3 1 353 390 433 515 520 536; scn_w4b_r9_c122 2049 2638 2647
+  predictions:
+  - when: u8(u32(off_80042C0)) > 0 and (u8(u32(u32(off_80042C4))) & 2) != 0
+    then: calls(sprite_projectAndCull) >= 1 and calls(sprite_ensureGfxResident) >= 1 and calls(sprite_queueFramePieces)
+      >= 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_queueFramePieces) == calls(sprite_ensureGfxResident) and calls(sprite_queueFramePieces)
+      <= calls(sprite_projectAndCull) and calls(sprite_projectAndCull) <= u8(u32(off_80042C0))
+    round: 2
+  - when: u8(u32(off_80042C0)) > 0 and (u8(u32(u32(off_80042C4))) & 3) != 0
+    then: arg(sprite_projectAndCull, 0) == u32(u32(off_80042C4)) + 0x34
+    round: 2
+  - when: u8(u32(off_80042C0)) > 0 and (u8(u32(u32(off_80042C4))) & 2) != 0
+    then: arg(sprite_queueFramePieces, 5) == u32(u32(off_80042C4)) + 0x90 and arg(sprite_queueFramePieces,
+      0) == 2 and arg(sprite_queueFramePieces, 1) == 0x40
+    round: 2
+  - when: u8(u32(off_80042C0)) > 0 and (u8(u32(u32(off_80042C4))) & 2) == 0
+    then: after(u32(u32(u32(off_80042C4)) + 0xB4)) == 0
+    round: 2
+  - when: u8(u32(off_80042C0)) == 1 and (u8(u32(u32(off_80042C4))) & 3) == 1
+    then: calls(sprite_projectAndCull) == 1 and calls(sprite_queueFramePieces) == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == 3 and calls(sprite_recordPaletteCountToGroupSlot_80028C0) == 1 and arg(sprite_recordPaletteCountToGroupSlot_80028C0,
+      0) == 3
+    round: 2
 open_questions:
 - Why r10 (Toolkit) is in the input contract but never referenced inside the function. Possibly this is
   called only from contexts that also have a valid toolkit, and the lifter over-approximated inputs.
@@ -63,3 +107,9 @@ changes:
   what: rename sub_8004218 -> battle_renderObjectSprites_8004218
   where: bn6f e008e389
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame, iterate the active battle-object list and project, ensure gfx, and queue visible
+    sprite frame pieces for each one (then record the post-group OBJ palette count).'
+  where: recomp
+  tool: tools/func_claims.py promote

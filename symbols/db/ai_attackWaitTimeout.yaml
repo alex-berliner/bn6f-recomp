@@ -1,17 +1,25 @@
 name: ai_attackWaitTimeout
 address: '0x080FC9A2'
 kind: function
-status: probable
-summary: AI attack-state handler that waits AttackDuration frames, then clears a scratch word and exits
-  the attack state
+status: confirmed
+summary: 'AI attack-state handler that waits out an attack''s duration: on its first call it marks itself
+  started (AttackElement = 4) and loads StepTimer from AttackDuration, then counts StepTimer down each
+  call. When the count runs out it clears the scratch word pointed to by ScratchVar and exits the attack
+  state.'
 interface: (r0 = ScratchVar pointer via r7->oAIAttackVars_ScratchVar; r7 = AI attack vars struct) -> r0
   = status from callees; no meaningful return flags
-details: Uses r7 as a struct of AI attack variables. First entry (AttackElement == 0) sets AttackElement
+details: 'Uses r7 as a struct of AI attack variables. First entry (AttackElement == 0) sets AttackElement
   = 4 and copies AttackDuration into StepTimer to arm a frame countdown. Each later call decrements StepTimer
   and returns while it is still positive. When it hits zero, it passes oAIAttackVars_ScratchVar (a pointer
   stored in the struct) to clearWordIfNonNull, which writes 0 through it only if non-null — cancelling/clearing
   some external flag or object reference — and then calls object_exitAttackState to return the entity
-  to a non-attacking state. Element value 4 presumably denotes a 'wait/none' attack kind.
+  to a non-attacking state. Element value 4 presumably denotes a ''wait/none'' attack kind.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack-state handler that waits AttackDuration
+  frames, then clears a scratch word and exits the attack state
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -27,6 +35,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FC9A2
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackWaitTimeout
+  result: 5 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_anti_r9_1 2 21; scn_pa_r9_2 1 2 21; scn_w4b_r9_c111 1 21; scn_w4b_r9_c121 1; scn_w4b_r9_c122
+    1 2 21; scn_w4b_r9_tier 2
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+      and calls(object_exitAttackState) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).StepTimer <= 1)
+    round: 2
+  - when: calls(object_exitAttackState) > 0
+    then: calls(clearWordIfNonNull) == 1 and arg(clearWordIfNonNull, 0) == AIAttackVars(r7).ScratchVarWord
+    round: 2
+  - when: calls(object_exitAttackState) > 0 and AIAttackVars(r7).ScratchVarWord != 0
+    then: after(u32(AIAttackVars(r7).ScratchVarWord)) == 0
+    round: 2
 open_questions:
 - what the word pointed to by oAIAttackVars_ScratchVar represents (pending object pointer, flag, or charge
   state) — needs a caller or the writer of ScratchVar
@@ -42,5 +80,11 @@ changes:
   what: rename sub_80FC9A2 -> ai_attackWaitTimeout
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack-state handler that waits AttackDuration frames, then clears a scratch word
+    and exits the attack state'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FC9A2

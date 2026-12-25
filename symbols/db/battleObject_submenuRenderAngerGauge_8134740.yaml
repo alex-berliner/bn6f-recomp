@@ -3,9 +3,10 @@ address: '0x08134740'
 kind: function
 previous_names:
 - sub_8134740
-status: probable
-summary: 'Per-frame OAM render for a battle object''s submenu "anger/charge" gauge: queues one sprite
-  tile from a descriptor table and animates the low-nibble timer through its 0x10 step sequence.'
+status: confirmed
+summary: 'Per-frame render of an animated submenu sprite: queues one sprite for the frame in the low nibble
+  of r5+0x15, then counts down the duration in the high nibble, taking the next frame and duration from
+  an animation table when it runs out. Stores the packed byte back at r5+0x15 and returns it in r0.'
 interface: '(r5 = battleObject AIData ptr, r10 = toolkit) -> r0 = next frame''s low-nibble value (callee-saved
   r5 live); side effects: OAM entry queued via battleObject_queueOamFromTableRow; reads/writes battleObject.AIData.Unk_15
   (frame timer).'
@@ -33,6 +34,15 @@ details: '1. Picks the VRAM bank base for the tile pair based on AIData.Unk_0d (
 
   Note: r10 is the toolkit per convention; the function never directly references it though - the actual
   storage base used by the callee is determined by r0 passed in.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame OAM render for a battle object''s
+  submenu "anger/charge" gauge: queues one sprite tile from a descriptor table and animates the low-nibble
+  timer through its 0x10 step sequence.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the sprite is an anger
+  gauge.
 
   '
 evidence:
@@ -62,6 +72,40 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_submenuRenderAngerGauge_8134740
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_submenuRenderAngerGauge_8134740
+  result: 6 predictions held on every call that met their condition (18 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battles2 1 6; beastsp_r1 1 6; beastsp_r2b 6; beastsp_r6 1 6 50 54; menus3 167 168; scn_n_r11_ai3
+    1 2; story6 1 6; story8 1 174 175
+  predictions:
+  - when: '1'
+    then: calls(battleObject_queueOamFromTableRow_811FAF4) == 1
+    round: 2
+  - when: '1'
+    then: arg(battleObject_queueOamFromTableRow_811FAF4, 2) == (u8(r5+0x15) & 0xF)
+    round: 2
+  - when: '1'
+    then: arg(battleObject_queueOamFromTableRow_811FAF4, 0) == ((0xA40000 if u8(r5+0xd) != 0 else 0xC0000)
+      | (u16(r5+0x34) * 16 + 0x20))
+    round: 2
+  - when: (u8(r5+0x15) >> 4) != 1
+    then: after(u8(r5+0x15)) == ((u8(r5+0x15) - 0x10) & 0xFF) and calls(battleObject_advanceAnimTableBy0xFF_8120CC8)
+      == 0
+    round: 2
+  - when: (u8(r5+0x15) >> 4) == 1
+    then: calls(battleObject_advanceAnimTableBy0xFF_8120CC8) == 1 and after(u8(r5+0x15)) == (((result(battleObject_advanceAnimTableBy0xFF_8120CC8,
+      0) & 0xF) | (result(battleObject_advanceAnimTableBy0xFF_8120CC8, 1) << 4)) & 0xFF)
+    round: 2
+  - when: '1'
+    then: (out(r0) & 0xFF) == after(u8(r5+0x15))
+    round: 2
 open_questions:
 - Exact meaning of the 0x2 passed as `r1` to queueOamFromTableRow (sprite count, palette slot, or descriptor
   stride) — would need to look at the descriptor table byte_81331F4 and queueOamFromTableRow's contract
@@ -81,6 +125,12 @@ changes:
   what: rename sub_8134740 -> battleObject_submenuRenderAngerGauge_8134740
   where: bn6f ceec2432
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame OAM render for a battle object''s submenu "anger/charge" gauge: queues one
+    sprite tile from a descriptor table and animates the low-nibble timer through its 0x10 step sequence.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:5cc7700854c985c0
   range: 0x08134740-0x081347A4

@@ -3,9 +3,10 @@ address: '0x080C4C52'
 kind: function
 previous_names:
 - sub_80C4C52
-status: probable
-summary: Picks the death/disappear effect id (0xc or 0xd) for the related battle object based on its enemy
-  NameID.
+status: confirmed
+summary: 'Picks a kind value for an object from the enemy NameID of its related object (RelatedObject1Ptr),
+  returning it in r1: an AI index below 0x23 is returned as is, and higher indices other than 0x23, 0x25
+  to 0x29 and 0x2F give 0xD.'
 interface: (r5 = current BattleObject*) -> r1 = effect id ; no side effects
 details: "Reads the related object's pointer at oBattleObject_RelatedObject1Ptr and loads its\n  u16 NameID.\
   \ Calls unpackVerActorTyAndAIIdx_800F29C to split that record into\n  (version, actor type, AI index);\
@@ -20,7 +21,11 @@ details: "Reads the related object's pointer at oBattleObject_RelatedObject1Ptr 
   \ #0x23 / beq` block, but not when\n  re-checking after `mov r0, r1`).\ndetails_uncertain: |\n  The\
   \ 40 bytes of trailing data (off_80C4C78) are not used by this function;\n  they appear to be an aligned\
   \ data block belonging to the surrounding\n  function. Caller battleObject_refreshAndMirrorRelated_80C4B84\
-  \ uses the\n  returned r1 to pick an effect index when freeing the related object.\n"
+  \ uses the\n  returned r1 to pick an effect index when freeing the related object.\n\nThe summary before\
+  \ the check on recorded calls (2026-12-25): Picks the death/disappear effect id (0xc or 0xd) for the\
+  \ related battle object based on its enemy NameID.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: 0x23, 0x25 to 0x29 and 0x2F give 0xC; 0x24 gives 0xD (not shown to be\
+  \ among the tested indices); the value is a death-effect kind.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +52,33 @@ evidence:
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, menus2, menus3, story2, story4, story5, story6,
     story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_decideDeathEffectKind_80C4C52
+  result: 4 predictions held on every call that met their condition (8 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 5119; beastsp_r2a 5888 5889; beastsp_r2b 1 2775; beastsp_r8 1; scn_st_r11_gs 1; story8
+    1
+  predictions:
+  - when: '1'
+    then: calls(unpackVerActorTyAndAIIdx_800F29C) == 1 and arg(unpackVerActorTyAndAIIdx_800F29C, 0) ==
+      BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID
+    round: 2
+  - when: result(unpackVerActorTyAndAIIdx_800F29C, 1) < 0x23
+    then: out(r1) == result(unpackVerActorTyAndAIIdx_800F29C, 1)
+    round: 2
+  - when: result(unpackVerActorTyAndAIIdx_800F29C, 1) >= 0x23 and result(unpackVerActorTyAndAIIdx_800F29C,
+      1) not in [0x23, 0x25, 0x26, 0x27, 0x28, 0x29, 0x2F]
+    then: out(r1) == 0xD
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - What 0xc/0xd actually mean (vanish vs explode, element-specific, etc.).
 - Whether the "default 0xc" semantics is really "vanish" and 0xd "special
@@ -65,3 +97,9 @@ changes:
   what: rename sub_80C4C52 -> battleObject_decideDeathEffectKind_80C4C52
   where: bn6f 448690a3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Picks the death/disappear effect id (0xc or 0xd) for the related battle object based
+    on its enemy NameID.'
+  where: recomp
+  tool: tools/func_claims.py promote

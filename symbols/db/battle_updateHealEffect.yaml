@@ -1,19 +1,32 @@
 name: battle_updateHealEffect
 address: '0x0802C170'
 kind: function
-status: probable
-summary: 'Per-frame handler for the battle HP-recovery effect: counts down a timer, then either fully
-  restores the player''s HP or adds the decoded packed-id index as HP, plays sound 0x8A, copies the new
-  HP into oBattleState_PlayerHPSnapshot, advances state to 4, and on the next frames unconditionally clears
-  the state once the linked sprite''s status halfwords are idle.'
+status: confirmed
+summary: 'Per-frame handler of the battle HP-recovery effect at r5: in state 0 (byte +3) it counts down
+  the byte timer at +0xB, and when that reaches zero it heals the player by the second decoded field of
+  the packed id at +0x10, plays sound 0x8A, copies the new HP into BattleState.PlayerHPSnapshot and sets
+  the state to 4. On the next call it ends the effect by clearing the halfword at +2.'
 interface: (r5 = eStruct2035280 effect state) -> void; state field at +3 advances 0 -> 4 -> done (+2 cleared)
-details: When the state byte at +3 is 0, it counts down the timer at +0xB; on reaching zero it decodes
+details: 'When the state byte at +3 is 0, it counts down the timer at +0xB; on reaching zero it decodes
   the packed 16-bit ID at +0x10 into group/index, fetches the player battle object, and either restores
   HP to MaxHP (index == 0, i.e. full recovery) or calls object_addHP with the index as the amount. It
   then plays sound 0x8A (heal), copies the new HP into oBattleState_PlayerHPSnapshot, and sets the state
   byte to 4. In state 4 it polls flag bits 0 and 3 of two objects pointed to by eStruct +0x18 and +0x20,
   and once both are clear stores 0 to the halfword at +2 to finish the effect. The struct is the HUD/eStruct2035280
   block, so the +0x18/+0x20 objects are likely the floating heal-number popup sprites.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame handler for the battle HP-recovery
+  effect: counts down a timer, then either fully restores the player''s HP or adds the decoded packed-id
+  index as HP, plays sound 0x8A, copies the new HP into oBattleState_PlayerHPSnapshot, advances state
+  to 4, and on the next frames unconditionally clears the state once the linked sprite''s status halfwords
+  are idle.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: or to MaxHP if that field
+  is 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +51,42 @@ evidence:
     objects, and the wait is unconditional rather than ''once both clear''.; run wf investigate investigate-20261018-230610;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_updateHealEffect
+  result: 7 predictions held on every call that met their condition (14 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2 30 31; beastsp_r6 1 2 30 31 61 62; beastsp_r9 1 2 30 31
+  predictions:
+  - when: u8(r5 + 3) == 0
+    then: after(u8(r5 + 0xb)) == ((u8(r5 + 0xb) - 1) & 0xff)
+    round: 2
+  - when: u8(r5 + 3) == 0 and u8(r5 + 0xb) != 1
+    then: calls(PlaySoundEffect) == 0 and calls(object_addHP) == 0 and after(u8(r5 + 3)) == 0 and unchanged(BattleState.PlayerHPSnapshot)
+    round: 2
+  - when: u8(r5 + 3) == 0 and u8(r5 + 0xb) == 1
+    then: any_arg(PlaySoundEffect, 0, 0x8A) and after(u8(r5 + 3)) == 4
+    round: 2
+  - when: u8(r5 + 3) == 0 and u8(r5 + 0xb) == 1
+    then: arg(decodePackedIdFields_802C54C, 0) == u16(r5 + 0x10) and calls(object_addHP) == (result(decodePackedIdFields_802C54C,
+      1) != 0)
+    round: 2
+  - when: calls(object_addHP) == 1
+    then: arg(object_addHP, 0) == result(decodePackedIdFields_802C54C, 1) and arg(object_addHP, 5) ==
+      result(battle_preUpdateAndGetPlayerObject_80103EC, 0)
+    round: 2
+  - when: u8(r5 + 3) == 0 and u8(r5 + 0xb) == 1
+    then: after(BattleState.PlayerHPSnapshot) == after(BattleObject(result(battle_preUpdateAndGetPlayerObject_80103EC,
+      0)).HP)
+    round: 2
+  - when: u8(r5 + 3) != 0
+    then: after(u16(r5 + 2)) == 0 and calls(PlaySoundEffect) == 0 and unchanged(BattleState.PlayerHPSnapshot)
+    round: 2
 open_questions:
 - No caller is known, so what writes the timer +0xB and packed ID +0x10 (subchip use? recovery chip? custscene)
   is unconfirmed
@@ -61,5 +110,13 @@ changes:
   what: rename sub_802C170 -> battle_updateHealEffect
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame handler for the battle HP-recovery effect: counts down a timer, then either
+    fully restores the player''s HP or adds the decoded packed-id index as HP, plays sound 0x8A, copies
+    the new HP into oBattleState_PlayerHPSnapshot, advances state to 4, and on the next frames unconditionally
+    clears the state once the linked sprite''s status halfwords are idle.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802C170

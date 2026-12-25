@@ -1,11 +1,25 @@
 name: ai_tryPickPanelsAtColumnStep_80F71E0
 address: '0x080F71E0'
 kind: function
-status: probable
-summary: 'Proposed name: ai_tryPickPanelsAtColumnStep_80F71E0. If the AI step counter (TimerOrCycles)
-  is below 3 and PanelX equals the column listed for the object''s alliance and step, calls ai_pickRandomMatchingPanels
-  with a value chosen by difficulty tier and step, adds 1 to the counter and returns 1. Otherwise returns
-  0.'
+status: confirmed
+summary: 'Proposed name: ai_tryPickPanelsAtColumnStep_80F71E0. AI attack step that strikes when the object
+  reaches a set column for the current step (TimerOrCycles; e.g. column 4 at step 0 for alliance 1): it
+  calls ai_pickRandomMatchingPanels, which sets up a new type 3 battle object, with the value from a table
+  indexed by attack variant and step, adds 1 to the counter and returns 1. Otherwise it returns 0.'
+details: 'Earlier reading by a model, judged not quite right: When the object stands in its attack column,
+  picks random target panels from a difficulty table and advances the attack cycle counter.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: ai_tryPickPanelsAtColumnStep_80F71E0.
+  If the AI step counter (TimerOrCycles) is below 3 and PanelX equals the column listed for the object''s
+  alliance and step, calls ai_pickRandomMatchingPanels with a value chosen by difficulty tier and step,
+  adds 1 to the counter and returns 1. Otherwise returns 0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: columns 3, 4, 5 for alliance
+  0; columns 3 and 2 for steps 1 and 2 of alliance 1; the limit of the step counter being below 3.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -45,6 +59,41 @@ evidence:
     made at set columns.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_tryPickPanelsAtColumnStep_80F71E0
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_n_r11_ai5 1 2 3 6 9 10
+  predictions:
+  - when: '1'
+    then: calls(ai_pickRandomMatchingPanels) == (AIAttackVars(r7).TimerOrCycles < 3 and BattleObject(r5).PanelX
+      == ((3 + AIAttackVars(r7).TimerOrCycles) if BattleObject(r5).Alliance == 0 else (4 - AIAttackVars(r7).TimerOrCycles)))
+    round: 2
+  - when: calls(ai_pickRandomMatchingPanels) > 0
+    then: arg(ai_pickRandomMatchingPanels,0) == u8(byte_80F722C + AIAttackVars(r7).AttackVariant * 3 +
+      AIAttackVars(r7).TimerOrCycles)
+    round: 2
+  - when: calls(ai_pickRandomMatchingPanels) > 0
+    then: changed(u32(eActiveT3BattleObjectsBitfield))
+    round: 2
+  - when: calls(ai_pickRandomMatchingPanels) > 0
+    then: after(AIAttackVars(r7).TimerOrCycles) == AIAttackVars(r7).TimerOrCycles + 1
+    round: 2
+  - when: '1'
+    then: out(r0) == (calls(ai_pickRandomMatchingPanels) > 0)
+    round: 2
+  - when: calls(ai_pickRandomMatchingPanels) == 0
+    then: unchanged(AIAttackVars(r7).TimerOrCycles)
+    round: 2
+  - when: AIAttackVars(r7).TimerOrCycles == 0 and BattleObject(r5).Alliance == 1
+    then: calls(ai_pickRandomMatchingPanels) == (BattleObject(r5).PanelX == 4)
+    round: 2
 open_questions:
 - The context does not show what the value 1 or 2 from byte_80F722C controls inside ai_pickRandomMatchingPanels,
   or which attack this is.
@@ -71,7 +120,13 @@ changes:
   what: rename sub_80F71E0 -> ai_tryPickPanelsAtColumnStep_80F71E0
   where: bn6f 364c52fd
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: When the object stands in its attack column,
-  picks random target panels from a difficulty table and advances the attack cycle counter.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_tryPickPanelsAtColumnStep_80F71E0. If the AI step counter (TimerOrCycles)
+    is below 3 and PanelX equals the column listed for the object''s alliance and step, calls ai_pickRandomMatchingPanels
+    with a value chosen by difficulty tier and step, adds 1 to the counter and returns 1. Otherwise returns
+    0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F71E0

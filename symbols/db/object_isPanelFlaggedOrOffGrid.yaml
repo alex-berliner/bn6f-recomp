@@ -1,17 +1,28 @@
 name: object_isPanelFlaggedOrOffGrid
 address: '0x080D650C'
 kind: function
-status: probable
-summary: Returns 1 if the battle object's panel has flag 0x10010 set or is outside the 6x3 grid; otherwise
-  returns 0.
+status: confirmed
+summary: Tells whether the battle object in r5 stands on a panel matching mask 0x10010 or off the 6x3
+  grid, judging by the panel under its X and Y coordinates. On a mask match it returns the panel column;
+  otherwise it returns the result of the grid check (0 for a valid panel). It does not write game memory.
 interface: (r0 unused, r5 = battle object) -> r0 = 1 if the object's panel matches mask 0x10010 or is
   off-grid, else 0
-details: Reads the object's pixel X/Y from r5 (oBattleObject_X/Y), converts them to 1-based panel column/row
+details: 'Reads the object''s pixel X/Y from r5 (oBattleObject_X/Y), converts them to 1-based panel column/row
   via convertXYToPanelXY_800E258, then calls object_checkPanelParameters with the fixed masks in the literal
   pool (set-mask 0x10010, clear-mask 0). If the panel matches, that nonzero result is returned directly.
   If not, object_isValidPanel is called; an in-grid panel yields 0 and an out-of-grid panel yields 1,
-  so the function reports 'panel unusable or nonexistent'. The masks are hardcoded in the pool at dword_80D653C/80D6540,
+  so the function reports ''panel unusable or nonexistent''. The masks are hardcoded in the pool at dword_80D653C/80D6540,
   not passed by the caller.
+
+
+  The summary before the check on recorded calls (2026-12-25): Returns 1 if the battle object''s panel
+  has flag 0x10010 set or is outside the 6x3 grid; otherwise returns 0.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 1 when off the grid
+  (no prediction shows that an off-grid case occurred).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -36,6 +47,37 @@ evidence:
     set=0x10010, clear=0, and r0 return polarity matches. No functional disagreement.; run wf investigate
     investigate-20261018-235109; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_isPanelFlaggedOrOffGrid
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai5 1 2 67 68
+  predictions:
+  - when: '1'
+    then: calls(convertXYToPanelXY_800E258) == 1 and arg(convertXYToPanelXY_800E258, 0) == BattleObject(r5).XCoord
+      and arg(convertXYToPanelXY_800E258, 1) == BattleObject(r5).YCoord
+    round: 2
+  - when: '1'
+    then: arg(object_checkPanelParameters, 0) == result(convertXYToPanelXY_800E258, 0) and arg(object_checkPanelParameters,
+      1) == result(convertXYToPanelXY_800E258, 1) and arg(object_checkPanelParameters, 2) == 0x10010 and
+      arg(object_checkPanelParameters, 3) == 0
+    round: 2
+  - when: result(object_checkPanelParameters, 0) != 0
+    then: out(r0) == result(convertXYToPanelXY_800E258, 0) and calls(object_isValidPanel) == 0
+    round: 2
+  - when: result(object_checkPanelParameters, 0) == 0
+    then: calls(object_isValidPanel) == 1 and out(r0) == (not (1 <= result(convertXYToPanelXY_800E258,
+      0) <= 6 and 1 <= result(convertXYToPanelXY_800E258, 1) <= 3))
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - Exact meaning of panel flag bits 0x10010 (hole? broken? sword-struck?) — needs the panel-attribute flag
   table
@@ -58,5 +100,11 @@ changes:
   what: rename sub_80D650C -> object_isPanelFlaggedOrOffGrid
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns 1 if the battle object''s panel has flag 0x10010 set or is outside the 6x3 grid;
+    otherwise returns 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D650C

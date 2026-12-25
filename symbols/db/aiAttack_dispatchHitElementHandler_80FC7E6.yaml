@@ -1,10 +1,19 @@
 name: aiAttack_dispatchHitElementHandler_80FC7E6
 address: '0x080FC7E6'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchHitElementHandler_80FC7E6. Dispatches to one of six attack step
-  handlers, chosen by the current HitElement byte, which is used directly as a byte offset into a table
-  of handler pointers.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchHitElementHandler_80FC7E6. Runs the current step of a six-step
+  AI attack: the HitElement byte, used directly as a byte offset into a handler table, selects choosing
+  and reserving a move panel (0), sub_80FC86C (4), a step timer with hit flags (8), a charge with panel
+  telegraph (12) or a two-panel thrust (16), with one further step at offset 20.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHitElementHandler_80FC7E6.
+  Dispatches to one of six attack step handlers, chosen by the current HitElement byte, which is used
+  directly as a byte offset into a table of handler pointers.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: offset 20 selects a wait timeout.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -29,6 +38,39 @@ evidence:
   detail: The neighbours write HitElement values 4 (in sub_80FC810) and 8 (in sub_80FC86C). These are
     offsets 4 and 8 into the table, pointing to sub_80FC86C and ai_attackStepTimerHitCFlags, which matches
     the chain of steps.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementHandler_80FC7E6
+  result: 6 predictions held on every call that met their condition (19 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_pa_r9_2 1 5 8 29 60; scn_w4b_r9_c111 1 5 29 60; scn_w4b_r9_c121 1 4 10 31 62; scn_w4b_r9_c122
+    1 2 8 29 60
+  predictions:
+  - when: '1'
+    then: calls(aiAttack_chooseAndReserveMovePanel_80FC810) == (AIAttackVars(r7).HitElement == 0) and
+      calls(ai_runTwoPanelThrustAttack) == (AIAttackVars(r7).HitElement == 16) and calls(ai_attackWaitTimeout)
+      == (AIAttackVars(r7).HitElement == 20)
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(aiAttack_chooseAndReserveMovePanel_80FC810) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_attackStepTimerHitCFlags) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(ai_chargeAttackUpdatePanelTelegraph) >= 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(ai_runTwoPanelThrustAttack) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(sub_80FC86C) == 1
+    round: 2
 open_questions:
 - Which attack each hit element value stands for is not stated in the context, and sub_80FC86C has no
   description.
@@ -52,5 +94,12 @@ changes:
   what: rename sub_80FC7E6 -> aiAttack_dispatchHitElementHandler_80FC7E6
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchHitElementHandler_80FC7E6. Dispatches to one of six attack
+    step handlers, chosen by the current HitElement byte, which is used directly as a byte offset into
+    a table of handler pointers.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FC7E6

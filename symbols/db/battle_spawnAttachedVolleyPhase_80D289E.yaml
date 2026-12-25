@@ -1,9 +1,18 @@
 name: battle_spawnAttachedVolleyPhase_80D289E
 address: '0x080D289E'
 kind: function
-status: probable
-summary: 'Proposed name: battle_spawnAttachedVolleyPhase_80D289E. Attack phase that spawns three attached
-  objects, one every 60 frames, on the panel in front of the attacker, then sets Param2 as the done flag.'
+status: confirmed
+summary: 'Proposed name: battle_spawnAttachedVolleyPhase_80D289E. Attack phase that repeatedly spawns
+  attached objects, one every 60 frames, on the panel in front of the attacker, counting them in Timer2.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnAttachedVolleyPhase_80D289E.
+  Attack phase that spawns three attached objects, one every 60 frames, on the panel in front of the attacker,
+  then sets Param2 as the done flag.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: spawns three objects (the
+  count of three); then sets Param2 to 1 as the done flag.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -47,6 +56,42 @@ evidence:
     as the summary says.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnAttachedVolleyPhase_80D289E
+  result: 7 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r3 1 2 3 118; beastsp_r4 1 2 3 58 118
+  predictions:
+  - when: '1'
+    then: calls(spawn_battleObjectAttached) == (1 if BattleObject(r5).PhaseInitialized == 0 or BattleObject(r5).Timer
+      <= 1 else 0)
+    round: 2
+  - when: calls(spawn_battleObjectAttached) == 1
+    then: arg(spawn_battleObjectAttached, 0) == (((BattleObject(r5).PanelX + result(object_getFrontDirection,
+      0)) & 0xFFFFFFFF) | (BattleObject(r5).PanelY << 4))
+    round: 2
+  - when: calls(spawn_battleObjectAttached) == 1
+    then: after(BattleObject(r5).Timer) == 60
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: calls(spawn_battleObjectAttached) == 1
+    then: after(BattleObject(r5).Timer2) == (1 if BattleObject(r5).PhaseInitialized == 0 else BattleObject(r5).Timer2
+      + 1)
+    round: 2
+  - when: after(BattleObject(r5).Timer2) != 3
+    then: unchanged(BattleObject(r5).Param2)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).PhaseInitialized) == 4 and after(BattleObject(r5).CurAnim) == 0x11
+    round: 2
 open_questions:
 - The exact attached object type (passed in ExtraVars) and what it does are not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -69,5 +114,12 @@ changes:
   what: rename sub_80D289E -> battle_spawnAttachedVolleyPhase_80D289E
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_spawnAttachedVolleyPhase_80D289E. Attack phase that spawns three
+    attached objects, one every 60 frames, on the panel in front of the attacker, then sets Param2 as
+    the done flag.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D289E

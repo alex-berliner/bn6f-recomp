@@ -1,17 +1,28 @@
 name: ai_attackStateTimeout
 address: '0x080153B0'
 kind: function
-status: probable
-summary: Runs a per-frame countdown on a battle object; once the timer expires, clears AI-state flags
-  and exits the attack state.
+status: confirmed
+summary: 'Timeout for an AI attack state: on first entry (AttackElement 0) it sets AttackElement to 4
+  and starts StepTimer at 20, counting one step on that call. On a call that finds the timer at 0, it
+  clears AI flags 0x80 and 0x80000, battle flag 0x20 and a further AI flag, then exits the attack state.'
 interface: (r7 = battle object with AI attack vars) -> r0 = scratch; sets/clears object AI flag bits and
   battle flag 0x20
-details: If oAIAttackVars_AttackElement is 0, it initializes it to 4 and loads the delay counter (oAIAttackVars_StepTimer)
+details: 'If oAIAttackVars_AttackElement is 0, it initializes it to 4 and loads the delay counter (oAIAttackVars_StepTimer)
   with 0x14 (20 frames). Every call it decrements StepTimer and returns while the result is >= 0. When
   the counter goes negative, it clears bit 0x80 and 0x80000 in AI data Unk_0x48, clears battle flag 0x20,
   clears mask 0x80008600 in AI data Unk_0x44, and calls object_exitAttackState to leave the attack state.
   This is effectively the wind-down/cooldown frame of an AI attack action, with element 4 acting as a
   default element when none was chosen.
+
+
+  The summary before the check on recorded calls (2026-12-25): Runs a per-frame countdown on a battle
+  object; once the timer expires, clears AI-state flags and exits the attack state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: counts StepTimer down once
+  per call (on calls after the first entry).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +38,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080153B0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStateTimeout
+  result: 5 predictions held on every call that met their condition (7 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_bl_tom 21; scn_nc_1 2 21; scn_w4b_bxa_dustf3 3; scn_w4b_bxa_tengu 1 21; scn_w4b_bxa_tom 21
+  predictions:
+  - when: '1'
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
+      == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) == 19
+    round: 2
+  - when: calls(object_exitAttackState) >= 1
+    then: any_arg(ClearAIDataUnk0x48Flag, 0, 0x80) and any_arg(ClearAIDataUnk0x48Flag, 0, 0x80000)
+    round: 2
+  - when: calls(object_exitAttackState) >= 1
+    then: any_arg(battle_clearFlags, 0, 0x20)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0
+    then: calls(ClearAIData_Unk_44_Flag) >= 1
+    round: 2
 open_questions:
 - what AI state flags 0x80/0x80000 (Unk_0x48) and mask 0x80008600 (Unk_0x44) mean, and which attack behavior
   sets AttackElement before calling this — needs a caller to confirm
@@ -41,5 +80,11 @@ changes:
   what: rename sub_80153B0 -> ai_attackStateTimeout
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Runs a per-frame countdown on a battle object; once the timer expires, clears AI-state
+    flags and exits the attack state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80153B0

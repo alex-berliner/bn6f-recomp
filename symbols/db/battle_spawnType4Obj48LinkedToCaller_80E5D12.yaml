@@ -1,13 +1,21 @@
 name: battle_spawnType4Obj48LinkedToCaller_80E5D12
 address: '0x080E5D12'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_spawnType4Obj48LinkedToCaller_80E5D12. Spawns a type 4 object with ID
-  0x48 and, if one is free, links it to the caller''s object, copies its alliance and direction flip,
-  copies the new object''s X, Y, Z into its velocity fields, stores r7 in ExtraVars, writes the object
-  to [r7] if r7 is not 0, and returns it (0 if none).'
+  0x48 as a child of the caller''s object: links it back to the caller, copies the alliance and direction
+  flip, saves its spawn X, Y, Z in its velocity fields, keeps r7 in ExtraVars and, if r7 is a non-zero
+  address, writes the new object there. Returns the new object.'
 details: 'Earlier reading by a model, judged not quite right: Spawns a type 4 child object tied to the
-  current object, copying its alliance, direction and position, and linking both ways.'
+  current object, copying its alliance, direction and position, and linking both ways.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnType4Obj48LinkedToCaller_80E5D12.
+  Spawns a type 4 object with ID 0x48 and, if one is free, links it to the caller''s object, copies its
+  alliance and direction flip, copies the new object''s X, Y, Z into its velocity fields, stores r7 in
+  ExtraVars, writes the object to [r7] if r7 is not 0, and returns it (0 if none).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -54,6 +62,41 @@ evidence:
     is consistent with this spawn helper.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnType4Obj48LinkedToCaller_80E5D12
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1; scn_bo_r9_1 1; scn_c11_2 1; scn_c11_7 1; scn_co_r11_own 1; scn_w4b_r9_c111 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0x48
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(out(r0)).DirectionFlip)
+      == BattleObject(r5).DirectionFlip
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).XVelocity) == after(BattleObject(out(r0)).XCoord) and after(BattleObject(out(r0)).YVelocity)
+      == after(BattleObject(out(r0)).YCoord) and after(BattleObject(out(r0)).ZVelocity) == after(BattleObject(out(r0)).ZCoord)
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).ExtraWord60) == r7
+    round: 2
+  - when: out(r0) != 0 and r7 != 0
+    then: after(u32(r7)) == out(r0)
+    round: 2
+  - when: '1'
+    then: out(r0) == result(object_spawnType4, 5)
+    round: 2
 open_questions:
 - The context does not show what the type 4 object with index 0x48 is, or what r1 to r4 passed to the
   spawn mean.
@@ -83,5 +126,13 @@ changes:
   what: rename sub_80E5D12 -> battle_spawnType4Obj48LinkedToCaller_80E5D12
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_spawnType4Obj48LinkedToCaller_80E5D12. Spawns a type 4 object with
+    ID 0x48 and, if one is free, links it to the caller''s object, copies its alliance and direction flip,
+    copies the new object''s X, Y, Z into its velocity fields, stores r7 in ExtraVars, writes the object
+    to [r7] if r7 is not 0, and returns it (0 if none).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E5D12

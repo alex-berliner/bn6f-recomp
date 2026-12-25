@@ -3,9 +3,9 @@ address: '0x080139C4'
 kind: function
 previous_names:
 - sub_80139C4
-status: probable
-summary: On a live player BattleObject, spawns the pink counter-hit ring (obj 0x5E) when the player is
-  in beast-out mode and the AIData+0x5c counter-target pointer is still unset.
+status: confirmed
+summary: For an eligible battle object, spawns the pink counter-hit ring when its side's battle emotion
+  is 2 and no ring is recorded yet at AIData+0x5C, and records the ring there.
 interface: '(r5 = *BattleObject, r10 = *Toolkit) -> void ; side effects: allocates obj 0x5E'
 details: "1. Loads the AIData pointer from the BattleObject's `AIDataPtr` slot into r7.\n  2. Early-returns\
   \ if the object's HP is zero (`ldrh r0, [r5,#oBattleObject_HP]; tst r0,r0; beq locret_80139F4`).\n \
@@ -18,7 +18,12 @@ details: "1. Loads the AIData pointer from the BattleObject's `AIDataPtr` slot i
   \ 7. Calls `SpawnCounterPinkRingMaybe_80C4C12(r1=0x4, r2=mood, r3=0x10, r5=this, r7=&AIData.Unk_5c)`\
   \ to spawn the pink counter ring over the counterattacked enemy and link it to this player object via\
   \ the AIData+0x5c slot.\n  8. Pops r7,pc to return.\n  The four `mov r1,#4 / mov r3,#0x10` literal constants\
-  \ passed to the spawner are the encoded \"x=4, z=16\" placement params for the ring effect.\n"
+  \ passed to the spawner are the encoded \"x=4, z=16\" placement params for the ring effect.\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): On a live player BattleObject, spawns the pink counter-hit\
+  \ ring (obj 0x5E) when the player is in beast-out mode and the AIData+0x5c counter-target pointer is\
+  \ still unset.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: player;\
+  \ both limits, living and AI index at most 11 (one call covers only one of the two conditions); so only\
+  \ one exists at a time.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +52,38 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_playerCounterSpawnPinkRingIfReady_80139C4
+  result: 5 predictions held on every call that met their condition (19 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 9119 9120 46236; beastsp_r6 13504 16696 16697; beastsp_r8 1931 1932; scn_pa_r9_2
+    5954; scn_st_r11_gs 5723 5724; scn_w4b_bxa_dustf3 1332 1333 8818; scn_w4b_r9_c111 7332; scn_w4b_r9_c122
+    1; scn_w4m_cs_ug 1; story8 4191 4192
+  predictions:
+  - when: calls(callPossiblyGetBattleEmotion_8015B54) > 0
+    then: calls(SpawnCounterPinkRingMaybe_80C4C12) == (1 if (result(callPossiblyGetBattleEmotion_8015B54,
+      0) == 2 and u32(BattleObject(r5).AIDataPtr + 0x5c) == 0) else 0)
+    round: 2
+  - when: calls(callPossiblyGetBattleEmotion_8015B54) == 0
+    then: calls(SpawnCounterPinkRingMaybe_80C4C12) == 0 and stores() == 0
+    round: 2
+  - when: BattleObject(r5).HP == 0 or AIData(BattleObject(r5).AIDataPtr).AIIndex > 11
+    then: calls(callPossiblyGetBattleEmotion_8015B54) == 0 and calls(SpawnCounterPinkRingMaybe_80C4C12)
+      == 0
+    round: 2
+  - when: calls(SpawnCounterPinkRingMaybe_80C4C12) > 0
+    then: arg(SpawnCounterPinkRingMaybe_80C4C12, 7) == BattleObject(r5).AIDataPtr + 0x5c and after(u32(BattleObject(r5).AIDataPtr
+      + 0x5c)) != 0
+    round: 2
+  - when: calls(callPossiblyGetBattleEmotion_8015B54) > 0
+    then: (arg(callPossiblyGetBattleEmotion_8015B54, 0) & 0xff) == BattleObject(r5).Alliance
+    round: 2
 open_questions:
 - The exact game-term for "emotion == 2" (beast-out vs Soul Unity vs a generic transformation enum) is
   not nailed down; the wrapper `callPossiblyGetBattleEmotion_8015B54` only suggests it's a transformation/emotion
@@ -66,3 +103,9 @@ changes:
   what: rename sub_80139C4 -> battleObject_playerCounterSpawnPinkRingIfReady_80139C4
   where: bn6f cff941c0
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: On a live player BattleObject, spawns the pink counter-hit ring (obj 0x5E) when the player
+    is in beast-out mode and the AIData+0x5c counter-target pointer is still unset.'
+  where: recomp
+  tool: tools/func_claims.py promote

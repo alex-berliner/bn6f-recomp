@@ -1,55 +1,111 @@
 name: battle_stepObjectSpawnScript
 address: '0x080BE97A'
 kind: function
-status: probable
-summary: 'Per-frame battle-object spawn-script step: selects a 5-byte-per-entry table (byte_80BE9D8 or byte_80BE9F3)
-  by alliance, spawns an object via sub_80BF160 using the current Timer2 entry, copies this object''s PanelXY to
-  the spawn''s FuturePanelXY, increments Timer2, and either loops via sub_80BE7BC or terminates the phase (sets
-  oBattleObject_CurPhaseAndPhaseInitialized = 0x10) on the 0xFF entry.'
-interface: (r0 = r5 = battle object ptr, r1 = 0x20 stats-byte selector) -> r0 = spawned object or void; sets oBattleObject_CurPhaseAndPhaseInitialized
-  = 0x10 when script terminates
-details: Selects one of two script tables (byte_80BE9D8 / byte_80BE9F3) from the battle object's alliance/version
-  stats byte (r1=0x20). Each entry is 5 bytes (stride 5) indexed by oBattleObject_Timer2; byte0=0xFF is the terminator,
-  which stores phase 0x10 and returns. Otherwise it packs r4 = Timer2<<24 | e[2]<<16 | e[1]<<8 | e[0], passes e[4]
-  as r2 and 0 as r3 to sub_80BF160 along with r5+0x6C+Timer2 (a slot in the object's local array) and the damage/stamina
-  field, and treats the returned pointer as a new battle object whose oBattleObject_FuturePanelXY is set to this
-  object's oBattleObject_PanelXY. Timer2 is then incremented and control jumps into sub_80BE7BC at loc_80BE824 for
-  the next step. The two tables differ only in a few byte values, suggesting version-specific (Gregar/Falzar) variants
-  of the same effect.
+status: confirmed
+summary: 'Runs a battle object''s spawn script, a table of 5-byte entries (byte_80BE9D8 if the side''s
+  navi stat byte 0x20 is 0, else byte_80BE9F3) indexed by Timer2: it spawns an object for each entry at
+  this object''s panel and advances Timer2. At the 0xFF entry it sets the phase to 0x10 to end the script.'
+interface: (r0 = r5 = battle object ptr, r1 = 0x20 stats-byte selector) -> r0 = spawned object or void;
+  sets oBattleObject_CurPhaseAndPhaseInitialized = 0x10 when script terminates
+details: 'Selects one of two script tables (byte_80BE9D8 / byte_80BE9F3) from the battle object''s alliance/version
+  stats byte (r1=0x20). Each entry is 5 bytes (stride 5) indexed by oBattleObject_Timer2; byte0=0xFF is
+  the terminator, which stores phase 0x10 and returns. Otherwise it packs r4 = Timer2<<24 | e[2]<<16 |
+  e[1]<<8 | e[0], passes e[4] as r2 and 0 as r3 to sub_80BF160 along with r5+0x6C+Timer2 (a slot in the
+  object''s local array) and the damage/stamina field, and treats the returned pointer as a new battle
+  object whose oBattleObject_FuturePanelXY is set to this object''s oBattleObject_PanelXY. Timer2 is then
+  incremented and control jumps into sub_80BE7BC at loc_80BE824 for the next step. The two tables differ
+  only in a few byte values, suggesting version-specific (Gregar/Falzar) variants of the same effect.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame battle-object spawn-script step:
+  selects a 5-byte-per-entry table (byte_80BE9D8 or byte_80BE9F3) by alliance, spawns an object via sub_80BF160
+  using the current Timer2 entry, copies this object''s PanelXY to the spawn''s FuturePanelXY, increments
+  Timer2, and either loops via sub_80BE7BC or terminates the phase (sets oBattleObject_CurPhaseAndPhaseInitialized
+  = 0x10) on the 0xFF entry.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: ldr r7, off_80BEA48 / bl GetBattleNaviStatsByte_AllianceFromBattleObject (r1=0x20) picks byte_80BE9D8
-    vs byte_80BE9F3; mov r2,#5; mul r2,r6 (Timer2) indexes 5-byte script entries; byte0==0xFF branch ends phase
-    (strh 0x10 into CurPhaseAndPhaseInitialized); r4 packed as Timer2<<24|e2<<16|e1<<8|e0, e4 in r2, r3=0, passed
-    to sub_80BF160 which returns an object pointer; strh PanelXY into returned object's oBattleObject_FuturePanelXY;
-    Timer2 incremented; b loc_80BE824 (inside sub_80BE7BC); Tables end with 0xFF terminators and differ only slightly
-    (5/4/0/1/x vs 0xA/4/0/1/x...), consistent with version-specific scripted FX
+    vs byte_80BE9F3; mov r2,#5; mul r2,r6 (Timer2) indexes 5-byte script entries; byte0==0xFF branch ends
+    phase (strh 0x10 into CurPhaseAndPhaseInitialized); r4 packed as Timer2<<24|e2<<16|e1<<8|e0, e4 in
+    r2, r3=0, passed to sub_80BF160 which returns an object pointer; strh PanelXY into returned object's
+    oBattleObject_FuturePanelXY; Timer2 incremented; b loc_80BE824 (inside sub_80BE7BC); Tables end with
+    0xFF terminators and differ only slightly (5/4/0/1/x vs 0xA/4/0/1/x...), consistent with version-specific
+    scripted FX
   refs:
   - bn6f/asm/asm31.s:14320
   - 0x08013774 GetBattleNaviStatsByte_AllianceFromBattleObject
   - 0x080BE824 sub_80BE7BC
   - 0x080BF160 sub_80BF160
   reproduce: python3 tools/asmcat.py 0x080BE97A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The script
-    steps a table with stride 5 indexed by Timer2, terminates on 0xFF setting phase 0x10, and calls sub_80BF160
-    with r5+0x6C+Timer2; however the proposal mislabels the returned pointer handling (r4 is the return value, not
-    a packed timer field — the packed register is built before the call as r4) and the interface note about r1=0x20
-    as a ''stats-byte selector'' overstates it: r1=0x20 is passed only to GetBattleNaviStatsByte, which returns
-    alliance, not directly the table selector. The behavior (per-frame spawn driven by Timer2, branching on terminator,
-    then jumping to sub_80BE7BC) is correct.; run wf investigate investigate-20261019-030611; proposed by Hyper
-    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
+    — The script steps a table with stride 5 indexed by Timer2, terminates on 0xFF setting phase 0x10,
+    and calls sub_80BF160 with r5+0x6C+Timer2; however the proposal mislabels the returned pointer handling
+    (r4 is the return value, not a packed timer field — the packed register is built before the call as
+    r4) and the interface note about r1=0x20 as a ''stats-byte selector'' overstates it: r1=0x20 is passed
+    only to GetBattleNaviStatsByte, which returns alliance, not directly the table selector. The behavior
+    (per-frame spawn driven by Timer2, branching on terminator, then jumping to sub_80BE7BC) is correct.;
+    run wf investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
+    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_stepObjectSpawnScript
+  result: 8 predictions held on every call that met their condition (8 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 2 3; scn_c12_1 2 3 4; scn_w4b_r9_c121 2 3 4
+  predictions:
+  - when: u8((0x080BE9D8 if result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 0 else 0x080BE9F3)
+      + 5 * BattleObject(r5).Timer2) != 0xFF
+    then: calls(battle_spawnType23ObjectWithProps) >= 1
+    round: 2
+  - when: u8((0x080BE9D8 if result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 0 else 0x080BE9F3)
+      + 5 * BattleObject(r5).Timer2) == 0xFF
+    then: calls(battle_spawnType23ObjectWithProps) == 0 and unchanged(BattleObject(r5).Timer2)
+    round: 2
+  - when: '1'
+    then: arg(GetBattleNaviStatsByte_AllianceFromBattleObject, 1) == 0x20
+    round: 2
+  - when: calls(battle_spawnType23ObjectWithProps) >= 1
+    then: arg(battle_spawnType23ObjectWithProps, 0) == BattleObject(r5).PanelX and arg(battle_spawnType23ObjectWithProps,
+      1) == BattleObject(r5).PanelY and arg(battle_spawnType23ObjectWithProps, 2) == u8((0x080BE9D8 if
+      result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 0 else 0x080BE9F3) + 5 * BattleObject(r5).Timer2
+      + 4)
+    round: 2
+  - when: calls(battle_spawnType23ObjectWithProps) >= 1
+    then: arg(battle_spawnType23ObjectWithProps, 4) & 0xFF == u8((0x080BE9D8 if result(GetBattleNaviStatsByte_AllianceFromBattleObject,
+      0) == 0 else 0x080BE9F3) + 5 * BattleObject(r5).Timer2) and arg(battle_spawnType23ObjectWithProps,
+      4) >> 24 == (BattleObject(r5).Timer2 & 0xFF) and arg(battle_spawnType23ObjectWithProps, 6) == u32(r5
+      + 0x2c)
+    round: 2
+  - when: calls(battle_spawnType23ObjectWithProps) == 1 and result(battle_spawnType23ObjectWithProps,
+      0) != 0
+    then: after(BattleObject(result(battle_spawnType23ObjectWithProps, 0)).FuturePanelXY) == BattleObject(r5).PanelXY
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2 + calls(battle_spawnType23ObjectWithProps)
+    round: 2
+  - when: u8((0x080BE9D8 if result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 0 else 0x080BE9F3)
+      + 5 * after(BattleObject(r5).Timer2)) == 0xFF
+    then: after(u16(r5 + 10)) == 0x10
+    round: 2
 open_questions:
-- What sub_80BF160 spawns (its r4/r7/r6 register-argument meaning) and what game effect these tables produce (Beast
-  Over FX, panel trap, dust, etc.)
+- What sub_80BF160 spawns (its r4/r7/r6 register-argument meaning) and what game effect these tables produce
+  (Beast Over FX, panel trap, dust, etc.)
 - Which battle routine/caller invokes this and which phase/state leads here
 - Meaning of the 0x6C+Timer2 slot passed via r7
-- 'The script steps a table with stride 5 indexed by Timer2, terminates on 0xFF setting phase 0x10, and calls sub_80BF160
-  with r5+0x6C+Timer2; however the proposal mislabels the returned pointer handling (r4 is the return value, not
-  a packed timer field — the packed register is built before the call as r4) and the interface note about r1=0x20
-  as a ''stats-byte selector'' overstates it: r1=0x20 is passed only to GetBattleNaviStatsByte, which returns alliance,
-  not directly the table selector. The behavior (per-frame spawn driven by Timer2, branching on terminator, then
-  jumping to sub_80BE7BC) is correct.'
+- 'The script steps a table with stride 5 indexed by Timer2, terminates on 0xFF setting phase 0x10, and
+  calls sub_80BF160 with r5+0x6C+Timer2; however the proposal mislabels the returned pointer handling
+  (r4 is the return value, not a packed timer field — the packed register is built before the call as
+  r4) and the interface note about r1=0x20 as a ''stats-byte selector'' overstates it: r1=0x20 is passed
+  only to GetBattleNaviStatsByte, which returns alliance, not directly the table selector. The behavior
+  (per-frame spawn driven by Timer2, branching on terminator, then jumping to sub_80BE7BC) is correct.'
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -65,5 +121,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f e0313809
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame battle-object spawn-script step: selects a 5-byte-per-entry table (byte_80BE9D8
+    or byte_80BE9F3) by alliance, spawns an object via sub_80BF160 using the current Timer2 entry, copies
+    this object''s PanelXY to the spawn''s FuturePanelXY, increments Timer2, and either loops via sub_80BE7BC
+    or terminates the phase (sets oBattleObject_CurPhaseAndPhaseInitialized = 0x10) on the 0xFF entry.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BE97A

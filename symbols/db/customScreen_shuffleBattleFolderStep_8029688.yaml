@@ -3,13 +3,26 @@ address: '0x08029688'
 kind: function
 previous_names:
 - sub_8029688
-status: probable
-summary: 'Proposed name: customScreen_shuffleBattleFolderStep_8029688. Shuffle-once, per-tick step: copies
-  the hand''s eligible chips into dword_2033000, shuffles them with ShuffleHwordList_SecondaryRNG and
-  writes them back into eBattleFolder , one secondary-RNG shuffle per tick (8 ticks, from sub_802723A).'
+status: confirmed
+summary: 'Proposed name: customScreen_shuffleBattleFolderStep_8029688. Shuffles the battle folder once
+  for the custom screen: gathers chips from the folder into dword_2033000, shuffles that list with the
+  secondary RNG and writes it back into eBattleFolder.'
 details: 'Body (asm03_0.s:7105-7248): same eligible-chip selection as sub_8029788 (count [r5+6], skip
   used and disabled chips, tag-pair skip via BattleState+0x44), copy eBattleFolder -> dword_2033000, ShuffleHwordList_SecondaryRNG(dword_2033000,
-  count), copy back into eBattleFolder.'
+  count), copy back into eBattleFolder.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: customScreen_shuffleBattleFolderStep_8029688.
+  Shuffle-once, per-tick step: copies the hand''s eligible chips into dword_2033000, shuffles them with
+  ShuffleHwordList_SecondaryRNG and writes them back into eBattleFolder , one secondary-RNG shuffle per
+  tick (8 ticks, from sub_802723A).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: leaving a tag chip pair in
+  place; exactly which chips are gathered (eligible hand chips and the rest of the folder); writes it
+  back into the same positions (only the last position was checked).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -33,6 +46,32 @@ evidence:
     the list back into eBattleFolder.
   refs:
   - cport/src/game/asm03_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check customScreen_shuffleBattleFolderStep_8029688
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1; scn_nc_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1
+  predictions:
+  - when: u8(r5 + 5) > u8(r5 + 6) + 2
+    then: calls(ShuffleHwordList_SecondaryRNG) == 1 and arg(ShuffleHwordList_SecondaryRNG, 0) == dword_2033000
+    round: 2
+  - when: BattleState.HasTagChipPair == 0 and u8(r5 + 5) > u8(r5 + 6)
+    then: arg(ShuffleHwordList_SecondaryRNG, 1) <= u8(r5 + 5) and arg(ShuffleHwordList_SecondaryRNG, 1)
+      >= u8(r5 + 5) - u8(r5 + 6)
+    round: 2
+  - when: BattleState.HasTagChipPair == 0 and u8(r5 + 5) > u8(r5 + 6)
+    then: after(u16(eBattleFolder + 2 * (u8(r5 + 5) - 1))) == after(u16(dword_2033000 + 2 * (arg(ShuffleHwordList_SecondaryRNG,
+      1) - 1)))
+    round: 2
+  - when: u8(r5 + 5) > u8(r5 + 6) + 2
+    then: calls(getLocOfActiveChips_8027E1C) == 2 * u8(r5 + 6)
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 6)
 related:
@@ -58,3 +97,10 @@ changes:
   what: rename sub_8029688 -> customScreen_shuffleBattleFolderStep_8029688
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: customScreen_shuffleBattleFolderStep_8029688. Shuffle-once, per-tick step:
+    copies the hand''s eligible chips into dword_2033000, shuffles them with ShuffleHwordList_SecondaryRNG
+    and writes them back into eBattleFolder , one secondary-RNG shuffle per tick (8 ticks, from sub_802723A).'
+  where: recomp
+  tool: tools/func_claims.py promote

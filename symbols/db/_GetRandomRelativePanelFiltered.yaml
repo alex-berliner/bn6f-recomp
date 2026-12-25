@@ -2,18 +2,69 @@ name: _GetRandomRelativePanelFiltered
 address: '0x08015E58'
 kind: function
 previous_names: []
-status: probable
-summary: 'Filtered random relative panel picker: transforms candidate relative panels by the alliance direction,
-  validates them (object_checkPanelParameters) and picks one with GetPositiveSignedRNG % valid_count; no valid panel
-  -> 0 draws.'
-details: 'Body (asm00_2.s:~16060-16140): object_getAllianceDirection, object_checkPanelParameters, then GetPositiveSignedRNG
-  + svc 6 at 16125-16127 over the surviving candidates.'
+status: confirmed
+summary: Picks a random panel from a list at r4 of signed (column, row) offsets from the base panel (r0,
+  r1), with column offsets mirrored by the alliance direction and each candidate checked by object_checkPanelParameters
+  (masks r2, r3). Returns the column in r0, row in r1 and number of valid panels in r2, choosing entry
+  GetPositiveSignedRNG % count; with no valid panel it draws no random number and returns 0.
+details: 'Body (asm00_2.s:~16060-16140): object_getAllianceDirection, object_checkPanelParameters, then
+  GetPositiveSignedRNG + svc 6 at 16125-16127 over the surviving candidates.
+
+
+  The summary before the check on recorded calls (2026-12-25): Filtered random relative panel picker:
+  transforms candidate relative panels by the alliance direction, validates them (object_checkPanelParameters)
+  and picks one with GetPositiveSignedRNG % valid_count; no valid panel -> 0 draws.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0x7F-terminated list (the
+  terminator); only panels passing object_checkPanelParameters are kept, and the count is of valid panels,
+  when some entries pass and others fail.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
   detail: Body read.
-  reproduce: awk 'index($0,"_GetRandomRelativePanelFiltered:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm00_2.s
+  reproduce: awk 'index($0,"_GetRandomRelativePanelFiltered:")==1{f=1} f{print} f&&/thumb_func_end/{exit}'
+    bn6f/asm/asm00_2.s
   result: 'the body above: bl GetPositiveSignedRNG at 16125 with svc 6 at 16127'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check _GetRandomRelativePanelFiltered
+  result: 7 predictions held on every call that met their condition (18 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 9; beastsp_r2a 1 6 61; beastsp_r2b 1 5 8; beastsp_r6 1 4 61; scn_battles1_virus2
+    1 7; scn_battles1_virus4 1; scn_c11_4 3; scn_st_r11_gs 1 18; story9 1
+  predictions:
+  - when: out(r2) == calls(object_checkPanelParameters) and out(r2) > 0
+    then: out(r1) == ((r1 + s8(r4 + 2 * (result(GetPositiveSignedRNG, 0) % out(r2)) + 1)) & 15)
+    round: 2
+  - when: out(r2) == calls(object_checkPanelParameters) and out(r2) > 0
+    then: out(r0) == ((r0 + s8(r4 + 2 * (result(GetPositiveSignedRNG, 0) % out(r2))) * signed(result(object_getAllianceDirection,
+      0), 32)) & 7)
+    round: 2
+  - when: s8(r4) != 127
+    then: arg(object_checkPanelParameters, 0) == ((r0 + s8(r4) * signed(result(object_getAllianceDirection,
+      0), 32)) & 0xFFFFFFFF) and arg(object_checkPanelParameters, 1) == ((r1 + s8(r4 + 1)) & 0xFFFFFFFF)
+    round: 2
+  - when: s8(r4) != 127
+    then: arg(object_checkPanelParameters, 2) == r2 and arg(object_checkPanelParameters, 3) == r3
+    round: 2
+  - when: calls(object_checkPanelParameters) == 1 and result(object_checkPanelParameters, 0) != 0
+    then: out(r2) == 1 and out(r0) == (arg(object_checkPanelParameters, 0) & 7) and out(r1) == (arg(object_checkPanelParameters,
+      1) & 15)
+    round: 2
+  - when: '1'
+    then: calls(GetPositiveSignedRNG) == (out(r2) != 0)
+    round: 2
+  - when: out(r2) == 0
+    then: calls(GetPositiveSignedRNG) == 0 and out(r0) == 0
+    round: 2
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 7)
 related:
@@ -26,3 +77,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 868e75cf
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Filtered random relative panel picker: transforms candidate relative panels by the alliance
+    direction, validates them (object_checkPanelParameters) and picks one with GetPositiveSignedRNG %
+    valid_count; no valid panel -> 0 draws.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,9 +3,9 @@ address: '0x0801595E'
 kind: function
 previous_names:
 - sub_801595E
-status: probable
-summary: Reads three AIData fields (ActorType, AIIndex, Unk_03) for the AI slot given by r0 and returns
-  them in r0/r1/r3.
+status: confirmed
+summary: Looks up 16-byte actor record number r0 and returns its byte 0 in r0, byte 1 in r1 and byte 3
+  in r3. It only reads memory.
 interface: '(r0 = aiSlotIndex) -> r0 = ActorType, r1 = AIIndex, r3 = Unk_03 ; side effects: none (leaf)'
 details: "Indexes a global AIData table at unk_203A980. Multiplies r0 by 0x10 (sizeof AIData, see AIData.inc\n\
   \  which defines AIIndex at 0x1, Unk_03 at 0x3, and the struct org stepping confirms a 0x10 stride).\n\
@@ -14,7 +14,10 @@ details: "Indexes a global AIData table at unk_203A980. Multiplies r0 by 0x10 (s
   \ writes. Caller lr (= 0x08014a41, the AI state-machine dispatcher in sub_8014A38) uses the returned\n\
   \  triple to decide which AI handler to run; all 11 callers in the AI dispatcher cluster share the\n\
   \  same captured signature (r0=slot, r2/r3 carry unrelated battle-state pointers). r3 returned as a\n\
-  \  u8 fits the AIData.Unk_03 contract used in sub_8014E08 (recovery-jingle AI step).\n"
+  \  u8 fits the AIData.Unk_03 contract used in sub_8014E08 (recovery-jingle AI step).\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Reads three AIData fields (ActorType, AIIndex, Unk_03)\
+  \ for the AI slot given by r0 and returns them in r0/r1/r3.\n\nRead from the code, not shown by the\
+  \ recorded calls tested on 2026-12-25: byte 0 is the actor type; byte 1 is the AI index.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -37,6 +40,30 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_ai_getActorInfo_801595E
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_r4_boss1 1; scn_w4b_bxa_dustf3 1
+  predictions:
+  - when: '1'
+    then: out(r0) == u8(u32(0x8015B3C) + 16 * r0)
+    round: 2
+  - when: '1'
+    then: out(r1) == u8(u32(0x8015B3C) + 16 * r0 + 1)
+    round: 2
+  - when: '1'
+    then: out(r3) == u8(u32(0x8015B3C) + 16 * r0 + 3)
+    round: 2
+  - when: '1'
+    then: stores() == 0 and out(r2) == r2
+    round: 2
 open_questions:
 - Whether the slot index is across all AIData entries or only those marked live (callers always pass r0=0
   in the captured samples, so the upper bound is untested).
@@ -51,3 +78,9 @@ changes:
   what: rename sub_801595E -> battle_ai_getActorInfo_801595E
   where: bn6f 7ad99d5e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reads three AIData fields (ActorType, AIIndex, Unk_03) for the AI slot given by r0 and
+    returns them in r0/r1/r3.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,10 +1,20 @@
 name: battleObject_lookupPhaseTiming_80D2A14
 address: '0x080D2A14'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_lookupPhaseTiming_80D2A14. Looks up a u16 timing value from a table
-  indexed by current phase plus Param1, looks up a u16 per-variant constant indexed by Param1, and returns
-  them packed into one word (timing in the low half, constant in the high half).'
+status: confirmed
+summary: 'Proposed name: battleObject_lookupPhaseTiming_80D2A14. Returns the timing for the battle object
+  in r5: the low half of r0 is a u16 from the table at 0x80D2A34 at entry CurPhase+Param1, and the high
+  half is a u16 per-variant value from the table at 0x80D2A50 at entry Param1. It only reads memory.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_lookupPhaseTiming_80D2A14.
+  Looks up a u16 timing value from a table indexed by current phase plus Param1, looks up a u16 per-variant
+  constant indexed by Param1, and returns them packed into one word (timing in the low half, constant
+  in the high half).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: CurPhase 0 and 8 select their
+  own rows; 10 for all of variants 0-3, beyond those seen.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -42,6 +52,34 @@ evidence:
     by 2 for halfwords. This does not change the meaning, but the C indexing is wrong and should be fixed.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_lookupPhaseTiming_80D2A14
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r3 1 2; beastsp_r4 1 2
+  predictions:
+  - when: '1'
+    then: (out(r0) & 0xFFFF) == u16(0x80D2A34 + 2 * (BattleObject(r5).CurPhase + BattleObject(r5).Param1))
+    round: 2
+  - when: '1'
+    then: (out(r0) >> 16) == u16(0x80D2A50 + 2 * BattleObject(r5).Param1)
+    round: 2
+  - when: BattleObject(r5).Param1 < 4
+    then: (out(r0) >> 16) == 10
+    round: 2
+  - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Param1 < 4
+    then: (out(r0) & 0xFFFF) == (30 if BattleObject(r5).Param1 == 0 else 50 if BattleObject(r5).Param1
+      == 1 else 80 if BattleObject(r5).Param1 == 2 else 100)
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - It is not confirmed which half of the packed word is the timing and which is the second value. The meaning
   of Param1 is not stated.
@@ -65,5 +103,12 @@ changes:
   what: rename sub_80D2A14 -> battleObject_lookupPhaseTiming_80D2A14
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_lookupPhaseTiming_80D2A14. Looks up a u16 timing value from
+    a table indexed by current phase plus Param1, looks up a u16 per-variant constant indexed by Param1,
+    and returns them packed into one word (timing in the low half, constant in the high half).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D2A14

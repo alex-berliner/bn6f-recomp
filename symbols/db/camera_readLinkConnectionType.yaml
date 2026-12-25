@@ -1,16 +1,26 @@
 name: camera_readLinkConnectionType
 address: '0x081325C0'
 kind: function
-status: probable
-summary: Reads two 16-bit connection-type fields from a 16-byte linked-camera entry (offset 0x8 and 0x18),
-  returning them in r0 and r1.
+status: confirmed
+summary: Reads the halfword at offset 8 of each of two consecutive 16-byte entries starting at r0, returning
+  the first in r0 and the second (from offset 0x18) in r1, without changing memory.
 interface: (r0 = ptr to 0x10-byte link-camera entry) -> r0 = low half at entry+8, r1 = low half at entry+0x18;
   flags none
-details: The routine takes a pointer in r0, duplicates it into r2, loads a u16 from r0+8 into r0, then
+details: 'The routine takes a pointer in r0, duplicates it into r2, loads a u16 from r0+8 into r0, then
   advances r2 by 0x10 and loads the u16 at (original+0x10)+8 = original+0x18 into r1. Effectively it reads
   two adjacent 0x10-byte slot-like records at offsets 8 and 0x18 and returns their low halfwords. Callers
   treat this as reading two connection-type fields to compare against 0x10 / 0x08 / 0x20, consistent with
   a per-direction link-camera connection-type pair.
+
+
+  The summary before the check on recorded calls (2026-12-25): Reads two 16-bit connection-type fields
+  from a 16-byte linked-camera entry (offset 0x8 and 0x18), returning them in r0 and r1.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the halfwords are a connection
+  type; the entries are link-camera entries.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
@@ -27,6 +37,27 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081325C0
   result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-003336'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check camera_readLinkConnectionType
+  result: 3 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: link_battle.a 0; link_compare.a 0 1 2 3 4 5; link_trade.a 0 1 2 3 4
+  predictions:
+  - when: '1'
+    then: out(r0) == u16(r0 + 8)
+    round: 2
+  - when: '1'
+    then: out(r1) == u16(r0 + 0x18)
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - Exact layout/meaning of the 0x10-byte link-camera structure beyond the u16 at +8 (whether +8 alone is
   the connection type or also covers state bits).
@@ -43,5 +74,11 @@ changes:
   what: rename sub_81325C0 -> camera_readLinkConnectionType
   where: bn6f fe6f6c70
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reads two 16-bit connection-type fields from a 16-byte linked-camera entry (offset 0x8
+    and 0x18), returning them in r0 and r1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81325C0

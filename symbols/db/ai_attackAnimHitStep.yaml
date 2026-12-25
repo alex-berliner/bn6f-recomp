@@ -1,21 +1,34 @@
 name: ai_attackAnimHitStep
 address: '0x081128FA'
 kind: function
-status: probable
-summary: 'AI attack per-frame handler: if the current animation frame has the 0x80 attribute bit set (a
-  hit/impact frame), it switches the battle object to animation 3, resets the AI attack sub-step index
-  to 0, sets the attack-step index to 3, and stores 8 into the AI attack-vars hit-element field.'
+status: confirmed
+summary: AI attack per-frame step that waits for the hit frame (frame attribute bit 0x80). On that frame
+  it switches the object to animation 3, clears the sub-step index, picks the attack-step index by testing
+  the object's flags against the mask at 0x8112998, and writes the halfword 8 over the hit element and
+  attack element.
 interface: (r5 = battle object, r7 = AI attack-vars struct) -> void; fields of r7 struct and r5->CurAnim
   written
-details: It first reads the current animation frame's attribute byte via sprite_getFrameParameters and
-  tests bit 0x80, which evidently marks a 'hit/impact' frame; if not set the function returns immediately.
-  On a hit frame it switches the object's current animation to 3 (oBattleObject_CurAnim), clears oAIAttackVars_SubStepIndex
-  to restart the sub-state, and calls object_getFlag to get the object's collision flag word. It tests
+details: 'It first reads the current animation frame''s attribute byte via sprite_getFrameParameters and
+  tests bit 0x80, which evidently marks a ''hit/impact'' frame; if not set the function returns immediately.
+  On a hit frame it switches the object''s current animation to 3 (oBattleObject_CurAnim), clears oAIAttackVars_SubStepIndex
+  to restart the sub-state, and calls object_getFlag to get the object''s collision flag word. It tests
   that flag against the mask byte at byte_8112998 and stores 1 into oAIAttackVars_AttackStepIndex if any
   bit matches, otherwise 3 — a branch between two follow-up attack states. Finally it always stores 8
   into oAIAttackVars_HitElement, so this attack deals element type 8 on the hit frame. Its use of the
   oAIAttackVars layout and no known static callers suggests it is referenced from an AI attack-step table
   used by enemy scripts in the recorded routes.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack per-frame handler: if the current
+  animation frame has the 0x80 attribute bit set (a hit/impact frame), it switches the battle object to
+  animation 3, resets the AI attack sub-step index to 0, sets the attack-step index to 3, and stores 8
+  into the AI attack-vars hit-element field.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: both outcomes of the attack-step
+  index choice (the single hit-frame call exercised only one of 1 and 3).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -37,6 +50,35 @@ evidence:
     always taken), never 1. The name ''ai_attackAnimHitStep'' is acceptable but the summary needs correction.;
     run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackAnimHitStep
+  result: 5 predictions held on every call that met their condition (7 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 13; beastsp_r2a 1 13 26; beastsp_r6 1; scn_battles1_virus4 1 13
+  predictions:
+  - when: result(sprite_getFrameParameters, 0) & 0x80
+    then: after(BattleObject(r5).CurAnim) == 3
+    round: 2
+  - when: result(sprite_getFrameParameters, 0) & 0x80
+    then: after(AIAttackVars(r7).SubStepIndex) == 0
+    round: 2
+  - when: result(sprite_getFrameParameters, 0) & 0x80
+    then: calls(object_getFlag) == 1 and after(AIAttackVars(r7).AttackStepIndex) == (1 if result(object_getFlag,
+      0) & u32(0x8112998) else 3)
+    round: 2
+  - when: result(sprite_getFrameParameters, 0) & 0x80
+    then: after(AIAttackVars(r7).HitElement) == 8 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: (result(sprite_getFrameParameters, 0) & 0x80) == 0
+    then: calls(object_getFlag) == 0 and unchanged(BattleObject(r5).CurAnim, AIAttackVars(r7).SubStepIndex,
+      AIAttackVars(r7).AttackStepIndex, AIAttackVars(r7).HitElement)
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -65,5 +107,12 @@ changes:
   what: rename sub_81128FA -> ai_attackAnimHitStep
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack per-frame handler: if the current animation frame has the 0x80 attribute bit
+    set (a hit/impact frame), it switches the battle object to animation 3, resets the AI attack sub-step
+    index to 0, sets the attack-step index to 3, and stores 8 into the AI attack-vars hit-element field.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81128FA

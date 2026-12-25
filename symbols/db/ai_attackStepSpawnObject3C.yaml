@@ -1,9 +1,10 @@
 name: ai_attackStepSpawnObject3C
 address: '0x081025DA'
 kind: function
-status: probable
-summary: 'AI attack routine: winds up (anim 6), then at step 5 shakes the camera and spawns attack object
-  0x3C on the panel in front of the user, ending after 18 steps by flagging the hit.'
+status: confirmed
+summary: 'AI attack step that spawns attack object 0x3C in front of the user: once under way (AttackElement
+  nonzero) each call counts StepTimer up, and at StepTimer 5 it shakes the camera and spawns the object
+  on the panel in front.'
 interface: (r0 unused on entry; r5 = battle object, r7 = AI attack vars) -> r0 = trash; updates oAIAttackVars
   state fields and spawns an attack object
 details: 'This is a per-frame step handler for one enemy AI attack, driven by oAIAttackVars. On the first
@@ -13,7 +14,19 @@ details: 'This is a per-frame step handler for one enemy AI attack, driven by oA
   is exactly 5 it triggers a camera shake (magnitude 1, duration 0x14), gets the object''s facing direction,
   and calls battle_spawnObject3COnPanel at PanelX+direction, PanelY with element/damage parameters (r4
   = AttackBoost2, r6 = Damage, r2 = 0, r3 = 0x18<<16). When the timer reaches 0x12 it stores 8 into HitElement,
-  presumably so the shared attack code applies the hit, and the routine returns until reset.'
+  presumably so the shared attack code applies the hit, and the routine returns until reset.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack routine: winds up (anim 6), then
+  at step 5 shakes the camera and spawns attack object 0x3C on the panel in front of the user, ending
+  after 18 steps by flagging the hit.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Its first call sets animation
+  6; sets the temporary attack object''s animation to 1; sets counter time 0x10; on reaching 18 set HitElement
+  to 8 and clear AttackElement.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +45,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081025DA
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepSpawnObject3C
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_l_r11_f13_2 1 2 3 7 19
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(battle_spawnObject3COnPanel) == (1 if AIAttackVars(r7).StepTimer == 5 else 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 5
+    then: arg(battle_spawnObject3COnPanel, 0) == ((BattleObject(r5).PanelX + result(object_getFrontDirection,
+      0)) & 0xFFFFFFFF) and arg(battle_spawnObject3COnPanel, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 5
+    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 1 and
+      arg(camera_initShakeEffect_80302a8, 1) == 0x14
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer + 1) % 65536
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer != 17
+    then: unchanged(AIAttackVars(r7).HitElement)
+    round: 2
 open_questions:
 - Which enemy/boss attack this is (object kind 0x3C's visual identity) is not shown in this function;
   the caller table of AI attack handlers would identify it
@@ -48,5 +90,11 @@ changes:
   what: rename sub_81025DA -> ai_attackStepSpawnObject3C
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack routine: winds up (anim 6), then at step 5 shakes the camera and spawns attack
+    object 0x3C on the panel in front of the user, ending after 18 steps by flagging the hit.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81025DA

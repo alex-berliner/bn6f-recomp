@@ -1,10 +1,9 @@
 name: chip_renderEntryAndDecrementCounter_801E8CC
 address: '0x0801E8CC'
 kind: function
-status: probable
-summary: 'Proposed name: chip_renderEntryAndDecrementCounter_801E8CC. Renders one chip list entry with
-  r4 set to 0, then if the entry code is 0x50 and the byte at +0xC of the object is nonzero, subtracts
-  0x10 from the byte at +2.'
+status: confirmed
+summary: 'Proposed name: chip_renderEntryAndDecrementCounter_801E8CC. Draws one entry of a chip list:
+  it calls chip_renderListEntry once, passing on the caller''s entry code in r0 and setting r4 to 0.'
 interface: 'void condDecrementByte2By10h(u32 value /*r0*/, State* state /*r5*/); value must already be
   in r0 and the struct pointer in r5 by the caller (Thumb ABI: r5 is callee-saved, so this is an internal
   helper relying on r5 being live). Returns r0 and flags encoding which branch was taken.'
@@ -16,7 +15,10 @@ details: "Saves the caller's r0, sets r4 = 0, and calls sub_801E95C (whose resul
   \ final CMP/SUBS.\nFields touched: state+0x2 (u8 counter, decremented by 0x10) and state+0xC (u8 flag\
   \ /\nenable). 0x50 could be a button mask (e.g. Up|Right in the BN input bit layout) or a\ncomparison\
   \ constant supplied by the caller; sub_801E95C with r4 = 0 may be an input\nor state-polling helper,\
-  \ but that is unverified.\n"
+  \ but that is unverified.\n\nThe summary before the check on recorded calls (2026-12-25): Proposed name:\
+  \ chip_renderEntryAndDecrementCounter_801E8CC. Renders one chip list entry with r4 set to 0, then if\
+  \ the entry code is 0x50 and the byte at +0xC of the object is nonzero, subtracts 0x10 from the byte\
+  \ at +2.\n"
 evidence:
 - method: readable-c
   date: '2026-10-09'
@@ -102,6 +104,28 @@ evidence:
     render-then-conditional-decrement shape fits the name.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chip_renderEntryAndDecrementCounter_801E8CC
+  result: 3 predictions held on every call that met their condition (8 different calls from 7 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_pa_r9_3 2 5; scn_w4b_r9_c111 1; scn_w4b_r9_c121
+    1; scn_w4b_r9_c122 1
+  predictions:
+  - when: '1'
+    then: calls(chip_renderListEntry) == 1
+    round: 2
+  - when: '1'
+    then: arg(chip_renderListEntry, 0) == r0
+    round: 2
+  - when: '1'
+    then: arg(chip_renderListEntry, 4) == 0
+    round: 2
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_5.c
@@ -132,6 +156,13 @@ changes:
   what: rename sub_801E8CC -> chip_renderEntryAndDecrementCounter_801E8CC
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: chip_renderEntryAndDecrementCounter_801E8CC. Renders one chip list entry
+    with r4 set to 0, then if the entry code is 0x50 and the byte at +0xC of the object is nonzero, subtracts
+    0x10 from the byte at +2.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - chips

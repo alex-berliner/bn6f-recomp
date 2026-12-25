@@ -1,16 +1,28 @@
 name: bbs_grantPostMailAndMarkRead_809C09C
 address: '0x0809C09C'
 kind: function
-status: probable
-summary: 'Proposed name: bbs_grantPostMailAndMarkRead_809C09C. Grants the mail attached to a BBS board
-  post, then marks that post as read.'
+status: confirmed
+summary: 'Proposed name: bbs_grantPostMailAndMarkRead_809C09C. BBS script step that delivers the mail
+  attached to a board post: it adds the mail numbered by a base value plus the current board''s offset
+  (reqBBS_8140974) plus the post index at r5+6, and returns 0.'
 interface: '(r0 = unused/ignored, r5 = context: [r5+6] = BBS post index, [r5+7] = mark-read flag) -> r0
   = 0; flags set/cleared via event-flag calls'
-details: Calls reqBBS_8140974 to get the selected BBS post's runtime index, adds it to [r5+6] and to base
-  0x1CA0, and passes the result to addMail_802f238, so the post's mail id is 0x1CA0 + postIndex + boardOffset.
-  If byte [r5+7] is nonzero, it then clears flag 0x1D20 + postIndex + index (the post's 'new/unread' indicator)
-  and sets flag 0x1DA0 + postIndex + index (the 'read' indicator). Always returns 0. This matches BN6's
-  BBS system where reading certain board topics delivers mail and flips the topic's read state.
+details: 'Calls reqBBS_8140974 to get the selected BBS post''s runtime index, adds it to [r5+6] and to
+  base 0x1CA0, and passes the result to addMail_802f238, so the post''s mail id is 0x1CA0 + postIndex
+  + boardOffset. If byte [r5+7] is nonzero, it then clears flag 0x1D20 + postIndex + index (the post''s
+  ''new/unread'' indicator) and sets flag 0x1DA0 + postIndex + index (the ''read'' indicator). Always
+  returns 0. This matches BN6''s BBS system where reading certain board topics delivers mail and flips
+  the topic''s read state.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: bbs_grantPostMailAndMarkRead_809C09C.
+  Grants the mail attached to a BBS board post, then marks that post as read.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: A nonzero byte at r5+7 also
+  marks the post as read through its event flags.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -43,6 +55,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809C09C|bbs_grantPostMailAndMarkRead_809C09C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check bbs_grantPostMailAndMarkRead_809C09C
+  result: 2 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(addMail_802f238) == 1 and arg(addMail_802f238, 0) == u32(dword_809C0E4) + u8(r5 + 6) +
+      result(reqBBS_8140974, 0)
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -64,5 +95,11 @@ changes:
   what: rename sub_809C09C -> bbs_grantPostMailAndMarkRead_809C09C
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: bbs_grantPostMailAndMarkRead_809C09C. Grants the mail attached to a BBS
+    board post, then marks that post as read.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809C09C

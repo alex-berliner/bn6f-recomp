@@ -1,10 +1,20 @@
 name: ow_mapObject_initFromTableEntry_809B800
 address: '0x0809B800'
 kind: function
-status: probable
-summary: 'Proposed name: ow_mapObject_initFromTableEntry_809B800. Sets up an overworld object from its
-  table entry: stores the entry pointer, spawns the matching map object at the entry''s position, and
-  resets the related event flags.'
+status: confirmed
+summary: 'Proposed name: ow_mapObject_initFromTableEntry_809B800. Sets up an overworld controller object
+  from the 0x34-byte table entry selected by its byte at +8: stores the entry pointer at +0x34, spawns
+  overworld map object 0xC at the entry''s position and keeps its pointer at +0x80. It then sets two event
+  flags and, if the entry names a flag at +0x20, clears that flag.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ow_mapObject_initFromTableEntry_809B800.
+  Sets up an overworld object from its table entry: stores the entry pointer, spawns the matching map
+  object at the entry''s position, and resets the related event flags.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the two event flags set are
+  EVENT_38 and EVENT_39.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -36,6 +46,46 @@ evidence:
     is nonzero, which is a reset step typical of object setup.
   refs:
   - cport/src/game/asm28_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_mapObject_initFromTableEntry_809B800
+  result: 8 predictions held on every call that met their condition (9 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 5; beastsp_r2a 3; beastsp_r2b 1 2 5; beastsp_r4 1; beastsp_r6 1 3
+  predictions:
+  - when: '1'
+    then: after(u32(r5 + 0x34)) == u32(0x809B88C) + 0x34 * u8(r5 + 8)
+    round: 2
+  - when: '1'
+    then: calls(SpawnOverworldMapObject) == 1 and arg(SpawnOverworldMapObject, 0) == 0xC and arg(SpawnOverworldMapObject,
+      4) == u16(after(u32(r5 + 0x34)) + 0x16) >> 1
+    round: 2
+  - when: '1'
+    then: arg(SpawnOverworldMapObject, 1) == (s16(after(u32(r5 + 0x34)) + 0x10) << 16) & 0xffffffff and
+      arg(SpawnOverworldMapObject, 2) == (s16(after(u32(r5 + 0x34)) + 0x12) << 16) & 0xffffffff and arg(SpawnOverworldMapObject,
+      3) == (s16(after(u32(r5 + 0x34)) + 0x14) << 16) & 0xffffffff
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x80)) == result(SpawnOverworldMapObject, 5)
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x84)) == u16(after(u32(r5 + 0x34)) + 0x1e) and after(u32(r5 + 0x14)) == 0 and
+      after(u32(r5 + 0x8c)) == 0
+    round: 2
+  - when: '1'
+    then: calls(SetEventFlagFromImmediate) == 2
+    round: 2
+  - when: '1'
+    then: calls(ClearEventFlag) == (u16(after(u32(r5 + 0x34)) + 0x20) != 0)
+    round: 2
+  - when: u16(after(u32(r5 + 0x34)) + 0x20) != 0
+    then: arg(ClearEventFlag, 0) == u16(after(u32(r5 + 0x34)) + 0x20)
+    round: 2
 readable_c: cport/src/game/asm28_0.c
 open_questions:
 - The exact game-level meaning of object type 0xC and of flags 0x38 and 0x39 is not in the context.
@@ -50,5 +100,12 @@ changes:
   what: rename sub_809B800 -> ow_mapObject_initFromTableEntry_809B800
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_mapObject_initFromTableEntry_809B800. Sets up an overworld object from
+    its table entry: stores the entry pointer, spawns the matching map object at the entry''s position,
+    and resets the related event flags.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809B800

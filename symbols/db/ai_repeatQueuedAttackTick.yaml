@@ -1,9 +1,11 @@
 name: ai_repeatQueuedAttackTick
 address: '0x08113002'
 kind: function
-status: probable
-summary: AI attack state-machine step that deals queued damage once, waits 10 frames per repeat, and finishes
-  the attack after a set number of repeats.
+status: confirmed
+summary: 'AI attack step that repeats a queued attack: each repeat deals the queued damage once and lasts
+  10 frames, counting SubStepIndex down. After the last repeat it calls battle_ResetObjectTimerTo8_80C4072
+  on the object kept in ScratchVar and moves the attack on by setting HitElement to 0xC and AttackElement
+  to 0.'
 interface: (r0/r1 unused; r7 = AI attack vars struct) -> mutates oAIAttackVars fields; r0 clobbered by
   bl calls
 details: 'Runs one tick of a repeated AI attack. On the first call (AttackElement == 0) it sets AttackElement
@@ -13,7 +15,13 @@ details: 'Runs one tick of a repeated AI attack. On the first call (AttackElemen
   wait), and if it does reach 0 it resets the battle object stored in ScratchVar''s timer to 8 via battle_ResetObjectTimerTo8
   and writes HitElement = 0xC, ending the sequence. The struct is an AI attack vars block (oAIAttackVars)
   hanging off r7, so the caller keeps the attacker state in the frame register rather than passing it
-  in.'
+  in.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack state-machine step that deals
+  queued damage once, waits 10 frames per repeat, and finishes the attack after a set number of repeats.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +38,46 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08113002
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_repeatQueuedAttackTick
+  result: 7 predictions held on every call that met their condition (23 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 21 41; beastsp_r2b 1 2 10 30; beastsp_r6 1 2 10 30; scn_vm_1 1 2 10 30; story2
+    30; story8 1 2 10; story9 1 2 10
+  predictions:
+  - when: '1'
+    then: calls(ai_DealQueuedAttackDamage_8112F34) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 9
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).SubStepIndex,
+      AIAttackVars(r7).AttackElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1 and AIAttackVars(r7).SubStepIndex
+      > 1
+    then: after(AIAttackVars(r7).SubStepIndex) == AIAttackVars(r7).SubStepIndex - 1 and after(AIAttackVars(r7).AttackElement)
+      == 0 and calls(battle_ResetObjectTimerTo8_80C4072) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1 and AIAttackVars(r7).SubStepIndex
+      == 1
+    then: calls(battle_ResetObjectTimerTo8_80C4072) == 1 and arg(battle_ResetObjectTimerTo8_80C4072,0)
+      == AIAttackVars(r7).ScratchVarWord
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1 and AIAttackVars(r7).SubStepIndex
+      == 1
+    then: after(AIAttackVars(r7).HitElement) == 0xC and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 coverage:
 - battles2
 - battlesweep
@@ -53,5 +101,11 @@ changes:
   what: rename sub_8113002 -> ai_repeatQueuedAttackTick
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack state-machine step that deals queued damage once, waits 10 frames per repeat,
+    and finishes the attack after a set number of repeats.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8113002

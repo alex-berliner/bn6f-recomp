@@ -1,30 +1,64 @@
 name: chatbox_selectCompTextByMap_8040794
 address: '0x08040794'
 kind: function
-status: probable
-summary: Finds the compressed text archive for the current map. It reads the map group and map number from the game
-  state, picks the internet or real-world table, and returns the archive pointer, the game progress byte and the
-  table slot address.
+status: confirmed
+summary: 'Finds the compressed text archive for the current map: it picks the real-world or internet pointer
+  table (map groups from 0x80 are internet), indexes it by map group and map number, and returns the archive
+  pointer in r0, with the game progress byte in r2 and the table slot address in r3.'
+details: 'The summary before the check on recorded calls (2026-12-25): Finds the compressed text archive
+  for the current map. It reads the map group and map number from the game state, picks the internet or
+  real-world table, and returns the archive pointer, the game progress byte and the table slot address.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: It loads map group, map number and game progress from the game state. Groups at or above INTERNET_MAP_GROUP_START
-    use the second table and a group offset of 4 is added. It then walks the world, group and map tables and returns
-    the entry at the end.
+    use the second table and a group offset of 4 is added. It then walks the world, group and map tables
+    and returns the entry at the end.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both chatbox_uncompMapTextArchives callers decompress the text archive chosen for the current map. That
-    matches a function that returns the map's compressed text archive pointer.
+  detail: Both chatbox_uncompMapTextArchives callers decompress the text archive chosen for the current
+    map. That matches a function that returns the map's compressed text archive pointer.
   refs:
   - cport/src/game/chatbox.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_selectCompTextByMap_8040794' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_selectCompTextByMap_8040794' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/chatbox.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_selectCompTextByMap_8040794
+  result: 5 predictions held on every call that met their condition (10 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 5; scn_n_r11_ai3 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1 2; scn_w4b_r9_c122 1; scn_w4m_bc
+    1; scn_w4m_cs_ug 1; scn_w4m_unl 1; story8 1
+  predictions:
+  - when: '1'
+    then: out(r0) == u32(out(r3))
+    round: 2
+  - when: GameState.MapGroup < 0x80
+    then: out(r3) == u32(u32(0x80407C0) + 4 * GameState.MapGroup) + 4 * GameState.MapNumber
+    round: 2
+  - when: GameState.MapGroup >= 0x80
+    then: out(r3) == u32(u32(0x80407C4) + 4 * (GameState.MapGroup - 0x80)) + 4 * GameState.MapNumber
+    round: 2
+  - when: '1'
+    then: out(r2) == GameState.GameProgress
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- What the game progress value is used for after the lookup, and whether the slot address is written back anywhere.
+- What the game progress value is used for after the lookup, and whether the slot address is written back
+  anywhere.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +66,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Finds the compressed text archive for the current map. It reads the map group and map
+    number from the game state, picks the internet or real-world table, and returns the archive pointer,
+    the game progress byte and the table slot address.'
+  where: recomp
+  tool: tools/func_claims.py promote

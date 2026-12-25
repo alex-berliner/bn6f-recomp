@@ -3,10 +3,11 @@ address: '0x08126CC0'
 kind: function
 previous_names:
 - sub_8126CC0
-status: probable
-summary: 'Per-frame update of the PET navi-display scene (sibling of battle_petNaviDisplayInit_8126B6C):
-  runs its 9-entry state table, positions the selected entry''s sprites, syncs PET-navi-dependent status
-  entries, and redraws the scene.'
+status: confirmed
+summary: 'Per-frame update of the PET navi-display scene: saves the selected entry [r5+0xd] to [r5+0xe],
+  runs a state handler, places the selected entry''s sprite 8 pixels per entry from the base position
+  [r5+0x40], [r5+0x44], sets status entries (using whether the PET navi is present, and reading the current
+  navi''s stat 0xE) and redraws the scene.'
 details: 'Copies the signed selection byte r5+0x0D into r5+0x0E, then dispatches off_8126DC0[r5+0x2] (9-entry
   state table, first entry chatbox_fadeGuardThenRunState_8126DF8). entity_runAllUpdateHandlers_80465BC.
   Three times resolves the selected entry via sub_81278D8 (entry = [r5+0x40] + 8*ldrsb(r5+0x0D)) and repositions
@@ -14,6 +15,15 @@ details: 'Copies the signed selection byte r5+0x0D into r5+0x0E, then dispatches
   [r5+0x44], 5), sprite_setCoordsIfExists_811B46C(entry, [r5+0x44], 1). Reads GetCurPETNavi and GetCurPETNaviStatsByte(navi,
   0xE); registry_setEntryStatusByKey_8119C74 and sub_811BED4/sub_811B48C sync the per-navi status entries.
   Finishes with battle_updateEStructSprites_80465F8.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update of the PET navi-display
+  scene (sibling of battle_petNaviDisplayInit_8126B6C): runs its 9-entry state table, positions the selected
+  entry''s sprites, syncs PET-navi-dependent status entries, and redraws the scene.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the state run is the one selected
+  by [r5+2] from a 9-entry state table; status entries depend on whether the current navi''s Mood is 0xFF.
 
   '
 evidence:
@@ -35,6 +45,48 @@ evidence:
 
     '
   result: beastsp, menus3, story2
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_petNaviDisplayUpdate_8126CC0
+  result: 7 predictions held on every call that met their condition (14 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1 736 737; beastsp_r8 1; menus3 1 2 81
+    82; story2 1 196 197
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 14)) == u8(r5 + 13)
+    round: 2
+  - when: '1'
+    then: calls(chatbox_fadeGuardThenRunState_8126DF8) + calls(battle_cursorMoveAndDispatchNext_8126E10)
+      + calls(battle_markSuspendDuringFade) + calls(battle_cmdWaitForScreenFade) + calls(submenu_stepSlideToSelection)
+      + calls(sub_8126F40) + calls(t3_clearWhileScreenFade) + calls(pet_saveDialogUpdate) + calls(loc_8126FC4)
+      >= 1
+    round: 2
+  - when: '1'
+    then: arg(sprite_setCoordsIfExists_811B46C, 0) == ((after(s8(r5 + 13)) * 8 + after(u32(r5 + 0x40)))
+      & 0xFFFFFFFF) and arg(sprite_setCoordsIfExists_811B46C, 1) == after(u32(r5 + 0x44))
+    round: 2
+  - when: '1'
+    then: arg(registry_setEntryStatusByKey_8119C74, 0) == (result(isPetNaviPresent_8123360, 0) != 0) and
+      arg(registry_setEntryStatusByKey_8119C74, 1) == 0
+    round: 2
+  - when: '1'
+    then: arg(struct_setRecordStatusByKind_811BED4, 0) == (result(isPetNaviPresent_8123360, 0) != 0) and
+      arg(struct_setRecordStatusByKind_811BED4, 1) == 5
+    round: 2
+  - when: '1'
+    then: any_arg(GetCurPETNaviStatsByte, 1, 0xE) and arg(battle_petNaviDisplaySetEntryStatus_811B48C,
+      1) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_petNaviDisplayDrawRowTiles_8127060) == 1 and calls(background_drawSceneSection_81275A8)
+      >= 1 and calls(scoreboard_buildScoreBcdTilemap_8120900) >= 1
+    round: 2
 related:
 - battle_petNaviDisplayInit_8126B6C
 - battle_updateEStructSprites_80465F8
@@ -51,3 +103,10 @@ changes:
   what: rename sub_8126CC0 -> battle_petNaviDisplayUpdate_8126CC0
   where: bn6f 4daef61b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update of the PET navi-display scene (sibling of battle_petNaviDisplayInit_8126B6C):
+    runs its 9-entry state table, positions the selected entry''s sprites, syncs PET-navi-dependent status
+    entries, and redraws the scene.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,11 @@
 name: ai_attackSpawnFrontPillarRegion
 address: '0x080EDBCC'
 kind: function
-status: probable
-summary: 'AI attack handler: while its step timer counts down it spawns a collision region on the panel
-  column in front of the enemy (wider pattern at high difficulty), then cleans up when the timer expires.'
+status: confirmed
+summary: 'AI attack handler: while StepTimer is above 0, each call counts it down and spawns a collision
+  region two panels ahead of the battle object in its row, with a value of 2, or 4 if its side''s navi
+  stat 0x22 is set, and region parameters chosen by AttackVariant. On the call that finds the timer at
+  0, it calls object_setState8 if RelatedObject1Ptr is non-zero and sets HitElement to 8.'
 interface: (r5 = battle object, r7 = oAIAttackVars struct) -> r0 = undefined; modifies oAIAttackVars_StepTimer
   and oAIAttackVars_HitElement
 details: 'Each call decrements oAIAttackVars_StepTimer; when it underflows past zero the attack ends:
@@ -15,7 +17,18 @@ details: 'Each call decrements oAIAttackVars_StepTimer; when it underflows past 
   each oPanelData_Type byte. On difficulty tier >= 3 it repeats the panel scan for a second adjacent column
   (x+dir, y-1..y+1). Notably the loaded dword constants, r6 variant, and the panel-type bytes are all
   effectively unused in this routine''s visible flow (r4/r6/r3 are reassigned), suggesting the effect
-  lives in the spawned collision region / related object rather than here.'
+  lives in the spawned collision region / related object rather than here.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack handler: while its step timer
+  counts down it spawns a collision region on the panel column in front of the enemy (wider pattern at
+  high difficulty), then cleans up when the timer expires.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: object_setState8 is applied
+  to RelatedObject1Ptr (only that the call happens when the pointer is non-zero was tested, not its argument).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +47,40 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080EDBCC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackSpawnFrontPillarRegion
+  result: 6 predictions held on every call that met their condition (14 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1 2 61 122; scn_bo_r9_1 1 2 61; scn_c11_2 1 2 128; scn_c11_6 1 2; scn_c11_7 1 2
+  predictions:
+  - when: AIAttackVars(r7).StepTimer > 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_spawnCollisionRegion)
+      == 1
+    round: 2
+  - when: AIAttackVars(r7).StepTimer > 0
+    then: (arg(object_spawnCollisionRegion, 0) & 0xFF) == (BattleObject(r5).PanelX + 2 * signed(result(object_getFrontDirection,
+      0), 32)) & 0xFF and arg(object_spawnCollisionRegion, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: AIAttackVars(r7).StepTimer > 0
+    then: arg(GetBattleNaviStatsByte_AllianceFromBattleObject, 1) == 0x22 and arg(object_spawnCollisionRegion,
+      6) == (4 if result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) != 0 else 2)
+    round: 2
+  - when: AIAttackVars(r7).StepTimer > 0
+    then: arg(object_spawnCollisionRegion, 4) == (0x2C05FF04 if AIAttackVars(r7).AttackVariant < 3 else
+      0x2C05FF11)
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 0
+    then: after(AIAttackVars(r7).HitElement) == 8 and calls(object_spawnCollisionRegion) == 0
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 0
+    then: calls(object_setState8) == (BattleObject(r5).RelatedObject1Ptr != 0)
+    round: 2
 open_questions:
 - No caller is known, so how r5 (battle object) and r7 (AI attack vars) are set up and which AI dispatch
   table selects this handler is unconfirmed
@@ -53,5 +100,12 @@ changes:
   what: rename sub_80EDBCC -> ai_attackSpawnFrontPillarRegion
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack handler: while its step timer counts down it spawns a collision region on the
+    panel column in front of the enemy (wider pattern at high difficulty), then cleans up when the timer
+    expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EDBCC

@@ -1,14 +1,15 @@
 name: ai_sustainedAttackUpdate
 address: '0x08107644'
 kind: function
-status: probable
-summary: 'Per-frame AI attack update: on first entry sets AttackElement=4, anim 0xE, spawns two type-1
-  subtype-5 temp objects (params 6 and 5), plays SFX 0xAE, and arms a 90-frame timer with a 5-frame charge
-  counter; every 5 frames it re-triggers anim 0xE (CurAnimCopy=0xFF), calls sub_8107B06, and calls sub_80B8E7C
-  on each spawned object; on timer expiry writes HitElement=0x28 and ends.'
+status: confirmed
+summary: 'Per-frame update of a sustained AI attack: on first entry it sets AttackElement = 4 and animation
+  0xE, spawns an object at the front panel and two temp attack objects, plays sound 0xAE and arms a 90-frame
+  timer with a 5-frame cycle. Every 5 frames it restarts animation 0xE, spawns at the front panel again,
+  replays the sound and calls battle_setEntityField11FF on each stored temp object; when the timer expires
+  it writes the halfword 0x28 over HitElement and AttackElement.'
 interface: () -> void; uses r5 = battle object, r7 = object's AI attack vars (oAIAttackVars); no return
   value
-details: Called each frame for one AI-controlled attack. On first entry (AttackElement == 0) it marks
+details: 'Called each frame for one AI-controlled attack. On first entry (AttackElement == 0) it marks
   the attack as element 4, switches the battle object to animation 0xE, calls sub_8107B06, and spawns
   two type-1 subtype-5 temp attack objects (params 6 and 5) that inherit position/alliance from the attacker;
   their pointers are stored at oAIAttackVars_AiAttackParam and oAIAttackVars_PanelParamFlags2. It then
@@ -18,6 +19,15 @@ details: Called each frame for one AI-controlled attack. On first entry (AttackE
   (a looping/rapid-fire noise), and calls sub_80B8E7C on each spawned object that is non-null, likely
   refreshing/moving them. The repeated sound and continuous anim restart suggest a sustained attack such
   as a beam or breath.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame AI attack update: on first entry
+  sets AttackElement=4, anim 0xE, spawns two type-1 subtype-5 temp objects (params 6 and 5), plays SFX
+  0xAE, and arms a 90-frame timer with a 5-frame charge counter; every 5 frames it re-triggers anim 0xE
+  (CurAnimCopy=0xFF), calls sub_8107B06, and calls sub_80B8E7C on each spawned object; on timer expiry
+  writes HitElement=0x28 and ends.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -42,6 +52,50 @@ evidence:
     is set on init). Name fits the ''ai_'' prefix well.; run wf investigate investigate-20261019-010606;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_sustainedAttackUpdate
+  result: 8 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai17 1 2 3 5 10 90 91 180
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 0xE
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(ai_spawnObjectAtFrontPanel) == 1 and calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 2
+      and any_arg(spawn_t1_0x5_tempAttackObject_80B8E30,4,0xB06) and any_arg(spawn_t1_0x5_tempAttackObject_80B8E30,4,5)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: any_arg(PlaySoundEffect,0,0xAE)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 89 and after(AIAttackVars(r7).ChargeCycles) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).ChargeCycles
+      > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and after(AIAttackVars(r7).ChargeCycles)
+      == AIAttackVars(r7).ChargeCycles - 1 and calls(PlaySoundEffect) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).ChargeCycles
+      == 1
+    then: after(AIAttackVars(r7).ChargeCycles) == 5 and after(BattleObject(r5).CurAnim) == 0xE and after(BattleObject(r5).CurAnimCopy)
+      == 0xFF and calls(ai_spawnObjectAtFrontPanel) == 1 and any_arg(PlaySoundEffect,0,0xAE)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).ChargeCycles
+      == 1
+    then: calls(battle_setEntityField11FF) == (AIAttackVars(r7).AiAttackParamWord != 0) + (AIAttackVars(r7).PanelParamFlags2
+      != 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == 0x28 and after(AIAttackVars(r7).AttackElement) == 0 and
+      calls(PlaySoundEffect) == 0
+    round: 2
 open_questions:
 - Which boss/enemy uses this attack and what element 4 / HitElement 0x28 mean in this struct
 - What sub_8107B06 and sub_80B8E7C do to the spawned objects (refresh hitbox vs. movement)
@@ -63,5 +117,13 @@ changes:
   what: rename sub_8107644 -> ai_sustainedAttackUpdate
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame AI attack update: on first entry sets AttackElement=4, anim 0xE, spawns two
+    type-1 subtype-5 temp objects (params 6 and 5), plays SFX 0xAE, and arms a 90-frame timer with a 5-frame
+    charge counter; every 5 frames it re-triggers anim 0xE (CurAnimCopy=0xFF), calls sub_8107B06, and
+    calls sub_80B8E7C on each spawned object; on timer expiry writes HitElement=0x28 and ends.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8107644

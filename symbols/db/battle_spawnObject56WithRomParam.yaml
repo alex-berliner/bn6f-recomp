@@ -1,19 +1,27 @@
 name: battle_spawnObject56WithRomParam
 address: '0x08011004'
 kind: function
-status: probable
-summary: Builds a ROM pointer from r2 (bank in r2 <<= 16 plus fixed low bits 0x010F) and calls battle_spawnObject56LinkedToOwner
-  to spawn a type-0x56 battle object, storing the returned pointer to owner+oBattleObject_RelatedObject2Ptr.
+status: confirmed
+summary: Spawns a type-0x56 battle object linked to its owner through battle_spawnObject56LinkedToOwner,
+  with the parameter word 0x0900010F + (r2 << 16) so that r2 selects the variant. It stores the returned
+  object pointer in the RelatedObject2Ptr of the owner in r5 and returns it.
 interface: (r0 = owner battle object ptr, r1 = ?, r2 = 16-bit selector/param) -> r0 = spawned object ptr,
   also stored to owner+oBattleObject_RelatedObject2Ptr; no meaningful flags
-details: The function takes the halfword in r2 (r2 <<= 16) and builds r4 = 0x0900010F + (r2 << 16), i.e.
-  an address/value in the 0x09xxxxxx ROM region whose bank comes from the caller's halfword, with fixed
+details: 'The function takes the halfword in r2 (r2 <<= 16) and builds r4 = 0x0900010F + (r2 << 16), i.e.
+  an address/value in the 0x09xxxxxx ROM region whose bank comes from the caller''s halfword, with fixed
   low bits 0x010F. It then calls battle_spawnObject56LinkedToOwner_80C44A8, which spawns object type 0x56,
   links it to the owner in r0, inherits alliance/direction and sets header flags 0x04|0x10. The returned
   object pointer is written to r5+oBattleObject_RelatedObject2Ptr (r5 presumably the same owner passed
   in r0). r0 and r1 are passed through unmodified, so r1 likely carries another spawn parameter defined
   by the callee. The constructed 0x09xx010F value is most plausibly a pointer to per-instance data (script/AI/gfx)
   for the spawned object.
+
+
+  The summary before the check on recorded calls (2026-12-25): Builds a ROM pointer from r2 (bank in r2
+  <<= 16 plus fixed low bits 0x010F) and calls battle_spawnObject56LinkedToOwner to spawn a type-0x56
+  battle object, storing the returned pointer to owner+oBattleObject_RelatedObject2Ptr.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,6 +43,34 @@ evidence:
     r0 implicit owner; r1 is not mentioned in the asm at all.; run wf investigate investigate-20261018-203615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnObject56WithRomParam
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_c11_5 1; scn_c12_1 1; scn_w4b_r9_c121 1
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnObject56LinkedToOwner_80C44A8) == 1
+    round: 2
+  - when: '1'
+    then: arg(battle_spawnObject56LinkedToOwner_80C44A8, 4) == ((0x0900010F + (r2 << 16)) & 0xFFFFFFFF)
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Param1) == 0x0F and after(BattleObject(out(r0)).Param2) == 1 and
+      after(BattleObject(out(r0)).Param3) == (r2 & 0xFF)
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).RelatedObject2Ptr) == out(r0)
+    round: 2
+  - when: '1'
+    then: out(r0) == result(battle_spawnObject56LinkedToOwner_80C44A8, 0)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -58,5 +94,12 @@ changes:
   what: rename sub_8011004 -> battle_spawnObject56WithRomParam
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Builds a ROM pointer from r2 (bank in r2 <<= 16 plus fixed low bits 0x010F) and calls
+    battle_spawnObject56LinkedToOwner to spawn a type-0x56 battle object, storing the returned pointer
+    to owner+oBattleObject_RelatedObject2Ptr.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8011004

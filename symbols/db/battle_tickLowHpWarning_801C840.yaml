@@ -3,10 +3,10 @@ address: '0x0801C840'
 kind: function
 previous_names:
 - sub_801C840
-status: probable
-summary: Battle per-frame updater that bumps an internal "low-HP" timer, plays SOUND_LOW_HP every 0x2d
-  frames while the alive-player-actor count is non-zero, and animates the navi's HP gauge toward the live
-  HP value.
+status: confirmed
+summary: 'Per-frame battle HUD updater for the player''s HP gauge: it steps the shown HP (r5+0x24) toward
+  the player''s live HP, sets the gauge state at r5+3 (1 rising, 2 falling), and plays the low-HP warning
+  sound every 0x2d frames while HP is at most a quarter of max and the battle is neither over nor paused.'
 interface: '(r5 = BattleObject*, r10 = Toolkit*) -> void ; side effects: PlaySoundEffect(SOUND_LOW_HP),
   mutates r5[BButton_offset], r5[Unk_03], r5[Unk_05], r5[Unk_24] and r5[Unk_26]'
 details: "Steps:\n  1. Loads BattleStatePtr off the toolkit (r10) and r7 = object at [r5+0x48] (typical\
@@ -24,7 +24,13 @@ details: "Steps:\n  1. Loads BattleStatePtr off the toolkit (r10) and r7 = objec
   \ (the low-HP handler entry, with Thumb bit cleared); lr = 0x0801bef8, strongly suggesting `sub_801BEF8`\
   \ is the per-frame dispatcher that calls this for the navi/navi-side battle objects.\n  No callers are\
   \ listed in the contract, so the caller is `sub_801BEF8` (likely a per-frame `battleObject_run` style\
-  \ routine).\n"
+  \ routine).\n\nThe summary before the check on recorded calls (2026-12-25): Battle per-frame updater\
+  \ that bumps an internal \"low-HP\" timer, plays SOUND_LOW_HP every 0x2d frames while the alive-player-actor\
+  \ count is non-zero, and animates the navi's HP gauge toward the live HP value.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-25: snaps the shown HP to an override at r5+0x26\
+  \ other than 0xFFFF; gauge state 2 at a quarter of max HP or less, 0 normal (at most one of these was\
+  \ exercised, on one call); in battle mode 6 it can return early, depending on an alive-player-actor\
+  \ word in BattleState.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -53,6 +59,48 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_tickLowHpWarning_801C840
+  result: 6 predictions held on every call that met their condition (24 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 33658; beastsp_r4 32985; beastsp_r6 5018 5061 8758 8760; scn_nc_3 5527 5529; scn_st_r11_gs
+    2706; scn_vm_1 1 7 22 500 502 517; scn_w4b_bxa_dustf3 8028 8072 8240 8335 8683 8818 8833; scn_w4b_r9_c122
+    7335; scn_w4m_cs_ug 153
+  predictions:
+  - when: result(GetBattleMode,0) != 6 and u16(r5+0x26) == 0xFFFF and u8(r5+0x1c) == 0 and u16(r5+0x24)
+      < u16(u32(r5+0x48)+0x24)
+    then: after(u16(r5+0x24)) == min(u16(r5+0x24) + ((u16(u32(r5+0x48)+0x24) - u16(r5+0x24)) >> 3) + 4,
+      u16(u32(r5+0x48)+0x24))
+    round: 2
+  - when: result(GetBattleMode,0) != 6 and u16(r5+0x26) == 0xFFFF and u8(r5+0x1c) == 0 and u16(r5+0x24)
+      > u16(u32(r5+0x48)+0x24)
+    then: after(u16(r5+0x24)) == max(u16(r5+0x24) - ((u16(r5+0x24) - u16(u32(r5+0x48)+0x24)) >> 3) - 4,
+      u16(u32(r5+0x48)+0x24))
+    round: 2
+  - when: result(GetBattleMode,0) != 6 and u16(r5+0x26) == 0xFFFF and u8(r5+0x1c) == 0 and u16(r5+0x24)
+      != u16(u32(r5+0x48)+0x24)
+    then: after(u8(r5+3)) == (1 if u16(r5+0x24) < u16(u32(r5+0x48)+0x24) else 2) and after(u8(r5+5)) ==
+      0xF
+    round: 2
+  - when: result(GetBattleMode,0) != 6
+    then: calls(PlaySoundEffect) == (1 if (result(battle_isBattleOver,0) == 0 and result(battle_isPaused,0)
+      == 0 and u16(u32(r5+0x48)+0x24) <= (u16(u32(r5+0x48)+0x26) >> 2) and u8(r5+6) + 1 >= 0x2d) else
+      0)
+    round: 2
+  - when: result(GetBattleMode,0) != 6 and result(battle_isBattleOver,0) == 0 and result(battle_isPaused,0)
+      == 0 and u16(u32(r5+0x48)+0x24) <= (u16(u32(r5+0x48)+0x26) >> 2)
+    then: after(u8(r5+6)) == (0 if u8(r5+6) + 1 >= 0x2d else u8(r5+6) + 1)
+    round: 2
+  - when: result(GetBattleMode,0) != 6 and u16(r5+0x26) == 0xFFFF and u8(r5+0x1c) == 0 and u16(r5+0x24)
+      == u16(u32(r5+0x48)+0x24) and u8(r5+5) <= 1
+    then: after(u8(r5+3)) == (2 if u16(u32(r5+0x48)+0x24) <= (u16(u32(r5+0x48)+0x26) >> 2) else 0)
+    round: 2
 open_questions:
 - 'The exact meaning of `r5` here: it''s loaded as `[r5+0x48]` for the navi handle, suggesting `r5` is
   itself the player/navi BattleObject (offset 0x48 = RelatedObject1Ptr). The captured r0=0x0801c841 plus
@@ -70,3 +118,10 @@ changes:
   what: rename sub_801C840 -> battle_tickLowHpWarning_801C840
   where: bn6f 00be3514
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle per-frame updater that bumps an internal "low-HP" timer, plays SOUND_LOW_HP every
+    0x2d frames while the alive-player-actor count is non-zero, and animates the navi''s HP gauge toward
+    the live HP value.'
+  where: recomp
+  tool: tools/func_claims.py promote

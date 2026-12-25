@@ -1,9 +1,15 @@
 name: battleObject_spawnEffectInFront_80C26A0
 address: '0x080C26A0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_spawnEffectInFront_80C26A0. Spawns an effect object on the panel
-  directly in front of a battle object, with the object''s flip state added into the effect parameters.'
+  directly in front of the battle object in r5, at height 0x100000, for showing an effect just ahead of
+  it. The effect parameters are those passed in r0 with the object''s flip state added at bit 8.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_spawnEffectInFront_80C26A0.
+  Spawns an effect object on the panel directly in front of a battle object, with the object''s flip state
+  added into the effect parameters.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -29,6 +35,32 @@ evidence:
     spawn_t1_0x0_EffectObject at height 16.0.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnEffectInFront_80C26A0
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1 2; scn_w4b_r9_c121 1 2
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1
+    round: 2
+  - when: '1'
+    then: arg(object_getCoordinatesForPanels, 0) == (BattleObject(r5).PanelX + result(object_getFrontDirection,
+      0)) & 0xFFFFFFFF and arg(object_getCoordinatesForPanels, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject,
+      2) == result(object_getCoordinatesForPanels, 1) and arg(spawn_t1_0x0_EffectObject, 3) == 0x100000
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 4) == (r0 + (result(object_getFlip, 0) << 8)) & 0xFFFFFFFF
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of the effect parameter values passed in by callers is not given in the context.
@@ -43,5 +75,11 @@ changes:
   what: rename sub_80C26A0 -> battleObject_spawnEffectInFront_80C26A0
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_spawnEffectInFront_80C26A0. Spawns an effect object on the
+    panel directly in front of a battle object, with the object''s flip state added into the effect parameters.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C26A0

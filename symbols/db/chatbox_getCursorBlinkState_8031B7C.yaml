@@ -3,9 +3,9 @@ address: '0x08031B7C'
 kind: function
 previous_names:
 - sub_8031B7C
-status: probable
-summary: Returns the battle textbox cursor blink visibility/state byte from the global chatbox state,
-  or 0 if the caller passes a non-1 mode.
+status: confirmed
+summary: Query that, when r0 is 1, returns the byte at offset 1 of the record pointed to by the word at
+  dword_2013920+0x14, and returns 0 for any other r0. It changes no memory.
 interface: (r0 = query_mode) -> r0 = byte at (chatbox_base + 0x14)[1] if r0==1, else 0 ; no side effects
 details: 'Loads a 32-bit pointer from off_8031B90 (= dword_2013920, the EWRAM chatbox/subsystem state
   base) into r5.
@@ -19,6 +19,14 @@ details: 'Loads a 32-bit pointer from off_8031B90 (= dword_2013920, the EWRAM ch
   The 40 captured calls all use r0=1 and return r0=4 (i.e. `byte at [chatbox+0x15] == 4`), confirming
   the +0x14/+1 read is stable. Callers live in battle AI / cursor blink paths and use the byte to decide
   whether the textbox cursor should be drawn or which side test result to use.
+
+
+  The summary before the check on recorded calls (2026-12-25): Returns the battle textbox cursor blink
+  visibility/state byte from the global chatbox state, or 0 if the caller passes a non-1 mode.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the value is the battle textbox
+  cursor blink state.
 
   '
 evidence:
@@ -43,6 +51,28 @@ evidence:
   note: 'Proposed name (pending rename): chatbox_getCursorBlinkState_8031B7C
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_getCursorBlinkState_8031B7C
+  result: 3 predictions held on every call that met their condition (11 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 2; beastsp_r6 54; beastsp_r8 824; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4m_bc
+    166; scn_w4m_cs_ug 1; scn_w4m_mail 54; scn_w4m_unl 1; story8 1 13
+  predictions:
+  - when: r0 == 1
+    then: out(r0) == u8(u32(dword_2013920 + 0x14) + 1)
+    round: 2
+  - when: r0 != 1
+    then: out(r0) == 0
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - What specifically the returned byte represents (raw blink phase vs. a derived "ready/selected" flag)
   and the exact identity of the 0x14-offset sub-struct (only one byte is consumed, so the struct could
@@ -58,6 +88,12 @@ changes:
   what: rename sub_8031B7C -> chatbox_getCursorBlinkState_8031B7C
   where: bn6f f491ae79
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns the battle textbox cursor blink visibility/state byte from the global chatbox
+    state, or 0 if the caller passes a non-1 mode.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:05a38469d77c09d6
   range: 0x08031B7C-0x08031B94

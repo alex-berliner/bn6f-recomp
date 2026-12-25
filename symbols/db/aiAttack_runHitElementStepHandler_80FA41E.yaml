@@ -1,10 +1,19 @@
 name: aiAttack_runHitElementStepHandler_80FA41E
 address: '0x080FA41E'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_runHitElementStepHandler_80FA41E. Calls the per-frame attack step handler
-  selected by the HitElement value from a seven-entry table. Like its sibling, it uses the raw byte value
-  as the table offset.'
+status: confirmed
+summary: 'Proposed name: aiAttack_runHitElementStepHandler_80FA41E. Per-frame AI attack step dispatcher:
+  uses the HitElement byte of the attack variables as the offset into a step table and runs that step,
+  including: 0 sub_80FA44C, 8 wind-up then spawn a random pattern, 0xC lunge, 0x10 slide across panels,
+  0x14 sub_80FA644.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runHitElementStepHandler_80FA41E.
+  Calls the per-frame attack step handler selected by the HitElement value from a seven-entry table. Like
+  its sibling, it uses the raw byte value as the table offset.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 4 melee; 0x18 wait.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -31,6 +40,36 @@ evidence:
   date: '2026-12-15'
   detail: sub_80FA44C writes HitElement = 4 when its timer runs out, which advances the attack to the
     next table entry. This confirms that HitElement acts as the current step index.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_runHitElementStepHandler_80FA41E
+  result: 6 predictions held on every call that met their condition (14 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 6 7 16 17 47 48 72 73 125 126 135 136
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(sub_80FA44C) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(aiAttack_windUpThenSpawnRandomPattern_80FA4FE) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 12
+    then: calls(ai_stepAttackLunge) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(aiAttack_slideAcrossPanelsStep_80FA5B4) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 20
+    then: calls(sub_80FA644) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement != 24
+    then: calls(ai_attackWaitTick) == 0
+    round: 2
 open_questions:
 - The caller spawn_illusionObject is an odd fit for an attack dispatcher, so the true caller chain is
   unclear. The meaning of each unnamed table entry is also unknown.
@@ -54,5 +93,12 @@ changes:
   what: rename sub_80FA41E -> aiAttack_runHitElementStepHandler_80FA41E
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_runHitElementStepHandler_80FA41E. Calls the per-frame attack
+    step handler selected by the HitElement value from a seven-entry table. Like its sibling, it uses
+    the raw byte value as the table offset.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FA41E

@@ -1,10 +1,20 @@
 name: playerAI_dispatchPickStateStep_802D4C6
 address: '0x0802D4C6'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: playerAI_dispatchPickStateStep_802D4C6. Runs the current step of a player-side
-  AI pick state. It reads a state byte at AIDataPtr+0xf0 and calls one of three step functions from a
-  jump table: the random chip pick, the row object pick, or the panel attack start.'
+  AI''s pick state: the byte at AIData+0xF0 selects the step (0 the random chip pick, 8 the panel attack
+  start). The step is given the AI''s attack variables (AIData+0xA0) in r7.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: playerAI_dispatchPickStateStep_802D4C6.
+  Runs the current step of a player-side AI pick state. It reads a state byte at AIDataPtr+0xf0 and calls
+  one of three step functions from a jump table: the random chip pick, the row object pick, or the panel
+  attack start.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 4 selects the row object pick;
+  through a jump table.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -32,6 +42,36 @@ evidence:
   date: '2026-12-11'
   detail: The caller playerAI_sub_80F0354 is a per-frame action picker, which fits this function as the
     step runner inside a pick state. The caller's status is still hypothesis.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check playerAI_dispatchPickStateStep_802D4C6
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_7 1 2 3 4
+  predictions:
+  - when: '1'
+    then: u8(BattleObject(r5).AIDataPtr + 0xf0) in [0, 4, 8]
+    round: 2
+  - when: u8(BattleObject(r5).AIDataPtr + 0xf0) == 0
+    then: calls(sub_802D4F0) == 1
+    round: 2
+  - when: u8(BattleObject(r5).AIDataPtr + 0xf0) != 0
+    then: calls(sub_802D4F0) == 0
+    round: 2
+  - when: u8(BattleObject(r5).AIDataPtr + 0xf0) == 8
+    then: calls(ai_pickTargetPanelAndStartAttack) == 1
+    round: 2
+  - when: u8(BattleObject(r5).AIDataPtr + 0xf0) == 0
+    then: arg(sub_802D4F0, 7) == BattleObject(r5).AIDataPtr + 0xa0
+    round: 2
+  - when: u8(BattleObject(r5).AIDataPtr + 0xf0) == 8
+    then: arg(ai_pickTargetPanelAndStartAttack, 7) == BattleObject(r5).AIDataPtr + 0xa0
+    round: 2
 changes:
 - date: '2026-12-11'
   what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
@@ -45,6 +85,13 @@ changes:
   what: rename sub_802D4C6 -> playerAI_dispatchPickStateStep_802D4C6
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: playerAI_dispatchPickStateStep_802D4C6. Runs the current step of a player-side
+    AI pick state. It reads a state byte at AIDataPtr+0xf0 and calls one of three step functions from
+    a jump table: the random chip pick, the row object pick, or the panel attack start.'
+  where: recomp
+  tool: tools/func_claims.py promote
 open_questions:
 - The exact meaning of the state byte at AI data offset 0xF0 is not stated in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'

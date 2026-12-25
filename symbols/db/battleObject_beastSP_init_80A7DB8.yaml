@@ -3,10 +3,12 @@ address: '0x080A7DB8'
 kind: function
 previous_names:
 - sub_80A7DB8
-status: probable
-summary: 'Init handler for a Beast-SP battle object: sets state to CUR_STATE_INITIALIZE (3), loads sprite
-  0x80/0x1c/0x4e, hooks the soul-weapon cursor camera coords into X/Y/Z, then falls through to the update
-  dispatcher.'
+status: confirmed
+summary: 'Init handler for a Beast-SP battle object: writes 3 to its first byte, sets up sprite 0x80/0x1c
+  with third argument 0x4e and the animation given by AI attack variable byte +3, takes X and Y from the
+  soul-weapon cursor camera coords, sets Z from the checkZCoordModifiers result and applies the layer
+  effect and OAM priority. It then sets the state byte (+8) to 4 and calls the battler update once before
+  returning.'
 interface: '(r5 = BattleObject, r10 = toolkit) -> void ; side effects: writes BattleObject[0x8] = 3, sprite
   data, Coords X/Y/Z, OAM priority, then tail-calls the update dispatcher.'
 details: '- `strb r0, #3` to [r5] sets CurState (offset 0x8 per BattleObject struct) to 3 (CUR_STATE_INITIALIZE
@@ -34,6 +36,11 @@ details: '- `strb r0, #3` to [r5] sets CurState (offset 0x8 per BattleObject str
 
   - Tail-calls `battleObject_beastSP_battlerUpdate_80A7E14`, the state dispatcher.
 
+
+  The summary before the check on recorded calls (2026-12-25): Init handler for a Beast-SP battle object:
+  sets state to CUR_STATE_INITIALIZE (3), loads sprite 0x80/0x1c/0x4e, hooks the soul-weapon cursor camera
+  coords into X/Y/Z, then falls through to the update dispatcher.
+
   '
 evidence:
 - method: assembly-reading
@@ -56,6 +63,45 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_beastSP_init_80A7DB8
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_beastSP_init_80A7DB8
+  result: 9 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(u8(r5+8)) == 4
+    round: 2
+  - when: '1'
+    then: after(u8(r5)) == 3
+    round: 2
+  - when: '1'
+    then: arg(sprite_load,0) == 0x80 and arg(sprite_load,1) == 0x1c and arg(sprite_load,2) == 0x4e
+    round: 2
+  - when: '1'
+    then: arg(sprite_setAnimation,0) == u8(r7+3)
+    round: 2
+  - when: '1'
+    then: arg(GetSoulWeaponCursorCameraCoords,0) == u16(r7+4)
+    round: 2
+  - when: '1'
+    then: after(u32(r5+0xc)) == result(GetSoulWeaponCursorCameraCoords,0) and after(u32(r5+0x10)) == result(GetSoulWeaponCursorCameraCoords,1)
+    round: 2
+  - when: '1'
+    then: after(u32(r5+0x14)) == ((result(checkZCoordModifiers_8031612,0) << 16) & 0xffffffff)
+    round: 2
+  - when: '1'
+    then: calls(applyLayerEffectToOWObject_8035694) == 1 and calls(sprite_setPriority_8002E14) == 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_beastSP_battlerUpdate_80A7E14) == 1
+    round: 2
 open_questions:
 - The exact role of `[r7+3]` and `[r7+4]` (r7 likely a second related object or an AIData-style struct)
   — verifying the pointer convention used by the rest of the Beast-SP module would settle it.
@@ -71,3 +117,10 @@ changes:
   what: rename sub_80A7DB8 -> battleObject_beastSP_init_80A7DB8
   where: bn6f ce204b1d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Init handler for a Beast-SP battle object: sets state to CUR_STATE_INITIALIZE (3), loads
+    sprite 0x80/0x1c/0x4e, hooks the soul-weapon cursor camera coords into X/Y/Z, then falls through to
+    the update dispatcher.'
+  where: recomp
+  tool: tools/func_claims.py promote

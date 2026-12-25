@@ -1,13 +1,12 @@
 name: chatbox_copyScriptExpandEndMarkers
 address: '0x0803BA84'
 kind: function
-status: probable
-summary: Copies a 2-byte-aligned block of chatbox script from src to dest, then scans backward from the
-  first 0xE6 opcode, expanding each 0xE5 entry into the two-byte pair 0xB2 0xE5, bounded by a count byte
-  in the buffer.
+status: confirmed
+summary: Copies a block of chatbox script from offset src to offset dest within the script buffer, then
+  rewrites 2-byte entries of the copy that begin with 0xE5 as the byte pair 0xB2 0xE5.
 interface: (r0 = src offset, r1 = dest offset, r2 = byte count, r3 = index of count byte in buffer, r5
   = script buffer base) -> void; no meaningful return value
-details: Both source and destination are offsets added to the base pointer in r5, and CopyBytes moves
+details: 'Both source and destination are offsets added to the base pointer in r5, and CopyBytes moves
   r2 bytes between them. The routine then scans the destination forward in strides of 2 (entries are 2-byte
   records) until it finds opcode 0xE6. From that point it walks backwards in strides of 2, and for every
   0xE5 byte it finds it writes 0xB2 at that slot and 0xE5 at the following slot, converting each single
@@ -16,6 +15,17 @@ details: Both source and destination are offsets added to the base pointer in r5
   itself. The wrapper sub_803BA64 invokes it with fixed sizes 0x30, 0x50, 0x20, 0x10, suggesting standard
   chatbox text-buffer capacities. The exact meaning of opcodes 0xB2, 0xE5 and 0xE6 in the text engine
   is not shown here.
+
+
+  The summary before the check on recorded calls (2026-12-25): Copies a 2-byte-aligned block of chatbox
+  script from src to dest, then scans backward from the first 0xE6 opcode, expanding each 0xE5 entry into
+  the two-byte pair 0xB2 0xE5, bounded by a count byte in the buffer.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: working backward; from the
+  first 0xE6 entry of the copy.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -39,6 +49,38 @@ evidence:
     the destination-byte index argument is read via ''ldrb r6,[r5,r3]'' where r3 was already pushed as
     [sp,#4], consistent with the proposal.; run wf investigate investigate-20261018-182231; proposed by
     Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_copyScriptExpandEndMarkers
+  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: battles2 1 2 93 94 153 154 164 165 609 610; menus3 1 2 193 195; scn_w4m_comm 1 2 1165 1167
+  predictions:
+  - when: '1'
+    then: calls(CopyBytes) == 1 and arg(CopyBytes, 0) == r5 + r0 and arg(CopyBytes, 1) == r5 + r1 and
+      arg(CopyBytes, 2) == r2
+    round: 2
+  - when: r2 >= 2 and r1 >= r0 + r2 and u8(r5 + r0) == 0xE5
+    then: after(u16(r5 + r1)) == 0xE5B2
+    round: 2
+  - when: r2 >= 4 and r1 >= r0 + r2 and u8(r5 + r0) != 0xE6 and u8(r5 + r0 + 2) == 0xE5
+    then: after(u16(r5 + r1 + 2)) == 0xE5B2
+    round: 2
+  - when: r2 >= 6 and r1 >= r0 + r2 and u8(r5 + r0) != 0xE6 and u8(r5 + r0 + 2) != 0xE6 and u8(r5 + r0
+      + 4) == 0xE5
+    then: after(u16(r5 + r1 + 4)) == 0xE5B2
+    round: 2
+  - when: r2 >= 2 and r1 >= r0 + r2 and u8(r5 + r0) != 0xE5
+    then: after(u16(r5 + r1)) == u16(r5 + r0)
+    round: 2
+  - when: r2 >= 4 and r1 >= r0 + r2 and u8(r5 + r0 + 2) != 0xE5
+    then: after(u16(r5 + r1 + 2)) == u16(r5 + r0 + 2)
+    round: 2
 coverage:
 - battles2
 - maps
@@ -64,5 +106,12 @@ changes:
   what: rename sub_803BA84 -> chatbox_copyScriptExpandEndMarkers
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Copies a 2-byte-aligned block of chatbox script from src to dest, then scans backward
+    from the first 0xE6 opcode, expanding each 0xE5 entry into the two-byte pair 0xB2 0xE5, bounded by
+    a count byte in the buffer.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_803BA84

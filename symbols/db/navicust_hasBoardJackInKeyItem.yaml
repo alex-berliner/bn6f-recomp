@@ -1,15 +1,25 @@
 name: navicust_hasBoardJackInKeyItem
 address: '0x0813629C'
 kind: function
-status: probable
-summary: Checks whether the Navi board cell has an occupied battle-object slot and whether the player
-  owns that slot's key item.
+status: confirmed
+summary: 'Checks for the key item that goes with an ID (passed in r0): it looks up the record for ID -
+  0x90 and passes the ID rounded down to a multiple of 4, with that record''s byte 3, to npc_checkKeyItemTrampoline_803D138.
+  Returns that check''s result.'
 interface: (r0 = board cell ID) -> r0 = 1 if the cell's object slot exists and its key item is held, otherwise
   0; flags are caller-saved
-details: Subtracts 0x90 from the cell ID to obtain a battle-object index, then calls battleObject_getByIndex_813B780.
+details: 'Subtracts 0x90 from the cell ID to obtain a battle-object index, then calls battleObject_getByIndex_813B780.
   It treats the object descriptor as 0x10 bytes and reads its key-item ID from offset +3. The key-item
   ID is passed to npc_checkKeyItemTrampoline_803D138, so the function reports both an occupied object
   slot and possession of the corresponding key item.
+
+
+  The summary before the check on recorded calls (2026-12-25): Checks whether the Navi board cell has
+  an occupied battle-object slot and whether the player owns that slot''s key item.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Navi board ID.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
@@ -27,6 +37,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0813629C
   result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-024121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_hasBoardJackInKeyItem
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: calls(npc_checkKeyItemTrampoline_803D138) >= 1 and out(r0) == result(npc_checkKeyItemTrampoline_803D138,
+      0)
+    round: 2
+  - when: '1'
+    then: arg(battleObject_getByIndex_813B780, 0) == ((r0 - 0x90) & 0xffffffff)
+    round: 2
+  - when: '1'
+    then: arg(npc_checkKeyItemTrampoline_803D138, 0) == (r0 & 0xfffffffc)
+    round: 2
+  - when: '1'
+    then: arg(npc_checkKeyItemTrampoline_803D138, 1) == u8(result(battleObject_getByIndex_813B780, 0)
+      + 3)
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -43,5 +82,11 @@ changes:
   what: rename sub_813629C -> navicust_hasBoardJackInKeyItem
   where: bn6f 36db7a37
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Checks whether the Navi board cell has an occupied battle-object slot and whether the
+    player owns that slot''s key item.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813629C

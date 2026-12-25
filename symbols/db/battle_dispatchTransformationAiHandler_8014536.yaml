@@ -1,10 +1,18 @@
 name: battle_dispatchTransformationAiHandler_8014536
 address: '0x08014536'
 kind: function
-status: probable
-summary: 'Proposed name: battle_dispatchTransformationAiHandler_8014536. Reads navi stat byte 0x2C (the
-  transformation stat) for the battle object''s side, then jumps to the matching AI handler from a 25-entry
-  jump table.'
+status: confirmed
+summary: 'Proposed name: battle_dispatchTransformationAiHandler_8014536. Reads navi stat 0x2C (the transformation)
+  for the battle object''s side and calls that transformation''s handler, which applies its object flags
+  and collision setup (0-6 and 10 do nothing).'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_dispatchTransformationAiHandler_8014536.
+  Reads navi stat byte 0x2C (the transformation stat) for the battle object''s side, then jumps to the
+  matching AI handler from a 25-entry jump table.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 25-entry table.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -58,6 +66,37 @@ evidence:
     symbol note, so it is supported but not confirmed.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_dispatchTransformationAiHandler_8014536
+  result: 6 predictions held on every call that met their condition (20 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 6 41 42 107; beastsp_r3 2; beastsp_r6 2 3 5 7 9 105; scn_bx_tom 3; scn_dc_5 6; scn_n_r11_ai3
+    1; scn_w4b_bxa_dustf3 1 2 3; scn_w4b_bxa_tengu 2 5; scn_w4b_bxa_tom 3
+  predictions:
+  - when: '1'
+    then: arg(GetBattleNaviStatsByte_AllianceFromBattleObject, 1) == 0x2C
+    round: 2
+  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 9
+    then: calls(SetObjectSuperArmorFlag) >= 1
+    round: 2
+  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) in [12, 18, 20, 22]
+    then: calls(object_updateCollisionAndResolveCleared_8014606) >= 1
+    round: 2
+  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) < 7
+    then: stores() == 0
+    round: 2
+  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 7
+    then: calls(battle_clearObjectStatusUnlessPhase1) == 1
+    round: 2
+  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) == 10
+    then: calls(nullsub_4) == 1 and stores() == 0
+    round: 2
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
 - The note on JumpTable8014550 says the index is Transformation, but this context does not confirm that
@@ -83,5 +122,12 @@ changes:
   what: rename sub_8014536 -> battle_dispatchTransformationAiHandler_8014536
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_dispatchTransformationAiHandler_8014536. Reads navi stat byte 0x2C
+    (the transformation stat) for the battle object''s side, then jumps to the matching AI handler from
+    a 25-entry jump table.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8014536

@@ -1,10 +1,11 @@
 name: aiCircusMan_getTierValueWithFlagBonus_80FEA08
 address: '0x080FEA08'
 kind: function
-status: probable
-summary: 'Proposed name: aiCircusMan_getTierValueWithFlagBonus_80FEA08. Returns the byte of byte_80FEA34
-  for the difficulty tier of r5 (14 in all four entries), plus the tier byte at byte_80FEA34+4 (0 in all
-  four) times the word at r5+0x6C, plus 60 if the object flags have any bit of 0xA000 set.'
+status: confirmed
+summary: 'Proposed name: aiCircusMan_getTierValueWithFlagBonus_80FEA08. Computes a value for the object
+  in r5: the difficulty-tier byte from the table at 0x80FEA34 (14 in every entry), plus a term based on
+  the tier byte from the table at 0x80FEA38 (0 in every entry), plus 60 if the object flags have any bit
+  of 0xA000 set.'
 interface: 'int battle_calcObjectTimer_80FEA08(BattleObject* obj)  // in: r5=obj; out: r0=computed value;
   clobbers r1,r2,lr,NZCV; preserves r4'
 details: 'Takes a battle object pointer in r5. Looks up two entries through sub_800FE28 using
@@ -33,7 +34,19 @@ details: 'Takes a battle object pointer in r5. Looks up two entries through sub_
 
   Earlier reading by a model, judged not quite right: Returns in r0 a tier-table byte from byte_80FEA34
   (the four bytes are all 14), plus a tier-table byte from byte_80FEA34+4 (all 0) times the word at r5+0x6C,
-  plus 60 if the object''s flags have any bit of 0xA000 set.'
+  plus 60 if the object''s flags have any bit of 0xA000 set.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: aiCircusMan_getTierValueWithFlagBonus_80FEA08.
+  Returns the byte of byte_80FEA34 for the difficulty tier of r5 (14 in all four entries), plus the tier
+  byte at byte_80FEA34+4 (0 in all four) times the word at r5+0x6C, plus 60 if the object flags have any
+  bit of 0xA000 set.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: CircusMan AI; times the word
+  at r5+0x6C (the table byte is 0, so the term never contributes).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -120,6 +133,34 @@ evidence:
     whose status is probable.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiCircusMan_getTierValueWithFlagBonus_80FEA08
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 2; scn_n_r11_aie 1; scn_r4_boss2 1
+  predictions:
+  - when: '1'
+    then: out(r0) == 14 + (60 if result(object_getFlag, 0) & 0xA000 else 0)
+    round: 2
+  - when: '1'
+    then: calls(sub_800FE28) == 2 and arg(sub_800FE28, 0) == 0x80FEA34 and any_arg(sub_800FE28, 0, 0x80FEA38)
+    round: 2
+  - when: '1'
+    then: out(r0) == result(sub_800FE28, 0) + u8(0x80FEA38) * u32(r5 + 0x6C) + (60 if result(object_getFlag,
+      0) & 0xA000 else 0)
+    round: 2
+  - when: '1'
+    then: calls(object_getFlag) == 1
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 changes:
 - date: '2026-10-20'
   what: readable C replacement in cport/src/game/asm31_80EBE00.c
@@ -153,6 +194,13 @@ changes:
   what: rename sub_80FEA08 -> aiCircusMan_getTierValueWithFlagBonus_80FEA08
   where: bn6f 1b2be989
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiCircusMan_getTierValueWithFlagBonus_80FEA08. Returns the byte of byte_80FEA34
+    for the difficulty tier of r5 (14 in all four entries), plus the tier byte at byte_80FEA34+4 (0 in
+    all four) times the word at r5+0x6C, plus 60 if the object flags have any bit of 0xA000 set.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep

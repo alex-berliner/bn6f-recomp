@@ -1,9 +1,10 @@
 name: spawn_jitteredEffectAtPanel
 address: '0x080E9FBC'
 kind: function
-status: probable
-summary: Spawns a type-0 effect object at a random jittered pixel position around the caller object's
-  panel coordinates.
+status: confirmed
+summary: 'Spawns a type-0 effect object (parameter 0x21) at a randomly jittered position around the panel
+  named by the caller object''s Param1 (column) and Param2 (row): X is shifted by up to 31 pixels either
+  way, Y by +16 pixels, and Z is 36 pixels give or take up to 15. It returns the spawned object.'
 interface: (r5 = battle object; reads oBattleObject_Param1/Param2 as panel col/row) -> r0 = spawned effect
   object pointer; destroys r0-r3
 details: 'Reads the battle object''s Param1/Param2 panel column/row and converts them to 16.16 fixed-point
@@ -12,7 +13,17 @@ details: 'Reads the battle object''s Param1/Param2 panel column/row and converts
   is added to a base of 0x14<<16 (20.0) for y; both axes then get 0x100000 (1.0) added (the dword_80EA00C
   constant). It calls spawn_t1_0x0_EffectObject with r4 = 0x21 (z/height parameter) to spawn the effect.
   Net effect: a visual particle placed at panel x ±(0..31), y = panelY+16 ±(0..15) — a random scatter
-  around the panel, typical of debris/spark effects from an area attack.'
+  around the panel, typical of debris/spark effects from an area attack.
+
+
+  The summary before the check on recorded calls (2026-12-25): Spawns a type-0 effect object at a random
+  jittered pixel position around the caller object''s panel coordinates.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: It gives the caller an explosion-like
+  or hit-like visual.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +41,44 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E9FBC
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check spawn_jitteredEffectAtPanel
+  result: 8 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_aie 1 2 3 5 6 8 9 10
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject)==1
+    round: 2
+  - when: '1'
+    then: calls(object_getCoordinatesForPanels)==1 and (arg(object_getCoordinatesForPanels,0)&0xff)==BattleObject(r5).Param1
+      and (arg(object_getCoordinatesForPanels,1)&0xff)==BattleObject(r5).Param2
+    round: 2
+  - when: '1'
+    then: abs(signed(arg(spawn_t1_0x0_EffectObject,1)-result(object_getCoordinatesForPanels,0),32))<=0x1F0000
+      and (arg(spawn_t1_0x0_EffectObject,1)-result(object_getCoordinatesForPanels,0))%0x10000==0
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject,2)==((result(object_getCoordinatesForPanels,1)+0x100000)&0xFFFFFFFF)
+    round: 2
+  - when: '1'
+    then: abs(signed(arg(spawn_t1_0x0_EffectObject,3),32)-0x240000)<=0xF0000 and arg(spawn_t1_0x0_EffectObject,3)%0x10000==0
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject,4)==0x21
+    round: 2
+  - when: '1'
+    then: calls(GetPositiveSignedRNG)==2
+    round: 2
+  - when: '1'
+    then: out(r0)==result(spawn_t1_0x0_EffectObject,0) and out(r5)==result(spawn_t1_0x0_EffectObject,5)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -51,5 +100,11 @@ changes:
   what: rename sub_80E9FBC -> spawn_jitteredEffectAtPanel
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a type-0 effect object at a random jittered pixel position around the caller object''s
+    panel coordinates.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E9FBC

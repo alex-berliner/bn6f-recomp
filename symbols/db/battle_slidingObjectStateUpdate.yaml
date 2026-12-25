@@ -1,10 +1,11 @@
 name: battle_slidingObjectStateUpdate
 address: '0x080D6C88'
 kind: function
-status: probable
-summary: State handler for a battle object sliding diagonally across panels while leaving a highlighted
-  trail; on completion it tests the current panel's flags against an alliance-keyed mask and conditionally
-  spawns a type-0 effect with extra params before destroying the object.
+status: confirmed
+summary: 'Update for a battle object flying diagonally over panels: on its first phase it plays sound
+  0xC4 and sets Timer to 0x11; afterwards it moves in X and height each frame while Timer counts down,
+  highlighting its panel on alternating 4-frame spans. When Timer runs out it can spawn a type-0 effect
+  at its position after checking the panel''s flags, and sets its state to destroy.'
 interface: (r0 unused on entry, r4 = scratch, r5 = battle object pointer) -> r0 = PlaySoundEffect/spawn
   return; sets object CurStateActionPhaseAndPhaseInitialized to CUR_STATE_DESTROY when done
 details: 'On phase 0 it sets CurPhase to 4, sets XVelocity to ±0xB0000 based on object_getFrontDirection
@@ -14,7 +15,20 @@ details: 'On phase 0 it sets CurPhase to 4, sets XVelocity to ±0xB0000 based on
   When Timer expires it reads the panel status flags at its panel coordinates and tests them against a
   per-alliance mask word table at byte_80D6D08: alliance 0 → 0x15800010, alliance 1 → 0x2A800010. If the
   panel matches, it spawns a type-0 effect object using a 12-byte parameter block at object+0x34 (ldmia
-  {r1-r3}) and calls sub_80D6D3E. It then sets CUR_STATE_DESTROY regardless of the panel check.'
+  {r1-r3}) and calls sub_80D6D3E. It then sets CUR_STATE_DESTROY regardless of the panel check.
+
+
+  The summary before the check on recorded calls (2026-12-25): State handler for a battle object sliding
+  diagonally across panels while leaving a highlighted trail; on completion it tests the current panel''s
+  flags against an alliance-keyed mask and conditionally spawns a type-0 effect with extra params before
+  destroying the object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: on its first phase it sets
+  X and Z velocity; the effect is spawned only if the panel''s flags match a mask chosen by its alliance
+  (only spawning cases seen).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -37,6 +51,46 @@ evidence:
     is set unconditionally. The summary''s panel mask values match byte_80D6D08; only minor wording needs
     tightening.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_slidingObjectStateUpdate
+  result: 7 predictions held on every call that met their condition (23 different calls from 4 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 3 4 5 13 24 42; beastsp_r6 1 2 3 4 5 13 24 42; scn_c11_2 1 2 4 18; scn_c12_1
+    1 2 18
+  predictions:
+  - when: BattleObject(r5).CurPhase != 0
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) % 0x100000000
+      and after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord - BattleObject(r5).ZVelocity) % 0x100000000
+      and unchanged(BattleObject(r5).YCoord)
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).CurPhase) == 4 and arg(PlaySoundEffect, 0) == 0xC4 and after(BattleObject(r5).Timer)
+      == 0x11 and calls(object_getFrontDirection) >= 1
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0
+    then: (after(BattleObject(r5).CurState) == 8) == (BattleObject(r5).Timer <= 1)
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0 or BattleObject(r5).Timer > 1
+    then: calls(object_highlightPanel) == (((BattleObject(r5).Timer2 + 1) & 4) == 0) and after(BattleObject(r5).Timer2)
+      == (BattleObject(r5).Timer2 + 1) % 0x10000
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1
+    then: calls(spawn_t1_0x0_EffectObject) == ((result(object_getPanelParameters, 0) & (0x2A800010 if
+      BattleObject(r5).Alliance == 1 else 0x15800010)) != 0)
+    round: 2
+  - when: calls(spawn_t1_0x0_EffectObject) >= 1
+    then: arg(spawn_t1_0x0_EffectObject, 1) == after(BattleObject(r5).XCoord) and arg(spawn_t1_0x0_EffectObject,
+      4) == 0
+    round: 2
 open_questions:
 - Which enemy/attack object this belongs to (no known caller) and what the sound effect 0xC4 is
 - What sub_80D6D3E does on the special-panel case (transform, extra effect, etc.)
@@ -57,5 +111,12 @@ changes:
   what: rename sub_80D6C88 -> battle_slidingObjectStateUpdate
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: State handler for a battle object sliding diagonally across panels while leaving a highlighted
+    trail; on completion it tests the current panel''s flags against an alliance-keyed mask and conditionally
+    spawns a type-0 effect with extra params before destroying the object.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D6C88

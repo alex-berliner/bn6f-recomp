@@ -1,18 +1,29 @@
 name: object_frontPanelWaitPhase
 address: '0x080E4130'
 kind: function
-status: probable
-summary: 'Battle object AI phase: acts once on the panel in front of the object, then waits 120 frames
-  (2 seconds) before ending the action.'
+status: confirmed
+summary: 'Battle object AI phase: on its first frame spawns a field battle object on the panel in front
+  of the object and starts a wait timer; when the timer runs out it ends the action by setting CurAction
+  to 0xC and clearing the phase.'
 interface: (r5 = battle object) -> void; sets oBattleObject_Timer=0x78, PhaseInitialized=4, then CurAction=0xC
   and CurPhase=0 when the timer expires
-details: On first run (PhaseInitialized == 0) it gets the +1/-1 facing multiplier via object_getFrontDirection,
+details: 'On first run (PhaseInitialized == 0) it gets the +1/-1 facing multiplier via object_getFrontDirection,
   adds it to oBattleObject_PanelX to target the tile directly in front, and calls sub_80CF374 with r0
   = front panel X, r1 = PanelY, r2 = oBattleObject_Params, r3 = oBattleObject_DamageAndStaminaDamageCounterDisabler
   — likely an attack/effect applied to that panel. It then sets Timer to 0x78 (120 frames) and stores
   phase 4 into PhaseInitialized so the setup only runs once. On every later call it decrements Timer;
   once it reaches 0 it writes CurAction = 0xC (the idle/finished action) and CurPhaseAndPhaseInitialized
-  = 0, handing control back to the object's normal state machine.
+  = 0, handing control back to the object''s normal state machine.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle object AI phase: acts once on the
+  panel in front of the object, then waits 120 frames (2 seconds) before ending the action.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: waits 120 frames (2 seconds):
+  the per-frame countdown and exact duration.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -28,6 +39,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E4130
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_frontPanelWaitPhase
+  result: 4 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1 120; scn_w4b_r9_c114 1 2 3
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(spawnFieldBattleObject55) == 1 and arg(spawnFieldBattleObject55, 0) == (BattleObject(r5).PanelX
+      + result(object_getFrontDirection, 0)) & 0xFFFFFFFF and arg(spawnFieldBattleObject55, 1) == BattleObject(r5).PanelY
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: arg(spawnFieldBattleObject55, 4) == u32(r5+4) and arg(spawnFieldBattleObject55, 6) == u32(r5+0x2c)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 0x77 and after(BattleObject(r5).PhaseInitialized) == 4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 0xC and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 2
 open_questions:
 - What sub_80CF374 does with the front panel (attack, spawn, or field effect) — its body is unknown
 - Which enemy/object uses this handler and what action 0xC corresponds to in its action table
@@ -42,5 +79,11 @@ changes:
   what: rename sub_80E4130 -> object_frontPanelWaitPhase
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle object AI phase: acts once on the panel in front of the object, then waits 120
+    frames (2 seconds) before ending the action.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E4130

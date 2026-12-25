@@ -1,9 +1,10 @@
 name: screenFade_enterSub80062DAWithZero_80062D0
 address: '0x080062D0'
 kind: function
-status: probable
-summary: 'Proposed name: screenFade_enterSub80062DAWithZero_80062D0. Entry stub that pushes {r5,lr}, sets
-  r0 to 0 and branches into the body at loc_80062DA.'
+status: confirmed
+summary: 'Proposed name: screenFade_enterSub80062DAWithZero_80062D0. Starts a screen fade with r0 fixed
+  to 0: it enters the shared fade setup, which stops the fade running in that slot, frees its palettes
+  and zero-fills working memory. r3 and r5 are preserved.'
 interface: (u32 arg3 in r3, u32 arg5 in r5) -> (u32 out r3, u32 out r5); clobbers r0-r2, lr and flags,
   preserves r3
 details: 'Two-instruction stub: pushes {r5, lr} so the shared epilogue at the end of loc_80062DA (pop
@@ -14,7 +15,17 @@ details: 'Two-instruction stub: pushes {r5, lr} so the shared epilogue at the en
   was not part of this excerpt, so no game-level meaning could be confirmed.
 
   Earlier reading by a model, judged not quite right: Zero-argument entry stub that sets r0 = 0 and tail-branches
-  into the shared routine at loc_80062DA.'
+  into the shared routine at loc_80062DA.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: screenFade_enterSub80062DAWithZero_80062D0.
+  Entry stub that pushes {r5,lr}, sets r0 to 0 and branches into the body at loc_80062DA.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: writes the new fade''s state
+  (only that some memory changes was tested).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -85,6 +96,34 @@ evidence:
     fade link comes only from the caller's name (probable).
   refs:
   - cport/src/game/asm00_1_8005C04.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check screenFade_enterSub80062DAWithZero_80062D0
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; story8 1
+  predictions:
+  - when: '1'
+    then: arg(screenFade_StopAndFreePalettes_8006330, 0) == 0
+    round: 2
+  - when: '1'
+    then: calls(screenFade_StopAndFreePalettes_8006330) == 1
+    round: 2
+  - when: '1'
+    then: calls(ZeroFillByWord) == 1 and arg(ZeroFillByWord, 1) > 0 and arg(ZeroFillByWord, 0) >= 0x02000000
+      and arg(ZeroFillByWord, 0) < 0x04000000
+    round: 2
+  - when: '1'
+    then: calls(ZeroFillByWord) == 1 and stores() > 0
+    round: 2
+  - when: '1'
+    then: out(r3) == r3 and out(r5) == r5
+    round: 2
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_2.c
@@ -119,6 +158,12 @@ changes:
   what: rename sub_80062D0 -> screenFade_enterSub80062DAWithZero_80062D0
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: screenFade_enterSub80062DAWithZero_80062D0. Entry stub that pushes {r5,lr},
+    sets r0 to 0 and branches into the body at loc_80062DA.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm00_1_8005C04.c
 coverage:
 - battle

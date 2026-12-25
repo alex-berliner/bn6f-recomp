@@ -1,17 +1,28 @@
 name: navicust_handlePlacementCancelInput
 address: '0x0813640C'
 kind: function
-status: probable
-summary: 'B-button handler for the Navi Cust part-placement screen: if a part is being held it puts it
-  back, otherwise it cancels/exits the placement screen.'
+status: confirmed
+summary: 'Cancel handler for the Navi Cust part-placement screen. If a part is held (byte r5+0x10 nonzero)
+  it puts it back by restoring the saved halfwords at +0x3E/+0x3C to +0x2C/+0x28 and sets state byte +2
+  to 0x18; otherwise it leaves placement: state 0x0C, clears bytes +0xE and +0x14, and redraws the board
+  and object pose. It plays a sound.'
 interface: (r0 = scratch; r5 = placement-screen state struct) -> r0 = sound ID passed to PlaySoundEffect;
   updates state byte at +0x02 and position fields
-details: Reads the 'part held' flag at state+0x10. If held, it copies the held part's coordinates from
-  +0x3c/+0x3e into the current-cursor slot fields +0x28/+0x2c, sets the state byte +0x02 to 0x18 (drop/return
-  part), and plays SOUND_MENU_SELECT. If nothing is held, it sets state +0x02 to 0xC (exit), clears the
-  selected-part bytes at +0x0E and +0x14, calls sub_813B920, resets something via sub_813660C(0), redraws
-  the whole board with navicust_drawBoardTilemap(0), calls sub_81362F8, and plays SOUND_EXIT_SUBMENU.
+details: 'Reads the ''part held'' flag at state+0x10. If held, it copies the held part''s coordinates
+  from +0x3c/+0x3e into the current-cursor slot fields +0x28/+0x2c, sets the state byte +0x02 to 0x18
+  (drop/return part), and plays SOUND_MENU_SELECT. If nothing is held, it sets state +0x02 to 0xC (exit),
+  clears the selected-part bytes at +0x0E and +0x14, calls sub_813B920, resets something via sub_813660C(0),
+  redraws the whole board with navicust_drawBoardTilemap(0), calls sub_81362F8, and plays SOUND_EXIT_SUBMENU.
   This matches being invoked from navicust_handlePlacementCursorInput as the cancel branch.
+
+
+  The summary before the check on recorded calls (2026-12-25): B-button handler for the Navi Cust part-placement
+  screen: if a part is being held it puts it back, otherwise it cancels/exits the placement screen.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: B-button.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +40,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0813640C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_handlePlacementCancelInput
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2 3; beastsp_r9 1
+  predictions:
+  - when: '1'
+    then: calls(PlaySoundEffect) == 1 and after(u8(r5 + 2)) == (0x18 if u8(r5 + 0x10) != 0 else 0x0c)
+    round: 2
+  - when: u8(r5 + 0x10) != 0
+    then: after(u16(r5 + 0x2c)) == u16(r5 + 0x3e) and after(u16(r5 + 0x28)) == u16(r5 + 0x3c) and calls(navicust_drawBoardTilemap)
+      == 0
+    round: 2
+  - when: u8(r5 + 0x10) == 0
+    then: after(u8(r5 + 2)) == 0x0c and after(u8(r5 + 0xe)) == 0 and after(u8(r5 + 0x14)) == 0
+    round: 2
+  - when: u8(r5 + 0x10) == 0
+    then: calls(storeWorkByte_813B920) == 1 and arg(storeWorkByte_813B920, 0) == 0 and calls(battle_beastOut_uploadSprites_813660C)
+      == 1 and arg(battle_beastOut_uploadSprites_813660C, 0) == 0
+    round: 2
+  - when: u8(r5 + 0x10) == 0
+    then: calls(navicust_drawBoardTilemap) == 1 and arg(navicust_drawBoardTilemap, 0) == 0 and calls(navicust_setObjPoseFromTable_81362F8)
+      == 1
+    round: 2
 open_questions:
 - exact meaning of state 0x18 vs 0x18's handler (does it re-place the part into its original board slot?)
 - what sub_813B920, sub_813660C(0) and sub_81362F8 reset
@@ -44,5 +85,12 @@ changes:
   what: rename sub_813640C -> navicust_handlePlacementCancelInput
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: B-button handler for the Navi Cust part-placement screen: if a part is being held it
+    puts it back, otherwise it cancels/exits the placement screen.; taken out as wrong against the assembly:
+    that the sound played is the exit sound'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813640C

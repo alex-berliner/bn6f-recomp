@@ -1,11 +1,28 @@
 name: battle_aiSpawnAttackObjectsAndWaitStep_80ECD44
 address: '0x080ECD44'
 kind: function
-status: probable
-summary: 'Proposed name: battle_aiSpawnAttackObjectsAndWaitStep_80ECD44. AI attack step. On the first
-  tick it adds AttackBoost to Damage, spawns a type-4 object and a type-1 attack object, and sets animation
-  0xA, the counter time and an object flag. Each tick it plays sound 0x12B once per 16-count cycle, and
-  once StepTimer reaches the AttackBoost2 byte it writes 4 to HitElement.'
+status: confirmed
+summary: 'Proposed name: battle_aiSpawnAttackObjectsAndWaitStep_80ECD44. AI attack step that launches
+  an attack and holds it: on the first tick (AttackElement 0) it spawns a type-4 object and a temporary
+  attack object. Every tick it advances a 16-count cycle that plays sound 0x12B when the count is 1; while
+  the attack is running it counts StepTimer up, and once StepTimer reaches AttackBoost2 it writes 4 to
+  HitElement and clears AttackElement to move to the next step.'
+details: 'Earlier reading by a model, judged not quite right: Per-frame step of an AI attack that charges
+  up, plays a charge sound, spawns the temporary attack object once, and switches the hit element to 4
+  when the charge timer runs out.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_aiSpawnAttackObjectsAndWaitStep_80ECD44.
+  AI attack step. On the first tick it adds AttackBoost to Damage, spawns a type-4 object and a type-1
+  attack object, and sets animation 0xA, the counter time and an object flag. Each tick it plays sound
+  0x12B once per 16-count cycle, and once StepTimer reaches the AttackBoost2 byte it writes 4 to HitElement.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: adds AttackBoost to Damage;
+  the type-4 object is spawned one panel ahead; sets animation 0xA, the default counter time and object
+  flag 0x400000; sets AttackElement to 4.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -52,6 +69,35 @@ evidence:
     4 is stored at HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiSpawnAttackObjectsAndWaitStep_80ECD44
+  result: 5 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r9 1 2 3 13; scn_w4b_bxa_dustf3 1 2 3 12 28 30
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnType4WithExtraVars) == (AIAttackVars(r7).AttackElement == 0) and calls(spawn_t1_0x5_tempAttackObject_80B8E30)
+      == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).ChargeCycles) == (AIAttackVars(r7).ChargeCycles + 1) % 16 and any_arg(PlaySoundEffect,
+      0, 0x12B) == (after(AIAttackVars(r7).ChargeCycles) == 1)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer + 1) % 0x10000
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer + 1 >= AIAttackVars(r7).AttackBoost2
+    then: after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer + 1 < AIAttackVars(r7).AttackBoost2
+    then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
+    round: 2
 open_questions:
 - The context does not show which attack or chip the two spawned objects are.
 sources:
@@ -77,8 +123,13 @@ changes:
   what: rename sub_80ECD44 -> battle_aiSpawnAttackObjectsAndWaitStep_80ECD44
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Per-frame step of an AI attack that charges
-  up, plays a charge sound, spawns the temporary attack object once, and switches the hit element to 4
-  when the charge timer runs out.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_aiSpawnAttackObjectsAndWaitStep_80ECD44. AI attack step. On the
+    first tick it adds AttackBoost to Damage, spawns a type-4 object and a type-1 attack object, and sets
+    animation 0xA, the counter time and an object flag. Each tick it plays sound 0x12B once per 16-count
+    cycle, and once StepTimer reaches the AttackBoost2 byte it writes 4 to HitElement.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80ECD44

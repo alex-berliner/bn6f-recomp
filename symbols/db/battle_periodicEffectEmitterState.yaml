@@ -1,9 +1,11 @@
 name: battle_periodicEffectEmitterState
 address: '0x080E1A0C'
 kind: function
-status: probable
-summary: State handler for a battle object that periodically emits a jittered effect (with optional sound)
-  around a target until its lifetime timer expires.
+status: confirmed
+summary: State handler of a battle object that counts down Timer and, every 16 frames (when the new Timer's
+  low four bits are all set), spawns an effect of type Param2 at a randomly jittered position above its
+  related object, playing sound 0x6F if Param3 is 0. It switches itself to the destroy state (8) when
+  Timer runs out.
 interface: (r5 = battle object) -> sets oBattleObject_CurStateActionPhaseAndPhaseInitialized to CUR_STATE_DESTROY
   on expiry; no return value
 details: 'Reads oBattleObject_ExtraVars; if it or its first word is zero, or after oBattleObject_Timer
@@ -13,7 +15,18 @@ details: 'Reads oBattleObject_ExtraVars; if it or its first word is zero, or aft
   Y via AddRandomVarianceToTwoCoords with range 0x1F, adds 0x10 to Z, and spawns a type-4 effect object
   of effect type oBattleObject_Param2 via spawn_t1_0x0_EffectObject. If oBattleObject_Param3 is zero it
   also plays sound effect 0x6F. Fields used: ExtraVars (+deref), Timer, Param1/2/3, RelatedObject1Ptr,
-  CurStateActionPhaseAndPhaseInitialized.'
+  CurStateActionPhaseAndPhaseInitialized.
+
+
+  The summary before the check on recorded calls (2026-12-25): State handler for a battle object that
+  periodically emits a jittered effect (with optional sound) around a target until its lifetime timer
+  expires.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: or at once when its ExtraWord60
+  pointer is nonzero and points to a zero word.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +43,46 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E1A0C
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_periodicEffectEmitterState
+  result: 7 predictions held on every call that met their condition (24 different calls from 10 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r11 421; beastsp_r2b 1456 1577; beastsp_r4 542; beastsp_r6 90 212 215; scn_st2_r11_ed
+    33 95; scn_st_r11_gs 1 2 32; scn_vm_1 1 2 32; scn_w4b_r9_tier 1 2 3 17 32; scn_w4m_cs_ug 1 11; story8
+    1 32
+  predictions:
+  - when: BattleObject(r5).Timer > 1 and (BattleObject(r5).ExtraWord60 == 0 or u32(BattleObject(r5).ExtraWord60)
+      != 0)
+    then: calls(spawn_t1_0x0_EffectObject) == (((BattleObject(r5).Timer - 1) & 15) == 15)
+    round: 2
+  - when: BattleObject(r5).Timer > 1 and (BattleObject(r5).ExtraWord60 == 0 or u32(BattleObject(r5).ExtraWord60)
+      != 0)
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurState)
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: after(u32(r5 + 8)) == 8 and calls(spawn_t1_0x0_EffectObject) == 0
+    round: 2
+  - when: calls(spawn_t1_0x0_EffectObject) == 1
+    then: calls(AddRandomVarianceToTwoCoords) == 1 and arg(AddRandomVarianceToTwoCoords, 1) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord
+      and arg(AddRandomVarianceToTwoCoords, 3) == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
+    round: 2
+  - when: calls(spawn_t1_0x0_EffectObject) == 1
+    then: arg(spawn_t1_0x0_EffectObject, 4) == BattleObject(r5).Param2 and arg(spawn_t1_0x0_EffectObject,
+      3) == (result(AddRandomVarianceToTwoCoords, 3) + 0x100000) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: calls(PlaySoundEffect) == (1 if calls(spawn_t1_0x0_EffectObject) == 1 and BattleObject(r5).Param3
+      == 0 else 0)
+    round: 2
+  - when: calls(PlaySoundEffect) >= 1
+    then: arg(PlaySoundEffect, 0) == 0x6F
+    round: 2
 coverage:
 - battles1
 - battles2
@@ -59,5 +112,11 @@ changes:
   what: rename sub_80E1A0C -> battle_periodicEffectEmitterState
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: State handler for a battle object that periodically emits a jittered effect (with optional
+    sound) around a target until its lifetime timer expires.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E1A0C

@@ -1,19 +1,28 @@
 name: sprite_setupBeastOutFalzar
 address: '0x080A783C'
 kind: function
-status: probable
-summary: 'Configure an object''s sprite slot for the Falzar Beast-Out form: sprite_load(0x80,0x1c,0x47),
-  set anim to byte[4], no-shadow, palette 0, priority 2 via tail-call.'
+status: confirmed
+summary: 'Initializes an object as the Falzar Beast-Out sprite: sets its flags to 3, loads sprite (0x80,
+  0x1C, 0x47), starts the animation given by byte 4 of the object with no shadow and palette 0, sets byte
+  8 (the state) to 4, and finishes with the shared Beast-Out sprite setup, which leaves sprite priority
+  2.'
 interface: (r0 = object ptr also in r5, sprite/anim resource ids passed inline) -> r0 = destroyed; sets
   object byte fields 0/5/8
-details: The function writes 3 into byte 0 of the object at r5 (likely a transform/state field), calls
+details: 'The function writes 3 into byte 0 of the object at r5 (likely a transform/state field), calls
   sprite_load with fixed resource arguments (0x80, 0x1c, 0x47 — the Falzar Beast-Out sprite resource),
-  copies the object's byte at offset 4 into offset 5, then calls sprite_setAnimation, sprite_loadAnimationData,
+  copies the object''s byte at offset 4 into offset 5, then calls sprite_setAnimation, sprite_loadAnimationData,
   sprite_noShadow, and sprite_setPalette with palette 0. It stores 4 into byte 8 (likely a form/cross
   level id) and finishes by tail-calling sprite_setupBeastOutSprite_80A786C, which applies priority 2
   and reloads the animation if changed. It is the companion variant of the known Beast-Out sprite setup,
   distinguished only by its fixed sprite load arguments, so it is the other (Falzar) Beast-Out styling
   path.
+
+
+  The summary before the check on recorded calls (2026-12-25): Configure an object''s sprite slot for
+  the Falzar Beast-Out form: sprite_load(0x80,0x1c,0x47), set anim to byte[4], no-shadow, palette 0, priority
+  2 via tail-call.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -37,6 +46,43 @@ evidence:
     but speculative from resource IDs alone.; run wf investigate investigate-20261018-155607; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_setupBeastOutFalzar
+  result: 8 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x1c and
+      arg(sprite_load, 2) == 0x47
+    round: 2
+  - when: '1'
+    then: arg(sprite_setAnimation, 0) == u8(r5 + 4) and calls(sprite_loadAnimationData) >= 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_noShadow) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setPalette) == 1 and arg(sprite_setPalette, 0) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_setPriority_8002E14) == 1 and arg(sprite_setPriority_8002E14, 0) == 2
+    round: 2
+  - when: '1'
+    then: after(u8(r5)) == 3
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 8)) == 4
+    round: 2
+  - when: '1'
+    then: calls(sprite_setupBeastOutSprite_80A786C) == 1
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -60,5 +106,11 @@ changes:
   what: rename sub_80A783C -> sprite_setupBeastOutFalzar
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Configure an object''s sprite slot for the Falzar Beast-Out form: sprite_load(0x80,0x1c,0x47),
+    set anim to byte[4], no-shadow, palette 0, priority 2 via tail-call.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A783C

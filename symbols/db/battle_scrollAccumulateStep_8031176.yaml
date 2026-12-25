@@ -3,9 +3,11 @@ address: '0x08031176'
 kind: function
 previous_names:
 - sub_8031176
-status: probable
-summary: Computes a per-step scroll delta for a battle object against a 16.16 fixed-point world offset,
-  then nudges its sprite by the camera scroll amount.
+status: confirmed
+summary: Takes the X and Y differences between the words at offsets 0 and 0xC, and 4 and 0x10, of the
+  structure in r0 and stores them as scroll deltas at dword_200F3E0+0x18 and +0x1C, keeping them only
+  when both are negative and equal and storing zero for both otherwise. It then calls sprite_worldToScreenPos_80310EC
+  and returns its result.
 interface: '(r0 = object*) -> r0 = sprite worldToScreenPos result ; side effects: writes two 16.16 scroll
   deltas to dword_200F3E0+0x18/0x1c and converts the object''s sprite via sprite_worldToScreenPos_80310EC'
 details: "r6 = r0 (the object pointer); loads dword_200F3E0 (a render/scroll state struct) into r0.\n\
@@ -14,7 +16,9 @@ details: "r6 = r0 (the object pointer); loads dword_200F3E0 (a render/scroll sta
   \ as 16.16 deltas.\n  Then handles the equal negative case: if both deltas are negative and equal, keep\
   \ them; otherwise zero them.\n  Tail-calls sprite_worldToScreenPos_80310EC with the object, which adjusts\
   \ the sprite by the accumulated scroll. This is the per-object step of an object-nudge scroll that sub_8031478\
-  \ (camera scroll during battle transitions) drives.\n"
+  \ (camera scroll during battle transitions) drives.\n\nThe summary before the check on recorded calls\
+  \ (2026-12-25): Computes a per-step scroll delta for a battle object against a 16.16 fixed-point world\
+  \ offset, then nudges its sprite by the camera scroll amount.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -41,6 +45,34 @@ evidence:
     '
   result: battle, battles1, battles2, beastsp, chips, fuzz, maps, menus2, story1, story2, story3, story4,
     story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_scrollAccumulateStep_8031176
+  result: 4 predictions held on every call that met their condition (24 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 5024 5941; beastsp_r2b 1 70 78 4540; beastsp_r6 1 70 159 488; scn_r4_boss4 1; scn_vm_1
+    1 8; scn_w4b_bxa_dustf3 1 6 18; scn_w4m_bc 1; scn_w4m_unl 1 43; story8 1 13 33 71 330
+  predictions:
+  - when: signed((u32(r0) - u32(r0 + 0xc)) & 0xffffffff, 32) < 0 and ((u32(r0) - u32(r0 + 0xc)) & 0xffffffff)
+      == ((u32(r0 + 4) - u32(r0 + 0x10)) & 0xffffffff)
+    then: after(u32(dword_200F3E0 + 0x18)) == ((u32(r0) - u32(r0 + 0xc)) & 0xffffffff) and after(u32(dword_200F3E0
+      + 0x1c)) == ((u32(r0 + 4) - u32(r0 + 0x10)) & 0xffffffff)
+    round: 2
+  - when: not (signed((u32(r0) - u32(r0 + 0xc)) & 0xffffffff, 32) < 0 and ((u32(r0) - u32(r0 + 0xc)) &
+      0xffffffff) == ((u32(r0 + 4) - u32(r0 + 0x10)) & 0xffffffff))
+    then: after(u32(dword_200F3E0 + 0x18)) == 0 and after(u32(dword_200F3E0 + 0x1c)) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_worldToScreenPos_80310EC) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == result(sprite_worldToScreenPos_80310EC, 0)
+    round: 2
 open_questions:
 - Why exactly dword_200F3E0 is treated as the global scroll accumulator (no struct definition matches
   it) and what offsets +0x0c/+0x10 actually represent (likely a render-info X/Y or camera X/Y in 16.16).
@@ -56,3 +88,9 @@ changes:
   what: rename sub_8031176 -> battle_scrollAccumulateStep_8031176
   where: bn6f cff941c0
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Computes a per-step scroll delta for a battle object against a 16.16 fixed-point world
+    offset, then nudges its sprite by the camera scroll amount.'
+  where: recomp
+  tool: tools/func_claims.py promote

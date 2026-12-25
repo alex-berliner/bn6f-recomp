@@ -1,10 +1,23 @@
 name: battle_runStepHandler203CA70_80084F0
 address: '0x080084F0'
 kind: function
-status: probable
-summary: 'Proposed name: battle_runStepHandler203CA70_80084F0. Calls one of seven handlers, picked by
-  the byte at dword_203CA70 used as a table offset, with r5 pointing at that block, then returns the byte
-  at block +4 as read after the handler.'
+status: confirmed
+summary: 'Proposed name: battle_runStepHandler203CA70_80084F0. Runs one step of the state block at dword_203CA70:
+  its first byte selects a handler (offsets 0, 4, 12 and 24 among them), with r5 pointing at the block
+  for the handlers of offsets 0 and 4. Returns the block''s byte at +4 as it is after the handler.'
+details: 'Earlier reading by a model, judged not quite right: Runs the handler for the current battle
+  result or end-of-battle sub-phase from a jump table, then returns the next sub-phase byte
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_runStepHandler203CA70_80084F0.
+  Calls one of seven handlers, picked by the byte at dword_203CA70 used as a table offset, with r5 pointing
+  at that block, then returns the byte at block +4 as read after the handler.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: one of seven handlers: those
+  for offsets 8, 16 and 20 were never exercised.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
@@ -41,6 +54,39 @@ evidence:
   detail: After the call, the byte at block +4 (byte_203CA74) is loaded into r0 and returned.
   refs:
   - cport/src/game/asm00_1_800801C.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_runStepHandler203CA70_80084F0
+  result: 7 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_vm_1 1 2 61 62 695 696; scn_vm_pc 61 62 540 541
+  predictions:
+  - when: u8(dword_203CA70) == 0
+    then: calls(sub_8008528) >= 1
+    round: 2
+  - when: u8(dword_203CA70) == 4
+    then: calls(battle_dispatchNextPhase) >= 1
+    round: 2
+  - when: u8(dword_203CA70) == 12
+    then: calls(battle_endSequenceLoserStep_8008764) >= 1
+    round: 2
+  - when: u8(dword_203CA70) == 24
+    then: calls(npc_checkRecordFlagFinish) >= 1
+    round: 2
+  - when: u8(dword_203CA70) == 4
+    then: arg(battle_dispatchNextPhase,5) == dword_203CA70
+    round: 2
+  - when: u8(dword_203CA70) == 0
+    then: arg(sub_8008528,5) == dword_203CA70
+    round: 2
+  - when: '1'
+    then: out(r0) == after(u8(dword_203CA70 + 4))
+    round: 2
 open_questions:
 - The context does not show what the returned byte at +4 means, or what the block as a whole is for.
 sources:
@@ -66,7 +112,12 @@ changes:
   what: rename sub_80084F0 -> battle_runStepHandler203CA70_80084F0
   where: bn6f 364c52fd
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs the handler for the current battle
-  result or end-of-battle sub-phase from a jump table, then returns the next sub-phase byte'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_runStepHandler203CA70_80084F0. Calls one of seven handlers, picked
+    by the byte at dword_203CA70 used as a table offset, with r5 pointing at that block, then returns
+    the byte at block +4 as read after the handler.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80084F0

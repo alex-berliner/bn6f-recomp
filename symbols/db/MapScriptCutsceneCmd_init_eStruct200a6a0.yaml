@@ -1,31 +1,70 @@
 name: MapScriptCutsceneCmd_init_eStruct200a6a0
 address: '0x080381FA'
 kind: function
-status: probable
-summary: Cutscene script command that reads three script words and passes them to the initializer for the 0x200A6A0
-  scratch struct, then moves the script cursor past the 13-byte command.
+status: confirmed
+summary: Cutscene script command that reads the three words at offsets 1, 5 and 9 from the script cursor
+  (r7) and passes them to Initialize_eStruct200a6a0 to set up the 0x200A6A0 scratch struct. It then advances
+  the cursor past the 13-byte command and returns 1.
+details: 'The summary before the check on recorded calls (2026-12-25): Cutscene script command that reads
+  three script words and passes them to the initializer for the 0x200A6A0 scratch struct, then moves the
+  script cursor past the 13-byte command.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads three script words at offsets 1, 5 and 9, then calls Initialize_eStruct200a6a0 with
-    them as r0, r1 and r2. It then adds 0xD to the cursor in r7. Offsets 1, 5 and 9 with a final advance of 13 bytes
-    fit one opcode byte followed by three 32-bit words.
+  detail: The function reads three script words at offsets 1, 5 and 9, then calls Initialize_eStruct200a6a0
+    with them as r0, r1 and r2. It then adds 0xD to the cursor in r7. Offsets 1, 5 and 9 with a final
+    advance of 13 bytes fit one opcode byte followed by three 32-bit words.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ReadCutsceneCameraScriptWord is the listed caller, so this command sits in the cutscene camera script
-    dispatch. The callee Initialize_eStruct200a6a0 zeroes the 0x50-byte struct at 0x200A6A0 and stores the three
-    parameters in it, which matches the name's init and eStruct parts.
+  detail: ReadCutsceneCameraScriptWord is the listed caller, so this command sits in the cutscene camera
+    script dispatch. The callee Initialize_eStruct200a6a0 zeroes the 0x50-byte struct at 0x200A6A0 and
+    stores the three parameters in it, which matches the name's init and eStruct parts.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_init_eStruct200a6a0' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_init_eStruct200a6a0' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check MapScriptCutsceneCmd_init_eStruct200a6a0
+  result: 6 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2a 1; beastsp_r2b 1 2; scn_w4m_cs_ug 1
+  predictions:
+  - when: '1'
+    then: calls(Initialize_eStruct200a6a0) == 1 and arg(Initialize_eStruct200a6a0, 0) == (u8(r7 + 1) |
+      (u8(r7 + 2) << 8) | (u8(r7 + 3) << 16) | (u8(r7 + 4) << 24))
+    round: 2
+  - when: '1'
+    then: arg(Initialize_eStruct200a6a0, 1) == (u8(r7 + 5) | (u8(r7 + 6) << 8) | (u8(r7 + 7) << 16) |
+      (u8(r7 + 8) << 24))
+    round: 2
+  - when: '1'
+    then: arg(Initialize_eStruct200a6a0, 2) == (u8(r7 + 9) | (u8(r7 + 10) << 8) | (u8(r7 + 11) << 16)
+      | (u8(r7 + 12) << 24))
+    round: 2
+  - when: '1'
+    then: calls(ReadMapScriptWord) == 3
+    round: 2
+  - when: '1'
+    then: out(r7) == r7 + 13
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- What the 0x200A6A0 struct controls during the cutscene (camera, actor or event state) is not shown in this context.
-  The meaning of the three parameters is also unknown.
+- What the 0x200A6A0 struct controls during the cutscene (camera, actor or event state) is not shown in
+  this context. The meaning of the three parameters is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +72,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Cutscene script command that reads three script words and passes them to the initializer
+    for the 0x200A6A0 scratch struct, then moves the script cursor past the 13-byte command.'
+  where: recomp
+  tool: tools/func_claims.py promote

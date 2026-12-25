@@ -1,31 +1,82 @@
 name: _object_removeCollisionData
 address: '0x03007550'
 kind: function
-status: probable
-summary: Clears an object's collision footprint off the battle panels. It either walks the object's footprint list
-  or, when the region flag 0x80 is set, scans the whole 6x3 grid. For each valid panel it clears the collision bit,
-  then refreshes the panel parameters, relinks the collision data, and applies element panel rules.
+status: confirmed
+summary: Removes an object's collision footprint from the battle panels. With region flag 0x80 it tests
+  and clears the object's collision bit across the 18 panels of the grid; otherwise it does so on a region-dependent
+  set of panels, using the object's flip direction. For affected panels it refreshes the panel parameters,
+  relinks the collision data and applies element panel rules.
+details: 'The summary before the check on recorded calls (2026-12-25): Clears an object''s collision footprint
+  off the battle panels. It either walks the object''s footprint list or, when the region flag 0x80 is
+  set, scans the whole 6x3 grid. For each valid panel it clears the collision bit, then refreshes the
+  panel parameters, relinks the collision data, and applies element panel rules.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: on each panel where the object''s
+  collision bit was set (the condition in the full-grid scan); walks the region''s offset list; mirrored
+  by facing; on every valid panel.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is the THUMB trampoline object_removeCollisionData, which tail-calls this ARM routine
-    to tear down an object's collision data. That matches the name.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_object_removeCollisionData' bn6f | grep -v '// symdb:'
+  detail: The only listed caller is the THUMB trampoline object_removeCollisionData, which tail-calls
+    this ARM routine to tear down an object's collision data. That matches the name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' '_object_removeCollisionData' bn6f | grep -v
+    '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Without the 0x80 flag, the code reads a footprint offset list from PanelOffsetListsPointerTable, flips
-    it with object_getFlipDirection, and checks each entry with object_isValidPanel. The 0x7F value ends the list.
-    With the 0x80 flag, it loops over columns 1 to 6 and rows 1 to 3 and calls object_testAndClearCollisionIndexBit
+  detail: Without the 0x80 flag, the code reads a footprint offset list from PanelOffsetListsPointerTable,
+    flips it with object_getFlipDirection, and checks each entry with object_isValidPanel. The 0x7F value
+    ends the list. With the 0x80 flag, it loops over columns 1 to 6 and rows 1 to 3 and calls object_testAndClearCollisionIndexBit
     directly.
 - method: assembly-reading
   date: '2026-12-09'
   detail: For each valid panel the routine calls object_testAndClearCollisionIndexBit, then _object_updatePanelParameters,
-    object_linkCollisionData, and object_applyElementPanelRules_3007708, in that order. The bit is only cleared
-    when it was set, since the next step is guarded by the result of that test.
+    object_linkCollisionData, and object_applyElementPanelRules_3007708, in that order. The bit is only
+    cleared when it was set, since the next step is guarded by the result of that test.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check _object_removeCollisionData
+  result: 6 predictions held on every call that met their condition (22 different calls from 11 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 86644; beastsp_r2b 42918 44001; beastsp_r6 32529; scn_c11_1 18704; scn_n_r11_ai3
+    26 1543 5066; scn_n_r4_ai18 7987; scn_pa_r9_2 2777 11430; scn_st_r11_gs 1 191 1011; scn_w4b_bxa_dustf3
+    2236 5526 18986; scn_w4b_r9_c121 17673; scn_w4b_r9_c122 1 459 2525 15994
+  predictions:
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).Region & 0x80
+    then: calls(object_testAndClearCollisionIndexBit) == 18 and calls(object_getFlipDirection) == 0
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).Region & 0x80
+    then: calls(object_linkCollisionData) == calls(_object_updatePanelParameters) and calls(object_applyElementPanelRules_3007708)
+      == calls(_object_updatePanelParameters) and calls(_object_updatePanelParameters) <= 18
+    round: 2
+  - when: (CollisionData(BattleObject(r5).CollisionDataPtr).Region & 0x80) == 0
+    then: calls(object_getFlipDirection) == 1 and arg(object_getFlipDirection, 0) == CollisionData(BattleObject(r5).CollisionDataPtr).Alliance
+      and arg(object_getFlipDirection, 1) == CollisionData(BattleObject(r5).CollisionDataPtr).Flip
+    round: 2
+  - when: (CollisionData(BattleObject(r5).CollisionDataPtr).Region & 0x80) == 0
+    then: calls(object_testAndClearCollisionIndexBit) == calls(_object_updatePanelParameters) and calls(object_linkCollisionData)
+      == calls(object_testAndClearCollisionIndexBit) and calls(object_applyElementPanelRules_3007708)
+      == calls(object_testAndClearCollisionIndexBit)
+    round: 2
+  - when: calls(object_linkCollisionData) > 0
+    then: arg(object_linkCollisionData, 2) == BattleObject(r5).CollisionDataPtr and arg(object_applyElementPanelRules_3007708,
+      2) == BattleObject(r5).CollisionDataPtr
+    round: 2
+  - when: calls(_object_updatePanelParameters) > 0
+    then: arg(_object_updatePanelParameters, 0) in [1,2,3,4,5,6] and arg(_object_updatePanelParameters,
+      1) in [1,2,3]
+    round: 2
 open_questions:
-- The routine relinks and reapplies rules after clearing, so it is unclear whether the object is ever put back on
-  the panels here. The meaning of the 0x80 region flag is not stated in the context.
+- The routine relinks and reapplies rules after clearing, so it is unclear whether the object is ever
+  put back on the panels here. The meaning of the 0x80 region flag is not stated in the context.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
 changes:
@@ -33,3 +84,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Clears an object''s collision footprint off the battle panels. It either walks the object''s
+    footprint list or, when the region flag 0x80 is set, scans the whole 6x3 grid. For each valid panel
+    it clears the collision bit, then refreshes the panel parameters, relinks the collision data, and
+    applies element panel rules.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,13 +1,14 @@
 name: battle_aiRandomElementCycler
 address: '0x080F6EA6'
 kind: function
-status: probable
-summary: AI attack object tick that travels one panel per frame and, every StepTimer cycles (up to 5),
-  rerolls its element via GetPositiveSignedRNG & 7 (avoiding repeat) and sets HitElement=4; when the cycle
-  cap is reached or the object deactivates, it stores HitElement=0x10 and hides the object.
+status: confirmed
+summary: AI attack step that sweeps the object horizontally by its XVelocity each frame for passes timed
+  by StepTimer; when a pass expires it deactivates the object, picks a new random value 0-7 different
+  from the last (kept in AttackBoost2) and restarts with HitElement 4. After the fifth pass it sets HitElement
+  to 0x10 to end the sweep.
 interface: (r0 = battle object (r5 ptr), r7 = AI attack vars) -> void; updates object X position, panels,
   and HitElement
-details: On first entry (AttackElement==0) it sets AttackElement=4, anim 0xF, plays SFX 0xE3, computes
+details: 'On first entry (AttackElement==0) it sets AttackElement=4, anim 0xF, plays SFX 0xE3, computes
   an X velocity and a step timer. Each run it advances X by XVelocity, converts panel X/Y to screen coords,
   then via collision checks (byte_80F6F74 alliance-based flag masks) clears/moves its collision region
   and refreshes panels. When the step timer counts down it calls sub_80F7514, deactivates the object (Z=0xFF,
@@ -15,6 +16,18 @@ details: On first entry (AttackElement==0) it sets AttackElement=4, anim 0xF, pl
   & 7, rerolling to avoid repeating the previous value, and stores it as the new HitElement (0x10 when
   the attack ends or the object survived). The avoid-repeat RNG on a hit element strongly suggests a boss/AI
   projectile that changes its element each hit.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack object tick that travels one
+  panel per frame and, every StepTimer cycles (up to 5), rerolls its element via GetPositiveSignedRNG
+  & 7 (avoiding repeat) and sets HitElement=4; when the cycle cap is reached or the object deactivates,
+  it stores HitElement=0x10 and hides the object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the random value is an ''element'';
+  sets HitElement to 0x10 when sub_80F716E returns 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -40,6 +53,39 @@ evidence:
     sets HitElement=0x10 (0x080F6F6A). The 5-cycle limit and random element per cycle are correct, so
     only naming/summary needs tightening.; run wf investigate investigate-20261018-222121; proposed by
     Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiRandomElementCycler
+  result: 5 predictions held on every call that met their condition (14 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai5 1 2 3 7 21 121 122 242 363 605 666 787 849 1271
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + after(BattleObject(r5).XVelocity))
+      & 0xffffffff
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and result(sub_80F716E, 0) != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xffff
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and result(sub_80F716E, 0) != 0
+    then: calls(battle_deactivateObject) == (AIAttackVars(r7).StepTimer == 0) and after(AIAttackVars(r7).TimerOrCycles)
+      == (AIAttackVars(r7).TimerOrCycles + (AIAttackVars(r7).StepTimer == 0)) & 0xff
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and result(sub_80F716E, 0) != 0 and AIAttackVars(r7).StepTimer
+      == 0 and AIAttackVars(r7).TimerOrCycles < 4
+    then: calls(GetPositiveSignedRNG) >= 1 and after(AIAttackVars(r7).AttackBoost2) < 8 and after(AIAttackVars(r7).AttackBoost2)
+      != AIAttackVars(r7).AttackBoost2 and after(AIAttackVars(r7).HitElement) == 4 and after(AIAttackVars(r7).AttackElement)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and result(sub_80F716E, 0) != 0 and AIAttackVars(r7).StepTimer
+      == 0 and AIAttackVars(r7).TimerOrCycles >= 4
+    then: after(AIAttackVars(r7).HitElement) == 0x10 and calls(GetPositiveSignedRNG) == 0
+    round: 2
 open_questions:
 - which boss or chip spawns this attack (no callers known)
 - meaning of sub_80F742E/sub_80F7500/sub_80F710A/sub_80F7514 helpers
@@ -62,5 +108,12 @@ changes:
   what: rename sub_80F6EA6 -> battle_aiRandomElementCycler
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack object tick that travels one panel per frame and, every StepTimer cycles (up
+    to 5), rerolls its element via GetPositiveSignedRNG & 7 (avoiding repeat) and sets HitElement=4; when
+    the cycle cap is reached or the object deactivates, it stores HitElement=0x10 and hides the object.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F6EA6

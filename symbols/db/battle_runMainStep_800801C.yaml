@@ -3,9 +3,9 @@ address: '0x0800801C'
 kind: function
 previous_names:
 - sub_800801C
-status: probable
-summary: 'Per-frame main battle step dispatcher: reads the toolkit''s battle step index and indirect-calls
-  the matching handler through a small jumptable stored at 0x08008038.'
+status: confirmed
+summary: 'Per-frame main battle step: the step byte at 0x203CA70 picks a handler (intro, main flow, victory
+  and other sequences), then battleObject_runAIScript_802DE5C runs. Returns the byte at 0x203CA74 in r0.'
 interface: '(uses r10 as toolkit; reads dword_203CA70[0] = CurStep, also [4] later) -> r0 = 0 ; side effects:
   pops {r5,pc} and tail-bx''s into the chosen step handler'
 details: "1. Saves r5/lr, loads the EWRAM struct base at dword_203CA70 into r5\n     (`ldr r5, [pc, #off_8008060]`\
@@ -25,7 +25,10 @@ details: "1. Saves r5/lr, loads the EWRAM struct base at dword_203CA70 into r5\n
   \ is the\n  byte at offset 0x4 of dword_203CA70 (zero for some, then 0x80 / flags -ZC-\n  for the later\
   \ snaps where that byte holds 0x80).\n  The `bl sub_802DE5C` listed as a callee is therefore not actually\
   \ executed\n  on the path through this dispatcher; it is the first instruction of the\n  slot whose\
-  \ table entry is sub_800825A+1.\n"
+  \ table entry is sub_800825A+1.\n\nThe summary before the check on recorded calls (2026-12-25): Per-frame\
+  \ main battle step dispatcher: reads the toolkit's battle step index and indirect-calls the matching\
+  \ handler through a small jumptable stored at 0x08008038.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: story step handler; loser sequence handler; jumptable at 0x08008038.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -54,11 +57,11 @@ evidence:
     story5, story6, story7, story8, story9
 - method: readable-c
   date: '2026-12-06'
-  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form wrappers
-    it calls copied back registers/flags their callee''s contract never returns to any original caller, though no
-    readable code read them: call_sub_802DE5C (battleObject_runAIScript_802DE5C: r1). The fields are dropped from
-    the wrappers'' result structs (a field still read would fail to compile). Host object code (gcc -O1, the difftest''s
-    flags) is identical before and after.'
+  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form
+    wrappers it calls copied back registers/flags their callee''s contract never returns to any original
+    caller, though no readable code read them: call_sub_802DE5C (battleObject_runAIScript_802DE5C: r1).
+    The fields are dropped from the wrappers'' result structs (a field still read would fail to compile).
+    Host object code (gcc -O1, the difftest''s flags) is identical before and after.'
   refs:
   - cport/src/game/asm00_1_800801C.c
   reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm00_1_800801C.c
@@ -68,15 +71,53 @@ evidence:
   reproduce: make -C cport/host BUILD=../build-lo-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest
     -n 2000 battle_runMainStep_800801C && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S ../build-snapshots/battle_runMainStep_800801C
     battle_runMainStep_800801C
-  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (40 snapshots, 40 runs, 0 failures,
-    36 out-of-domain)'
+  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (40 snapshots, 40 runs, 0
+    failures, 36 out-of-domain)'
 - method: lockstep
   date: '2026-12-06'
-  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare, sha1 7eaf5194)
-    run against the original on every route in tools/traces/routes.tsv.
+  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare,
+    sha1 7eaf5194) run against the original on every route in tools/traces/routes.tsv.
   reproduce: make -C cport BUILD=build-lo && tools/verify/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
     comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
   result: 0 of 118 routes failed (suite tag leftovers)
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_runMainStep_800801C
+  result: 8 predictions held on every call that met their condition (24 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 11099; beastsp_r2b 19532; beastsp_r6 6275 10303; scn_n_r11_ai3 1 5 65 1133 1135; scn_st_r11_gs
+    1 5 65 605 607 3759; scn_w4b_bxa_dustf3 1 5 65 580 582 5230; scn_w4b_r9_c122 5904; scn_w4m_cs_ug 190;
+    story8 292
+  predictions:
+  - when: u8(0x203CA70) == 0
+    then: calls(battle_introControllerTick_800840C) >= 1
+    round: 2
+  - when: u8(0x203CA70) == 8
+    then: calls(battle_updateMainFlow_80080D2) >= 1
+    round: 2
+  - when: u8(0x203CA70) == 12
+    then: calls(battle_runVictorySequence_80081A4) >= 1
+    round: 2
+  - when: u8(0x203CA70) == 28
+    then: calls(battle_checkRecordFlag3TriggerSfx_80083E4) >= 1
+    round: 2
+  - when: u8(0x203CA70) == 32
+    then: calls(battle_stepIntroPhase) >= 1
+    round: 2
+  - when: u8(0x203CA70) == 36
+    then: calls(battle_objAdvanceStateTimer_8008492) >= 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_runAIScript_802DE5C) >= 1
+    round: 2
+  - when: '1'
+    then: out(r0) == after(u8(0x203CA74))
+    round: 2
 open_questions:
 - The exact meaning of byte_203CA74 returned in r0 (flags or step id);
 - would settle by looking at how sub_800938A interprets the r0 it gets
@@ -96,6 +137,12 @@ changes:
   what: rename sub_800801C -> battle_runMainStep_800801C
   where: bn6f 448690a3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame main battle step dispatcher: reads the toolkit''s battle step index and indirect-calls
+    the matching handler through a small jumptable stored at 0x08008038.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:6daeae0a560b0a82
   range: 0x0800801C-0x08008064

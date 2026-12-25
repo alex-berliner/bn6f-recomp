@@ -1,20 +1,29 @@
 name: battle_initBattleObjectSprite
 address: '0x080DCB4C'
 kind: function
-status: probable
-summary: 'One-time spawn setup for a battle object: refreshes X/Y from panel coords, offsets X behind
-  its facing direction and sets Z to 0xC00000, loads sprite 0x80 without a shadow, sets the no-shadow/intangible
-  flag, resets anims/palette/flip, then hands off to CUR_STATE_UPDATE.'
+status: confirmed
+summary: 'One-time spawn setup for a battle object: sets its coordinates from its panel, moves X 192 pixels
+  behind its facing direction and sets Z to 0xC00000 (192 pixels), loads sprite category 0xC index 0x67
+  without a shadow, sets bit 0x02 of the Flags byte, resets animation, palette and flip, then advances
+  to the update state.'
 interface: (r5 = battle object) -> void; r0-r3/r4 clobbered
-details: Uses the object-pointer-in-r5 calling convention shared by battle object handlers. It reads the
-  object's front direction via object_getFrontDirection, negates it, and multiplies by 0xC00000 to shift
-  oBattleObject_X backwards relative to where the object faces, while writing 0xC00000 to oBattleObject_Z.
+details: 'Uses the object-pointer-in-r5 calling convention shared by battle object handlers. It reads
+  the object''s front direction via object_getFrontDirection, negates it, and multiplies by 0xC00000 to
+  shift oBattleObject_X backwards relative to where the object faces, while writing 0xC00000 to oBattleObject_Z.
   It then loads sprite resource 0x80 with arguments (0xC, 0x67) via sprite_load and marks it shadowless
   with sprite_noShadow. Sets bit 0x2 in oObjectHeader_Flags (likely a no-collision/intangible-style flag),
   resets CurAnim and CurAnimCopy to 0, runs sprite_setAnimation(0), sprite_loadAnimationData, sprite_setPalette(0),
   and sprite_setFlip(object_getFlip()). Finally stores CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized
-  so the object's per-frame update handler takes over. The 0xC00000 X/Z offset and fixed sprite id suggest
+  so the object''s per-frame update handler takes over. The 0xC00000 X/Z offset and fixed sprite id suggest
   a fixed decorative/effect object placed behind its owner.
+
+
+  The summary before the check on recorded calls (2026-12-25): One-time spawn setup for a battle object:
+  refreshes X/Y from panel coords, offsets X behind its facing direction and sets Z to 0xC00000, loads
+  sprite 0x80 without a shadow, sets the no-shadow/intangible flag, resets anims/palette/flip, then hands
+  off to CUR_STATE_UPDATE.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +47,45 @@ evidence:
     (line 4) means X/Y are recomputed from panel coords before the offset is applied, so the description
     should note that.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initBattleObjectSprite
+  result: 8 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
+  predictions:
+  - when: '1'
+    then: signed(after(BattleObject(r5).XCoord),32) == (BattleObject(r5).PanelX*40 - 140)*65536 - signed(result(object_getFrontDirection,0),32)
+      * 0xC00000
+    round: 2
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).ZCoord) == 0xC00000
+    round: 2
+  - when: '1'
+    then: arg(sprite_load,0) == 0x80 and arg(sprite_load,1) == 0xC and arg(sprite_load,2) == 0x67
+    round: 2
+  - when: '1'
+    then: calls(sprite_noShadow) == 1
+    round: 2
+  - when: '1'
+    then: (after(BattleObject(r5).Flags) & 2) == 2
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).CurAnim) == 0 and after(BattleObject(r5).CurAnimCopy) == 0 and arg(sprite_setPalette,0)
+      == 0 and calls(sprite_setFlip) == 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
+      == 0
+    round: 2
 open_questions:
 - No caller known, so which attack/element spawns this object and what sprite 0x80 depicts is unidentified
 - Exact meaning of sprite_load's r1=0xC/r2=0x67 arguments and of the oObjectHeader_Flags bit 0x2
@@ -57,5 +105,12 @@ changes:
   what: rename sub_80DCB4C -> battle_initBattleObjectSprite
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: One-time spawn setup for a battle object: refreshes X/Y from panel coords, offsets X
+    behind its facing direction and sets Z to 0xC00000, loads sprite 0x80 without a shadow, sets the no-shadow/intangible
+    flag, resets anims/palette/flip, then hands off to CUR_STATE_UPDATE.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DCB4C

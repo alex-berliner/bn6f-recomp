@@ -3,9 +3,10 @@ address: '0x08028894'
 kind: function
 previous_names:
 - sub_8028894
-status: probable
-summary: Computes a base offset and slot-index pair (returned in r0/r1) from a battle object's B-button
-  chip slot byte
+status: confirmed
+summary: 'Computes the position of a slot from the slot byte at r5+7, laid out as rows of five: r0 = 8
+  + 16 * column, and r1 = 0x68 for slots 0-4 or 0x80 for slots 5 and up. It also points r6 at the table
+  byte_80288B0 and only reads memory.'
 interface: '(r5 = BattleObject*) -> r0 = base, r1 = slot index; side effects: r6 set to &byte_80288B0,
   lr saved/restored via push {lr}/pop {pc}'
 details: "Reads `ldrb r0, [r5, #7]` — that is byte 0x7 of the `BattleObject`, which sits inside the\n\
@@ -15,7 +16,10 @@ details: "Reads `ldrb r0, [r5, #7]` — that is byte 0x7 of the `BattleObject`, 
   \ a 16-byte-aligned base address/8-bit slot offset (`r0*16+8`)\n  and a per-row constant (`0x68` for\
   \ row 0, `0x80` for row 1) in r1. r6 is loaded with the\n  address of the `byte_80288B0` table at 0x080288B0\
   \ (32 bytes of small constants used by the\n  caller). The function is a tail-call via `pop {pc}`, so\
-  \ there is no real frame. It runs with\n  an interrupt-safe saved-lr-on-stack pattern (`push {lr}`).\n"
+  \ there is no real frame. It runs with\n  an interrupt-safe saved-lr-on-stack pattern (`push {lr}`).\n\
+  \nThe summary before the check on recorded calls (2026-12-25): Computes a base offset and slot-index\
+  \ pair (returned in r0/r1) from a battle object's B-button chip slot byte\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-25: chip-select (what kind of slot it is).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -42,6 +46,35 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_computeBButtonOffsets_8028894
+  result: 5 predictions held on every call that met their condition (9 different calls from 9 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1533; beastsp_r10 80; beastsp_r2b 1209; beastsp_r6 6743; beastsp_r7 108; beastsp_r8
+    102; scn_st_r11_gs 1; scn_w4b_r9_c122 1; story8 1
+  predictions:
+  - when: '1'
+    then: out(r0) == 8 + 16 * (u8(r5 + 7) if u8(r5 + 7) < 5 else u8(r5 + 7) - 5) and out(r1) == (0x68
+      if u8(r5 + 7) < 5 else 0x80)
+    round: 2
+  - when: u8(r5 + 7) < 5
+    then: out(r0) == u8(r5 + 7) * 16 + 8 and out(r1) == 0x68
+    round: 2
+  - when: u8(r5 + 7) >= 5
+    then: out(r0) == (u8(r5 + 7) - 5) * 16 + 8 and out(r1) == 0x80
+    round: 2
+  - when: '1'
+    then: out(r6) == 0x80288B0
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - The exact consumer of r0/r1/r6 is not shown by this leaf. Identifying the caller (one of the
 - '`battle_` chip-selection helpers) would let the offset become a named `BattleObject` field'
@@ -57,6 +90,12 @@ changes:
   what: rename sub_8028894 -> battleObject_computeBButtonOffsets_8028894
   where: bn6f c2454a87
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Computes a base offset and slot-index pair (returned in r0/r1) from a battle object''s
+    B-button chip slot byte'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:70e7f6abfac0b1d7
   range: 0x08028894-0x080288D0

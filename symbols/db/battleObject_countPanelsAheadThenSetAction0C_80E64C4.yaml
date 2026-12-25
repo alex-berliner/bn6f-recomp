@@ -1,10 +1,25 @@
 name: battleObject_countPanelsAheadThenSetAction0C_80E64C4
 address: '0x080E64C4'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_countPanelsAheadThenSetAction0C_80E64C4. On first run (PhaseInitialized
-  is 0), counts valid panels ahead, sets Timer to 30 and PhaseInitialized to 4. On any call where the
-  word at object+0x60 is 0, sets CurAction to 0x0C and clears CurPhase and PhaseInitialized.'
+status: confirmed
+summary: 'Proposed name: battleObject_countPanelsAheadThenSetAction0C_80E64C4. Battle object action step:
+  on its first run (PhaseInitialized 0) it calls object_countValidPanelsAhead, during which a new type
+  4 object is set up, then sets Timer to 30 and PhaseInitialized to 4. On a later run with the word at
+  object+0x60 still nonzero it changes nothing.'
+details: 'Earlier reading by a model, judged not quite right: Counts the panels ahead of the object once,
+  waits about half a second, then moves the object to its next action.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_countPanelsAheadThenSetAction0C_80E64C4.
+  On first run (PhaseInitialized is 0), counts valid panels ahead, sets Timer to 30 and PhaseInitialized
+  to 4. On any call where the word at object+0x60 is 0, sets CurAction to 0x0C and clears CurPhase and
+  PhaseInitialized.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: On any run where the word
+  at object+0x60 is 0 afterwards, it moves the object to action 0x0C and clears CurPhase and PhaseInitialized.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -41,6 +56,33 @@ evidence:
     written. object_countValidPanelsAhead increments that word for each matching panel.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_countPanelsAheadThenSetAction0C_80E64C4
+  result: 5 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2 58; scn_pg_r9_1 1 59
+  predictions:
+  - when: '1'
+    then: calls(object_countValidPanelsAhead) == (BattleObject(r5).PhaseInitialized == 0)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: changed(u32(eActiveT4BattleObjectsBitfield))
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 30
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0 and after(BattleObject(r5).ExtraWord60) != 0
+    then: after(BattleObject(r5).PhaseInitialized) == 4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and after(BattleObject(r5).ExtraWord60) != 0
+    then: stores() == 0
+    round: 2
 open_questions:
 - What uses the 30 in Timer, and what clears the word at +0x60 when it is nonzero, are not shown.
 sources:
@@ -66,7 +108,12 @@ changes:
   what: rename sub_80E64C4 -> battleObject_countPanelsAheadThenSetAction0C_80E64C4
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Counts the panels ahead of the object once,
-  waits about half a second, then moves the object to its next action.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_countPanelsAheadThenSetAction0C_80E64C4. On first run (PhaseInitialized
+    is 0), counts valid panels ahead, sets Timer to 30 and PhaseInitialized to 4. On any call where the
+    word at object+0x60 is 0, sets CurAction to 0x0C and clears CurPhase and PhaseInitialized.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E64C4

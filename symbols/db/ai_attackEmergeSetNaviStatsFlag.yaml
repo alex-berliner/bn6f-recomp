@@ -1,10 +1,10 @@
 name: ai_attackEmergeSetNaviStatsFlag
 address: '0x080158CC'
 kind: function
-status: probable
-summary: 'Called during the enemy attack-emerge step. Sets NaviStats byte 0xE to 0x80 for the object''s
-  alliance, then if battle mode != 1 checks NaviStats byte 0x2C: values 0xB–0x16 clear the AI counter-hit
-  chain, values > 0x16 call sub_8014466, values < 0xB do nothing.'
+status: confirmed
+summary: Sets navi stats byte 0xE (mood) to 0x80 for the object's alliance. When the battle mode is not
+  1, it also checks the Transformation byte (0x2C), and values 0xB to 0x16 clear the AI counter-hit chain
+  flag.
 interface: (uses caller's r5 = battle object; no register args) -> r0/r1 clobbered, no return value
 details: 'The function looks up the NaviStats table entry for the battle object''s alliance and stores
   0x80 into its byte at offset 0xE, presumably a per-side state/counter used while the enemy is emerging
@@ -14,7 +14,20 @@ details: 'The function looks up the NaviStats table entry for the battle object'
   (chain reset to the 0xFFFF ''none'' sentinel), values above 0x16 go to the unknown sub_8014466, and
   values below 0xB do nothing further. Byte 0x2C behaves like a character/enemy ID selector, with 0xB–0x16
   naming one class of fighters and higher values another, but the field meanings of both 0xE and 0x2C
-  are not established by this snippet.'
+  are not established by this snippet.
+
+
+  The summary before the check on recorded calls (2026-12-25): Called during the enemy attack-emerge step.
+  Sets NaviStats byte 0xE to 0x80 for the object''s alliance, then if battle mode != 1 checks NaviStats
+  byte 0x2C: values 0xB–0x16 clear the AI counter-hit chain, values > 0x16 call sub_8014466, values <
+  0xB do nothing.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Called during the enemy attack-emerge
+  step; unless the battle mode is 1 (the mode 1 case); higher values set the per-tick poison damage; lower
+  values need nothing more.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +51,32 @@ evidence:
     a slightly more precise name reflecting the NaviStats write would be clearer.; run wf investigate
     investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackEmergeSetNaviStatsFlag
+  result: 4 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_nc_1 1 2; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1; scn_w4b_bxa_tom 1
+  predictions:
+  - when: '1'
+    then: arg(GetBattleNaviStatsAddr, 0) == BattleObject(r5).Alliance and after(u8(result(GetBattleNaviStatsAddr,
+      0) + 0xE)) == 0x80
+    round: 2
+  - when: '1'
+    then: calls(GetBattleNaviStatsByte_AllianceFromBattleObject) == (result(GetBattleMode, 0) != 1)
+    round: 2
+  - when: result(GetBattleMode, 0) != 1
+    then: arg(GetBattleNaviStatsByte_AllianceFromBattleObject, 1) == 0x2C
+    round: 2
+  - when: result(GetBattleMode, 0) != 1 and result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0)
+      >= 0xB and result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) <= 0x16
+    then: calls(ai_clearCounterHitChainFlag) == 1 and calls(battle_setPoisonDamagePerTick) == 0
+    round: 2
 open_questions:
 - Meaning of NaviStats byte 0xE and why it is set to 0x80 here (invulnerability/cooldown/state flag?)
 - Meaning of NaviStats byte 0x2C (character/enemy ID?) and what ID ranges 0xB–0x16 vs >0x16 denote
@@ -58,5 +97,12 @@ changes:
   what: rename sub_80158CC -> ai_attackEmergeSetNaviStatsFlag
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Called during the enemy attack-emerge step. Sets NaviStats byte 0xE to 0x80 for the object''s
+    alliance, then if battle mode != 1 checks NaviStats byte 0x2C: values 0xB–0x16 clear the AI counter-hit
+    chain, values > 0x16 call sub_8014466, values < 0xB do nothing.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80158CC

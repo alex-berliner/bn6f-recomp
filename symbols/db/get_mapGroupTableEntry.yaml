@@ -1,16 +1,27 @@
 name: get_mapGroupTableEntry
 address: '0x080A755C'
 kind: function
-status: probable
-summary: Selects one of four lookup tables based on the current map group (with a sub-index when in map
-  group 0x81) and returns a pointer to the entry indexed by the caller's counter at +0x30.
+status: confirmed
+summary: 'Returns in r0 a pointer to the 4-byte entry numbered u32(r5+0x30) of a map-dependent ROM table:
+  map number 0 in map group 0x81 uses byte_81414CC, and map groups other than 0x81 use byte_814172C.'
 interface: (r5 = context object, field +0x30 = u32 entry index; reads GameState via r10) -> r0 = pointer
   (table_base + 4*index); r4 clobbered, flags meaningless
 details: 'Reads oGameState_MapGroup from the GameState pointed to by the toolkit; if it equals 0x81 the
   table index comes from GameState+5, otherwise it defaults to 3. That index (0-3) selects a word-sized
   base pointer from off_80A7580 (byte_81414CC/154C/15F4/172C, each ~0x80-0x130 bytes apart, so per-map/variant
   arrays). The entry pointer is base + 4*([r5+0x30]), i.e. r5+0x30 is a running index into the chosen
-  array. Quirk: r4 is pushed but never used.'
+  array. Quirk: r4 is pushed but never used.
+
+
+  The summary before the check on recorded calls (2026-12-25): Selects one of four lookup tables based
+  on the current map group (with a sub-index when in map group 0x81) and returns a pointer to the entry
+  indexed by the caller''s counter at +0x30.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: map numbers 1 to 3 in group
+  0x81 pick byte_814154C, byte_81415F4 and byte_814172C.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -24,6 +35,27 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080A755C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check get_mapGroupTableEntry
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: GameState.MapGroup != 0x81
+    then: out(r0) == byte_814172C + 4 * u32(r5 + 0x30)
+    round: 2
+  - when: '1'
+    then: (out(r0) - 4 * u32(r5 + 0x30)) in [byte_81414CC, byte_814154C, byte_81415F4, byte_814172C]
+    round: 2
+  - when: GameState.MapGroup == 0x81 and GameState.MapNumber == 0
+    then: out(r0) == byte_81414CC + 4 * u32(r5 + 0x30)
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -42,5 +74,11 @@ changes:
   what: rename sub_80A755C -> get_mapGroupTableEntry
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Selects one of four lookup tables based on the current map group (with a sub-index when
+    in map group 0x81) and returns a pointer to the entry indexed by the caller''s counter at +0x30.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A755C

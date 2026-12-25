@@ -3,13 +3,15 @@ address: '0x08029C08'
 kind: function
 previous_names:
 - sub_8029C08
-status: probable
-summary: 'Per-frame chip-slot pulse animation step: pushes an OAM affine-transform record to the render
-  FIFO and walks the pulse phase byte of the chip-select object.'
+status: confirmed
+summary: 'Per-frame pulse animation of a chip-select screen sprite: queues its sprite record (attribute
+  0xB782) when BG2ScrollX is at most 0x67 or the menu state is 0x44 or 0x48. While the pulse phase is
+  1 to 0x13 it also sets the sprite''s affine transform for the actor and advances the phase; at phase
+  0 it sets no transform and the phase stays 0.'
 interface: '(r5 = *S20364C0, r10 = *Toolkit) -> void ; side effect: writes one 16-byte FIFO record (command
   0xB782) and updates oS20364C0_Unk_0f pulse phase'
-details: "Entry reads [r5+1] (oS20364C0_CustMenuState); the values 0x44 and 0x48 short-circuit\n  and force\
-  \ a render-info relative offset of 0, otherwise the base offset is taken\n  from `[r10->RenderInfoPtr\
+details: "Entry reads [r5+1] (oS20364C0_CustMenuState); the values 0x44 and 0x48 short-circuit\n  and\
+  \ force a render-info relative offset of 0, otherwise the base offset is taken\n  from `[r10->RenderInfoPtr\
   \ + 0x18]`, clamped to <=0x67 via bgt early-out.\n  The base `(0x57 - that_u16) & 0x1FF` is assembled\
   \ into the high half of a 32-bit\n  record and OR'd with `oS20364C0_Unk_0e << 25`, plus a fixed constant\
   \ 0x800001FC.\n  The byte at `oS20364C0_Unk_0f` then nudges that value (subtract 1 for 2..6,\n  extra\
@@ -20,13 +22,18 @@ details: "Entry reads [r5+1] (oS20364C0_CustMenuState); the values 0x44 and 0x48
   \ battle object's sprite via `sub_802FE7A(sprite_setAffineTransform_802FE7A)`.\n  Called as the trailing\
   \ step of many chip-select / custom-menu / shuffle states\n  (sub_80271F8, sub_802728C, sub_802790C,\
   \ sub_8027A58, scrollStrip_update_8026BF4, ...).\n  The captures call traces all show r5 pointing at\
-  \ the chip-select object (r5 has\n  the same 0x6c/0x60/0x65 seen across the same call sites).\n"
+  \ the chip-select object (r5 has\n  the same 0x6c/0x60/0x65 seen across the same call sites).\n\nThe\
+  \ summary before the check on recorded calls (2026-12-25): Per-frame chip-slot pulse animation step:\
+  \ pushes an OAM affine-transform record to the render FIFO and walks the pulse phase byte of the chip-select\
+  \ object.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: nothing is queued\
+  \ when the screen is scrolled out (BG2ScrollX above 0x67 outside menu states 0x44 and 0x48); at 0x14\
+  \ or more it resets the phase to 0; 16-byte size of the record beyond the helper's name.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- r5 is the live object pointer on every captured entry, with byte at +1 == JumpOffset01 (matches
-    S20364C0.inc definition oS20364C0_CustMenuState). - r10 read for `[r10 + oToolkit_RenderInfoPtr]` =>
-    `ldrh r1,[r1,#0x18]` is consistent with RenderInfo offset 0x18 in the Toolkit (BattleState R; sub_802FE7A).
+    S20364C0.inc definition oS20364C0_CustMenuState). - r10 read for `[r10 + oToolkit_RenderInfoPtr]`
+    => `ldrh r1,[r1,#0x18]` is consistent with RenderInfo offset 0x18 in the Toolkit (BattleState R; sub_802FE7A).
     - Push through `fifo_pushRecord16_8009FF8` with arg r1 = 0xB782 marks this as the affine-transform
     FIFO command (confirmed callee summary). - The `byte_8029CAC` table is a 20-pair X/Y sequence (40
     bytes) consumed as `(index<<1) and (index<<1)+1` (visible at loc_8029C82). - oS20364C0_Unk_0f is a
@@ -48,6 +55,43 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_chipSelectAnimTick_8029C08
+  result: 6 predictions held on every call that met their condition (24 different calls from 3 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: scn_bo_r9_1 16 17 18 19 21 26 35; scn_n_r11_ai3 1 2 15 16 17 18 19 21 26; scn_w4b_bxa_dustf3
+    1723 1724 1725 1726 1727 1728 1730 1735
+  predictions:
+  - when: S20364C0(r5).CustMenuState in [0x44, 0x48] or RenderInfo.BG2ScrollX <= 0x67
+    then: calls(fifo_pushRecord16_8009FF8) == 1
+    round: 2
+  - when: calls(fifo_pushRecord16_8009FF8) >= 1
+    then: arg(fifo_pushRecord16_8009FF8, 1) == 0xB782
+    round: 2
+  - when: calls(fifo_pushRecord16_8009FF8) >= 1 and S20364C0(r5).PulsePhase >= 1 and S20364C0(r5).PulsePhase
+      < 0x14
+    then: calls(sprite_setAffineTransform_802FE7A) == 1 and arg(sprite_setAffineTransform_802FE7A, 3)
+      == S20364C0(r5).ActorIndex
+    round: 2
+  - when: calls(fifo_pushRecord16_8009FF8) >= 1 and S20364C0(r5).PulsePhase >= 1 and S20364C0(r5).PulsePhase
+      < 0x14
+    then: after(S20364C0(r5).PulsePhase) == S20364C0(r5).PulsePhase + 1
+    round: 2
+  - when: S20364C0(r5).PulsePhase == 0
+    then: after(S20364C0(r5).PulsePhase) == 0 and calls(sprite_setAffineTransform_802FE7A) == 0
+    round: 2
+  - when: calls(fifo_pushRecord16_8009FF8) >= 1 and (S20364C0(r5).PulsePhase < 2 or S20364C0(r5).PulsePhase
+      > 11)
+    then: arg(fifo_pushRecord16_8009FF8, 0) == (((((0x57 - (0 if S20364C0(r5).CustMenuState in [0x44,
+      0x48] else RenderInfo.BG2ScrollX)) & 0x1ff) << 16) + 0x800001FC) | (S20364C0(r5).ActorIndex << 25))
+      & 0xffffffff
+    round: 2
 open_questions:
 - Exact role of `oS20364C0_CustMenuState` values 0x44 vs 0x48 (both go to the identity path; only a single-byte
   diff and no other distinguishing logic in this routine).
@@ -64,3 +108,9 @@ changes:
   what: rename sub_8029C08 -> battleObject_chipSelectAnimTick_8029C08
   where: bn6f cff941c0
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame chip-slot pulse animation step: pushes an OAM affine-transform record to the
+    render FIFO and walks the pulse phase byte of the chip-select object.'
+  where: recomp
+  tool: tools/func_claims.py promote

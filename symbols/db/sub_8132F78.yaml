@@ -1,17 +1,28 @@
 name: sub_8132F78
 address: '0x08132F78'
 kind: function
-status: probable
-summary: 'Proposed name: saveMenu_readPlayTimeBcdFields_8132F78. Reads a BCD-coded 4-digit counter (most plausibly
-  the in-game clock, HHMM) and stores its two digit-pairs as binary numbers in the Unk200a220 work structure.'
+status: confirmed
+summary: 'Proposed name: saveMenu_readPlayTimeBcdFields_8132F78. Converts the play-time frame counter
+  (S2001c04.GameTimeFrames) to BCD with memory_bcd_8000D84 and stores its two upper digit pairs as binary
+  numbers: bits 24-31 in S200A220.Unk_08 and bits 16-23 in S200A220.Unk_0c.'
 interface: void sub_8132F78(void); /* r10 = toolkit; no register return value, flags clobbered */
-details: 'Loads the toolkit''s S2001c04 pointer (r10 + oToolkit_S2001c04_Ptr), fetches the word at +0x18 of that
-  structure, and passes it to memory_bcd_8000D84, which returns a BCD value in r0. Only the upper 16 bits of the
-  result are used; they are treated as four packed BCD nibbles (digits 3..0). Each byte pair is converted to a plain
-  0..99 number (tens*10 + ones) by an inlined bcd_byte_to_number: the low pair (digits 1..0) is stored at Unk200a220+0xC
-  and the high pair (digits 3..2) at Unk200a220+0x8 (r10 + oToolkit_Unk200a220_Ptr). The low 16 bits of the BCD
-  value are computed but discarded, suggesting a larger time/counter field (e.g. seconds/frames below the HHMM).
-  r4-r7 are pushed/popped only to satisfy the ABI; they are never used. No branch or flag outputs matter.
+details: 'Loads the toolkit''s S2001c04 pointer (r10 + oToolkit_S2001c04_Ptr), fetches the word at +0x18
+  of that structure, and passes it to memory_bcd_8000D84, which returns a BCD value in r0. Only the upper
+  16 bits of the result are used; they are treated as four packed BCD nibbles (digits 3..0). Each byte
+  pair is converted to a plain 0..99 number (tens*10 + ones) by an inlined bcd_byte_to_number: the low
+  pair (digits 1..0) is stored at Unk200a220+0xC and the high pair (digits 3..2) at Unk200a220+0x8 (r10
+  + oToolkit_Unk200a220_Ptr). The low 16 bits of the BCD value are computed but discarded, suggesting
+  a larger time/counter field (e.g. seconds/frames below the HHMM). r4-r7 are pushed/popped only to satisfy
+  the ABI; they are never used. No branch or flag outputs matter.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: saveMenu_readPlayTimeBcdFields_8132F78.
+  Reads a BCD-coded 4-digit counter (most plausibly the in-game clock, HHMM) and stores its two digit-pairs
+  as binary numbers in the Unk200a220 work structure.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: most plausibly the hours and
+  minutes of the play time; prepared for display.
 
   '
 evidence:
@@ -21,15 +32,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm36.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 29' --file leaves_farm_29.c sub_8132F78
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 29' --file leaves_farm_29.c
+    sub_8132F78
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8132F78
 
     ./wf verify --function sub_8132F78 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261009-043158-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261009-043158-verify-1)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -50,40 +62,63 @@ evidence:
   reproduce: grep -l '^08132f78 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is saveMenuTextGfx_8132F4C, which prepares the save menu text, so the function
-    belongs to the save menu subsystem.
+  detail: Its only listed caller is saveMenuTextGfx_8132F4C, which prepares the save menu text, so the
+    function belongs to the save menu subsystem.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132F78|saveMenu_readPlayTimeBcdFields_8132F78' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132F78|saveMenu_readPlayTimeBcdFields_8132F78'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It calls memory_bcd_8000D84, which the context describes as producing the packed-BCD play-time value used
-    by the play-time display.
+  detail: It calls memory_bcd_8000D84, which the context describes as producing the packed-BCD play-time
+    value used by the play-time display.
   refs:
   - cport/src/game/asm36.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It takes the upper 16 bits of the BCD result, converts each digit pair to a 0 to 99 number with tens*10
-    + ones, and stores the two pairs as words in the Unk200a220 structure.
+  detail: It takes the upper 16 bits of the BCD result, converts each digit pair to a 0 to 99 number with
+    tens*10 + ones, and stores the two pairs as words in the Unk200a220 structure.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story1 (first executed at game frame 9010; null deterministic): return:0: vram_bg@9011
-    x115, vram_obj@9011 x115, display_io@9012 x876, sound_io@9012 x146, screen@24 x62; return:1: vram_bg@9011 x115,
-    vram_obj@9011 x115, display_io@9012 x876, sound_io@9012 x146, screen@24 x62; skip: vram_bg@9011 x115, vram_obj@9011
-    x115, display_io@9011 x876, sound_io@9011 x146, screen@24 x62. Screenshots: Baseline shows the SAVE screen with
-    play time 00:08 (frames 24, 34, 54, 84). Patched frames show play time as 00: with the minute digits missing,
-    and the diff also marks the other stat rows. Verdict probable: The play time readout loses its minute digits,
-    which fits a BCD clock reader feeding that field, but the other rows also differ in the diff, so the effect
-    does not single out the meaning.'
+  detail: 'interventions on story1 (first executed at game frame 9010; null deterministic): return:0:
+    vram_bg@9011 x115, vram_obj@9011 x115, display_io@9012 x876, sound_io@9012 x146, screen@24 x62; return:1:
+    vram_bg@9011 x115, vram_obj@9011 x115, display_io@9012 x876, sound_io@9012 x146, screen@24 x62; skip:
+    vram_bg@9011 x115, vram_obj@9011 x115, display_io@9011 x876, sound_io@9011 x146, screen@24 x62. Screenshots:
+    Baseline shows the SAVE screen with play time 00:08 (frames 24, 34, 54, 84). Patched frames show play
+    time as 00: with the minute digits missing, and the diff also marks the other stat rows. Verdict probable:
+    The play time readout loses its minute digits, which fits a BCD clock reader feeding that field, but
+    the other rows also differ in the diff, so the effect does not single out the meaning.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_8132F78 --intervention return:0 --route story1 --frames 120
-  result: 'return:0: vram_bg@9011 x115, vram_obj@9011 x115, display_io@9012 x876, sound_io@9012 x146, screen@24
-    x62'
+  result: 'return:0: vram_bg@9011 x115, vram_obj@9011 x115, display_io@9012 x876, sound_io@9012 x146,
+    screen@24 x62'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8132F78
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_w4b_r9_c122 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(memory_bcd_8000D84) == 1 and arg(memory_bcd_8000D84, 0) == S2001c04.GameTimeFrames
+    round: 2
+  - when: '1'
+    then: after(S200A220.Unk_08) == ((result(memory_bcd_8000D84, 0) >> 28) & 15) * 10 + ((result(memory_bcd_8000D84,
+      0) >> 24) & 15)
+    round: 2
+  - when: '1'
+    then: after(S200A220.Unk_0c) == ((result(memory_bcd_8000D84, 0) >> 20) & 15) * 10 + ((result(memory_bcd_8000D84,
+      0) >> 16) & 15)
+    round: 2
 changes:
 - date: '2026-10-09'
   what: readable C replacement in cport/src/game/leaves_farm_29.c
@@ -94,8 +129,8 @@ changes:
   where: bn6f f5b08caa
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_29.c to cport/src/game/asm36.c by tools/layout.py (the regroup of
-    the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_29.c to cport/src/game/asm36.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -106,6 +141,13 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4045d948
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: saveMenu_readPlayTimeBcdFields_8132F78. Reads a BCD-coded 4-digit counter
+    (most plausibly the in-game clock, HHMM) and stores its two digit-pairs as binary numbers in the Unk200a220
+    work structure.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm36.c
 coverage:
 - battles1
@@ -116,12 +158,12 @@ coverage:
 - story2
 - story3
 open_questions:
-- Which counter lives at S2001c04+0x18 — the in-game clock (HHMM) is the best fit for the 2x2-digit split, but it
-  could be another 4-digit BCD display value
+- Which counter lives at S2001c04+0x18 — the in-game clock (HHMM) is the best fit for the 2x2-digit split,
+  but it could be another 4-digit BCD display value
 - What the discarded lower 16 bits of the BCD value represent (seconds? sub-tick?)
 - What Unk200a220+0x8/+0xC are consumed by (a HUD/menu time display is likely)
-- Why memory_bcd_8000D84 is called with the word loaded from +0x18 rather than the pointer being dereferenced here
-  — the helper's exact semantics
+- Why memory_bcd_8000D84 is called with the word loaded from +0x18 rather than the pointer being dereferenced
+  here — the helper's exact semantics
 sources:
 - tools/wf run convert-20261009-043158
 - tools/runtime_judge.py (intervene-pilot-20261215-150947; judged by Claude Haiku from the screenshots)
@@ -138,8 +180,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:fc3f6cd1250fc3ce

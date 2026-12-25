@@ -1,10 +1,12 @@
 name: ai_chargeShotAttackStep
 address: '0x080FFDAC'
 kind: function
-status: probable
-summary: 'Per-frame AI attack handler: on the first call it puts the object into a charge (anim 6, element
-  4) with a timer, and once the countdown reaches the cycle point it fires (anim 7 + sound 0xBA), aborting
-  with HitElement=0x10 if the timer runs out first.'
+status: confirmed
+summary: 'Per-frame AI step for a charge shot: on the first call (AttackElement 0) it sets AttackElement
+  to 4, starts charge animation 6, spawns a related effect object (kept in ScratchVar), sets counter time
+  12 and sets StepTimer to TimerOrCycles+15; later calls count StepTimer down and, when it reaches TimerOrCycles,
+  fire through ai_attackSpawnThreeAhead with animation 7 and sound 0xBA. When the countdown runs out it
+  advances the attack by writing 0x10 to HitElement and 0 to AttackElement.'
 interface: (r5 = battle object, r7 = AI attack vars struct) -> r0 = destroyed; sets AttackElement, CurAnim,
   ScratchVar, StepTimer, HitElement fields
 details: 'On entry it checks oAIAttackVars_AttackElement: if zero it starts the attack by writing element
@@ -14,7 +16,15 @@ details: 'On entry it checks oAIAttackVars_AttackElement: if zero it starts the 
   (i.e. 15 frames after charging) it calls sub_810007C (presumably spawning the projectile), sets CurAnim
   to 7 (fire pose) and plays sound effect 0xBA. If StepTimer instead counts down to 0 without reaching
   the cycle value, it writes 0x10 into oAIAttackVars_HitElement, ending/aborting the attack. The ScratchVar
-  from sub_80E71A0 and the exact behavior of sub_810007C are unverified.'
+  from sub_80E71A0 and the exact behavior of sub_810007C are unverified.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame AI attack handler: on the first
+  call it puts the object into a charge (anim 6, element 4) with a timer, and once the countdown reaches
+  the cycle point it fires (anim 7 + sound 0xBA), aborting with HitElement=0x10 if the timer runs out
+  first.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +41,49 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FFDAC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_chargeShotAttackStep
+  result: 9 predictions held on every call that met their condition (20 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 16 46; beastsp_r2b 1 2 3 16 18 47 72; beastsp_r3 16 80; beastsp_r4 1 2 34; scn_r3_boss1
+    1 2 16 42
+  predictions:
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer - 1 == AIAttackVars(r7).TimerOrCycles
+    then: calls(ai_attackSpawnThreeAhead) == 1 and any_arg(PlaySoundEffect, 0, 0xBA) and after(BattleObject(r5).CurAnim)
+      == 7
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0 or AIAttackVars(r7).StepTimer - 1 != AIAttackVars(r7).TimerOrCycles
+    then: calls(ai_attackSpawnThreeAhead) == 0 and not any_arg(PlaySoundEffect, 0, 0xBA)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 6
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(battle_spawnRelatedType4Object) == 1 and after(AIAttackVars(r7).ScratchVarWord) == result(battle_spawnRelatedType4Object,
+      0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(object_setCounterTime, 0) == 12
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).TimerOrCycles + 15
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1 and AIAttackVars(r7).StepTimer
+      - 1 != AIAttackVars(r7).TimerOrCycles
+    then: after(AIAttackVars(r7).HitElement) == 0x10 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).HitElement) == AIAttackVars(r7).HitElement
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -50,5 +103,12 @@ changes:
   what: rename sub_80FFDAC -> ai_chargeShotAttackStep
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame AI attack handler: on the first call it puts the object into a charge (anim
+    6, element 4) with a timer, and once the countdown reaches the cycle point it fires (anim 7 + sound
+    0xBA), aborting with HitElement=0x10 if the timer runs out first.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FFDAC

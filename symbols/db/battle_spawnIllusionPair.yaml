@@ -1,18 +1,25 @@
 name: battle_spawnIllusionPair
 address: '0x080BFD90'
 kind: function
-status: probable
-summary: Spawns two illusion/afterimage objects at the current battle object's position, mirroring selection
-  by facing.
+status: confirmed
+summary: Spawns a pair of illusion objects at the current battle object's X, with Y and Z each lowered
+  by 0x10000. Their parameters carry the object's flip and the argument r0, and differ between the two
+  copies.
 interface: (r0 = battle object (passed to object_getFlip)) -> void; r5 (current battle object) must be
   set by caller
-details: Reads the effective flip of the object, then builds a packed ID (base 0x141308 or 0x1308 plus
+details: 'Reads the effective flip of the object, then builds a packed ID (base 0x141308 or 0x1308 plus
   flip<<24 and the object/handle value<<16). It copies three words from the current object at offset 0x34
   (fixed-point x/y/z position) into r1-r3, subtracts 0x10000 (one unit) from r2 and r3, and calls spawnIllusionObject_80E33FA
   with r6=0x8108 and r7=0xF (first spawn) or 0x101000F (second spawn). Both spawns use the same position,
   so it emits a mirrored pair of visual-effect objects whose graphics/variant depends on which way the
   object faces. r0 at the call ends up as r5+0x40 (the pointer advanced past the three position words),
   which the callee presumably uses as a source-data pointer.
+
+
+  The summary before the check on recorded calls (2026-12-25): Spawns two illusion/afterimage objects
+  at the current battle object''s position, mirroring selection by facing.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +37,41 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BFD90
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnIllusionPair
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1; scn_c11_1 1; scn_hp_r11_bass 1; scn_l_r11_f13_2 1; scn_r4_boss1 1; scn_w4b_r9_c111
+    1
+  predictions:
+  - when: '1'
+    then: calls(spawnIllusionObject_80E33FA) == 2
+    round: 2
+  - when: '1'
+    then: arg(spawnIllusionObject_80E33FA, 1) == BattleObject(r5).XCoord and arg(spawnIllusionObject_80E33FA,
+      2) == (BattleObject(r5).YCoord - 0x10000) & 0xFFFFFFFF and arg(spawnIllusionObject_80E33FA, 3) ==
+      (BattleObject(r5).ZCoord - 0x10000) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: arg(spawnIllusionObject_80E33FA, 4) == ((result(object_getFlip, 0) << 24) + (r0 << 16) + 0x141308)
+      & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: any_arg(spawnIllusionObject_80E33FA, 4, ((result(object_getFlip, 0) << 24) + (r0 << 16) + 0x1308)
+      & 0xFFFFFFFF)
+    round: 2
+  - when: '1'
+    then: arg(spawnIllusionObject_80E33FA, 6) == 0x8108 and arg(spawnIllusionObject_80E33FA, 7) == 0xF
+    round: 2
+  - when: '1'
+    then: any_arg(spawnIllusionObject_80E33FA, 7, 0x101000F)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -47,5 +89,11 @@ changes:
   what: rename sub_80BFD90 -> battle_spawnIllusionPair
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns two illusion/afterimage objects at the current battle object''s position, mirroring
+    selection by facing.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BFD90

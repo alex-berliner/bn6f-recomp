@@ -1,10 +1,15 @@
 name: battleObject_tickPhaseAndUpdateShader_80BD064
 address: '0x080BD064'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_tickPhaseAndUpdateShader_80BD064. Runs the object''s current phase
-  handler, such as the blink out or the panel solid check, then updates the sprite color shader from its
-  facing direction.'
+  handler (phase 0: blink out; phase 4: wait, then check that the panel is solid), then updates the sprite''s
+  color shader from the object''s direction angle.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickPhaseAndUpdateShader_80BD064.
+  Runs the object''s current phase handler, such as the blink out or the panel solid check, then updates
+  the sprite color shader from its facing direction.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -29,6 +34,30 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD064|battleObject_tickPhaseAndUpdateShader_80BD064'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickPhaseAndUpdateShader_80BD064
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 18 19; scn_w4b_r9_c111 1 2 18 19
+  predictions:
+  - when: '1'
+    then: calls(battle_phaseBlinkOut) + calls(object_wait30ThenCheckPanelSolid) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(battle_phaseBlinkOut) == 1 and calls(object_wait30ThenCheckPanelSolid) == 0
+    round: 2
+  - when: BattleObject(r5).CurPhase == 4
+    then: calls(object_wait30ThenCheckPanelSolid) == 1 and calls(battle_phaseBlinkOut) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_setShaderFromDirectionAngle) == 1
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - Why the shader update follows each phase run is not stated in the context.
@@ -43,5 +72,12 @@ changes:
   what: rename sub_80BD064 -> battleObject_tickPhaseAndUpdateShader_80BD064
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickPhaseAndUpdateShader_80BD064. Runs the object''s current
+    phase handler, such as the blink out or the panel solid check, then updates the sprite color shader
+    from its facing direction.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BD064

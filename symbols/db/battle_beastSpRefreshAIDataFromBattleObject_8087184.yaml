@@ -3,9 +3,10 @@ address: '0x08087184'
 kind: function
 previous_names:
 - sub_8087184
-status: probable
-summary: Refreshes the Beast/SP (Beast-form Navi) AI's per-state attack vars from a copy of the actor's
-  BattleObject position/velocity fields.
+status: confirmed
+summary: 'Overworld update step that keeps a trail of the player''s recent positions in the structure
+  at r5: it shifts a history of X, Y, Z triples at r5+0x10..0x87 one 12-byte slot toward the end (nine
+  entries moved), then stores the overworld player''s current X, Y and Z in the first slot at r5+0x10..0x18.'
 interface: (r5 = AIData*, r10 = toolkit via r5) -> side effects only ; copies [r5+0x70..0x7c] -> [r5+0x7c..0x88],
   copies overworld player X/Y/Z into [r5+0x10..0x18]
 details: "- Pushes {r4-r7,lr}; sets r3=0x70 (source base on the AIData struct) and r4=0x7c (destination\
@@ -24,7 +25,9 @@ details: "- Pushes {r4-r7,lr}; sets r3=0x70 (source base on the AIData struct) a
   \ values per the contract (r2 is the\n    last word written from ReadOWPlayerObjectCoords and happens\
   \ to survive to exit; the routine\n    itself returns nothing of substance to its caller).\n  - No side\
   \ effects on EWRAM other than writing the AIData fields noted above. Joypad/AI timers\n    are not touched;\
-  \ this is a one-shot data refresh called from the Beast/SP AI tick.\n"
+  \ this is a one-shot data refresh called from the Beast/SP AI tick.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Refreshes the Beast/SP (Beast-form Navi) AI's per-state attack vars\
+  \ from a copy of the actor's BattleObject position/velocity fields.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -51,6 +54,37 @@ evidence:
 
     '
   result: beastsp, maps
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastSpRefreshAIDataFromBattleObject_8087184
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(u32(r5+0x1c)) == u32(r5+0x10) and after(u32(r5+0x20)) == u32(r5+0x14) and after(u32(r5+0x24))
+      == u32(r5+0x18)
+    round: 2
+  - when: '1'
+    then: after(u32(r5+0x4c)) == u32(r5+0x40) and after(u32(r5+0x50)) == u32(r5+0x44) and after(u32(r5+0x54))
+      == u32(r5+0x48)
+    round: 2
+  - when: '1'
+    then: after(u32(r5+0x7c)) == u32(r5+0x70) and after(u32(r5+0x80)) == u32(r5+0x74) and after(u32(r5+0x84))
+      == u32(r5+0x78)
+    round: 2
+  - when: '1'
+    then: after(u32(r5+0x10)) == OWPlayerObject.X and after(u32(r5+0x14)) == OWPlayerObject.Y and after(u32(r5+0x18))
+      == OWPlayerObject.Z
+    round: 2
+  - when: '1'
+    then: calls(ReadOWPlayerObjectCoords) == 1
+    round: 2
 open_questions:
 - 'Exact meaning of the [0x70..0x7c) -> [0x7c..0x88) copy: it looks like a snapshot of the'
 - AIData "AIState / AttackVars" region (offsets 0x80-0x9F per the struct) being copied into
@@ -71,3 +105,9 @@ changes:
   what: rename sub_8087184 -> battle_beastSpRefreshAIDataFromBattleObject_8087184
   where: bn6f 311f2abb
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Refreshes the Beast/SP (Beast-form Navi) AI''s per-state attack vars from a copy of the
+    actor''s BattleObject position/velocity fields.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,8 +1,9 @@
 name: object_updateAllPanelParameters
 address: '0x030078C8'
 kind: function
-status: probable
-summary: Recomputes battle board panel parameters for every panel coordinate on the field grid.
+status: confirmed
+summary: Recomputes the battle panel parameters for the whole panel array with 28 panel updates over columns
+  1 to 7 and rows 1 to 4, starting at (7,4).
 interface: () -> r0 = undefined; clobbers r4, r5
 details: 'Nested loops sweep the entire battle board: the inner loop takes r4 (first argument, likely
   x) from 7 down to 1 and the outer loop takes r5 (second argument, likely y) from 4 down to 1, calling
@@ -10,7 +11,18 @@ details: 'Nested loops sweep the entire battle board: the inner loop takes r4 (f
   0 suggests coordinate 0 is a border/edge column or row outside the playable 6x3 panel area, so the pass
   refreshes panel status (holes, grass, ice, etc.) across the field plus its frame. It takes no arguments
   and returns nothing meaningful; it is purely a bulk-refresh helper invoked after events that change
-  many panels at once.'
+  many panels at once.
+
+
+  The summary before the check on recorded calls (2026-12-25): Recomputes battle board panel parameters
+  for every panel coordinate on the field grid.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: going from (7,4) down to (1,1):
+  the order after the first call and the end point; that each of the 28 coordinates is visited exactly
+  once.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +37,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x030078C8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updateAllPanelParameters
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
+  predictions:
+  - when: '1'
+    then: calls(_object_updatePanelParameters) == 28
+    round: 2
+  - when: '1'
+    then: any_arg(_object_updatePanelParameters, 0, 1) and any_arg(_object_updatePanelParameters, 0, 7)
+      and not any_arg(_object_updatePanelParameters, 0, 0) and not any_arg(_object_updatePanelParameters,
+      0, 8)
+    round: 2
+  - when: '1'
+    then: any_arg(_object_updatePanelParameters, 1, 1) and any_arg(_object_updatePanelParameters, 1, 4)
+      and not any_arg(_object_updatePanelParameters, 1, 0) and not any_arg(_object_updatePanelParameters,
+      1, 5)
+    round: 2
+  - when: '1'
+    then: arg(_object_updatePanelParameters, 0) == 7 and arg(_object_updatePanelParameters, 1) == 4
+    round: 2
 coverage:
 - battle
 - battles1
@@ -58,5 +98,10 @@ changes:
   what: rename sub_30078C8 -> object_updateAllPanelParameters
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Recomputes battle board panel parameters for every panel coordinate on the field grid.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_30078C8

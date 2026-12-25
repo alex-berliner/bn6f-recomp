@@ -1,28 +1,67 @@
 name: sprite_computeTileOffsets
 address: '0x0811870C'
 kind: function
-status: probable
-summary: Computes tile-offset pairs for a composite sprite from an index into a small table
-interface: (r6 = object, r7 = out record from sub_81187DC) -> fills out r7+0xc/0xe with two 16-bit tile offsets
-details: Uses r6->0xf as a row index into byte_811873C (a table of paired base offsets) and r6->0x28 / r6->0x2c
-  as two multiplicands with stride 0x14 to derive final tile offsets stored at the record's +0xc and +0xe fields.
-  The record buffer is obtained via sub_81187DC, suggesting the high nibble of byte[2] picks one of several pre-allocated
-  OAM/build slots. Called immediately after sprite zeroing/shader setup, consistent with per-frame sprite rebuild.
+status: confirmed
+summary: 'Computes a position pair for a sprite: it multiplies the halfwords at r6+0x28 and r6+0x2C by
+  20 and adds a base pair taken from a small ROM table by the byte at r6+0x0F. The two results go to +0x0C
+  and +0x0E of the record returned by battle_getSubRecordByNibbleSelector_81187DC.'
+interface: (r6 = object, r7 = out record from sub_81187DC) -> fills out r7+0xc/0xe with two 16-bit tile
+  offsets
+details: 'Uses r6->0xf as a row index into byte_811873C (a table of paired base offsets) and r6->0x28
+  / r6->0x2c as two multiplicands with stride 0x14 to derive final tile offsets stored at the record''s
+  +0xc and +0xe fields. The record buffer is obtained via sub_81187DC, suggesting the high nibble of byte[2]
+  picks one of several pre-allocated OAM/build slots. Called immediately after sprite zeroing/shader setup,
+  consistent with per-frame sprite rebuild.
+
+
+  The summary before the check on recorded calls (2026-12-25): Computes tile-offset pairs for a composite
+  sprite from an index into a small table
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: composite sprite.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
-  detail: byte_811873C holds 4 paired bytes (offsets) selected by r6->0xf doubled as word index; r6->0x28 and r6->0x2c
-    each multiplied by 0x14 then added to a byte of the selected pair; Results stored as halfwords at r7+0xc and
-    r7+0xe - typical OAM tile-offset fields; Caller first calls sprite_setAlpha_8002c7a and sprite_zeroColorShader
-    then this, fitting per-frame sprite rebuild flow; sub_81187DC picks a record by high nibble of byte[2], indicating
-    a multi-slot OAM entry pool
+  detail: byte_811873C holds 4 paired bytes (offsets) selected by r6->0xf doubled as word index; r6->0x28
+    and r6->0x2c each multiplied by 0x14 then added to a byte of the selected pair; Results stored as
+    halfwords at r7+0xc and r7+0xe - typical OAM tile-offset fields; Caller first calls sprite_setAlpha_8002c7a
+    and sprite_zeroColorShader then this, fitting per-frame sprite rebuild flow; sub_81187DC picks a record
+    by high nibble of byte[2], indicating a multi-slot OAM entry pool
   refs:
   - bn6f/asm/asm32.s:22186
   - 0x08118550 sub_8118550
   - 0x081187DC sub_81187DC
   reproduce: python3 tools/asmcat.py 0x0811870C
-  result: 'proposed by minimax/MiniMax-M3, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
-    investigate-20261021-023329'
+  result: 'proposed by minimax/MiniMax-M3, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run
+    wf investigate investigate-20261021-023329'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_computeTileOffsets
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: after(u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0) + 0x0c)) == ((u16(r6 + 0x28)
+      * 20 + u8(0x0811873C + u8(r6 + 0x0f) * 2)) & 0xffff)
+    round: 2
+  - when: '1'
+    then: after(u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0) + 0x0e)) == ((u16(r6 + 0x2c)
+      * 20 + u8(0x0811873D + u8(r6 + 0x0f) * 2)) & 0xffff)
+    round: 2
+  - when: '1'
+    then: calls(battle_getSubRecordByNibbleSelector_81187DC) == 1
+    round: 2
+  - when: '1'
+    then: stores() <= 4 and unchanged(u32(r6 + 0x28), u32(r6 + 0x2c))
+    round: 2
 open_questions:
 - What is the 0x14 stride exactly? Tile count? Sprite-pair stride?
 - What do r6->0x28 and r6->0x2c semantically represent (frame index, pose, direction)?
@@ -43,5 +82,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Computes tile-offset pairs for a composite sprite from an index into a small table'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811870C

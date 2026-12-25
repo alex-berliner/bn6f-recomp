@@ -3,9 +3,11 @@ address: '0x08133228'
 kind: function
 previous_names:
 - sub_8133228
-status: probable
-summary: Initializes the chip-select screen state from the overlay's "submenu open" branch, building the
-  chip pack, decompressing screen assets, and switching state to view 4.
+status: confirmed
+summary: 'Sets up the battle chip-select screen: clears graphics, sets the display control, starts a screen
+  fade, resets the eStruct records and screen state, and builds the chip pack from the folder (in some
+  cases also the chip search table, then clearing r5+2). It switches the screen state at r5+1 to view
+  4 and returns 4.'
 interface: '(r5 = BattleState-like overlay state, r10 = Toolkit) -> r0 = 4 ; side effects: zeroes large
   IWRAM buffers, clears BG tile data, kicks off the chip-pack/chip-search table builds, runs a chatbox
   script, runs the "Battle Start" script, and sets r5->curSubscreen = 4.'
@@ -32,7 +34,11 @@ details: "- Calls ZeroFillGFX30025c0 to reset the toolkit's 0x2000-byte BG tile 
   \ list\" sentinel in the toolkit queue). Otherwise fall back to loc_81332D6 (chatbox path).\n- Tail:\
   \ sub_81340AC, sub_81340DC; if no submenu, also runs battleObject_handleMoveAlignment_81352A0(word_202A020,\
   \ byte_8133154, 0xA5, 0x28, 4) and registerBattleStartScript_81355EC. Finally calls battle_setFieldsFromObj_81340FC\
-  \ and writes 4 into r5[1] before popping.\n"
+  \ and writes 4 into r5[1] before popping.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Initializes the chip-select screen state from the overlay's \"submenu open\" branch, building the\
+  \ chip pack, decompressing screen assets, and switching state to view 4.\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-25: (and, on a fresh opening, ...) — what makes an opening\
+  \ fresh.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -63,6 +69,48 @@ evidence:
   note: 'Proposed name (pending rename): battle_initChipSelectFromOverlay_8133228
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initChipSelectFromOverlay_8133228
+  result: 10 predictions held on every call that met their condition (4 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; story8 1; story9 1
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 1)) == 4 and calls(screen_initData_8133EC0) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == 4
+    round: 2
+  - when: '1'
+    then: calls(ZeroFillGFX30025c0) >= 1
+    round: 2
+  - when: '1'
+    then: after(RenderInfo.LCDControl) == 0x1F40
+    round: 2
+  - when: '1'
+    then: any_arg(SetScreenFade, 0, 8) and any_arg(SetScreenFade, 1, 0x10)
+    round: 2
+  - when: '1'
+    then: calls(battle_resetEStructRecords_8046664) >= 1
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x64)) == 0 and after(u32(r5 + 0x5c)) == 0xFFFF
+    round: 2
+  - when: calls(buildChipSearchTable_811FE7C) > 0
+    then: calls(battle_buildChipPackFromFolderEntries_811FCB8) == 1
+    round: 2
+  - when: calls(buildChipSearchTable_811FE7C) > 0
+    then: after(u8(r5 + 2)) == 0
+    round: 2
+  - when: calls(buildChipSearchTable_811FE7C) == 0
+    then: calls(battle_buildChipPackFromFolderEntries_811FCB8) == 1
+    round: 2
 open_questions:
 - Exact identity of the r5 struct (chip-select screen struct vs. a battle-overlay wrapper). The wide offset
   range 0xE..0x64 plus the writing of 0x4 into r5[1] strongly suggests a per-screen state whose top byte
@@ -83,3 +131,9 @@ changes:
   what: rename sub_8133228 -> battle_initChipSelectFromOverlay_8133228
   where: bn6f f491ae79
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes the chip-select screen state from the overlay''s "submenu open" branch, building
+    the chip pack, decompressing screen assets, and switching state to view 4.'
+  where: recomp
+  tool: tools/func_claims.py promote

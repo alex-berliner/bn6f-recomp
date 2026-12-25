@@ -1,11 +1,21 @@
 name: battle_aiSetAttackBOrAttack9_810C7B6
 address: '0x0810C7B6'
 kind: function
-status: probable
-summary: 'Proposed name: battle_aiSetAttackBOrAttack9_810C7B6. If ExtraVars is 0 and the actor search
-  (0x60, 0x25, 0x2A) counts none, sets Damage from a per-version table, ExtraDamage to 10, attack 0xB
-  and ExtraVars to 1. Otherwise sets CurAnim to 0, StepTimer to 120 (240 if object flags & 0xA000), attack
-  9 and AI ScriptId 4.'
+status: confirmed
+summary: 'Proposed name: battle_aiSetAttackBOrAttack9_810C7B6. Picks a battle AI''s next attack: if the
+  object''s ExtraWord60 is 0 and the actor search (0x60, 0x25, 0x2A) counts none, sets Damage, sets ExtraDamage
+  to 10, starts attack 0xB and sets ExtraWord60 to 1. Otherwise it sets CurAnim to 0, sets StepTimer to
+  120 (240 if the object flags have any of 0xA000) and starts attack 9.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_aiSetAttackBOrAttack9_810C7B6.
+  If ExtraVars is 0 and the actor search (0x60, 0x25, 0x2A) counts none, sets Damage from a per-version
+  table, ExtraDamage to 10, attack 0xB and ExtraVars to 1. Otherwise sets CurAnim to 0, StepTimer to 120
+  (240 if object flags & 0xA000), attack 9 and AI ScriptId 4.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Damage comes from a per-version
+  table; sets the AI script id to 4.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -39,6 +49,43 @@ evidence:
   date: '2026-12-22'
   detail: At loc_810C7E4, r2 becomes 1 if flags & 0xA000 is nonzero. StepTimer is the byte_810C814 value
     (0x78 for all six entries) shifted left by r2, followed by attack 9 and ScriptId 4.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiSetAttackBOrAttack9_810C7B6
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 3 4
+  predictions:
+  - when: '1'
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == (0xB if BattleObject(r5).ExtraWord60
+      == 0 and result(FindBattleActorsWithNonzeroParam_ReturnCountAndSum, 0) == 0 else 9)
+    round: 2
+  - when: BattleObject(r5).ExtraWord60 == 0
+    then: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) == 1 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,
+      0) == 0x60 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum, 1) == 0x25 and arg(FindBattleActorsWithNonzeroParam_ReturnCountAndSum,
+      2) == 0x2A
+    round: 2
+  - when: BattleObject(r5).ExtraWord60 != 0
+    then: calls(FindBattleActorsWithNonzeroParam_ReturnCountAndSum) == 0 and arg(object_setAttack0, 0)
+      == 9
+    round: 2
+  - when: any_arg(object_setAttack0, 0, 0xB)
+    then: after(AIAttackVars(r7).ExtraDamage) == 10 and after(BattleObject(r5).ExtraWord60) == 1
+    round: 2
+  - when: any_arg(object_setAttack0, 0, 0xB)
+    then: after(AIAttackVars(r7).Damage) > 0 and after(AIAttackVars(r7).Damage) < 256
+    round: 2
+  - when: any_arg(object_setAttack0, 0, 9)
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 2
+  - when: any_arg(object_setAttack0, 0, 9)
+    then: after(AIAttackVars(r7).StepTimer) == (240 if result(object_getFlag, 0) & 0xA000 else 120)
+    round: 2
 open_questions:
 - What attacks 0xB and 9 do, what the call's arguments select, and where ExtraVars is cleared are not
   shown.
@@ -65,5 +112,13 @@ changes:
   what: rename sub_810C7B6 -> battle_aiSetAttackBOrAttack9_810C7B6
   where: bn6f e130869b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_aiSetAttackBOrAttack9_810C7B6. If ExtraVars is 0 and the actor
+    search (0x60, 0x25, 0x2A) counts none, sets Damage from a per-version table, ExtraDamage to 10, attack
+    0xB and ExtraVars to 1. Otherwise sets CurAnim to 0, StepTimer to 120 (240 if object flags & 0xA000),
+    attack 9 and AI ScriptId 4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810C7B6

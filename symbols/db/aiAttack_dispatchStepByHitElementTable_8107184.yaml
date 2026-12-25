@@ -1,10 +1,20 @@
 name: aiAttack_dispatchStepByHitElementTable_8107184
 address: '0x08107184'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_dispatchStepByHitElementTable_8107184. Reads the HitElement byte of
-  the attack vars and calls the attack step handler found at that offset in a table of ten code addresses,
-  then restores R7.'
+status: confirmed
+summary: 'Proposed name: aiAttack_dispatchStepByHitElementTable_8107184. Runs the current step of an AI
+  attack: the HitElement byte of the attack vars (r7) selects one of ten step handlers by byte offset
+  (0 to 0x24), including choose and reserve panel (0), move there (4), charge strike (0x10), element charge
+  (0x14), panel strike (0x1c), charged attack (0x20) and step attack (0x24), which is called. R7 is preserved.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchStepByHitElementTable_8107184.
+  Reads the HitElement byte of the attack vars and calls the attack step handler found at that offset
+  in a table of ten code addresses, then restores R7.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sweep handler at offset 8;
+  element step handler at offset 0xc; front strike handler at offset 0x18.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
@@ -46,6 +56,42 @@ evidence:
     around the call, as the original pop {r7,pc} does.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchStepByHitElementTable_8107184
+  result: 8 predictions held on every call that met their condition (20 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai17 1 2 3 5 6 8 9 19 20 40 41 61 62 74 75 95 96 116 117 130
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(aiAttack_moveToTargetPanelTick_810721C) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_attackChoosePanelAndReserve) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0x10
+    then: calls(ai_attackChargeStrike) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0x14
+    then: calls(ai_attackStepElementCharge) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0x1c
+    then: calls(ai_attackPanelStrikeStep) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0x20
+    then: calls(ai_tickChargedAttack) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0x24
+    then: calls(ai_updateStepAttack) == 1
+    round: 2
+  - when: '1'
+    then: out(r7) == r7
+    round: 2
 open_questions:
 - The table is a separate dispatcher from aiAttack_runHitElementStepHandler_8106ECE, which uses seven
   entries, so the reason for two dispatch tables is not shown in the context.
@@ -69,5 +115,12 @@ changes:
   what: rename sub_8107184 -> aiAttack_dispatchStepByHitElementTable_8107184
   where: bn6f ef32f2a9
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_dispatchStepByHitElementTable_8107184. Reads the HitElement byte
+    of the attack vars and calls the attack step handler found at that offset in a table of ten code addresses,
+    then restores R7.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8107184

@@ -1,9 +1,11 @@
 name: navicust_stateWaitFramesThenAdvance
 address: '0x08136A74'
 kind: function
-status: probable
-summary: 'Navi Customizer screen state handler: counts ~32 frames, optionally runs a text script once,
-  then moves to state 0x2C and redraws the board.'
+status: confirmed
+summary: Navi Customizer screen state handler that waits until the frame timer at r5+0x12 reaches 0x20,
+  then runs a text script (chatbox_runScript_803FD9C_on_eTextScript201D280 with r0 = 1) unless the byte
+  at r5+0 is 0x28, sets the state byte at r5+3 to 0x2C, redraws the board and resets the timer. Every
+  call clears the byte at r5+0x13 and returns 0.
 interface: (r0 = unused/overwritten, r5 = navi-cust screen state struct) -> r0 = 0; updates [r5+0x03]
   state id, [r5+0x12] timer, [r5+0x13] flag
 details: 'r5 points to the navi-cust screen state/task struct (state id at +0, phase at +3, frame counter
@@ -12,7 +14,13 @@ details: 'r5 points to the navi-cust screen state/task struct (state id at +0, p
   then sets phase +3 to 0x2C, calls navicust_drawBoardTilemap(0) to refresh the grid, and clears the timer.
   The +0x13 byte is reset to 0 every call, likely a one-shot/subflag consumed elsewhere. With script 1
   skipped only in mode 0x28, this reads as a timed delay state that (re)displays a message before handing
-  control to the next state.'
+  control to the next state.
+
+
+  The summary before the check on recorded calls (2026-12-25): Navi Customizer screen state handler: counts
+  ~32 frames, optionally runs a text script once, then moves to state 0x2C and redraws the board.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +37,44 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_stateWaitFramesThenAdvance
+  result: 8 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 32 64; beastsp_r11 1 32; beastsp_r2a 32; beastsp_r2b 1 32; beastsp_r6 1 32; beastsp_r8
+    1 32
+  predictions:
+  - when: u8(r5+0x12) >= 0x1f
+    then: after(u8(r5+3)) == 0x2c
+    round: 2
+  - when: u8(r5+0x12) < 0x1f
+    then: after(u8(r5+0x12)) == u8(r5+0x12) + 1 and unchanged(u8(r5+3))
+    round: 2
+  - when: '1'
+    then: calls(chatbox_runScript_803FD9C_on_eTextScript201D280) == (u8(r5+0x12) >= 0x1f and u8(r5) !=
+      0x28)
+    round: 2
+  - when: u8(r5+0x12) >= 0x1f and u8(r5) != 0x28
+    then: arg(chatbox_runScript_803FD9C_on_eTextScript201D280, 0) == 1
+    round: 2
+  - when: '1'
+    then: calls(navicust_drawBoardTilemap) == (u8(r5+0x12) >= 0x1f)
+    round: 2
+  - when: u8(r5+0x12) >= 0x1f
+    then: after(u8(r5+0x12)) == 0
+    round: 2
+  - when: '1'
+    then: after(u8(r5+0x13)) == 0
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -46,5 +92,11 @@ changes:
   what: rename sub_8136A74 -> navicust_stateWaitFramesThenAdvance
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Navi Customizer screen state handler: counts ~32 frames, optionally runs a text script
+    once, then moves to state 0x2C and redraws the board.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8136A74

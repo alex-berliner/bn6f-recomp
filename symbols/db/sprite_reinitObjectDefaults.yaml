@@ -1,18 +1,26 @@
 name: sprite_reinitObjectDefaults
 address: '0x080E3824'
 kind: function
-status: probable
-summary: Re-initializes a battle object's sprite to its default resources and returns it to normal state-update
-  processing.
+status: confirmed
+summary: 'Re-initializes a battle object''s sprite: places the object on its panel at height 0, loads
+  its default sprite (sprite_load with 0x80, 0x10, 0x1F) with animation 0, palette 0, no shadow and the
+  object''s flip, and makes it visible. It then puts the object in the update state (CurState 4, action
+  and phase cleared), returning 4.'
 interface: (r5 = battle object pointer, no register args) -> r0 = CUR_STATE_UPDATE constant stored to
   object state; no return value used
-details: Operating on the object in r5, it recomputes pixel coordinates from panel position, zeroes the
+details: 'Operating on the object in r5, it recomputes pixel coordinates from panel position, zeroes the
   Z/height halfword, loads sprite resource (0x80, 0x10, 0x1f) plus its animation data, and clears the
   shadow flag. It then sets object flag bit 2, resets current animation (and its copy) to 0, re-applies
-  palette 0, and re-applies the object's facing via object_getFlip/sprite_setFlip. Finally it writes the
-  CUR_STATE_UPDATE constant into oBattleObject_CurStateActionPhaseAndPhaseInitialized, handing the object
-  back to the normal per-frame update path. This reads as the 'restore default appearance/state' step,
-  e.g. after a temporary form or transform ends.
+  palette 0, and re-applies the object''s facing via object_getFlip/sprite_setFlip. Finally it writes
+  the CUR_STATE_UPDATE constant into oBattleObject_CurStateActionPhaseAndPhaseInitialized, handing the
+  object back to the normal per-frame update path. This reads as the ''restore default appearance/state''
+  step, e.g. after a temporary form or transform ends.
+
+
+  The summary before the check on recorded calls (2026-12-25): Re-initializes a battle object''s sprite
+  to its default resources and returns it to normal state-update processing.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +37,50 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E3824
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_reinitObjectDefaults
+  result: 10 predictions held on every call that met their condition (6 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r6 1 2; scn_c11_6 1; scn_c12_1 1; scn_w4b_r9_c121 1
+  predictions:
+  - when: '1'
+    then: after(u32(r5 + 8)) == 4
+    round: 2
+  - when: '1'
+    then: arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load, 2) == 0x1F
+    round: 2
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Z16) == 0
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).CurAnim) == 0 and after(BattleObject(r5).CurAnimCopy) == 0 and arg(sprite_setAnimation,
+      0) == 0
+    round: 2
+  - when: '1'
+    then: arg(sprite_setPalette, 0) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_noShadow) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_getFlip) == 1 and calls(sprite_setFlip) == 1 and arg(sprite_setFlip, 0) == result(object_getFlip,
+      0)
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Flags) & 2 == 2
+    round: 2
+  - when: '1'
+    then: out(r0) == 4
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -48,5 +100,11 @@ changes:
   what: rename sub_80E3824 -> sprite_reinitObjectDefaults
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Re-initializes a battle object''s sprite to its default resources and returns it to normal
+    state-update processing.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E3824

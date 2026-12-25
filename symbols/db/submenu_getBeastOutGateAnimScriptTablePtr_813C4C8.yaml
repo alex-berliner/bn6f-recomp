@@ -3,9 +3,9 @@ address: '0x0813C4C8'
 kind: function
 previous_names:
 - sub_813C4C8
-status: probable
-summary: Returns a per-CSV beast-out gate-animation row-script table for one of the three supported PETs
-  based on which key item the player owns.
+status: confirmed
+summary: Returns in r1 a byte table chosen by the value CheckKeyItem returns for key item 0x71, taken
+  from the pointer list at 0x813C4DC. It only reads.
 interface: 'in: r10 = toolkit (for CheckKeyItem lookup) ; out: r1 = pointer into a row-script byte table
   ; side effects: reads key-item 0x71 ("BeastLink/Beast Out upgrade") via CheckKeyItem'
 details: "- r0 is loaded with the key-item id `0x71` (\"SkillSwrd\"? Placeholder - it is the unlock key\
@@ -24,7 +24,11 @@ details: "- r0 is loaded with the key-item id `0x71` (\"SkillSwrd\"? Placeholder
   \ during a Beast Out / un-Beast transition.\n  - The function is tail-call shaped (`push {lr}` / `pop\
   \ {pc}` with no other stack work); it can be safely called as if it returned the row-script pointer\
   \ in r1.\n  - Contract declares `out=['r1', 'r4', 'r5', 'r6', 'r7']`; r4-r7 are never actually written\
-  \ here — the contract just notes they are preserved (caller-saved / untouched).\n"
+  \ here — the contract just notes they are preserved (caller-saved / untouched).\n\nThe summary before\
+  \ the check on recorded calls (2026-12-25): Returns a per-CSV beast-out gate-animation row-script table\
+  \ for one of the three supported PETs based on which key item the player owns.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-25: Beast Out gate-animation row-script (what the\
+  \ tables are); the third table, for a CheckKeyItem value of 2.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -50,6 +54,36 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_getBeastOutGateAnimScriptTablePtr_813C4C8
+  result: 6 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: out(r1) == u32(0x813C4DC + 4 * result(CheckKeyItem, 0))
+    round: 2
+  - when: '1'
+    then: calls(CheckKeyItem) == 1 and arg(CheckKeyItem, 0) == 0x71
+    round: 2
+  - when: result(CheckKeyItem, 0) == 0
+    then: out(r1) == 0x813C4E8
+    round: 2
+  - when: result(CheckKeyItem, 0) == 1
+    then: out(r1) == 0x813C51C
+    round: 2
+  - when: result(CheckKeyItem, 0) <= 2
+    then: u8(out(r1)) == 0x1D
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - The exact PET-to-table mapping (which PET corresponds to table index 0/1/2) and the meaning of the row
   bytes are not derivable from this function alone; correlating the byte opcodes with the per-PET cross-cut
@@ -66,3 +100,9 @@ changes:
   what: rename sub_813C4C8 -> submenu_getBeastOutGateAnimScriptTablePtr_813C4C8
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns a per-CSV beast-out gate-animation row-script table for one of the three supported
+    PETs based on which key item the player owns.'
+  where: recomp
+  tool: tools/func_claims.py promote

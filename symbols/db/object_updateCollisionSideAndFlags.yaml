@@ -1,9 +1,10 @@
 name: object_updateCollisionSideAndFlags
 address: '0x080DFCE0'
 kind: function
-status: probable
-summary: Battle-object update that repositions the object's collision region and rewrites its self-collision
-  type flags based on a stored sub-state in ExtraVars.
+status: confirmed
+summary: 'Keeps a battle object''s hitbox in front of its related object and drives it by the request
+  in ExtraWord60: 1 or 2 turns on collision region 1 with collision type flags set and then consumes the
+  request, while 0 clears the region. It then highlights the panels the collision covers.'
 interface: (r5 = battle object) -> r0 = collision data pointer from object_setCollisionRegion; no meaningful
   flags
 details: 'Works on the battle object in r5. It first clears bits 0x3000 of CollisionData_SelfCollisionTypeFlags
@@ -12,7 +13,18 @@ details: 'Works on the battle object in r5. It first clears bits 0x3000 of Colli
   1 and sets flag 0x1000; 2 sets region 1 and sets flag 0x2000; any other value changes nothing. Cases
   1 and 2 reset ExtraVars to 0, making this a one-shot state transition. Finally it calls object_highlightCurrentCollisionPanels,
   typical for objects whose panel occupancy must be redrawn, e.g. a trap/panel-effect object moving onto
-  the enemy side.'
+  the enemy side.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-object update that repositions the
+  object''s collision region and rewrites its self-collision type flags based on a stored sub-state in
+  ExtraVars.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: with that request''s collision
+  type flags (only that the flags are non-zero afterwards was tested).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +41,39 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DFCE0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updateCollisionSideAndFlags
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 46 47 585 586
+  predictions:
+  - when: '1'
+    then: calls(object_setCollisionRegion) == (BattleObject(r5).ExtraWord60 in [1, 2])
+    round: 2
+  - when: BattleObject(r5).ExtraWord60 in [1, 2]
+    then: arg(object_setCollisionRegion, 0) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_clearCollisionRegion) == (BattleObject(r5).ExtraWord60 == 0)
+    round: 2
+  - when: BattleObject(r5).ExtraWord60 in [1, 2]
+    then: after(BattleObject(r5).ExtraWord60) == 0
+    round: 2
+  - when: BattleObject(r5).ExtraWord60 in [1, 2]
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).SelfCollisionTypeFlags) != 0
+    round: 2
+  - when: '1'
+    then: calls(object_placeInFrontOfRelated) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_highlightCurrentCollisionPanels) == 1
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -47,5 +92,11 @@ changes:
   what: rename sub_80DFCE0 -> object_updateCollisionSideAndFlags
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object update that repositions the object''s collision region and rewrites its
+    self-collision type flags based on a stored sub-state in ExtraVars.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DFCE0

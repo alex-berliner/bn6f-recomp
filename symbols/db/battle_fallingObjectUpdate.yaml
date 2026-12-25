@@ -1,9 +1,10 @@
 name: battle_fallingObjectUpdate
 address: '0x080CCCBC'
 kind: function
-status: probable
-summary: 'Per-frame update for a battle object: dispatches a handler from a 3-entry table indexed by the
-  object''s current action, then advances its sprite.'
+status: confirmed
+summary: 'Per-frame update of a falling battle object: by CurAction it runs the fall-and-land step that
+  spawns its hit region (0), sets the animation and action (4) or destroys it when the animation ends
+  (8), then updates its sprite.'
 interface: (r5 = battle object ptr) -> r0 = object_updateSprite result/flags; uses lr as a plain register
   (mov lr, pc) for the dispatched call
 details: 'Reads oBattleObject_CurAction from the object at r5, indexes the table at off_80CCCD4 with it,
@@ -12,7 +13,13 @@ details: 'Reads oBattleObject_CurAction from the object at r5, indexes the table
   it to return; afterwards it unconditionally calls object_updateSprite to advance the object''s animation.
   The table reference to battle_fallingObjectLandSpawnRegion identifies this as the falling-object battle
   object''s state machine. Quirk: the dispatched handlers are ARM/Thumb interwork calls via bx, and r0
-  is left holding the action index used for the lookup.'
+  is left holding the action index used for the lookup.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object: dispatches
+  a handler from a 3-entry table indexed by the object''s current action, then advances its sprite.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -27,6 +34,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CCCBC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_fallingObjectUpdate
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_pg_r9_1 1 2 25 26 27 66
+  predictions:
+  - when: '1'
+    then: calls(battle_fallingObjectLandSpawnRegion) == (BattleObject(r5).CurAction == 0)
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_setCurAnimAndAction) >= 1 and calls(battle_fallingObjectLandSpawnRegion) == 0
+    round: 2
+  - when: '1'
+    then: calls(battleObject_destroyWhenAnimEnds_80CCD30) == (BattleObject(r5).CurAction == 8)
+    round: 2
+  - when: '1'
+    then: calls(object_updateSprite) == 1
+    round: 2
 open_questions:
 - what sub_80CCD24 and sub_80CCD30 do (the other two action states, e.g. falling/despawn)
 - what sub_80CCC68 does — whether it spawns this object and with which actions 1–2
@@ -41,5 +72,11 @@ changes:
   what: rename sub_80CCCBC -> battle_fallingObjectUpdate
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a battle object: dispatches a handler from a 3-entry table indexed
+    by the object''s current action, then advances its sprite.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CCCBC

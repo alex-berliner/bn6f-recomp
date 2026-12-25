@@ -1,15 +1,22 @@
 name: battle_attackTimerExpireExit
 address: '0x08109EE4'
 kind: function
-status: probable
-summary: Counts down the object's AI attack StepTimer and, once it hits zero, leaves the attack state.
+status: confirmed
+summary: Counts down the AI attack's StepTimer by one each call and, on the call where it reaches zero,
+  leaves the attack state. It is used to end an attack after a set number of frames.
 interface: (r7 = battle object with oAIAttackVars) -> r0 = decremented StepTimer; flags from the BNE,
   no return value
-details: Loads the halfword oAIAttackVars_StepTimer from the object at r7, decrements it, stores it back,
+details: 'Loads the halfword oAIAttackVars_StepTimer from the object at r7, decrements it, stores it back,
   and if the result is nonzero returns immediately; when the timer reaches zero it calls object_exitAttackState
-  to end the object's attack state. It is a one-shot per-frame tick handler, same pattern as battle_attackTimerTick_8109CBC,
-  so it is a state-handler function invoked via the object's action dispatch table rather than called
+  to end the object''s attack state. It is a one-shot per-frame tick handler, same pattern as battle_attackTimerTick_8109CBC,
+  so it is a state-handler function invoked via the object''s action dispatch table rather than called
   directly. No other fields or structures are touched.
+
+
+  The summary before the check on recorded calls (2026-12-25): Counts down the object''s AI attack StepTimer
+  and, once it hits zero, leaves the attack state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -24,6 +31,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08109EE4
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_attackTimerExpireExit
+  result: 4 predictions held on every call that met their condition (10 different calls from 5 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 53; beastsp_r2b 1 53; beastsp_r6 1 53; scn_nv_r2_dust2 1 53; scn_st_r11_ed 1 53
+  predictions:
+  - when: '1'
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF
+    round: 2
+  - when: '1'
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).StepTimer == 1)
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(BattleObject(r5).CurAnim) == 0 and changed(BattleObject(r5).CurAction)
+    round: 2
+  - when: AIAttackVars(r7).StepTimer != 1
+    then: unchanged(BattleObject(r5).CurAction, BattleObject(r5).CurAnim) and stores() <= 2
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -42,5 +73,11 @@ changes:
   what: rename sub_8109EE4 -> battle_attackTimerExpireExit
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Counts down the object''s AI attack StepTimer and, once it hits zero, leaves the attack
+    state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8109EE4

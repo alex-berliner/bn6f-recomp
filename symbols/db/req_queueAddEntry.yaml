@@ -1,10 +1,10 @@
 name: req_queueAddEntry
 address: '0x0813BA08'
 kind: function
-status: probable
-summary: Scans oToolkit_Unk2004190 for the first of up to 49 8-byte request slots with a zero halfword
-  flag, writes the caller's halfword tag at +0 and four byte params at +3..+6, and returns the slot index
-  (loop counter) in r0.
+status: confirmed
+summary: 'Queues a request in the table at Toolkit.Unk2004190: it takes the first 8-byte slot whose halfword
+  at +0 is zero, writes the tag from r0 there and the bytes from r1-r4 at +3 to +6, and returns that slot''s
+  index.'
 interface: (r0 = halfword tag, r1-r4 = byte params) -> r0 = slot index filled (nonzero/garbage on queue
   full); flags not meaningful
 details: 'Reads the pointer at toolkit+Unk2004190 offset and walks up to 0x31 (49) entries of 8 bytes
@@ -13,7 +13,14 @@ details: 'Reads the pointer at toolkit+Unk2004190 offset and walks up to 0x31 (4
   r4 at +6 as bytes; bytes +2 and +7 are left untouched. On success it returns the loop counter r1, i.e.
   the index of the slot that was filled; if the scan exhausts all 49 slots it falls through with r0 still
   holding the last (nonzero) flag halfword, so a zero return only unambiguously means slot 0. Args are
-  spilled to the stack first since r4-r7 are used as scratch.'
+  spilled to the stack first since r4-r7 are used as scratch.
+
+
+  The summary before the check on recorded calls (2026-12-25): Scans oToolkit_Unk2004190 for the first
+  of up to 49 8-byte request slots with a zero halfword flag, writes the caller''s halfword tag at +0
+  and four byte params at +3..+6, and returns the slot index (loop counter) in r0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +41,44 @@ evidence:
     fits a `req` purpose. Name `req_queueAddEntry` is okay but the summary''s ''four byte parameters''
     and return semantics need tightening.; run wf investigate investigate-20261018-222121; proposed by
     Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check req_queueAddEntry
+  result: 7 predictions held on every call that met their condition (12 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 4; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1 25 27; beastsp_r8
+    1; beastsp_r9 1 3
+  predictions:
+  - when: u16(Toolkit.Unk2004190_Ptr) == 0
+    then: out(r0) == 0
+    round: 2
+  - when: u16(Toolkit.Unk2004190_Ptr) != 0 and u16(Toolkit.Unk2004190_Ptr + 8) == 0
+    then: out(r0) == 1
+    round: 2
+  - when: out(r0) > 0 and out(r0) < 49
+    then: u16(Toolkit.Unk2004190_Ptr + out(r0)*8) == 0 and u16(Toolkit.Unk2004190_Ptr + (out(r0)-1)*8)
+      != 0
+    round: 2
+  - when: out(r0) < 49
+    then: after(u16(Toolkit.Unk2004190_Ptr + out(r0)*8)) == (r0 & 0xFFFF)
+    round: 2
+  - when: out(r0) < 49
+    then: after(u8(Toolkit.Unk2004190_Ptr + out(r0)*8 + 3)) == (r1 & 0xFF) and after(u8(Toolkit.Unk2004190_Ptr
+      + out(r0)*8 + 4)) == (r2 & 0xFF)
+    round: 2
+  - when: out(r0) < 49
+    then: after(u8(Toolkit.Unk2004190_Ptr + out(r0)*8 + 5)) == (r3 & 0xFF) and after(u8(Toolkit.Unk2004190_Ptr
+      + out(r0)*8 + 6)) == (r4 & 0xFF)
+    round: 2
+  - when: out(r0) < 49
+    then: unchanged(u8(Toolkit.Unk2004190_Ptr + out(r0)*8 + 2), u8(Toolkit.Unk2004190_Ptr + out(r0)*8
+      + 7)) and stores() <= 6
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -62,5 +107,12 @@ changes:
   what: rename sub_813BA08 -> req_queueAddEntry
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Scans oToolkit_Unk2004190 for the first of up to 49 8-byte request slots with a zero
+    halfword flag, writes the caller''s halfword tag at +0 and four byte params at +3..+6, and returns
+    the slot index (loop counter) in r0.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813BA08

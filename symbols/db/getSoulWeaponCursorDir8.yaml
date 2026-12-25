@@ -1,17 +1,28 @@
 name: getSoulWeaponCursorDir8
 address: '0x08142896'
 kind: function
-status: probable
-summary: Returns one of 8 directions pointing from one soul-weapon cursor to another, from their camera-space
-  coordinates.
+status: confirmed
+summary: 'Returns one of 8 directions (0..7) for two soul-weapon cursors (selectors r0 and r1): it gets
+  both cursors'' camera-space coordinates, computes an angle, and rounds it to the nearest eighth of a
+  turn, numbered one step behind the angle''s own zero.'
 interface: (r0 = first cursor selector, r1 = second cursor selector) -> r0 = 8-way direction index 0..7
   from first cursor to second; clobbers r1-r3, lr
-details: Calls GetSoulWeaponCursorCameraCoords twice, once with r0 and once with r1, pushing the first
+details: 'Calls GetSoulWeaponCursorCameraCoords twice, once with r0 and once with r1, pushing the first
   (x,y) pair to keep it across the second call. Computes dx = second.x - first.x and dy = -(second.y -
   first.y), then calls calcAngle_800117C (BIOS ArcTan2) to get a 0..255 angle. The angle is rounded to
   16 sectors (add 0x10, lsr 4, and 0xF), halved to 8, decremented, and masked with 7 so the underflow
   wraps -1 to 7. Result is a coarse compass direction between the two cursors, likely for beast-out targeting/aim
   snapping.
+
+
+  The summary before the check on recorded calls (2026-12-25): Returns one of 8 directions pointing from
+  one soul-weapon cursor to another, from their camera-space coordinates.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: pointing from a first soul-weapon
+  cursor to a second (which way the vector runs); takes the angle of the vector between them.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +40,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08142896
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check getSoulWeaponCursorDir8
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == ((((result(calcAngle_800117C, 0) + 16) >> 4) & 15) // 2 - 1) & 7
+    round: 2
+  - when: '1'
+    then: calls(GetSoulWeaponCursorCameraCoords) == 2 and arg(GetSoulWeaponCursorCameraCoords, 0) == r0
+    round: 2
+  - when: '1'
+    then: any_arg(GetSoulWeaponCursorCameraCoords, 0, r1)
+    round: 2
+  - when: '1'
+    then: calls(calcAngle_800117C) == 1
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -47,5 +85,11 @@ changes:
   what: rename sub_8142896 -> getSoulWeaponCursorDir8
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns one of 8 directions pointing from one soul-weapon cursor to another, from their
+    camera-space coordinates.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8142896

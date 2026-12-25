@@ -1,45 +1,82 @@
 name: t1_0x3d_80C2A78
 address: '0x080C2A78'
 kind: function
-status: probable
-summary: 'Per-frame router for battle object type 1, index 0x3D. It sets r7 to the object''s sub-block at offset
-  0x60, then calls one of three state handlers chosen by CurState: sprite and panel init, run current action and
-  tick sprite, or despawn and free.'
+status: confirmed
+summary: Per-frame router for battle object type 1, index 0x3D, passing r7 = object + 0x60 to the handler
+  chosen by CurState. State 0 initializes the sprite and panel placement and goes on to run the current
+  action in the same frame, state 4 runs the current action and ticks the sprite, and state 8 despawns
+  and frees the object.
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame router for battle object
+  type 1, index 0x3D. It sets r7 to the object''s sub-block at offset 0x60, then calls one of three state
+  handlers chosen by CurState: sprite and panel init, run current action and tick sprite, or despawn and
+  free.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function computes r7 = r5 + 0x60 before the dispatch, which points at a sub-structure inside the battle
-    object. The handlers may use it, but none of them is described yet.
+  detail: The function computes r7 = r5 + 0x60 before the dispatch, which points at a sub-structure inside
+    the battle object. The handlers may use it, but none of them is described yet.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The dispatch is the same three-entry jump table pattern on oBattleObject_CurState seen in the other routers
-    in this group.
+  detail: The dispatch is the same three-entry jump table pattern on oBattleObject_CurState seen in the
+    other routers in this group.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8003C7A is the only known caller, and it refers to this function the same way it refers to the other
-    routers.
+  detail: sub_8003C7A is the only known caller, and it refers to this function the same way it refers
+    to the other routers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x3d_80C2A78' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly sets r7 to 0x60 plus the object address with mov and add, which matches the sub-block at
-    offset 0x60 in the summary.
+  detail: The assembly sets r7 to 0x60 plus the object address with mov and add, which matches the sub-block
+    at offset 0x60 in the summary.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x3d_80C2A78' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: CurState is loaded as a byte and used as an offset into the three-entry table JumpTable80C2A8C. The entries
-    are the init, run-action and despawn handlers, matching the three callees.
+  detail: CurState is loaded as a byte and used as an offset into the three-entry table JumpTable80C2A8C.
+    The entries are the init, run-action and despawn handlers, matching the three callees.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The function itself does no sprite update or other work beyond the dispatch, so 'router' is an accurate
-    description.
+  detail: The function itself does no sprite update or other work beyond the dispatch, so 'router' is
+    an accurate description.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t1_0x3d_80C2A78
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_2 1 2 3 102; scn_w4b_r9_c122 1 2 3 145
+  predictions:
+  - when: '1'
+    then: calls(battleObject_initSpriteAndPlaceOnPanel_80C2A9C) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_runCurActionAndTickSprite_80C2AF8) == (BattleObject(r5).CurState in [0, 4])
+    round: 2
+  - when: '1'
+    then: calls(battleObject_despawnAndFree_80C2F76) == (BattleObject(r5).CurState == 8)
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_freeMemory) == 1
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: arg(battleObject_initSpriteAndPlaceOnPanel_80C2A9C, 7) == r5 + 0x60
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: arg(battleObject_runCurActionAndTickSprite_80C2AF8, 7) == r5 + 0x60
+    round: 2
 open_questions:
 - What the block at object offset 0x60 holds, and what each of the three state handlers does.
 sources:
@@ -57,3 +94,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 0df82e08
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame router for battle object type 1, index 0x3D. It sets r7 to the object''s sub-block
+    at offset 0x60, then calls one of three state handlers chosen by CurState: sprite and panel init,
+    run current action and tick sprite, or despawn and free.'
+  where: recomp
+  tool: tools/func_claims.py promote

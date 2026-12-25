@@ -1,9 +1,14 @@
 name: t4_0x33_80E40EC
 address: '0x080E40EC'
 kind: function
-status: probable
-summary: 'State dispatcher for a time-freeze battle object: starts the freeze on state 0, runs a middle
-  handler on state 1, and ends the freeze and cleans up on state 2.'
+status: confirmed
+summary: 'State dispatcher for a time-freeze battle object: CurState 0 starts the time freeze, CurState
+  4 runs the time-freeze phase handler, and CurState 8 ends the freeze and cleans up the object.'
+details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for a time-freeze
+  battle object: starts the freeze on state 0, runs a middle handler on state 1, and ends the freeze and
+  cleans up on state 2.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -16,6 +21,37 @@ evidence:
     the time-freeze start and cleanup routines.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x33_80E40EC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x33_80E40EC
+  result: 6 predictions held on every call that met their condition (5 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1 217; scn_w4b_r9_c114 2 3 217
+  predictions:
+  - when: '1'
+    then: calls(object_timefreezeBegin) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_dispatchTimeFreezePhase_80E410C) == (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: '1'
+    then: calls(object_timefreezeEnd) == (BattleObject(r5).CurState == 8)
+    round: 2
+  - when: BattleObject(r5).CurState != 8
+    then: calls(object_freeMemory) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: calls(object_timefreezeBegin) == 1 and calls(battleObject_dispatchTimeFreezePhase_80E410C) ==
+      0 and calls(object_timefreezeEnd) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_freeMemory) == 1
+    round: 2
 open_questions:
 - The purpose of the middle handler sub_80E410C is not known from this context, so the exact behaviour
   while the freeze is active is unclear.
@@ -29,3 +65,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: State dispatcher for a time-freeze battle object: starts the freeze on state 0, runs
+    a middle handler on state 1, and ends the freeze and cleans up on state 2.'
+  where: recomp
+  tool: tools/func_claims.py promote

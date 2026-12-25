@@ -1,34 +1,71 @@
 name: CutsceneCameraCmd_write_camera_field_03_14
 address: '0x08037432'
 kind: function
-status: probable
-summary: Writes a 32-bit value from a cutscene camera script into a camera field. It reads a word after the opcode,
-  passes it to camera_writeUnk03_14_80301b2 with a first argument of 1, then moves the script past the 5-byte command.
+status: confirmed
+summary: 'Cutscene camera script command that points the camera at a position source: it reads the word
+  after the opcode and, through camera_writeUnk03_14_80301b2, sets Camera.PositionUpdateMode to 1 and
+  Camera.PositionSrcPtr to that word. It then advances the script pointer in r1 past the 5-byte command
+  and returns r0 = 1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Writes a 32-bit value from a cutscene
+  camera script into a camera field. It reads a word after the opcode, passes it to camera_writeUnk03_14_80301b2
+  with a first argument of 1, then moves the script past the 5-byte command.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: RunCutsceneCameraCommand dispatches to this handler from the camera script opcode table.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_write_camera_field_03_14' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCameraCmd_write_camera_field_03_14'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a 32-bit word at offset 1 and passes it to camera_writeUnk03_14_80301b2 with r0 = 1. The callee
-    writes a byte and a word into the camera struct, so this command sets a camera value.
+  detail: It reads a 32-bit word at offset 1 and passes it to camera_writeUnk03_14_80301b2 with r0 = 1.
+    The callee writes a byte and a word into the camera struct, so this command sets a camera value.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It returns r0 = 1 and advances the script position by 5, which matches an opcode followed by one 32-bit
-    argument.
+  detail: It returns r0 = 1 and advances the script position by 5, which matches an opcode followed by
+    one 32-bit argument.
   refs:
   - cport/src/game/map_script_cutscene.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check CutsceneCameraCmd_write_camera_field_03_14
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1
+  predictions:
+  - when: '1'
+    then: after(Camera.PositionSrcPtr) == (u8(r1 + 1) | (u8(r1 + 2) << 8) | (u8(r1 + 3) << 16) | (u8(r1
+      + 4) << 24))
+    round: 2
+  - when: '1'
+    then: after(Camera.PositionUpdateMode) == 1
+    round: 2
+  - when: '1'
+    then: calls(camera_writeUnk03_14_80301b2) == 1 and arg(camera_writeUnk03_14_80301b2, 0) == 1 and arg(camera_writeUnk03_14_80301b2,
+      1) == after(Camera.PositionSrcPtr)
+    round: 2
+  - when: '1'
+    then: out(r1) == r1 + 5
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- The callee is still named with 'Unk' and its target field is not identified, so the exact camera parameter being
-  set is unknown. The '03_14' in the name is likely the opcode or field id, but that is not confirmed by this context.
+- The callee is still named with 'Unk' and its target field is not identified, so the exact camera parameter
+  being set is unknown. The '03_14' in the name is likely the opcode or field id, but that is not confirmed
+  by this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -36,3 +73,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Writes a 32-bit value from a cutscene camera script into a camera field. It reads a word
+    after the opcode, passes it to camera_writeUnk03_14_80301b2 with a first argument of 1, then moves
+    the script past the 5-byte command.'
+  where: recomp
+  tool: tools/func_claims.py promote

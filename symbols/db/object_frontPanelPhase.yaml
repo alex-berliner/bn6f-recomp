@@ -1,20 +1,29 @@
 name: object_frontPanelPhase
 address: '0x080E7668'
 kind: function
-status: probable
-summary: 'Battle-object phase: on entry, test the panel in front via object_checkPanelParameters and call
-  sub_80DB2C6 on match, then idle 60 frames before advancing CurAction to 0xC.'
+status: confirmed
+summary: 'Battle-object attack phase: on entry it checks the panel in front (it must have flag 0x10 and
+  none of 0x0F880080) and, if it passes, calls battle_registerFieldObject there with the object''s element,
+  parameters and damage, on behalf of its related object. It then waits 60 frames and moves to action
+  0xC.'
 interface: (r5 = battle object) -> sets oBattleObject_Timer=60, oBattleObject_PhaseInitialized=4 on entry;
   after 60 frames sets oBattleObject_CurAction=0xC, oBattleObject_CurPhaseAndPhaseInitialized=0; no return
   value used
-details: Runs as a per-frame update for a battle object held in r5. On the first frame (PhaseInitialized==0)
-  it gets the object's facing (+1/-1 via object_getFrontDirection), reads an 8-byte per-alliance table
+details: 'Runs as a per-frame update for a battle object held in r5. On the first frame (PhaseInitialized==0)
+  it gets the object''s facing (+1/-1 via object_getFrontDirection), reads an 8-byte per-alliance table
   at byte_80E76C4 (both alliances get mask words 0x10 and 0x0F880080), and calls object_checkPanelParameters
   on (PanelX+frontDir, PanelY) to test the panel ahead. If the panel state matches, it calls sub_80DB2C6
-  passing the object's Element, Params, DamageAndStaminaDamageCounterDisabler and RelatedObject1Ptr (with
+  passing the object''s Element, Params, DamageAndStaminaDamageCounterDisabler and RelatedObject1Ptr (with
   the object itself pushed as a 5th arg). It then sets Timer=0x3C and PhaseInitialized=4; each subsequent
   frame decrements Timer, and when it expires the object moves to CurAction=0xC with phase reset. The
   identical two 8-byte table entries mean front/enemy objects check the same panel condition.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase: on entry, test the
+  panel in front via object_checkPanelParameters and call sub_80DB2C6 on match, then idle 60 frames before
+  advancing CurAction to 0xC.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -38,6 +47,42 @@ evidence:
     before Timer is set. Also note strh on CurPhaseAndPhaseInitialized clears the phase word (not just
     PhaseInitialized).; run wf investigate investigate-20261019-010606; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_frontPanelPhase
+  result: 6 predictions held on every call that met their condition (9 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 3 60; scn_c12_2 1 3 60; scn_w4b_r9_c122 1 2
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: arg(object_checkPanelParameters,0) == ((BattleObject(r5).PanelX + result(object_getFrontDirection,0))
+      & 0xFFFFFFFF) and arg(object_checkPanelParameters,1) == BattleObject(r5).PanelY and arg(object_checkPanelParameters,2)
+      == 0x10 and arg(object_checkPanelParameters,3) == 0x0F880080
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(battle_registerFieldObject) == (result(object_checkPanelParameters,0) != 0)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0 and calls(battle_registerFieldObject) >= 1
+    then: arg(battle_registerFieldObject,0) == arg(object_checkPanelParameters,0) and arg(battle_registerFieldObject,1)
+      == BattleObject(r5).PanelY and arg(battle_registerFieldObject,2) == BattleObject(r5).Element and
+      arg(battle_registerFieldObject,4) == BattleObject(r5).Params and (arg(battle_registerFieldObject,6)
+      & 0xFFFF) == BattleObject(r5).Damage and arg(battle_registerFieldObject,5) == BattleObject(r5).RelatedObject1Ptr
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 59 and after(BattleObject(r5).PhaseInitialized) == 4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurAction) == 0x0C and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 2
 open_questions:
 - What sub_80DB2C6 does with Element/Params/RelatedObject1Ptr (likely spawns a panel effect or deals with
   the tile) — its body was not shown
@@ -58,5 +103,11 @@ changes:
   what: rename sub_80E7668 -> object_frontPanelPhase
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object phase: on entry, test the panel in front via object_checkPanelParameters
+    and call sub_80DB2C6 on match, then idle 60 frames before advancing CurAction to 0xC.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E7668

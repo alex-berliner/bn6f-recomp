@@ -1,17 +1,27 @@
 name: battle_checkPanelBehindObject
 address: '0x08108CBA'
 kind: function
-status: probable
-summary: Checks whether the panel one tile behind a battle object's facing matches the required panel-flag
-  mask.
+status: confirmed
+summary: Checks whether the panel one tile behind the battle object in r0 (against the front direction,
+  same row) has the required panel flags (r2) and none of the forbidden ones (r3), and returns that panel's
+  column when it matches.
 interface: (r0 = battle object ptr, r2 = required-flag mask, r3 = forbidden-flag mask) -> r0 = 1 if panel
   matches, else 0
-details: Calls object_getFrontDirection on the object, negates it to point away from the enemy side, and
-  adds the object's x/y coordinates stored at struct offsets 0x12 and 0x13 to get the tile coordinates
+details: 'Calls object_getFrontDirection on the object, negates it to point away from the enemy side,
+  and adds the object''s x/y coordinates stored at struct offsets 0x12 and 0x13 to get the tile coordinates
   of the panel behind the object. It then calls object_checkPanelParameters(x, y, r2, r3), passing through
-  the caller's required/forbidden panel-flag masks (r2/r3 are preserved via push/pop across the calls).
-  Returns the 1/0 result of that check. Because the direction is negated, this tests the object's rear
+  the caller''s required/forbidden panel-flag masks (r2/r3 are preserved via push/pop across the calls).
+  Returns the 1/0 result of that check. Because the direction is negated, this tests the object''s rear
   tile rather than its front tile.
+
+
+  The summary before the check on recorded calls (2026-12-25): Checks whether the panel one tile behind
+  a battle object''s facing matches the required panel-flag mask.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: else 0.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +37,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08108CBA
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_checkPanelBehindObject
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r10 1; beastsp_r11 1; beastsp_r2b 1; scn_n_r11_ai18 1; scn_n_r4_ai18 1; scn_w4m_cs_ug
+    1
+  predictions:
+  - when: '1'
+    then: arg(object_checkPanelParameters, 0) == (BattleObject(r0).PanelX - signed(result(object_getFrontDirection,
+      0), 32)) & 0xFFFFFFFF and arg(object_checkPanelParameters, 1) == BattleObject(r0).PanelY
+    round: 2
+  - when: '1'
+    then: calls(object_checkPanelParameters) == 1 and arg(object_checkPanelParameters, 2) == r2 and arg(object_checkPanelParameters,
+      3) == r3
+    round: 2
+  - when: result(object_checkPanelParameters, 0) != 0
+    then: out(r0) == arg(object_checkPanelParameters, 0)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -43,5 +77,11 @@ changes:
   what: rename sub_8108CBA -> battle_checkPanelBehindObject
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Checks whether the panel one tile behind a battle object''s facing matches the required
+    panel-flag mask.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8108CBA

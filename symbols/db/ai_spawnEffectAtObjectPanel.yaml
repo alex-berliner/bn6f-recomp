@@ -1,10 +1,10 @@
 name: ai_spawnEffectAtObjectPanel
 address: '0x08113C48'
 kind: function
-status: probable
-summary: Spawns a type-4 battle effect object at the given battle object's panel, packing a descriptor
-  whose low byte is 0x55, byte 1 is Alliance XOR DirectionFlip, byte 2 is (AI version + 0x10); calls sub_80E060E
-  on the spawned object.
+status: confirmed
+summary: Spawns a battle effect object at the battle object's panel through spawn_t1_0x0_EffectObject,
+  with parameters made of 0x55, Alliance XOR DirectionFlip in byte 1 and AI version + 0x10 in byte 2,
+  and then runs sub_80E060E.
 interface: (r4 = AIData ptr, r5 = battle object ptr) -> r0 = spawned effect object ptr or 0; flags from
   cmp r0,#0 destroyed
 details: 'Builds a packed effect descriptor word: low byte 0x55 (base effect id, ORed in via off_8113C80),
@@ -14,7 +14,18 @@ details: 'Builds a packed effect descriptor word: low byte 0x55 (base effect id,
   and calls the type-4 effect-object spawn wrapper with (descriptor, x, y, 0). If spawning succeeds it
   calls sub_80E060E on the returned object (likely post-spawn init/register). Returns the object pointer,
   or 0 if the spawn pool was full. The single caller sub_81138D8 is undocumented, so the game-play meaning
-  of variant ''version+0x10'' and id 0x55 is inferred only from structure.'
+  of variant ''version+0x10'' and id 0x55 is inferred only from structure.
+
+
+  The summary before the check on recorded calls (2026-12-25): Spawns a type-4 battle effect object at
+  the given battle object''s panel, packing a descriptor whose low byte is 0x55, byte 1 is Alliance XOR
+  DirectionFlip, byte 2 is (AI version + 0x10); calls sub_80E060E on the spawned object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: If the spawn succeeds (failure
+  case); sub_80E060E is run on it (its argument).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -40,6 +51,36 @@ evidence:
     the wrapper is type 0. The summary overstates what is inferred vs. settled.; run wf investigate investigate-20261018-200615;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_spawnEffectAtObjectPanel
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1
+    round: 2
+  - when: '1'
+    then: (arg(object_getCoordinatesForPanels, 0) & 0xFF) == BattleObject(r5).PanelX and (arg(object_getCoordinatesForPanels,
+      1) & 0xFF) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject,
+      2) == result(object_getCoordinatesForPanels, 1) and arg(spawn_t1_0x0_EffectObject, 3) == 0
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 4) == (0x55 | ((BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip)
+      << 8) | ((AIData(r4).Version_16 + 0x10) << 16))
+    round: 2
+  - when: '1'
+    then: calls(sub_80E060E) == (result(spawn_t1_0x0_EffectObject, 0) != 0)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -71,5 +112,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f e0313809
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a type-4 battle effect object at the given battle object''s panel, packing a descriptor
+    whose low byte is 0x55, byte 1 is Alliance XOR DirectionFlip, byte 2 is (AI version + 0x10); calls
+    sub_80E060E on the spawned object.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8113C48

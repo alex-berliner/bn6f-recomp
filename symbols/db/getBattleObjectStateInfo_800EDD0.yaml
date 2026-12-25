@@ -1,9 +1,12 @@
 name: getBattleObjectStateInfo_800EDD0
 address: '0x0800EDD0'
 kind: function
-status: probable
-summary: Gather state/info fields for a battle object, branching on whether it is an actor (type 2) — actor path
-  reads hand-slot data and calls sub_800EF34, otherwise returns chip metadata.
+status: confirmed
+summary: 'Returns information about a battle object''s current chip. For a player (actor type 2, unpacked
+  from NameID), it uses the entry of its side''s battle hand picked by the hand''s first byte. It returns
+  the chip ID (r0), the halfword 0xC past that entry (r1), an attack total (r2: two entry halfwords plus
+  the element weakness bonus, computed with the caller''s r1), the bonus routine''s second result (r3)
+  and two per-entry bytes packed into r4.'
 interface: '// In:  r0 = battle object ptr, r1 = caller-saved value forwarded to sub_800EF34,
 
   //      r4 = preserved-through value, r10 / lr used by caller
@@ -14,14 +17,18 @@ interface: '// In:  r0 = battle object ptr, r1 = caller-saved value forwarded to
 
   '
 details: "Pulls the object's NameID (oBattleObject_NameID) and unpacks it via\nunpackVerActorTyAndAIIdx_800F29C;\
-  \ if the actor type is 2 it takes the\n\"actor\" branch, otherwise the \"non-actor\" branch.\n\nActor branch (type\
-  \ == 2):\n  - Reads oBattleObject_Alliance, passes to getBattleHandAddr_8010018 to\n    obtain a hand/team struct\
-  \ pointer (R4 = hand).\n  - slot = hand + idx*2 + 2 (idx = (byte)hand[0]).\n  - Calls sub_800EF34(slot[0], r1)\
-  \ -> r0=ret0, r1=ret1.\n  - Builds r2 = LD16(slot+0x18) + ret0 + LD16(slot+0x24).\n  - r3 = ret1.\n  - r0 = LD16(slot+0),\
-  \ r1 = LD16(slot+0xC).\n  - r4 = (LD8(hand+idx+0x3E) << 8) | LD8(hand+0x44+idx).\n\nNon-actor branch:\n  - r0\
-  \ = LD16(obj + oBattleObject_Chip).\n  - r1 = 0; r2 = 0; r3 = LD8(obj + oBattleObject_ChipsHeld).\n  - r4 is passed\
-  \ through unchanged from the caller's r4.\n\nPush {r5-r7, lr} / sub sp,#4 / str r1,[sp] / pop preserves r5..r7\
-  \ and lr;\nr0..r4 are returned, matching the contract.\n"
+  \ if the actor type is 2 it takes the\n\"actor\" branch, otherwise the \"non-actor\" branch.\n\nActor\
+  \ branch (type == 2):\n  - Reads oBattleObject_Alliance, passes to getBattleHandAddr_8010018 to\n  \
+  \  obtain a hand/team struct pointer (R4 = hand).\n  - slot = hand + idx*2 + 2 (idx = (byte)hand[0]).\n\
+  \  - Calls sub_800EF34(slot[0], r1) -> r0=ret0, r1=ret1.\n  - Builds r2 = LD16(slot+0x18) + ret0 + LD16(slot+0x24).\n\
+  \  - r3 = ret1.\n  - r0 = LD16(slot+0), r1 = LD16(slot+0xC).\n  - r4 = (LD8(hand+idx+0x3E) << 8) | LD8(hand+0x44+idx).\n\
+  \nNon-actor branch:\n  - r0 = LD16(obj + oBattleObject_Chip).\n  - r1 = 0; r2 = 0; r3 = LD8(obj + oBattleObject_ChipsHeld).\n\
+  \  - r4 is passed through unchanged from the caller's r4.\n\nPush {r5-r7, lr} / sub sp,#4 / str r1,[sp]\
+  \ / pop preserves r5..r7 and lr;\nr0..r4 are returned, matching the contract.\n\nThe summary before\
+  \ the check on recorded calls (2026-12-25): Gather state/info fields for a battle object, branching\
+  \ on whether it is an actor (type 2) — actor path reads hand-slot data and calls sub_800EF34, otherwise\
+  \ returns chip metadata.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ for any other actor it returns the object's Chip, 0, 0 and ChipsHeld.\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -29,15 +36,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 47' --file inbox_farm_47.c getBattleObjectStateInfo_800EDD0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 47' --file inbox_farm_47.c
+    getBattleObjectStateInfo_800EDD0
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function getBattleObjectStateInfo_800EDD0
 
     ./wf verify --function getBattleObjectStateInfo_800EDD0 --snapshots build-snapshots'
-  result: 'captured calls: 20 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 182 out
-    of domain (verify run convert-20261011-000854-verify-5)'
+  result: 'captured calls: 20 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    182 out of domain (verify run convert-20261011-000854-verify-5)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -54,21 +62,64 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-000854-verify-5)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5, story6,
-    story7, story8, story9.'
+  detail: 'Executed by: battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9.'
   reproduce: grep -l '^0800edd0 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check getBattleObjectStateInfo_800EDD0
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; story8
+    1
+  predictions:
+  - when: '1'
+    then: arg(unpackVerActorTyAndAIIdx_800F29C, 0) == BattleObject(r0).NameID and calls(battle_chipElementWeaknessBonus_800EF34)
+      == (result(unpackVerActorTyAndAIIdx_800F29C, 0) == 2)
+    round: 2
+  - when: result(unpackVerActorTyAndAIIdx_800F29C, 0) == 2
+    then: arg(getBattleHandAddr_8010018, 0) == BattleObject(r0).Alliance
+    round: 2
+  - when: result(unpackVerActorTyAndAIIdx_800F29C, 0) == 2
+    then: out(r0) == u16(result(getBattleHandAddr_8010018, 0) + 2 + 2 * u8(result(getBattleHandAddr_8010018,
+      0))) and out(r1) == u16(result(getBattleHandAddr_8010018, 0) + 14 + 2 * u8(result(getBattleHandAddr_8010018,
+      0)))
+    round: 2
+  - when: result(unpackVerActorTyAndAIIdx_800F29C, 0) == 2
+    then: out(r2) == (u16(result(getBattleHandAddr_8010018, 0) + 26 + 2 * u8(result(getBattleHandAddr_8010018,
+      0))) + u16(result(getBattleHandAddr_8010018, 0) + 38 + 2 * u8(result(getBattleHandAddr_8010018,
+      0))) + result(battle_chipElementWeaknessBonus_800EF34, 0)) & 0xffffffff
+    round: 2
+  - when: result(unpackVerActorTyAndAIIdx_800F29C, 0) == 2
+    then: arg(battle_chipElementWeaknessBonus_800EF34, 0) == out(r0) and arg(battle_chipElementWeaknessBonus_800EF34,
+      1) == r1 and out(r3) == result(battle_chipElementWeaknessBonus_800EF34, 1)
+    round: 2
+  - when: result(unpackVerActorTyAndAIIdx_800F29C, 0) == 2
+    then: out(r4) == u8(result(getBattleHandAddr_8010018, 0) + 0x3e + u8(result(getBattleHandAddr_8010018,
+      0))) * 256 + u8(result(getBattleHandAddr_8010018, 0) + 0x44 + u8(result(getBattleHandAddr_8010018,
+      0)))
+    round: 2
+  - when: '1'
+    then: stores() == 0 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 2
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_2.c
   where: recomp df6be1f
   tool: tools/wf convert (minimax/MiniMax-M3)
 - date: '2026-10-11'
-  what: 'readable C taken out of cport/src/game/asm00_2.c after review against the assembly (the lifted original
-    runs again); status confirmed -> probable, as the checks that confirmed it ran code that differs from the original:
-    The object pointer is not passed to sub_800EF34 in r5. The asm does `mov r5, r0` at entry, so on the actor (type
-    2) path sub_800EF34 runs with r5 = the object from r0. sub_800EF34''s contract lists r5 as an input, and its
-    first call, GetBattleNaviStatsByte_AllianceFromBattleObject, does `ldrb r0, [r5,#oBattleObject_Alliance]` (asm00_2.s:10580);
-    sub_800F09E also reads r5. The C never sets R5: sub_80...'
+  what: 'readable C taken out of cport/src/game/asm00_2.c after review against the assembly (the lifted
+    original runs again); status confirmed -> probable, as the checks that confirmed it ran code that
+    differs from the original: The object pointer is not passed to sub_800EF34 in r5. The asm does `mov
+    r5, r0` at entry, so on the actor (type 2) path sub_800EF34 runs with r5 = the object from r0. sub_800EF34''s
+    contract lists r5 as an input, and its first call, GetBattleNaviStatsByte_AllianceFromBattleObject,
+    does `ldrb r0, [r5,#oBattleObject_Alliance]` (asm00_2.s:10580); sub_800F09E also reads r5. The C never
+    sets R5: sub_80...'
   tool: review (Claude, workstream J)
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
@@ -82,6 +133,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 742e7bfe
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Gather state/info fields for a battle object, branching on whether it is an actor (type
+    2) — actor path reads hand-slot data and calls sub_800EF34, otherwise returns chip metadata.'
+  where: recomp
+  tool: tools/func_claims.py promote
 coverage:
 - battles1
 - battles2
@@ -98,12 +155,12 @@ coverage:
 - story8
 - story9
 open_questions:
-- What does getBattleHandAddr_8010018 actually return — a player's hand struct, a team slot array, or something
-  else? Field offsets 0x3E and 0x44 relative to its base are guessed at by indices.
-- Meaning of the five returned values (r0..r4) at the call site — likely (current HP, max HP, damage/state value,
-  some status, slot id), but only the chip-fallback hints at role.
-- Identity of sub_800EF34; its signature here appears to be (u16 slot0, u32 caller-r1) -> (u32, u32) but that is
-  inferred.
+- What does getBattleHandAddr_8010018 actually return — a player's hand struct, a team slot array, or
+  something else? Field offsets 0x3E and 0x44 relative to its base are guessed at by indices.
+- Meaning of the five returned values (r0..r4) at the call site — likely (current HP, max HP, damage/state
+  value, some status, slot id), but only the chip-fallback hints at role.
+- Identity of sub_800EF34; its signature here appears to be (u16 slot0, u32 caller-r1) -> (u32, u32) but
+  that is inferred.
 sources:
 - tools/wf run convert-20261011-000854
 - recomp df6be1f
@@ -135,6 +192,6 @@ signature:
   - 'r0: captures: 20 calls, struct eT1BattleObject0'
   - 'r1: captures: 20 calls, int 0x0'
   - 'result: captures at exit: r0 int 0x1, 0x4, 0x5, 0x36'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

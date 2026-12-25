@@ -1,12 +1,14 @@
 name: submenu_stepSlideToSelection
 address: '0x08126EC0'
 kind: function
-status: probable
-summary: 'Per-frame update of a 3-choice menu: slides an animated cursor/offset by ±2 toward the selected
-  entry''s target value, and when it lands, performs the chosen action and advances the state machine.'
+status: confirmed
+summary: 'Per-frame step of a menu: moves the signed offset at +0x0D by 2 (up if byte +0x11 >= the selection
+  at +0x10, else down) toward the selection''s position (-32 per selection index) and redraws through
+  two call_sub_3005EBA calls. On landing it clears chatbox flag 0x40, checks chatbox flag 0x80 for selections
+  below 2 and sets the state byte +2 to 4.'
 interface: '(r5 = menu-state struct: +0x0D signed anim offset, +0x10 selection, +0x11 prev/target selection,
   +0x02 state) -> r0 = 0; flags from final compares'
-details: Reads the signed byte at r5+0x0D and steps it +2 or -2 depending on whether r5+0x11 is >= or
+details: 'Reads the signed byte at r5+0x0D and steps it +2 or -2 depending on whether r5+0x11 is >= or
   < r5+0x10, i.e. animating a value toward the offset of the currently selected entry. The target comes
   from a 3-entry word table byte_8126F34 = {0, -0x20, -0x40} indexed by the selection byte r5+0x10, suggesting
   three entries spaced 32px apart. While the value differs from the target, nothing else happens (except
@@ -15,6 +17,18 @@ details: Reads the signed byte at r5+0x0D and steps it +2 or -2 depending on whe
   and passes its result to sub_81278C8. Finally it writes state byte r5+0x02 = 4 and always queues two
   calls to call_sub_3005EBA with (0,2,2/3,0,0x20,0xD/0xA), which look like queued UI/sound actions for
   the menu transition.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update of a 3-choice menu: slides
+  an animated cursor/offset by ±2 toward the selected entry''s target value, and when it lands, performs
+  the chosen action and advances the state machine.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: selection 2''s position -64;
+  selection 2 hides the chatbox; it tries to give the element folder; runs a text script when flag 0x80
+  is not set.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +47,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08126EC0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_stepSlideToSelection
+  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 1 2 16 17 18 32; story2 1 2 16 17 18 32
+  predictions:
+  - when: abs(s8(r5 + 0x0D)) < 100
+    then: after(s8(r5 + 0x0D)) == s8(r5 + 0x0D) + (2 if u8(r5 + 0x11) >= u8(r5 + 0x10) else -2)
+    round: 2
+  - when: u8(r5 + 0x10) <= 2 and after(s8(r5 + 0x0D)) == -32 * u8(r5 + 0x10)
+    then: after(u8(r5 + 2)) == 4 and calls(chatbox_clear_eFlags2009F38) == 1 and arg(chatbox_clear_eFlags2009F38,
+      0) == 0x40
+    round: 2
+  - when: u8(r5 + 0x10) <= 2 and after(s8(r5 + 0x0D)) != -32 * u8(r5 + 0x10)
+    then: unchanged(u8(r5 + 2)) and calls(chatbox_clear_eFlags2009F38) == 0
+    round: 2
+  - when: u8(r5 + 0x10) < 2 and after(s8(r5 + 0x0D)) == -32 * u8(r5 + 0x10)
+    then: calls(chatbox_mask_eFlags2009F38) == 1 and arg(chatbox_mask_eFlags2009F38, 0) == 0x80 and calls(submenu_runTextScript)
+      == (result(chatbox_mask_eFlags2009F38, 0) == 0)
+    round: 2
+  - when: '1'
+    then: calls(call_sub_3005EBA) == 2 and arg(call_sub_3005EBA, 1) == 2 and arg(call_sub_3005EBA, 2)
+      == 2 and arg(call_sub_3005EBA, 4) == 0x20 and arg(call_sub_3005EBA, 5) == 0xd
+    round: 2
 coverage:
 - menus3
 - story2
@@ -51,5 +95,12 @@ changes:
   what: rename sub_8126EC0 -> submenu_stepSlideToSelection
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update of a 3-choice menu: slides an animated cursor/offset by ±2 toward the
+    selected entry''s target value, and when it lands, performs the chosen action and advances the state
+    machine.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8126EC0

@@ -3,9 +3,11 @@ address: '0x0801BC24'
 kind: function
 previous_names:
 - sub_801BC24
-status: probable
-summary: Advance a battle object's sprite animation (load+set on change, update on no-change) unless paused/invisible/sprite-frozen
-  or in a non-time-stopped state when the object isn't flagged to update during time-stop.
+status: confirmed
+summary: 'Advances a battle object''s sprite animation each frame: if CurAnim differs from CurAnimCopy
+  it sets and loads the new animation and records it, otherwise it runs sprite_update. It does nothing
+  while the battle is paused or when header flag 0x01 (active) is clear; with header flag 0x10 set it
+  skips the time stop check.'
 interface: '(r5 = BattleObject*, r10 = Toolkit*) -> void ; side effects: may load sprite animation data,
   set sprite animation index, run sprite_update, write CurAnimCopy'
 details: "- Pushes only lr, so this is a leaf-style tick.\n  - Calls battle_isPaused; if battle is paused\
@@ -17,7 +19,11 @@ details: "- Pushes only lr, so this is a leaf-style tick.\n  - Calls battle_isPa
   \ battle object (offsets 0x10/0x11).\n  - If they differ: calls sprite_setAnimation(CurAnim), then sprite_loadAnimationData(),\
   \ then writes CurAnim back into CurAnimCopy.\n  - If they match: just calls sprite_update() to advance\
   \ frames.\n  - Tail-pops {pc}, so no caller-visible return value; the contract's out registers are just\
-  \ trash from the callees.\n"
+  \ trash from the callees.\n\nThe summary before the check on recorded calls (2026-12-25): Advance a\
+  \ battle object's sprite animation (load+set on change, update on no-change) unless paused/invisible/sprite-frozen\
+  \ or in a non-time-stopped state when the object isn't flagged to update during time-stop.\n\nRead from\
+  \ the code, not shown by the recorded calls tested on 2026-12-25: does nothing when header flag 0x08\
+  \ (sprite frozen) is set; does nothing during time stop.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -43,6 +49,38 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickSpriteAnim_801BC24
+  result: 5 predictions held on every call that met their condition (16 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1; scn_st2_r11_ed 1 747 812; scn_st2_r11_gn 1; scn_st_r11_ed 1 151 395; scn_st_r11_gs
+    1 190 191 1405 1443; scn_st_r11_ke 539; scn_w4b_r9_tier 1 2
+  predictions:
+  - when: result(battle_isPaused, 0) == 0 and BattleObject(r5).Flags & 0x09 == 1 and (BattleObject(r5).Flags
+      & 0x10 != 0 or result(battle_isTimeStop, 0) == 0) and BattleObject(r5).CurAnim == BattleObject(r5).CurAnimCopy
+    then: calls(sprite_update) == 1 and calls(sprite_setAnimation) == 0
+    round: 2
+  - when: result(battle_isPaused, 0) == 0 and BattleObject(r5).Flags & 0x09 == 1 and (BattleObject(r5).Flags
+      & 0x10 != 0 or result(battle_isTimeStop, 0) == 0) and BattleObject(r5).CurAnim != BattleObject(r5).CurAnimCopy
+    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) == BattleObject(r5).CurAnim
+      and calls(sprite_loadAnimationData) == 1 and after(BattleObject(r5).CurAnimCopy) == BattleObject(r5).CurAnim
+      and calls(sprite_update) == 0
+    round: 2
+  - when: result(battle_isPaused, 0) != 0
+    then: calls(sprite_update) == 0 and calls(sprite_setAnimation) == 0 and stores() == 0
+    round: 2
+  - when: BattleObject(r5).Flags & 0x01 == 0
+    then: calls(sprite_update) == 0 and calls(sprite_setAnimation) == 0 and stores() == 0
+    round: 2
+  - when: BattleObject(r5).Flags & 0x10 != 0
+    then: calls(battle_isTimeStop) == 0
+    round: 2
 open_questions:
 - The exact meaning of the OBJECT_FLAG_UPDATE_DURING_TIMESTOP branch ordering could be inverted (i.e.
   it might allow updates during timestop when set); the bne to the load path suggests it short-circuits
@@ -62,3 +100,10 @@ changes:
   what: rename sub_801BC24 -> battleObject_tickSpriteAnim_801BC24
   where: bn6f 438cfa55
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advance a battle object''s sprite animation (load+set on change, update on no-change)
+    unless paused/invisible/sprite-frozen or in a non-time-stopped state when the object isn''t flagged
+    to update during time-stop.'
+  where: recomp
+  tool: tools/func_claims.py promote

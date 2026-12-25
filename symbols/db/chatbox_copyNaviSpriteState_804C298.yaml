@@ -3,9 +3,11 @@ address: '0x0804C298'
 kind: function
 previous_names:
 - sub_804C298
-status: probable
-summary: Copies OW navi sprite state (animation/palette/transform/coord shader) into unk_2000AC0 for chatbox
-  rendering
+status: confirmed
+summary: 'Saves a snapshot for the chatbox into the buffer at 0x2000AC0: bytes 0x10, 0x11, 0x13, 0x15,
+  0x17 and 0x18 of the object in r5 (to offsets 0x0F, 0x11, 0x13, 0x15, 0x16, 0x17), bytes 2 and 3 of
+  the toolkit''s Unk2009740 structure (to 0x18, 0x19), and the RenderInfo halfwords BG1ScrollXAlt and
+  BGScrollY2 (to 0x1A, 0x1C).'
 interface: '(r5 = OWPlayerObject*, r10 = Toolkit*) -> r2 = RenderInfo/unk_2009740 derived pointer ; side
   effects: writes 14 bytes to unk_2000AC0 + 0x0F..0x1D'
 details: "Reads scattered fields from the OW player object pointed to by r5 (offsets 0x10, 0x11,\n  0x13,\
@@ -17,7 +19,10 @@ details: "Reads scattered fields from the OW player object pointed to by r5 (off
   \ into\n  unk_2000AC0 +0x18, +0x19 (palette/color filter bytes).\n  Called from chatbox_stepIfGatesOpen_804C11C\
   \ after a setup helper, so the per-frame \"render\n  the PET navi next to the chatbox\" data refresh\
   \ is its role.\ndetails_quirk: The destination struct (unk_2000AC0) is not defined in the provided headers;\n\
-  \  it's the chatbox-adjacent navi-sprite state buffer.\n"
+  \  it's the chatbox-adjacent navi-sprite state buffer.\n\nThe summary before the check on recorded calls\
+  \ (2026-12-25): Copies OW navi sprite state (animation/palette/transform/coord shader) into unk_2000AC0\
+  \ for chatbox rendering\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ that the object in r5 is the overworld player object.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -40,6 +45,36 @@ evidence:
 
     '
   result: beastsp, story5, story6
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_copyNaviSpriteState_804C298
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2; story5 1; story6 1
+  predictions:
+  - when: '1'
+    then: after(u8(0x2000ACF)) == u8(r5 + 0x10) and after(u8(0x2000AD1)) == u8(r5 + 0x11) and after(u8(0x2000AD3))
+      == u8(r5 + 0x13)
+    round: 2
+  - when: '1'
+    then: after(u8(0x2000AD5)) == u8(r5 + 0x15) and after(u8(0x2000AD6)) == u8(r5 + 0x17) and after(u8(0x2000AD7))
+      == u8(r5 + 0x18)
+    round: 2
+  - when: '1'
+    then: after(u8(0x2000AD8)) == u8(Toolkit.Unk2009740_Ptr + 2) and after(u8(0x2000AD9)) == u8(Toolkit.Unk2009740_Ptr
+      + 3)
+    round: 2
+  - when: '1'
+    then: after(u16(0x2000ADA)) == RenderInfo.BG1ScrollXAlt and after(u16(0x2000ADC)) == RenderInfo.BGScrollY2
+    round: 2
+  - when: '1'
+    then: stores() <= 12 and unchanged(u8(0x2000AD0), u8(0x2000AD2), u8(0x2000AD4))
+    round: 2
 open_questions:
 - Exact meaning of unk_2000AC0 fields; would settle by identifying reads of unk_2000AC0+0x0F..0x1D elsewhere.
 - The relationship between r5 (a battle/OW object?) and "OW player" is assumed from offset
@@ -55,6 +90,12 @@ changes:
   what: rename sub_804C298 -> chatbox_copyNaviSpriteState_804C298
   where: bn6f 311f2abb
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Copies OW navi sprite state (animation/palette/transform/coord shader) into unk_2000AC0
+    for chatbox rendering'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:2611e45cc443a2bc
   range: 0x0804C298-0x0804C2D0

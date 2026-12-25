@@ -3,9 +3,10 @@ address: '0x0813B7A0'
 kind: function
 previous_names:
 - sub_813B7A0
-status: probable
-summary: 'Battle AI dispatcher: looks up the caller''s battle object, picks an AIData field (0x8 or 0xc)
-  based on event flag 0x2660+actorIndex, then tail-calls through a 4-entry thunk table.'
+status: confirmed
+summary: Dispatcher that looks up the record for actorIndex (r0), takes its data pointer at +8, or at
+  +0xC when event flag 0x2660+actorIndex is set, and runs a handler chosen by r1 with that pointer (in
+  r7) and the work buffer 0x2009F00 (in r4). It returns that buffer's address.
 interface: '(r0 = actorIndex, r1 = dispatchId) -> r0 = unk_2009F00 ; side effects: reads battle object
   AIData, tests event flag, tail-jumps to dispatchId[0..3]'
 details: "- r0 (actorIndex) saved into r4, r1 (dispatchId) saved into r6.\n  - Calls sub_813B780 (battleObject_getByIndex_813B780)\
@@ -19,18 +20,23 @@ details: "- r0 (actorIndex) saved into r4, r1 (dispatchId) saved into r6.\n  - C
   \ and pops {r4,r6,r7,pc}. The four thunks share this epilogue, each having ended by returning r4=unk_2009F00.\n\
   \  - The `TestEventFlag` branch chooses which AIData field (likely different \"AI plan\" or \"phase\"\
   \ table) to consume before dispatching.\n  - Caller r0=0x34 in all captured samples (actorIndex 0x34),\
-  \ and exit r0=unk_2009F00 consistently — the dispatcher is the BeastSP \"run AI plan\" entry.\n"
+  \ and exit r0=unk_2009F00 consistently — the dispatcher is the BeastSP \"run AI plan\" entry.\n\nThe\
+  \ summary before the check on recorded calls (2026-12-25): Battle AI dispatcher: looks up the caller's\
+  \ battle object, picks an AIData field (0x8 or 0xc) based on event flag 0x2660+actorIndex, then tail-calls\
+  \ through a 4-entry thunk table.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ the handler run for r1 == 1; one of four handlers: only those for r1 = 0, 2 and 3 were tested.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `bl battleObject_getByIndex_813B780` at battleObject_runAIDispatchTable_813B7A0+8 looks up by index. - `ldr r1, dword_813B7E8
-    // =0x2660; add r1, r1, r4` constructs flag id = 0x2660 + actorIndex. - `bl TestEventFlag` then `beq
-    loc_813B7BC; mov r2, #0xc` selects 0xc vs the default 8 loaded just above. - `ldr r7, [r7,r2]` reads
-    an AIData-sized field from the battle object. - `ldr r0, off_813B7D0 // =off_813B7D4; lsl r1, r6,
-    #2; ldr r0, [r0,r1]; mov lr,pc; bx r0` is the 4-way tail-call dispatch on r6. - `ldr r4, off_813B7E4
-    // =unk_2009F00 ... mov r0, r4; pop {r4,r6,r7,pc}` returns the global unk_2009F00. - Caller context
-    (sub_8117820/.../sub_813BD90 etc.) and snap_beastsp_* tags indicate this is invoked during the Beast/SP
-    battle AI tick; r0=0x34 is the SP-related actorIndex used by that code path.'
+  detail: '- `bl battleObject_getByIndex_813B780` at battleObject_runAIDispatchTable_813B7A0+8 looks up
+    by index. - `ldr r1, dword_813B7E8 // =0x2660; add r1, r1, r4` constructs flag id = 0x2660 + actorIndex.
+    - `bl TestEventFlag` then `beq loc_813B7BC; mov r2, #0xc` selects 0xc vs the default 8 loaded just
+    above. - `ldr r7, [r7,r2]` reads an AIData-sized field from the battle object. - `ldr r0, off_813B7D0
+    // =off_813B7D4; lsl r1, r6, #2; ldr r0, [r0,r1]; mov lr,pc; bx r0` is the 4-way tail-call dispatch
+    on r6. - `ldr r4, off_813B7E4 // =unk_2009F00 ... mov r0, r4; pop {r4,r6,r7,pc}` returns the global
+    unk_2009F00. - Caller context (sub_8117820/.../sub_813BD90 etc.) and snap_beastsp_* tags indicate
+    this is invoked during the Beast/SP battle AI tick; r0=0x34 is the SP-related actorIndex used by that
+    code path.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0813B7A0
@@ -44,6 +50,48 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runAIDispatchTable_813B7A0
+  result: 9 predictions held on every call that met their condition (18 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 6111; beastsp_r6 19328 19329 19355 19356 20373 33562; beastsp_r8 1; beastsp_r9 6332
+    10037; scn_n_r11_ai3 1 5 13; scn_w4b_bxa_dustf3 1 9 13; scn_w4m_cs_ug 13; scn_w4p_cs5 13
+  predictions:
+  - when: r1 == 0
+    then: calls(battleObject_copyBeastSpChipData_813B7EC) >= 1
+    round: 2
+  - when: r1 == 2
+    then: calls(copy_reverse7x7Grid) >= 1
+    round: 2
+  - when: r1 == 3
+    then: calls(sub_813B830) >= 1
+    round: 2
+  - when: '1'
+    then: arg(battleObject_getByIndex_813B780, 0) == r0
+    round: 2
+  - when: '1'
+    then: arg(TestEventFlag, 0) == 0x2660 + r0
+    round: 2
+  - when: r1 == 2
+    then: arg(copy_reverse7x7Grid, 7) == u32(result(battleObject_getByIndex_813B780, 0) + (0xc if event_flag(0x2660
+      + r0) else 8))
+    round: 2
+  - when: r1 == 0
+    then: arg(battleObject_copyBeastSpChipData_813B7EC, 7) == u32(result(battleObject_getByIndex_813B780,
+      0) + (0xc if event_flag(0x2660 + r0) else 8))
+    round: 2
+  - when: r1 == 2
+    then: arg(copy_reverse7x7Grid, 4) == 0x2009F00
+    round: 2
+  - when: '1'
+    then: out(r0) == 0x2009F00
+    round: 2
 open_questions:
 - What the four thunks (sub_813B7EC/813B7FC/813B818/813B830) actually do — they share the unk_2009F00
   epilogue and likely implement the four AI phases (init/run/idle/finish). Also whether r2=0x8 vs 0xc
@@ -61,3 +109,9 @@ changes:
   what: rename sub_813B7A0 -> battleObject_runAIDispatchTable_813B7A0
   where: bn6f d0265620
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle AI dispatcher: looks up the caller''s battle object, picks an AIData field (0x8
+    or 0xc) based on event flag 0x2660+actorIndex, then tail-calls through a 4-entry thunk table.'
+  where: recomp
+  tool: tools/func_claims.py promote

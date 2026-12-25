@@ -1,17 +1,24 @@
 name: ow_computePointFromPlayerAngle
 address: '0x080A84C4'
 kind: function
-status: probable
-summary: Computes an X/Y/Z point offset from the overworld player's position by a given angle (cos/sin
-  * 0x6000) and stores it into a destination structure.
+status: confirmed
+summary: 'Places the object in r5 at a random point on a circle of radius 96 pixels around the overworld
+  player: a random angle indexes the cosine and sine tables, and X and Y (at r5+0xC and +0x10) are the
+  player''s position plus those values times 0x6000. Z (at r5+0x14) is the player''s Z plus 0x800000.'
 interface: (r5 = dest struct, angle from sub_80A84FC in r0) -> writes [r5+0xC]=x, [r5+0x10]=y, [r5+0x14]=z;
   no return value
-details: sub_80A84FC presumably resolves an angle (and sets r5 to the destination struct), since r5 is
+details: 'sub_80A84FC presumably resolves an angle (and sets r5 to the destination struct), since r5 is
   never initialized here but is used after the call. The angle is doubled (lsl r0,#1) to index 16-bit
   math_cosTable/math_sinTable entries, which are multiplied by 0x6000 as fixed-point offsets added to
-  the player object's X and Y from ReadOWPlayerObjectCoords (which returns x in r0, y in r1, z in r2 and
-  the object pointer in r0). The Z coordinate gets 0x800000 (0x80<<16) added before being stored at r5+0x14.
-  Fields 0xC/0x10/0x14 look like a standard position triple in the target struct.
+  the player object''s X and Y from ReadOWPlayerObjectCoords (which returns x in r0, y in r1, z in r2
+  and the object pointer in r0). The Z coordinate gets 0x800000 (0x80<<16) added before being stored at
+  r5+0x14. Fields 0xC/0x10/0x14 look like a standard position triple in the target struct.
+
+
+  The summary before the check on recorded calls (2026-12-25): Computes an X/Y/Z point offset from the
+  overworld player''s position by a given angle (cos/sin * 0x6000) and stores it into a destination structure.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +40,42 @@ evidence:
     stores). Also ReadOWPlayerObjectCoords returns the object pointer, not x/y/z in r0/r1/r2, so the interface
     description is inconsistent.; run wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_computePointFromPlayerAngle
+  result: 6 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(u32(r5 + 0xC)) == (OWPlayerObject.X + s16(math_cosTable + 2 * result(getRandomFadeLevel,
+      0)) * 0x6000) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x10)) == (OWPlayerObject.Y + s16(math_sinTable + 2 * result(getRandomFadeLevel,
+      0)) * 0x6000) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: (signed(after(u32(r5 + 0xC)) - OWPlayerObject.X, 32) // 0x6000) * (signed(after(u32(r5 + 0xC))
+      - OWPlayerObject.X, 32) // 0x6000) + (signed(after(u32(r5 + 0x10)) - OWPlayerObject.Y, 32) // 0x6000)
+      * (signed(after(u32(r5 + 0x10)) - OWPlayerObject.Y, 32) // 0x6000) >= 64500
+    round: 2
+  - when: '1'
+    then: (signed(after(u32(r5 + 0xC)) - OWPlayerObject.X, 32) // 0x6000) * (signed(after(u32(r5 + 0xC))
+      - OWPlayerObject.X, 32) // 0x6000) + (signed(after(u32(r5 + 0x10)) - OWPlayerObject.Y, 32) // 0x6000)
+      * (signed(after(u32(r5 + 0x10)) - OWPlayerObject.Y, 32) // 0x6000) <= 66600
+    round: 2
+  - when: '1'
+    then: after(u32(r5 + 0x14)) == (OWPlayerObject.Z + 0x800000) & 0xFFFFFFFF
+    round: 2
+  - when: '1'
+    then: calls(getRandomFadeLevel) == 1 and changed(u32(ePrimaryRngSeed))
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -57,5 +100,11 @@ changes:
   what: rename sub_80A84C4 -> ow_computePointFromPlayerAngle
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Computes an X/Y/Z point offset from the overworld player''s position by a given angle
+    (cos/sin * 0x6000) and stores it into a destination structure.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A84C4

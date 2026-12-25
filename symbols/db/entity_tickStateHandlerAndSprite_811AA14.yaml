@@ -1,10 +1,20 @@
 name: entity_tickStateHandlerAndSprite_811AA14
 address: '0x0811AA14'
 kind: function
-status: probable
-summary: 'Proposed name: entity_tickStateHandlerAndSprite_811AA14. Runs the per-frame state routine chosen
-  by the byte at +9, then if the requested animation at +4 differs from the cached value at +12 it reloads
-  the animation, shadow and palette, and finally updates the sprite.'
+status: confirmed
+summary: 'Proposed name: entity_tickStateHandlerAndSprite_811AA14. Per-frame update of an object: runs
+  the state routine picked by the byte at +9 (sub_811AA4C or sub_811AAB8) and finishes by updating the
+  sprite.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: entity_tickStateHandlerAndSprite_811AA14.
+  Runs the per-frame state routine chosen by the byte at +9, then if the requested animation at +4 differs
+  from the cached value at +12 it reloads the animation, shadow and palette, and finally updates the sprite.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: If the requested animation
+  at +4 then differs from the cached one at +12, it caches it; reloads the animation with no shadow and
+  its palette bank.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -30,6 +40,33 @@ evidence:
   detail: After the comparison, the code falls through to loc_811AA3A, which calls sprite_update. This
     matches the claim that the sprite is updated at the end of each tick. sub_811A998 calls this function,
     which fits its role as the per-frame tick.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check entity_tickStateHandlerAndSprite_811AA14
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_folder.a 0 1 2; link_folder.b 0
+  predictions:
+  - when: u8(r5 + 9) == 0
+    then: calls(sub_811AA4C) == 1 and calls(sub_811AAB8) == 0
+    round: 2
+  - when: u8(r5 + 9) == 4
+    then: calls(sub_811AAB8) == 1 and calls(sub_811AA4C) == 0
+    round: 2
+  - when: '1'
+    then: after(u8(r5 + 12)) == after(u8(r5 + 4))
+    round: 2
+  - when: after(u8(r5 + 4)) == u8(r5 + 12)
+    then: calls(sprite_loadAnimationData) == 0 and calls(sprite_setSubEntryPaletteBankFromTable) == 0
+    round: 2
+  - when: '1'
+    then: calls(sprite_update) == 1
+    round: 2
 open_questions:
 - What sub_811AA4C and sub_811AAB8 do is not known, so the exact per-frame behaviour is uncertain.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -52,5 +89,12 @@ changes:
   what: rename sub_811AA14 -> entity_tickStateHandlerAndSprite_811AA14
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: entity_tickStateHandlerAndSprite_811AA14. Runs the per-frame state routine
+    chosen by the byte at +9, then if the requested animation at +4 differs from the cached value at +12
+    it reloads the animation, shadow and palette, and finally updates the sprite.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811AA14

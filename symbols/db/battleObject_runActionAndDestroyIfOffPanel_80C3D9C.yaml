@@ -1,9 +1,15 @@
 name: battleObject_runActionAndDestroyIfOffPanel_80C3D9C
 address: '0x080C3D9C'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_runActionAndDestroyIfOffPanel_80C3D9C. Runs the object''s current
-  action handler, then marks the object for destruction if it is no longer on a valid panel.'
+status: confirmed
+summary: 'Proposed name: battleObject_runActionAndDestroyIfOffPanel_80C3D9C. Per-frame update of a battle
+  object: runs the handler selected by CurAction (0: battle_timerWaitStep, 4: battle_callPhaseHandler),
+  then checks that the object is on a valid panel, leaving CurState as it is while the panel is valid.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runActionAndDestroyIfOffPanel_80C3D9C.
+  Runs the object''s current action handler, then marks the object for destruction if it is no longer
+  on a valid panel.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -29,6 +35,34 @@ evidence:
     into the object's state word.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runActionAndDestroyIfOffPanel_80C3D9C
+  result: 5 predictions held on every call that met their condition (12 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 52; scn_n_r11_ai3 1 52; scn_n_r11_ai4 1 52; scn_n_r11_ai5 1 52; scn_n_r11_aib 1 52;
+    scn_n_r11_aie 1 52
+  predictions:
+  - when: '1'
+    then: calls(battle_callPhaseHandler) + calls(battle_timerWaitStep) >= 1
+    round: 2
+  - when: BattleObject(r5).CurAction == 0
+    then: calls(battle_timerWaitStep) >= 1 and calls(battle_callPhaseHandler) == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(battle_callPhaseHandler) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_isCurrentPanelValid) >= 1
+    round: 2
+  - when: result(object_isCurrentPanelValid, 0) != 0
+    then: unchanged(BattleObject(r5).CurState)
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact meaning of the handler table entries is not confirmed beyond the two callees listed.
@@ -43,5 +77,11 @@ changes:
   what: rename sub_80C3D9C -> battleObject_runActionAndDestroyIfOffPanel_80C3D9C
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_runActionAndDestroyIfOffPanel_80C3D9C. Runs the object''s
+    current action handler, then marks the object for destruction if it is no longer on a valid panel.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C3D9C

@@ -1,10 +1,19 @@
 name: ai_dispatchHitElementUpdate_80F2ED4
 address: '0x080F2ED4'
 kind: function
-status: probable
-summary: 'Proposed name: ai_dispatchHitElementUpdate_80F2ED4. Reads the attack''s HitElement byte, uses
-  it directly as a byte offset into a three-entry ROM table of step handlers, and calls the handler it
-  finds. It then returns with r7 still pointing at the attack vars.'
+status: confirmed
+summary: 'Proposed name: ai_dispatchHitElementUpdate_80F2ED4. Runs the current step of an AI attack: the
+  HitElement byte of the attack vars (r7) is a byte offset into a handler table, where 0 calls sub_80F2EF4
+  and 4 calls ai_sweepAdvanceStep.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_dispatchHitElementUpdate_80F2ED4.
+  Reads the attack''s HitElement byte, uses it directly as a byte offset into a three-entry ROM table
+  of step handlers, and calls the handler it finds. It then returns with r7 still pointing at the attack
+  vars.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 8 calls ai_twoPhaseAttackUpdate.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -38,6 +47,30 @@ evidence:
     handler address in r1, which matches the assembly. Callers and callees are all consistent with a dispatcher.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_dispatchHitElementUpdate_80F2ED4
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai1 1 2 3 6 7 51
+  predictions:
+  - when: '1'
+    then: AIAttackVars(r7).HitElement in [0, 4, 8]
+    round: 2
+  - when: '1'
+    then: calls(sub_80F2EF4) == (AIAttackVars(r7).HitElement == 0)
+    round: 2
+  - when: '1'
+    then: calls(ai_sweepAdvanceStep) == (AIAttackVars(r7).HitElement == 4)
+    round: 2
+  - when: '1'
+    then: calls(ai_twoPhaseAttackUpdate) == (AIAttackVars(r7).HitElement == 8)
+    round: 2
 open_questions:
 - The handler at sub_80F2EF4 has no description, and the element values that map to each handler are not
   confirmed.
@@ -61,5 +94,12 @@ changes:
   what: rename sub_80F2ED4 -> ai_dispatchHitElementUpdate_80F2ED4
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_dispatchHitElementUpdate_80F2ED4. Reads the attack''s HitElement byte,
+    uses it directly as a byte offset into a three-entry ROM table of step handlers, and calls the handler
+    it finds. It then returns with r7 still pointing at the attack vars.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F2ED4

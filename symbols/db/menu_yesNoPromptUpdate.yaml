@@ -1,10 +1,11 @@
 name: menu_yesNoPromptUpdate
 address: '0x08129454'
 kind: function
-status: probable
-summary: 'Per-frame update for a yes/no-style eStruct menu prompt, gated on IsScreenFadeActive: moves
-  the 3-state cursor (0↔1 left/right, 2 up/down with >>1 shift), shows the chosen option''s text via chatbox_runScript
-  from table 0x5C5D5D, and on A/B sets state bytes and fades the screen.'
+status: confirmed
+summary: 'Per-frame update of a menu prompt with options 0, 1 and 2, with input gated on IsScreenFadeActive:
+  left/right cursor handling is run while on option 0 or 1, and moving to option 2 shows script 0x5C.
+  A on option 0 or 1 confirms (r5+1 = 8, r5+2 and r5+3 = 0) and B cancels (r5+2 = 0x18), each starting
+  screen fade 0xC at speed 0x10.'
 interface: (r0-r4 = scratch; r5 = menu state struct, r10 = toolkit) -> void; writes state bytes r5+0x01/0x02/0x03,
   cursor r5+0x0D and mirror r5+0x21, eStruct jump offset, screen fade
 details: 'Reads pressed joypad from the toolkit. If the cursor byte (r5+0xD) differs from 2 it is moved
@@ -14,7 +15,20 @@ details: 'Reads pressed joypad from the toolkit. If the cursor byte (r5+0xD) dif
   as the script index. On A (SOUND_MENU_SELECT): choice >1 sets r5+0x02 = 0x14 (leave via fade); choice
   0 calls zeroFill_813D960 then eStruct200BC30_setJumpOffset00 with 8 (or 4 when cursor is 0), sets r5+0x01=8
   and r5+0x02/0x03=0. On B (SOUND_EXIT_SUBMENU) it sets r5+0x02 = 0x18; all three paths call SetScreenFade(0xC,0x10).
-  Each frame it then runs entity_runAllUpdateHandlers and battle_updateEStructSprites, and ends with sub_812B288(0xD).'
+  Each frame it then runs entity_runAllUpdateHandlers and battle_updateEStructSprites, and ends with sub_812B288(0xD).
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a yes/no-style eStruct
+  menu prompt, gated on IsScreenFadeActive: moves the 3-state cursor (0↔1 left/right, 2 up/down with >>1
+  shift), shows the chosen option''s text via chatbox_runScript from table 0x5C5D5D, and on A/B sets state
+  bytes and fades the screen.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: yes/no-style; left/right switches
+  between options 0 and 1; option remembered at r5+0x21; up/down switches back from option 2; script 0x5D
+  when going back; A on option 2 sets r5+2 = 0x14.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -43,12 +57,56 @@ evidence:
     reconcile)'
 - method: runtime
   date: '2026-12-06'
-  detail: This is the WRLS ADPT screen (Host/Client on the top row, CHG NAME below). B sets sub-state 0x18 (battle_frameUpdateAndStopRfuAfterFade);
-    A on CHG NAME (index 2) sets 0x14, battle_endBattleSave, which calls initSaveStateBlock_8048F9C(1) (main subsystem
-    0x30, the name entry). Scenario scn_w4m_comm.
+  detail: This is the WRLS ADPT screen (Host/Client on the top row, CHG NAME below). B sets sub-state
+    0x18 (battle_frameUpdateAndStopRfuAfterFade); A on CHG NAME (index 2) sets 0x14, battle_endBattleSave,
+    which calls initSaveStateBlock_8048F9C(1) (main subsystem 0x30, the name entry). Scenario scn_w4m_comm.
   reproduce: ./wf scenario build scn_w4m_comm && ./wf scenario map scn_w4m_comm --spare && python3 tools/verify/coverage.py
     target --spare --by-route
   result: 'both sub-states run in scn_w4m_comm (suite: 0 mismatches)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check menu_yesNoPromptUpdate
+  result: 10 predictions held on every call that met their condition (15 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 1 2 17 18 42; scn_w4m_comm 1 2 17 18 44 88 89 90 148 183
+  predictions:
+  - when: '1'
+    then: calls(IsScreenFadeActive) >= 1
+    round: 2
+  - when: (Joypad.Pressed & 0xf0) == 0
+    then: unchanged(u8(r5 + 0xd))
+    round: 2
+  - when: calls(menu_moveCursorLeftRight_811FA0C) > 0
+    then: u8(r5 + 0xd) != 2 and arg(menu_moveCursorLeftRight_811FA0C, 3) == u8(r5 + 0xd)
+    round: 2
+  - when: changed(u8(r5 + 0xd)) and after(u8(r5 + 0xd)) == 2
+    then: calls(chatbox_runScript) == 1 and arg(chatbox_runScript, 1) == 0x5C
+    round: 2
+  - when: calls(SetScreenFade) > 0
+    then: arg(SetScreenFade, 0) == 0xc and arg(SetScreenFade, 1) == 0x10 and (Joypad.Pressed & 3) != 0
+    round: 2
+  - when: calls(SetScreenFade) > 0
+    then: after(u8(r5 + 2)) in [0x14, 0x18] or (after(u8(r5 + 1)) == 8 and after(u8(r5 + 2)) == 0 and
+      after(u8(r5 + 3)) == 0)
+    round: 2
+  - when: (Joypad.Pressed & 3) == 0
+    then: calls(SetScreenFade) == 0 and unchanged(u8(r5 + 1), u8(r5 + 2), u8(r5 + 3))
+    round: 2
+  - when: result(IsScreenFadeActive, 0) != 0
+    then: calls(SetScreenFade) == 0 and unchanged(u8(r5 + 0xd), u8(r5 + 1), u8(r5 + 2))
+    round: 2
+  - when: result(IsScreenFadeActive, 0) == 0 and (Joypad.Pressed & 0xf3) == 2
+    then: calls(SetScreenFade) == 1 and after(u8(r5 + 2)) == 0x18
+    round: 2
+  - when: result(IsScreenFadeActive, 0) == 0 and (Joypad.Pressed & 0xf3) == 1 and u8(r5 + 0xd) in [0,
+      1]
+    then: after(u8(r5 + 1)) == 8 and after(u8(r5 + 2)) == 0 and after(u8(r5 + 3)) == 0
+    round: 2
 coverage:
 - menus3
 open_questions:
@@ -74,5 +132,12 @@ changes:
   what: rename sub_8129454 -> menu_yesNoPromptUpdate
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a yes/no-style eStruct menu prompt, gated on IsScreenFadeActive:
+    moves the 3-state cursor (0↔1 left/right, 2 up/down with >>1 shift), shows the chosen option''s text
+    via chatbox_runScript from table 0x5C5D5D, and on A/B sets state bytes and fades the screen.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8129454

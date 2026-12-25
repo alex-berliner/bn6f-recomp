@@ -1,11 +1,23 @@
 name: battle_dblHeroSetupDispatchAction_80E7FFC
 address: '0x080E7FFC'
 kind: function
-status: probable
-summary: 'Proposed name: battle_dblHeroSetupDispatchAction_80E7FFC. Calls one of four handlers picked
-  by CurAction, used as a byte offset: dim screen, draw chip name, dbl hero spawn phase, or undim screen.'
+status: confirmed
+summary: 'Proposed name: battle_dblHeroSetupDispatchAction_80E7FFC. Action dispatcher of the Double Hero
+  chip attack: CurAction, a byte offset, picks among its phases, including drawing the chip name (4),
+  the Double Hero spawn phase (8) and undimming the screen (12).'
 details: 'Earlier reading by a model, judged not quite right: Jumps to one of four phase handlers (screen
-  dim, chip name draw, dbl hero spawn, screen undim) picked by the object''s current action byte.'
+  dim, chip name draw, dbl hero spawn, screen undim) picked by the object''s current action byte.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_dblHeroSetupDispatchAction_80E7FFC.
+  Calls one of four handlers picked by CurAction, used as a byte offset: dim screen, draw chip name, dbl
+  hero spawn phase, or undim screen.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: CurAction 0 picks dimming
+  the screen.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -40,6 +52,33 @@ evidence:
     in that order. The referrer is dblHeroSetupObject_t4_0x6a_80E7FDC.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_dblHeroSetupDispatchAction_80E7FFC
+  result: 4 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 18 78 79 406; scn_w4b_r9_c111 2 18 19 78 405
+  predictions:
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_drawChipName) == 1 and calls(object_dimScreen) == 0 and calls(battle_dblHeroSpawnPhase)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 8
+    then: calls(battle_dblHeroSpawnPhase) == 1 and calls(object_dimScreen) == 0 and calls(object_drawChipName)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurAction == 12
+    then: calls(object_undimScreen) == 1 and calls(battle_dblHeroSpawnPhase) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_dimScreen) == (BattleObject(r5).CurAction == 0) and calls(battle_dblHeroSpawnPhase)
+      == (BattleObject(r5).CurAction == 8)
+    round: 2
 open_questions:
 - 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Lists
   only draw chip name (4), dbl hero spawn phase (8) and undim screen (12) as the handlers; CurAction 0
@@ -67,5 +106,12 @@ changes:
   what: rename sub_80E7FFC -> battle_dblHeroSetupDispatchAction_80E7FFC
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_dblHeroSetupDispatchAction_80E7FFC. Calls one of four handlers
+    picked by CurAction, used as a byte offset: dim screen, draw chip name, dbl hero spawn phase, or undim
+    screen.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E7FFC

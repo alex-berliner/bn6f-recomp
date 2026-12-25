@@ -1,12 +1,31 @@
 name: aiAttack_patternHitsWithShakeStep_8102A6E
 address: '0x08102A6E'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_patternHitsWithShakeStep_8102A6E. AI attack step: on first run sets
-  animation 0x11, animates TempAttackObject (0x2A, or 0x2D if tier is nonzero), calls ai_spawnFrontPanelAttack
-  and sets counter time 8; spawns pattern hits 0, 1 and 2 at ticks 0, 8 and 16, shakes the camera every
-  tick (tier 0 also plays sound 0x12B every 16 ticks), and sets HitElement to 0x14 once the timer exceeds
-  PanelParamFlags2+0x10.'
+status: confirmed
+summary: 'Proposed name: aiAttack_patternHitsWithShakeStep_8102A6E. AI attack step: on first run (AttackElement
+  0) sets animation 0x11, sets a further object animation chosen by AttackVariant, calls ai_spawnFrontPanelAttack,
+  restarts StepTimer, sets counter time 8 and sets AttackElement to 4. Each call spawns pattern hits 0,
+  1 and 2 at ticks 0, 8 and 16, shakes the camera (2, 3), plays sound 0x12B on every 16th tick when AttackVariant
+  is 0, and counts StepTimer up; once it exceeds PanelParamFlags2+0x10 it sets HitElement to 0x14 and
+  AttackElement to 0.'
+details: 'Earlier reading by a model, judged not quite right: Runs the panel attack phase of an enemy
+  attack: starts the attack animation, spawns an attack object on the panel in front of the enemy, shakes
+  the camera, and ticks a timer before marking the hit element.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_patternHitsWithShakeStep_8102A6E.
+  AI attack step: on first run sets animation 0x11, animates TempAttackObject (0x2A, or 0x2D if tier is
+  nonzero), calls ai_spawnFrontPanelAttack and sets counter time 8; spawns pattern hits 0, 1 and 2 at
+  ticks 0, 8 and 16, shakes the camera every tick (tier 0 also plays sound 0x12B every 16 ticks), and
+  sets HitElement to 0x14 once the timer exceeds PanelParamFlags2+0x10.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the object given the
+  second animation is TempAttackObject; one of the two AttackVariant animation values (0x2A/0x2D), as
+  only one first-run call was checked; that sound 0x12B is not played on other ticks or for other AttackVariant
+  values.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -51,6 +70,54 @@ evidence:
     and otherwise 0x14 goes to HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_patternHitsWithShakeStep_8102A6E
+  result: 10 predictions held on every call that met their condition (11 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_hp_r11_bass 1 2 3 9 17 33 49 98 106 114 194
+  predictions:
+  - when: '1'
+    then: calls(aiAttack_spawnPatternStepHits_8102B84) == (1 if AIAttackVars(r7).AttackElement == 0 or
+      AIAttackVars(r7).StepTimer in [0, 8, 16] else 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer in [0, 8, 16]
+    then: arg(aiAttack_spawnPatternStepHits_8102B84, 0) == AIAttackVars(r7).StepTimer // 8 and arg(aiAttack_spawnPatternStepHits_8102B84,
+      1) == AIAttackVars(r7).PanelParamFlags2
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0x11
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: arg(battle_setObjectAnim, 1) == (0x2A if AIAttackVars(r7).AttackVariant == 0 else 0x2D)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(ai_spawnFrontPanelAttack) == 1 and arg(object_setCounterTime, 0) == 8 and after(AIAttackVars(r7).AttackElement)
+      == 4
+    round: 2
+  - when: '1'
+    then: calls(camera_initShakeEffect_80302a8) == 1 and arg(camera_initShakeEffect_80302a8, 0) == 2 and
+      arg(camera_initShakeEffect_80302a8, 1) == 3
+    round: 2
+  - when: AIAttackVars(r7).AttackVariant == 0 and (AIAttackVars(r7).AttackElement == 0 or AIAttackVars(r7).StepTimer
+      % 16 == 0)
+    then: any_arg(PlaySoundEffect, 0, 0x12B)
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).StepTimer) == (1 if AIAttackVars(r7).AttackElement == 0 else (AIAttackVars(r7).StepTimer
+      + 1) & 0xFFFF)
+    round: 2
+  - when: after(AIAttackVars(r7).StepTimer) > AIAttackVars(r7).PanelParamFlags2 + 0x10
+    then: after(AIAttackVars(r7).HitElement) == 0x14 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
+  - when: after(AIAttackVars(r7).StepTimer) <= AIAttackVars(r7).PanelParamFlags2 + 0x10
+    then: unchanged(AIAttackVars(r7).HitElement)
+    round: 2
 open_questions: []
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -75,8 +142,14 @@ changes:
   what: rename sub_8102A6E -> aiAttack_patternHitsWithShakeStep_8102A6E
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs the panel attack phase of an enemy
-  attack: starts the attack animation, spawns an attack object on the panel in front of the enemy, shakes
-  the camera, and ticks a timer before marking the hit element.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_patternHitsWithShakeStep_8102A6E. AI attack step: on first run
+    sets animation 0x11, animates TempAttackObject (0x2A, or 0x2D if tier is nonzero), calls ai_spawnFrontPanelAttack
+    and sets counter time 8; spawns pattern hits 0, 1 and 2 at ticks 0, 8 and 16, shakes the camera every
+    tick (tier 0 also plays sound 0x12B every 16 ticks), and sets HitElement to 0x14 once the timer exceeds
+    PanelParamFlags2+0x10.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8102A6E

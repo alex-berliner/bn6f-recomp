@@ -1,18 +1,29 @@
 name: ai_attackWaitEnd
 address: '0x080F15AA'
 kind: function
-status: probable
-summary: 'AI attack-state handler: sets attack element 4 and a 30-frame timer on entry, then ends the
-  attack when the timer runs out'
+status: confirmed
+summary: 'Final AI attack step that pauses before ending the attack: on first entry (AttackElement 0)
+  it sets AttackElement to 4 and StepTimer to 30; later calls count StepTimer down and, when it runs out,
+  call object_exitAttackState.'
 interface: (r0 = latched attack element read from oAIAttackVars_AttackElement, r7 = AI attack vars base,
   r5 = battle object) -> r0 clobbered; sets AttackElement=4, StepTimer=30, then CurAnim=0 and exits attack
   state
-details: On first invocation (AttackElement == 0) it latches element 4 into oAIAttackVars_AttackElement
+details: 'On first invocation (AttackElement == 0) it latches element 4 into oAIAttackVars_AttackElement
   and stores 30 into the StepTimer halfword, effectively arming a 30-frame delay. On subsequent runs it
   decrements StepTimer and keeps returning until it hits zero. Once the timer expires it writes animation
   0 to oBattleObject_CurAnim and tail-calls object_exitAttackState to leave the attack state. It is a
   stateful per-frame tick whose phase is remembered via AttackElement, a common pattern in the AI attack-var
   block.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack-state handler: sets attack element
+  4 and a 30-frame timer on entry, then ends the attack when the timer runs out
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: set CurAnim to 0 when the
+  timer runs out.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +38,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F15AA
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackWaitEnd
+  result: 4 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 29 30; beastsp_r2b 2 3 32 62
+  predictions:
+  - when: '1'
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
+      <= 1)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) == 30
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(BattleObject(r5).CurAnim)
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -44,5 +80,11 @@ changes:
   what: rename sub_80F15AA -> ai_attackWaitEnd
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack-state handler: sets attack element 4 and a 30-frame timer on entry, then ends
+    the attack when the timer runs out'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F15AA

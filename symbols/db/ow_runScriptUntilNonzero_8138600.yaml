@@ -1,9 +1,23 @@
 name: ow_runScriptUntilNonzero_8138600
 address: '0x08138600'
 kind: function
-status: probable
-summary: 'Proposed name: ow_runScriptUntilNonzero_8138600. Runs script commands from the cursor at [r5+0x1C],
-  using the opcode byte as a byte offset into the handler table off_8138618, until a handler returns nonzero.'
+status: confirmed
+summary: 'Proposed name: ow_runScriptUntilNonzero_8138600. Overworld script runner: reads the opcode byte
+  at the cursor held at [r5+0x1C] and uses it as a byte offset into the handler table off_8138618 (0:
+  spawn NPC group, 4: set state and wait frames), returning a nonzero value.'
+details: 'Earlier reading by a model, judged not quite right: Runs action-script steps one after another,
+  picking each handler from the opcode byte, until a step reports it is finished.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: ow_runScriptUntilNonzero_8138600.
+  Runs script commands from the cursor at [r5+0x1C], using the opcode byte as a byte offset into the handler
+  table off_8138618, until a handler returns nonzero.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 8: sub_81386E4; keeps running
+  handlers until one returns nonzero (only the nonzero return value was tested, not the repetition).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -37,6 +51,34 @@ evidence:
     last one only returns 1, which ends the loop.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_runScriptUntilNonzero_8138600
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2 3 5 43; beastsp_r2b 1 3 41
+  predictions:
+  - when: '1'
+    then: out(r0) != 0
+    round: 2
+  - when: '1'
+    then: calls(ow_scriptOpSpawnNpcGroup) + calls(object_setStateAndWaitFrames) + calls(sub_81386E4) >=
+      1
+    round: 2
+  - when: u8(u32(r5 + 0x1c)) == 0
+    then: calls(ow_scriptOpSpawnNpcGroup) >= 1
+    round: 2
+  - when: u8(u32(r5 + 0x1c)) == 4
+    then: calls(object_setStateAndWaitFrames) >= 1
+    round: 2
+  - when: '1'
+    then: u8(u32(r5 + 0x1c)) in [0, 4, 8]
+    round: 2
 open_questions:
 - The context does not show what kind of object r5 is or who writes the cursor at +0x1C.
 sources:
@@ -62,7 +104,12 @@ changes:
   what: rename sub_8138600 -> ow_runScriptUntilNonzero_8138600
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Runs action-script steps one after another,
-  picking each handler from the opcode byte, until a step reports it is finished.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_runScriptUntilNonzero_8138600. Runs script commands from the cursor
+    at [r5+0x1C], using the opcode byte as a byte offset into the handler table off_8138618, until a handler
+    returns nonzero.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8138600

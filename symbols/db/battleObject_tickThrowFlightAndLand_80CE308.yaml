@@ -1,10 +1,22 @@
 name: battleObject_tickThrowFlightAndLand_80CE308
 address: '0x080CE308'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_tickThrowFlightAndLand_80CE308. Advances a thrown battle object
-  along its arc each frame, then lands it on the panel it reaches or destroys it if the landing spot is
-  invalid.'
+status: confirmed
+summary: 'Proposed name: battleObject_tickThrowFlightAndLand_80CE308. Flies a thrown battle object along
+  its arc (the first frame looks up its front direction and starts a 40-frame timer; each frame X advances
+  by XVelocity, ZVelocity by YVelocity, which acts as the arc''s acceleration, and height by ZVelocity).
+  When the timer runs out it lands on the panel under it: on a solid panel it enables collision region
+  1 and goes to action 4.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickThrowFlightAndLand_80CE308.
+  Advances a thrown battle object along its arc each frame, then lands it on the panel it reaches or destroys
+  it if the landing spot is invalid.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets velocities from its front
+  direction (the values set are not tested); otherwise it is destroyed; with an effect if the panel is
+  valid but not solid.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -37,6 +49,44 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE308|battleObject_tickThrowFlightAndLand_80CE308'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickThrowFlightAndLand_80CE308
+  result: 6 predictions held on every call that met their condition (13 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 40 80; beastsp_r6 2; beastsp_r8 1 40; scn_n_r11_ai3 1 2 40; scn_st_r11_gs 1 2
+    40
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + after(BattleObject(r5).XVelocity))
+      & 0xffffffff and after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord + after(BattleObject(r5).ZVelocity))
+      & 0xffffffff
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: after(BattleObject(r5).ZVelocity) == (BattleObject(r5).ZVelocity + BattleObject(r5).YVelocity)
+      & 0xffffffff
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(object_getFrontDirection) == 1 and after(BattleObject(r5).Timer) == 39 and calls(object_isValidPanel)
+      == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: after(BattleObject(r5).Timer) == (BattleObject(r5).Timer - 1) & 0xffff and calls(object_isValidPanel)
+      == (BattleObject(r5).Timer == 1)
+    round: 2
+  - when: calls(convertBattleObjectXYToPanelXY_800E24C) >= 1
+    then: after(BattleObject(r5).PanelX) == result(convertBattleObjectXYToPanelXY_800E24C, 0) and after(BattleObject(r5).PanelY)
+      == result(convertBattleObjectXYToPanelXY_800E24C, 1)
+    round: 2
+  - when: calls(object_isCurrentPanelSolid) >= 1 and result(object_isCurrentPanelSolid, 0) != 0
+    then: arg(object_setCollisionRegion, 0) == 1 and after(BattleObject(r5).CurAction) == 4 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact game meaning of the landed action value 4 and of the 0x40 velocity table is not stated in
@@ -52,5 +102,12 @@ changes:
   what: rename sub_80CE308 -> battleObject_tickThrowFlightAndLand_80CE308
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickThrowFlightAndLand_80CE308. Advances a thrown battle
+    object along its arc each frame, then lands it on the panel it reaches or destroys it if the landing
+    spot is invalid.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CE308

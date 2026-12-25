@@ -3,9 +3,11 @@ address: '0x08033E0C'
 kind: function
 previous_names:
 - sub_8033E0C
-status: probable
-summary: Draws the PET navi's current HP as 4 OAM digits in the Internet overworld UI, copying a sprite
-  template for the current HP block.
+status: confirmed
+summary: 'Draws the PET navi''s HP counter in the Internet overworld: unless event flag 0x1732 is set,
+  the shown value at r5+8 moves toward the current HP by at most 4 per call and a 32-byte color block
+  is copied according to whether HP is falling, rising, low (a quarter of max or less) or normal. The
+  shown value is then drawn as four digits plus two more sprites.'
 interface: (no r0-r3 contract documented by caller) -> side effects only; mutates [r5+0x8] and queues
   OAM sprites
 details: "1. Tests event flag 1732 (movflag EVENT_1732 + TestEventFlagFromImmediate); if set, jumps to\
@@ -40,7 +42,8 @@ details: "1. Tests event flag 1732 (movflag EVENT_1732 + TestEventFlagFromImmedi
   \ this was called (i.e. the caller does `mov r5, lr; ... bl sub_8033E0C; ...` style), and the function's\
   \ last `pop {r5,pc}` returns to *that* address rather than to the caller's lr. That matches the caller\
   \ onUpdateInInternet_8033B1E whose contract is `out=['r8','r9']` -- the same tail-call mechanism is\
-  \ used there.\n"
+  \ used there.\n\nThe summary before the check on recorded calls (2026-12-25): Draws the PET navi's current\
+  \ HP as 4 OAM digits in the Internet overworld UI, copying a sprite template for the current HP block.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -75,6 +78,45 @@ evidence:
     '
   result: battles1, battles2, beastsp, fuzz, maps, menus2, menus3, story1, story2, story4, story5, story6,
     story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check internet_drawHpDigits_8033E0C
+  result: 6 predictions held on every call that met their condition (23 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 6501 6503 8437 8441 110604; beastsp_r2b 30713 30714 41693 41697 50420 50424 50429
+    55632 63229 144717; beastsp_r6 1 13751 35469 35470; scn_n_r11_ai3 1; scn_w4m_cs_ug 1; scn_w4m_unl
+    1; story6 12987
+  predictions:
+  - when: '1'
+    then: calls(memory_bcdConvert) == 1 and arg(memory_bcdConvert, 0) == after(u16(r5 + 8)) and calls(sprite_queueOamEntryThunk_802FE28)
+      == 6
+    round: 2
+  - when: not event_flag(0x1732)
+    then: after(u16(r5 + 8)) == (min(u16(r5 + 8) + 4, result(GetMaxAndCurHPForCurPETNavi_80010D4, 0))
+      if result(GetMaxAndCurHPForCurPETNavi_80010D4, 0) >= u16(r5 + 8) else max(u16(r5 + 8) - 4, result(GetMaxAndCurHPForCurPETNavi_80010D4,
+      0)))
+    round: 2
+  - when: not event_flag(0x1732)
+    then: calls(CopyByEightWords) == 1 and arg(CopyByEightWords, 1) == 0x30016D0 and arg(CopyByEightWords,
+      2) == 0x20 and arg(CopyByEightWords, 0) - 0x86C1F20 in [0, 0x20, 0x40]
+    round: 2
+  - when: not event_flag(0x1732) and result(GetMaxAndCurHPForCurPETNavi_80010D4, 0) != u16(r5 + 8)
+    then: arg(CopyByEightWords, 0) == (0x86C1F60 if result(GetMaxAndCurHPForCurPETNavi_80010D4, 0) > u16(r5
+      + 8) else 0x86C1F40)
+    round: 2
+  - when: not event_flag(0x1732) and result(GetMaxAndCurHPForCurPETNavi_80010D4, 0) == u16(r5 + 8)
+    then: arg(CopyByEightWords, 0) == (0x86C1F40 if result(GetMaxAndCurHPForCurPETNavi_80010D4, 0) <=
+      result(GetMaxAndCurHPForCurPETNavi_80010D4, 1) >> 2 else 0x86C1F20)
+    round: 2
+  - when: event_flag(0x1732)
+    then: calls(GetMaxAndCurHPForCurPETNavi_80010D4) == 0 and calls(CopyByEightWords) == 0 and unchanged(u16(r5
+      + 8))
+    round: 2
 open_questions:
 - The exact meaning of the four template slots in `byte_86C1F20` (steady / dropping / rising / low-HP).
   The conditional `r0,r1` at s:855 looks like a maxHP-vs-derivation comparison, but the values are not
@@ -96,3 +138,9 @@ changes:
   what: rename sub_8033E0C -> internet_drawHpDigits_8033E0C
   where: bn6f 06d70503
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Draws the PET navi''s current HP as 4 OAM digits in the Internet overworld UI, copying
+    a sprite template for the current HP block.'
+  where: recomp
+  tool: tools/func_claims.py promote

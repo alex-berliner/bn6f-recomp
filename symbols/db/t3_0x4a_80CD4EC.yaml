@@ -1,27 +1,60 @@
 name: t3_0x4a_80CD4EC
 address: '0x080CD4EC'
 kind: function
-status: probable
-summary: 'Per-frame state dispatcher for a battle object: it runs a setup routine, the frame update, or the destroy
-  routine based on the object''s current state.'
+status: confirmed
+summary: 'Per-frame state dispatcher for a type-3 battle object: CurState 0 runs its setup routine (sub_80CD50C)
+  and 4 runs battle_objectFrameUpdate.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
+  a battle object: it runs a setup routine, the frame update, or the destroy routine based on the object''s
+  current state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 8 runs object_destroy.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads CurState from the object in r5 and uses it as a byte offset into a three-entry function pointer
-    table, which has the same shape as t3_0x48_80CCFDC. The selected routine is then called.
+  detail: It reads CurState from the object in r5 and uses it as a byte offset into a three-entry function
+    pointer table, which has the same shape as t3_0x48_80CCFDC. The selected routine is then called.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The second and third entries are a per-frame update and a destroy routine, which points to a setup, update,
-    destroy sequence. The first entry sub_80CD50C is the setup step and is the least certain part.
+  detail: The second and third entries are a per-frame update and a destroy routine, which points to a
+    setup, update, destroy sequence. The first entry sub_80CD50C is the setup step and is the least certain
+    part.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which also refers to the other two
-    dispatchers. Its stated purpose does not clearly match, so this is weak support.
+  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which also refers to the
+    other two dispatchers. Its stated purpose does not clearly match, so this is weak support.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x4a_80CD4EC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x4a_80CD4EC
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4b_r9_tier 1 2 3 121
+  predictions:
+  - when: BattleObject(r5).CurState == 4
+    then: calls(sub_80CD50C) == 0 and calls(object_destroy) == 0
+    round: 2
+  - when: '1'
+    then: calls(sub_80CD50C) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battle_objectFrameUpdate) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_destroy) == (BattleObject(r5).CurState == 8)
+    round: 2
 open_questions:
-- The purpose of sub_80CD50C is unknown, so it is unclear whether state 0 is a true init step. The object type this
-  dispatcher serves is also unknown.
+- The purpose of sub_80CD50C is unknown, so it is unclear whether state 0 is a true init step. The object
+  type this dispatcher serves is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +62,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state dispatcher for a battle object: it runs a setup routine, the frame update,
+    or the destroy routine based on the object''s current state.'
+  where: recomp
+  tool: tools/func_claims.py promote

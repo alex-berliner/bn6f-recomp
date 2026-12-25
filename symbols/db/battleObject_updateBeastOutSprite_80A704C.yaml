@@ -3,8 +3,11 @@ address: '0x080A704C'
 kind: function
 previous_names:
 - sub_80A704C
-status: probable
-summary: Swaps the beast-out form sprite/animation on a battle object when its target panel changes.
+status: confirmed
+summary: Takes the direction octant from the position of the object in r5 (words at 0x0c and 0x10) to
+  the point at 0x24 and 0x28, and maps it through a small table to an animation number, so the sprite
+  faces that way. If the octant is nonzero and the number differs from the word at 0x2c, it sets that
+  animation, loads the animation data, turns the shadow off and stores the number at 0x2c.
 interface: (r5 = BattleObjectPtr) -> void
 details: "r5 holds the BattleObject. The function reads the object's current target coords from\n  [r5+0x24]/[r5+0x28]\
   \ (X/Y, 16.16) and the previous target from [r5+0x0C]/[r5+0x10], subtracts\n  them and tail-calls sub_800118A\
@@ -16,7 +19,8 @@ details: "r5 holds the BattleObject. The function reads the object's current tar
   \  early-out. r4 only holds the classified direction across the table lookup.\n  Captured calls confirm\
   \ most invocations re-enter with the same args and exit with r0=1\n  (table found, no anim change needed)\
   \ and only the first call per direction actually applies.\n  Likely called once per frame from the beast-out\
-  \ battle object update loop (sub_80A6F78).\n"
+  \ battle object update loop (sub_80A6F78).\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Swaps the beast-out form sprite/animation on a battle object when its target panel changes.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -43,6 +47,41 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_updateBeastOutSprite_80A704C
+  result: 6 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 70 3141; beastsp_r2b 1 2 3 4
+  predictions:
+  - when: result(battle_calcAngleOctant_800118A, 0) != 0
+    then: after(OverworldMapObject(r5).ExtraWord2c) == u8(byte_80A7084 + result(battle_calcAngleOctant_800118A,
+      0))
+    round: 2
+  - when: '1'
+    then: arg(battle_calcAngleOctant_800118A, 0) == (u32(r5 + 0x24) - u32(r5 + 0x0c)) & 0xFFFFFFFF and
+      arg(battle_calcAngleOctant_800118A, 1) == (u32(r5 + 0x28) - u32(r5 + 0x10)) & 0xFFFFFFFF
+    round: 2
+  - when: result(battle_calcAngleOctant_800118A, 0) != 0 and u8(byte_80A7084 + result(battle_calcAngleOctant_800118A,
+      0)) != OverworldMapObject(r5).ExtraWord2c
+    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) == u8(byte_80A7084 + result(battle_calcAngleOctant_800118A,
+      0))
+    round: 2
+  - when: result(battle_calcAngleOctant_800118A, 0) != 0 and u8(byte_80A7084 + result(battle_calcAngleOctant_800118A,
+      0)) != OverworldMapObject(r5).ExtraWord2c
+    then: calls(sprite_loadAnimationData) == 1 and calls(sprite_noShadow) == 1
+    round: 2
+  - when: u8(byte_80A7084 + result(battle_calcAngleOctant_800118A, 0)) == OverworldMapObject(r5).ExtraWord2c
+    then: calls(sprite_setAnimation) == 0 and calls(sprite_loadAnimationData) == 0 and unchanged(OverworldMapObject(r5).ExtraWord2c)
+    round: 2
+  - when: result(battle_calcAngleOctant_800118A, 0) == 0
+    then: calls(sprite_setAnimation) == 0 and unchanged(OverworldMapObject(r5).ExtraWord2c)
+    round: 2
 open_questions:
 - The exact classification returned by sub_800118A (0..7). The 8-byte table at byte_80A7084
 - plus the early-out on r0==0 strongly suggest it returns a signed direction class (e.g.
@@ -59,3 +98,8 @@ changes:
   what: rename sub_80A704C -> battleObject_updateBeastOutSprite_80A704C
   where: bn6f d76a3a2d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Swaps the beast-out form sprite/animation on a battle object when its target panel changes.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,10 +1,11 @@
 name: aiAttack_reservePanelAndWindupStep_81059C0
 address: '0x081059C0'
 kind: function
-status: probable
-summary: 'Proposed name: aiAttack_reservePanelAndWindupStep_81059C0. AI attack state machine step: reserves
-  the target panel under an enemy''s jump/lunge attack, locks it, plays a charge animation, and after
-  a short delay arms the strike element.'
+status: confirmed
+summary: 'Proposed name: aiAttack_reservePanelAndWindupStep_81059C0. Windup step of an enemy attack: on
+  first entry it checks that the object can move, reserves a target panel as its future panel, sets an
+  object flag, starts animation 0x15 and a 4-frame timer. When the timer runs out it advances the attack
+  to its next step (HitElement = 8, AttackElement = 0).'
 interface: (r5 = battle object, r7 = object's AIAttackVars) -> void; sets object anim/flags and AI attack
   fields
 details: 'Two-phase state keyed on oAIAttackVars_AttackElement: when 0, it sets it to 4 (phase started),
@@ -15,7 +16,19 @@ details: 'Two-phase state keyed on oAIAttackVars_AttackElement: when 0, it sets 
   OBJECT_FLAGS_CANNOT_SLIDE is set via object_setFlag1, CurAnim is set to 0x15 and StepTimer to 4. On
   subsequent calls (element==4) it counts StepTimer down and, at zero, sets oAIAttackVars_HitElement to
   8 to trigger the hit phase. If the object cannot move or the callback fails, it plays anim 0x14 and
-  calls object_exitAttackState_801171C to tear the attack down.'
+  calls object_exitAttackState_801171C to tear the attack down.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_reservePanelAndWindupStep_81059C0.
+  AI attack state machine step: reserves the target panel under an enemy''s jump/lunge attack, locks it,
+  plays a charge animation, and after a short delay arms the strike element.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: jump/lunge attack; only if
+  the panel-choose callback returns a target; blocks sliding (which flag is set); otherwise sets animation
+  0x14 and exits the attack.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -62,6 +75,41 @@ evidence:
     and object_exitAttackState_801171C is the abort and cleanup path.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_reservePanelAndWindupStep_81059C0
+  result: 7 predictions held on every call that met their condition (10 different calls from 5 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2 5; scn_bx_dust 5; scn_c11_1 1 2 5; scn_w4b_bxa_dustf3 1 2; scn_w4p_cs5 1
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_canMove) == 1 and after(AIAttackVars(r7).AttackElement) == 4
+    round: 2
+  - when: calls(object_reservePanel) > 0
+    then: arg(object_reservePanel, 0) == after(BattleObject(r5).FuturePanelX) and arg(object_reservePanel,
+      1) == after(BattleObject(r5).FuturePanelY)
+    round: 2
+  - when: calls(object_reservePanel) > 0
+    then: calls(object_setFlag1) == 1
+    round: 2
+  - when: calls(object_reservePanel) > 0
+    then: after(BattleObject(r5).CurAnim) == 0x15
+    round: 2
+  - when: calls(object_reservePanel) > 0
+    then: after(AIAttackVars(r7).StepTimer) == 4
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      AIAttackVars(r7).AttackElement)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
+    then: after(AIAttackVars(r7).HitElement) == 8 and after(AIAttackVars(r7).AttackElement) == 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -84,5 +132,12 @@ changes:
   what: rename sub_81059C0 -> aiAttack_reservePanelAndWindupStep_81059C0
   where: bn6f d7a28e81
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_reservePanelAndWindupStep_81059C0. AI attack state machine step:
+    reserves the target panel under an enemy''s jump/lunge attack, locks it, plays a charge animation,
+    and after a short delay arms the strike element.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81059C0

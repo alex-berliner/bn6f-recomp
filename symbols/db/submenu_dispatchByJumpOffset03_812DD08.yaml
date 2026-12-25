@@ -1,10 +1,15 @@
 name: submenu_dispatchByJumpOffset03_812DD08
 address: '0x0812DD08'
 kind: function
-status: probable
-summary: 'Proposed name: submenu_dispatchByJumpOffset03_812DD08. Calls the handler picked by the byte
-  at r5+3, used as a byte offset into off_812DD1C: 0 and 4 go to sub_812DD2C, 8 to sub_812DDE8, 0xC to
-  sub_812DF00.'
+status: confirmed
+summary: 'Proposed name: submenu_dispatchByJumpOffset03_812DD08. Submenu step dispatcher: calls the handler
+  that the byte at r5+3 (JumpOffset03) selects from the table off_812DD1C, where offsets 0 and 4 give
+  sub_812DD2C, 8 gives sub_812DDE8 and 0xC gives sub_812DF00.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: submenu_dispatchByJumpOffset03_812DD08.
+  Calls the handler picked by the byte at r5+3, used as a byte offset into off_812DD1C: 0 and 4 go to
+  sub_812DD2C, 8 to sub_812DDE8, 0xC to sub_812DF00.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -39,6 +44,35 @@ evidence:
   detail: The table holds sub_812DD2C twice, then sub_812DDE8 and sub_812DF00.
   refs:
   - cport/src/game/dat34.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_dispatchByJumpOffset03_812DD08
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 4 of 24 other functions
+  calls: link_program.b 0 1 2 3 4 5 6 7
+  predictions:
+  - when: u8(r5 + 3) in [0, 4, 8, 12]
+    then: calls(sub_812DD2C) == (u8(r5 + 3) in [0, 4]) and calls(sub_812DDE8) == (u8(r5 + 3) == 8) and
+      calls(sub_812DF00) == (u8(r5 + 3) == 12)
+    round: 2
+  - when: u8(r5 + 3) in [0, 4]
+    then: calls(sub_812DD2C) == 1
+    round: 2
+  - when: '1'
+    then: u32(off_812DD1C) in [sub_812DD2C, sub_812DD2C + 1] and u32(off_812DD1C + 4) in [sub_812DD2C,
+      sub_812DD2C + 1]
+    round: 2
+  - when: '1'
+    then: u32(off_812DD1C + 8) in [sub_812DDE8, sub_812DDE8 + 1]
+    round: 2
+  - when: '1'
+    then: u32(off_812DD1C + 12) in [sub_812DF00, sub_812DF00 + 1]
+    round: 2
 open_questions:
 - The context does not show which submenu screen this belongs to.
 sources:
@@ -64,5 +98,12 @@ changes:
   what: rename sub_812DD08 -> submenu_dispatchByJumpOffset03_812DD08
   where: bn6f 07726bba
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: submenu_dispatchByJumpOffset03_812DD08. Calls the handler picked by the
+    byte at r5+3, used as a byte offset into off_812DD1C: 0 and 4 go to sub_812DD2C, 8 to sub_812DDE8,
+    0xC to sub_812DF00.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_812DD08

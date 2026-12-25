@@ -3,9 +3,12 @@ address: '0x08123C20'
 kind: function
 previous_names:
 - sub_8123C20
-status: probable
-summary: Applies a single AI attack/variant entry to a battle object, optionally spawning attack effect
-  records and dispatching to row-alignment or panel-range AI routines.
+status: confirmed
+summary: 'Refreshes one menu icon tied to a current Navi stat (menu state at r5, stat offset = byte r0[u8(r5+0xc)],
+  shown-bit mask r1 in the word at r5+0x4c): for stat value 0xFF it updates an already shown icon with
+  battleObject_setFlags6Bit(1, r3). Otherwise it stores the value as a halfword at r5+r4, spawns the records
+  from table r2 once and sets the shown bit, then draws at x = 0x24 + 10*u8(r5+0xc), using the row-align
+  helper (y = 0x9d) when r1 is 1 and the panel-range helper otherwise.'
 interface: (r0 = byte_table_ptr (tbl of u8 lookup bytes), r1 = spawn_bitmask, r2 = spawn_table_ptr, r3
   = bit_idx, r4 = u16 store_offset, r5 = battle_object_ptr, r10 = toolkit_ptr, lr = ret) -> void ; clobbers
   r0/r1/r2/r3/r6/r7/lr; mutates battle object + toolkit/BG/scene state
@@ -30,7 +33,11 @@ details: "1. Pushes lr and allocates 0x18 bytes on the stack to save r0..r4/r6 a
   \ tail-calls return nothing either.\n  9. The three wrappers (sub_8123BC0/3BE0/3C00) provide three pre-baked\
   \ spawn bitmasks (0x1, 0x20, 0x40) and table pointers (0x081233d8/0x081233e0/0x081233e8) keyed by 2-bit\
   \ \"attack slot\" indices, suggesting this function is the per-attack-slot initializer that runs once\
-  \ when a battle object is created and once each time an AI attack slot rolls over.\n"
+  \ when a battle object is created and once each time an AI attack slot rolls over.\n\nThe summary before\
+  \ the check on recorded calls (2026-12-25): Applies a single AI attack/variant entry to a battle object,\
+  \ optionally spawning attack effect records and dispatching to row-alignment or panel-range AI routines.\n\
+  \nRead from the code, not shown by the recorded calls tested on 2026-12-25: y = 0x9d for the draw through\
+  \ the panel-range helper (r1 not 1).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -73,6 +80,51 @@ evidence:
 
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus3, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_applyAIDataToAttackTable_8123C20
+  result: 9 predictions held on every call that met their condition (23 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 73 790 901 1114; beastsp_r2b 1 2 583 586 1069; beastsp_r4 1; beastsp_r6 1 2 407 408
+    650 651 958 959 960; beastsp_r9 214 217; scn_n_r11_ai3 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(GetCurPETNaviStatsByte) == 1 and arg(GetCurPETNaviStatsByte, 1) == u8(r0 + u8(r5 + 0xc))
+    round: 2
+  - when: result(GetCurPETNaviStatsByte, 0) == 0xff and (u32(r5 + 0x4c) & r1) != 0
+    then: calls(battleObject_setFlags6Bit_81171F4) == 1 and arg(battleObject_setFlags6Bit_81171F4, 0)
+      == 1 and arg(battleObject_setFlags6Bit_81171F4, 1) == r3
+    round: 2
+  - when: result(GetCurPETNaviStatsByte, 0) == 0xff
+    then: calls(battle_spawnEStructRecordsFromTable_80465A0) == 0 and calls(battle_alignRowCheck_81348DC)
+      + calls(battle_aiCheckPanelRangeAndDoAttack_8134930) == 0
+    round: 2
+  - when: result(GetCurPETNaviStatsByte, 0) != 0xff
+    then: after(u16(r5 + r4)) == result(GetCurPETNaviStatsByte, 0)
+    round: 2
+  - when: result(GetCurPETNaviStatsByte, 0) != 0xff and (u32(r5 + 0x4c) & r1) == 0
+    then: calls(battle_spawnEStructRecordsFromTable_80465A0) == 1 and arg(battle_spawnEStructRecordsFromTable_80465A0,
+      0) == r2 and (after(u32(r5 + 0x4c)) & r1) == r1
+    round: 2
+  - when: (u32(r5 + 0x4c) & r1) != 0
+    then: calls(battle_spawnEStructRecordsFromTable_80465A0) == 0
+    round: 2
+  - when: result(GetCurPETNaviStatsByte, 0) != 0xff and r1 == 1
+    then: arg(battle_alignRowCheck_81348DC, 0) == 0x24 + 10 * u8(r5 + 0xc) and arg(battle_alignRowCheck_81348DC,
+      1) == 0x9d and arg(battle_alignRowCheck_81348DC, 2) == 0x48
+    round: 2
+  - when: result(GetCurPETNaviStatsByte, 0) != 0xff and r1 == 1
+    then: calls(battle_alignRowCheck_81348DC) == 1
+    round: 2
+  - when: result(GetCurPETNaviStatsByte, 0) != 0xff and r1 != 1
+    then: calls(battle_aiCheckPanelRangeAndDoAttack_8134930) == 1 and arg(battle_aiCheckPanelRangeAndDoAttack_8134930,
+      0) == 0x24 + 10 * u8(r5 + 0xc)
+    round: 2
 open_questions:
 - The exact semantics of `[r5+0x14]` (which NaviStats field offset is read) and `[r5+0xc]` (whether it
   is ObjectHeader.Param3 or BattleObject.Params.Param3) — confirming this would resolve what the per-slot
@@ -91,3 +143,9 @@ changes:
   what: rename sub_8123C20 -> battleObject_applyAIDataToAttackTable_8123C20
   where: bn6f eb615ac5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Applies a single AI attack/variant entry to a battle object, optionally spawning attack
+    effect records and dispatching to row-alignment or panel-range AI routines.'
+  where: recomp
+  tool: tools/func_claims.py promote

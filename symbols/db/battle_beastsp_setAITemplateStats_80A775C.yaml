@@ -3,9 +3,10 @@ address: '0x080A775C'
 kind: function
 previous_names:
 - sub_80A775C
-status: probable
-summary: Copies selected fields from a BattleObject AIData struct (APwrAtk, BButton, BPwrAtk, version,
-  joypad) into a per-fighter template buffer at 0x2000EC0.
+status: confirmed
+summary: 'Saves a fighter''s values from the record at r5 into its slot of the template buffer at 0x2000EC0:
+  the slot is the byte at r5+4, plus the byte at r6+0xA for the last three values. It returns the slot
+  index from r5+4 in r3.'
 interface: (r5 = BattleObject*, r6 = AIData-derived or per-fighter stats base) -> r3 = last offset used;
   side effect writes several bytes into byte_2000EC0.
 details: "Pushes r4-r7,lr and loads r7 = &byte_2000EC0 (0x02000EC0).\n  r3 = r5->Unk_04 (per-fighter slot/index\
@@ -17,7 +18,9 @@ details: "Pushes r4-r7,lr and loads r7 = &byte_2000EC0 (0x02000EC0).\n  r3 = r5-
   \ offsets (0x2C + ((r6->Unk_0a + r5->Unk_04)<<2))\n  and (0x44 + ((r6->Unk_0a + r5->Unk_04)<<2)).\n\
   \  Caller sub_80A7354 uses this to populate the per-Navi beast-out partner template (the \"BeastSP\"\
   \ filename tag fits) with two copies (r6 alias pair) per partner slot.\n  No direct callees; pure register/scratchpad\
-  \ copy.\n"
+  \ copy.\n\nThe summary before the check on recorded calls (2026-12-25): Copies selected fields from\
+  \ a BattleObject AIData struct (APwrAtk, BButton, BPwrAtk, version, joypad) into a per-fighter template\
+  \ buffer at 0x2000EC0.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +47,37 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastsp_setAITemplateStats_80A775C
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: u8(r5+4) < 3
+    then: after(u8(0x2000EDA + u8(r5+4))) == u8(r5+0x2C) and after(u8(0x2000EDD + u8(r5+4))) == u8(r5+5)
+    round: 2
+  - when: u8(r5+4) < 3
+    then: after(u8(0x2000EE0 + u8(r5+4))) == u8(r5+6) and after(u8(0x2000EE3 + u8(r5+4))) == u8(r5+0x30)
+    round: 2
+  - when: u8(r5+4) + u8(r6+10) < 6
+    then: after(u8(0x2000EE6 + u8(r5+4) + u8(r6+10))) == u8(r5+0x24)
+    round: 2
+  - when: u8(r5+4) + u8(r6+10) < 6
+    then: after(u32(0x2000EEC + 4*(u8(r5+4) + u8(r6+10)))) == u32(r5+0xC) and after(u32(0x2000F04 + 4*(u8(r5+4)
+      + u8(r6+10)))) == u32(r5+0x10)
+    round: 2
+  - when: '1'
+    then: out(r3) == u8(r5+4)
+    round: 2
+  - when: '1'
+    then: stores() <= 13
+    round: 2
 open_questions:
 - The exact game meaning of the destination buffer (it is referenced only by `byte_2000EC0`; mapping it
   to a labelled per-Navi template array would need a wider scan), and whether r6 is a separate BattleObject
@@ -59,3 +93,9 @@ changes:
   what: rename sub_80A775C -> battle_beastsp_setAITemplateStats_80A775C
   where: bn6f df5b9de6
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Copies selected fields from a BattleObject AIData struct (APwrAtk, BButton, BPwrAtk,
+    version, joypad) into a per-fighter template buffer at 0x2000EC0.'
+  where: recomp
+  tool: tools/func_claims.py promote
