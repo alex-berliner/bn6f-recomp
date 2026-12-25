@@ -35,6 +35,10 @@ open_questions:
 - Which object type and animation set the LUT indices (2,2,0,6) correspond to; only caller sub_80A5CE4
   is undocumented, so the gameplay context (e.g. Beast Out form facing update) is inferred from the beastsp
   route
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''sets
+  the object''s animation'' is stated without condition, but when the octant helper returns 0 the function
+  returns at once: no table lookup, no animation set, nothing recorded at r5+0x34 and no sprite state
+  reloaded'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

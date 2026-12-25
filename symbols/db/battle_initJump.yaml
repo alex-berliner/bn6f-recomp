@@ -1,10 +1,9 @@
 name: battle_initJump
 address: '0x080DBD10'
 kind: function
-status: probable
-summary: Spawn-time initializer that re-anchors the battle object's panel position, sets up a jump arc
-  (Y rise + Z/X velocities selected by Param2), loads its sprite/animation/palette, and enters the update
-  state.
+status: confirmed
+summary: Spawn-time initializer that re-anchors the battle object's panel position, gives it a nonzero
+  Z velocity for a jump, loads its sprite, animation and palette, and enters the update state.
 interface: (r5 = battle object) -> r0 = new state value stored; object placed on panel, velocities/animation/palette/flip
   set, SFX 0xC4 played
 details: 'Recomputes the object''s pixel X/Y from its panel coordinates, then shifts X backward by facing*0x860000
@@ -14,7 +13,13 @@ details: 'Recomputes the object''s pixel X/Y from its panel coordinates, then sh
   resource 0x80 with args 12/0x62, disables the shadow, sets object flag bit 1, resets CurAnim to 0 and
   reloads animation data, sets palette 0, applies the alliance/flip-facing to the sprite, plays SFX 0xC4,
   and finally writes CUR_STATE_UPDATE into the state field so the object starts its normal update loop.
-  The jump tables imply Param2 must be 0 or 4 (word-aligned), selecting a weak vs. strong hop.'
+  The jump tables imply Param2 must be 0 or 4 (word-aligned), selecting a weak vs. strong hop.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Y rise; X velocity of the
+  arc; velocities selected by Param2.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -40,6 +45,40 @@ evidence:
     A simpler ''battle_initHop'' or ''battle_initJumpArc'' captures the intent without the wrong connotation.;
     run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initJump
+  result: 8 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2; scn_c12_1 1 2; scn_w4b_r9_c121 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: '1'
+    then: out(r0) == 4
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).ZVelocity) != 0
+    round: 1
+  - when: '1'
+    then: calls(sprite_load) == 1 and calls(sprite_loadAnimationData) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setPalette) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setFlip) >= 1
+    round: 1
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0xC4)
+    round: 1
 open_questions:
 - Which enemy/attack object this belongs to (no callers known; sprite id 0x80 could identify it)
 - What Param2 values callers actually pass (table implies 0 or 4) and where Param2 is set
@@ -61,5 +100,12 @@ changes:
   what: rename sub_80DBD10 -> battle_initJump
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawn-time initializer that re-anchors the battle object''s panel position, sets up a
+    jump arc (Y rise + Z/X velocities selected by Param2), loads its sprite/animation/palette, and enters
+    the update state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DBD10

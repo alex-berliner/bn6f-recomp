@@ -1,16 +1,25 @@
 name: ai_syncPanelHighlight
 address: '0x0810FC30'
 kind: function
-status: probable
-summary: Keeps the highlighted/collision panel of a diving or swooping enemy in sync with its current
-  panel position
+status: confirmed
+summary: Keeps the collision region and the panel type under a battle object in sync with its panel position,
+  remembering the last synced panel in the object.
 interface: (r5 = battle object, PanelX/PanelY current) -> void; no return value used
-details: Compares oBattleObject_PanelX/PanelY against cached copies at +0x6C/+0x6D; returns early if unchanged.
-  On change, calls sub_810FC68 with the old cached X/Y (presumably releasing the highlight/collision on
-  the previous panel), writes the new PanelX/PanelY into +0x6C/+0x6D, then calls object_setCollisionRegion
-  with r0=1 (a fixed region index, likely the 'occupied/highlight' region) and the new panel coordinates.
-  Fields 0x6C/0x6D thus act as a 'last highlighted panel' cache. Used by the dive-to-back-row and swoop
+details: 'Compares oBattleObject_PanelX/PanelY against cached copies at +0x6C/+0x6D; returns early if
+  unchanged. On change, calls sub_810FC68 with the old cached X/Y (presumably releasing the highlight/collision
+  on the previous panel), writes the new PanelX/PanelY into +0x6C/+0x6D, then calls object_setCollisionRegion
+  with r0=1 (a fixed region index, likely the ''occupied/highlight'' region) and the new panel coordinates.
+  Fields 0x6C/0x6D thus act as a ''last highlighted panel'' cache. Used by the dive-to-back-row and swoop
   attack AI state handlers each frame while the enemy moves.
+
+
+  The summary before the check on recorded calls (2026-12-25): Keeps the highlighted/collision panel of
+  a diving or swooping enemy in sync with its current panel position
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: diving or swooping enemy.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +38,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810FC30
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_syncPanelHighlight
+  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r6 1 2 3 9 21 63; scn_st2_r11_ed 1 2 3 9 21 63; scn_st_r11_ed 1 2 3 9 21 63
+  predictions:
+  - when: '1'
+    then: calls(object_setCollisionRegion) == calls(ai_syncDivePanelTypeFromTable_810FC68)
+    round: 2
+  - when: changed(u8(r5 + 0x6c)) or changed(u8(r5 + 0x6d))
+    then: calls(ai_syncDivePanelTypeFromTable_810FC68) >= 1
+    round: 2
+  - when: '1'
+    then: unchanged(BattleObject(r5).PanelX, BattleObject(r5).PanelY)
+    round: 2
+  - when: calls(ai_syncDivePanelTypeFromTable_810FC68) == 0
+    then: stores() == 0
+    round: 2
+  - when: changed(u8(r5 + 0x6c))
+    then: after(u8(r5 + 0x6c)) == BattleObject(r5).PanelX
+    round: 2
+  - when: changed(u8(r5 + 0x6d))
+    then: after(u8(r5 + 0x6d)) == BattleObject(r5).PanelY
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +83,11 @@ changes:
   what: rename sub_810FC30 -> ai_syncPanelHighlight
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Keeps the highlighted/collision panel of a diving or swooping enemy in sync with its
+    current panel position'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810FC30

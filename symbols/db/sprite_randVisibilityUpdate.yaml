@@ -1,9 +1,9 @@
 name: sprite_randVisibilityUpdate
 address: '0x08116F9C'
 kind: function
-status: probable
-summary: Per-frame updater that drives a randomized sprite flicker/visibility effect for an object, conditionally
-  resetting its state byte when a menu/chat state is active and the sprite is near the top of the screen.
+status: confirmed
+summary: Per-frame updater that drives a randomized sprite effect for an object, applying a random mask
+  and a conditional palette update to its sprite.
 interface: (r0 = unused at entry; r5 = object context, [r5,#0xe] = mode/flag halfword) -> r0 = clobbered;
   no meaningful return; writes object state byte [r5]
 details: 'Reads halfword [r5,#0xe]; if it is nonzero the object state byte [r5] is set to 0xA3, otherwise
@@ -12,7 +12,13 @@ details: 'Reads halfword [r5,#0xe]; if it is nonzero the object state byte [r5] 
   is randomly shown/hidden each frame. It then reads the sSubmenu state byte: when it equals 0x18 or 8
   it calls sprite_getCoordinates, and if the returned coordinate is < 0x38 it forces [r5] back to 1. Likely
   a weather/ambient or concealment flicker effect on overworld maps, but the exact object and meaning
-  of state 0xA3 are unconfirmed.'
+  of state 0xA3 are unconfirmed.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: conditionally resetting its
+  state byte when a menu/chat state is active and the sprite is near the top of the screen; flicker/visibility.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +35,27 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08116F9C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_randVisibilityUpdate
+  result: 3 predictions held on every call that met their condition (20 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r9 3 153 161 315 316 317; scn_lib_r11 2 3 4 249 251 266 268; story2 1 3 5 1631 1633 1639
+    1641
+  predictions:
+  - when: '1'
+    then: calls(sprite_setRandomMask_81170C0) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setPaletteUnlessFieldsEqual_81170AC) == 1
+    round: 2
+  - when: '1'
+    then: unchanged(u16(r5 + 0xe))
+    round: 2
 coverage:
 - maps
 - story2
@@ -48,5 +75,12 @@ changes:
   what: rename sub_8116F9C -> sprite_randVisibilityUpdate
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame updater that drives a randomized sprite flicker/visibility effect for an object,
+    conditionally resetting its state byte when a menu/chat state is active and the sprite is near the
+    top of the screen.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8116F9C

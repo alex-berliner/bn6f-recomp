@@ -1,9 +1,8 @@
 name: sprite_queueStaticOamBatch8
 address: '0x08130250'
 kind: function
-status: probable
-summary: Queues 8 OAM entries from a static template array in a fixed loop, using one shared u16 attribute
-  word for every call.
+status: confirmed
+summary: Queues 8 OAM entries on each call.
 interface: () -> void; no inputs (r0 only used as zero index), no return value; calls sprite_queueOamEntry
   8 times
 details: Loads two literal pointers, 0x58018 (into r4) and 0xB860 (into r6), then loops 8 times (r7 =
@@ -39,6 +38,19 @@ evidence:
     address at runtime. Better to describe it as a static 8-entry OAM template loop with a shared attribute
     word.; run wf investigate investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by
     MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_queueStaticOamBatch8
+  result: 1 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: link_folder.a 0 1 2 3 4 5 6 7; link_folder.b 0
+  predictions:
+  - when: '1'
+    then: calls(sprite_queueOamEntry) == 8
+    round: 1
 open_questions:
 - exact meaning of queueOamEntry's a2/a4 parameters (attribute vs. pointer deref, and what 5 selects)
 - what structure lives at 0x58018/0xB860 and which object or screen uses it — reading callers sub_812F920/sub_813064C
@@ -60,5 +72,12 @@ changes:
   what: rename sub_8130250 -> sprite_queueStaticOamBatch8
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Queues 8 OAM entries from a static template array in a fixed loop, using one shared u16
+    attribute word for every call.; taken out as wrong against the assembly: from a static template array;
+    using one shared u16 attribute word for every call'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8130250

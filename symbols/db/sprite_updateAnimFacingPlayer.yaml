@@ -1,7 +1,7 @@
 name: sprite_updateAnimFacingPlayer
 address: '0x080A5CE4'
 kind: function
-status: probable
+status: confirmed
 summary: Updates a sprite object's animation so it faces toward the overworld player's position.
 interface: (r0 = object whose animation to update) -> r0 = animation-changed flag from sprite_updateAnimByAngleToTarget;
   no flags guaranteed
@@ -27,6 +27,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080A5CE4
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_updateAnimFacingPlayer
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_updateAnimByAngleToTarget) == 1 and calls(ReadOWPlayerObjectCoords) == 1
+    round: 2
+  - when: '1'
+    then: arg(sprite_updateAnimByAngleToTarget, 0) == OWPlayerObject.X and arg(sprite_updateAnimByAngleToTarget,
+      1) == OWPlayerObject.Y
+    round: 2
+  - when: '1'
+    then: arg(sprite_updateAnimByAngleToTarget, 5) == r5
+    round: 2
+  - when: '1'
+    then: out(r0) == result(sprite_updateAnimByAngleToTarget, 0)
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -44,5 +68,9 @@ changes:
   what: rename sub_80A5CE4 -> sprite_updateAnimFacingPlayer
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A5CE4

@@ -1,14 +1,20 @@
 name: object_waitThenEndAction
 address: '0x080DAF74'
 kind: function
-status: probable
-summary: Battle-object phase handler that waits Param3 frames, then marks the object's action as finished.
+status: confirmed
+summary: Battle-object phase handler that waits Param3 frames using Timer, then changes the object's CurAction.
 interface: (r5 = battle object) -> r0 = scratch only; no return value, updates oBattleObject_CurPhase/Timer/CurAction
-details: On the first invocation for a phase (oBattleObject_CurPhase == 0) it stores phase 4 and copies
+details: 'On the first invocation for a phase (oBattleObject_CurPhase == 0) it stores phase 4 and copies
   oBattleObject_Param3 into oBattleObject_Timer, initializing the wait. On later invocations it decrements
   the Timer each frame and returns while it is still > 0. When the timer expires it writes 4 to oBattleObject_CurAction
   (action complete / idle) and zeroes CurPhaseAndPhaseInitialized so the next action can begin. Uses the
   standard battle-object fields; no OAM, animation, or other side effects.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: marks the object''s action
+  as finished (only that CurAction changes, not the value written).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -21,6 +27,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DAF74
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-055111'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_waitThenEndAction
+  result: 4 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_c12_1 2 122; scn_w4b_r9_c121 1 3 4 121
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0 and BattleObject(r5).Param3 > 1
+    then: after(BattleObject(r5).Timer) in [BattleObject(r5).Param3, BattleObject(r5).Param3 - 1] and
+      unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: changed(BattleObject(r5).CurAction)
+    round: 1
+  - when: '1'
+    then: only(BattleObject(r5), CurPhase, PhaseInitialized, Timer, CurAction)
+    round: 1
 open_questions:
 - No callers known, so the object type and which action id 4 / phase 4 represent in that object's state
   machine is unconfirmed
@@ -36,5 +65,11 @@ changes:
   what: rename sub_80DAF74 -> object_waitThenEndAction
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object phase handler that waits Param3 frames, then marks the object''s action
+    as finished.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DAF74

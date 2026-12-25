@@ -1,7 +1,7 @@
 name: ai_updateTimedAttack
 address: '0x080F7E68'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame update for an AI attack state: initializes the attack on its first run, then counts
   down a step timer and exits the attack state when it expires.'
 interface: (r7 = battle object's AI attack vars, r5 = battle object) -> r0 = clobbered; sets AttackElement,
@@ -30,6 +30,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F7E68
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_updateTimedAttack
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 31; beastsp_r6 1 2 3 21
+  predictions:
+  - when: '1'
+    then: (calls(object_setFlag1) > 0) == (AIAttackVars(r7).AttackElement == 0)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).StepTimer) > 0 and calls(object_exitAttackState)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).AttackElement,
+      BattleObject(r5).CurAnim)
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).StepTimer == 1)
+    round: 2
+  - when: calls(object_exitAttackState) > 0
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -49,5 +77,9 @@ changes:
   what: rename sub_80F7E68 -> ai_updateTimedAttack
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F7E68

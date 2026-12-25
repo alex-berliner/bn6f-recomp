@@ -1,9 +1,13 @@
 name: pet_addThreeToNaviStatByte18_813CE1C
 address: '0x0813CE1C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: pet_addThreeToNaviStatByte18_813CE1C. Adds a fixed 3 to byte 0x18 of the selected
-  PET navi stats and marks the related field.'
+  PET navi''s stats.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: marks the related
+  field.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -29,6 +33,23 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE1C|pet_addThreeToNaviStatByte18_813CE1C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check pet_addThreeToNaviStatByte18_813CE1C
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_nc_3 1 2
+  predictions:
+  - when: '1'
+    then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi*0x64 + 0x18)) == (u8(Toolkit.NaviStatsPtr
+      + GameState.CurPETNavi*0x64 + 0x18) + 3) % 256
+    round: 1
+  - when: '1'
+    then: stores() >= 1
+    round: 1
 readable_c: cport/src/game/asm37_0.c
 open_questions:
 - Which bug category triggers the fixed add of 3, and what the marked field at byte 0x16 means in game
@@ -44,5 +65,11 @@ changes:
   what: rename sub_813CE1C -> pet_addThreeToNaviStatByte18_813CE1C
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: pet_addThreeToNaviStatByte18_813CE1C. Adds a fixed 3 to byte 0x18 of the
+    selected PET navi stats and marks the related field.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813CE1C

@@ -1,30 +1,51 @@
 name: ai_startRandomPanelAttack
 address: '0x080F4AB2'
 kind: function
-status: probable
+status: confirmed
 summary: Begins an AI attack (id 9) whose target panel is chosen by the ai_pickRandomFreePanelExcludingNeighbors
   callback, with a duration taken from sub_80F49A2.
 interface: (r7 = object AI attack vars) -> r0 = 9 passed to object_setAttack4; no return value
-details: Writes the address of ai_pickRandomFreePanelExcludingNeighbors into oAIAttackVars_PanelChooseCallback at
-  [r7, offset], so the later attack logic will use that callback to select the target panel. Calls sub_80F49A2,
-  whose result is stored halfword-wise into oAIAttackVars_AttackDuration as the attack's timer/length. Finally calls
-  object_setAttack4 with r0 = 9, switching the object into attack mode/state 4 with attack id 9. This is a standard
-  'configure then launch attack' helper used by the battle AI.
+details: Writes the address of ai_pickRandomFreePanelExcludingNeighbors into oAIAttackVars_PanelChooseCallback
+  at [r7, offset], so the later attack logic will use that callback to select the target panel. Calls
+  sub_80F49A2, whose result is stored halfword-wise into oAIAttackVars_AttackDuration as the attack's
+  timer/length. Finally calls object_setAttack4 with r0 = 9, switching the object into attack mode/state
+  4 with attack id 9. This is a standard 'configure then launch attack' helper used by the battle AI.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r0, off_80F4C14 / str r0, [r7,#oAIAttackVars_PanelChooseCallback] stores the random-free-panel chooser
-    as the attack''s panel callback; bl sub_80F49A2 / strh r0, [r7,#oAIAttackVars_AttackDuration] uses its result
-    as the attack duration; mov r0, #9 / bl object_setAttack4 launches the AI attack with id 9; only caller sub_80F48E8
-    and executed in battle routes, consistent with battle AI attack setup'
+  detail: 'ldr r0, off_80F4C14 / str r0, [r7,#oAIAttackVars_PanelChooseCallback] stores the random-free-panel
+    chooser as the attack''s panel callback; bl sub_80F49A2 / strh r0, [r7,#oAIAttackVars_AttackDuration]
+    uses its result as the attack duration; mov r0, #9 / bl object_setAttack4 launches the AI attack with
+    id 9; only caller sub_80F48E8 and executed in battle routes, consistent with battle AI attack setup'
   refs:
   - bn6f/asm/asm31.s:129853
   - 0x080F48E8 sub_80F48E8
   - 0x08011690 object_setAttack4
   - 0x080F49A2 sub_80F49A2
   reproduce: python3 tools/asmcat.py 0x080F4AB2
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
-    investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
+    run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_startRandomPanelAttack
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_setAttack4) == 1 and arg(object_setAttack4, 0) == 9
+    round: 1
+  - when: '1'
+    then: (after(AIAttackVars(r7).PanelChooseCallback) & ~1) == (ai_pickRandomFreePanelExcludingNeighbors
+      & ~1)
+    round: 1
+  - when: '1'
+    then: calls(sub_80F49A2) == 1 and after(AIAttackVars(r7).AttackDuration) == (result(sub_80F49A2, 0)
+      & 0xFFFF)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +66,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 984bcba4
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F4AB2

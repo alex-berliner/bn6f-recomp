@@ -3,9 +3,9 @@ address: '0x081427CE'
 kind: function
 previous_names:
 - sub_81427CE
-status: probable
-summary: Returns a SoulWeapons per-row base value (0x7F0..0x7F7) indexed by the current SoulWeapons map
-  index.
+status: confirmed
+summary: Returns a SoulWeapons base value in the range 0x7F0..0x7F7, consulting GetSoulWeaponsMapIndex,
+  without writing memory.
 interface: () -> r0 = u16 base value (0x7F0..0x7F7)
 details: "Pushes r4-r7/lr, calls GetSoulWeaponsMapIndex (which returns an index in r0), then uses that\n\
   \  index as a halfword offset into the inline table at 0x081427E0:\n      0x07F0, 0x07F1, 0x07F2, 0x07F3,\
@@ -15,7 +15,9 @@ details: "Pushes r4-r7/lr, calls GetSoulWeaponsMapIndex (which returns an index 
   \ leaf.\n  All callers in the 0x0814xxxx range sit in the same module as the table (soul-weapon map\n\
   \  related logic). The returned value 0x7F0..0x7F7 plus a low index strongly suggests it is\n  used\
   \ as a base address for per-soul-weapon rows (e.g., 0x80007F0 = SRAM soul-weapons region\n  row base\
-  \ in many BN titles, though the exact memory region is not proved here).\n"
+  \ in many BN titles, though the exact memory region is not proved here).\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-25: per-row value indexed by the current SoulWeapons\
+  \ map index (only that the index helper is called).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -40,6 +42,25 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_getSoulWeaponBase_81427CE
+  result: 3 predictions held on every call that met their condition (3 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1
+  predictions:
+  - when: '1'
+    then: out(r0) >= 0x7F0 and out(r0) <= 0x7F7
+    round: 1
+  - when: '1'
+    then: calls(GetSoulWeaponsMapIndex) >= 1
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - The exact consumer meaning of 0x7F0..0x7F7 (e.g., which soul-weapon slot each value maps to,
 - and whether callers add an index on top) cannot be confirmed from this function alone —
@@ -55,3 +76,9 @@ changes:
   what: rename sub_81427CE -> battle_getSoulWeaponBase_81427CE
   where: bn6f eb615ac5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns a SoulWeapons per-row base value (0x7F0..0x7F7) indexed by the current SoulWeapons
+    map index.'
+  where: recomp
+  tool: tools/func_claims.py promote

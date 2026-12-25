@@ -1,18 +1,30 @@
 name: object_updateCountedMovement
 address: '0x080DE266'
 kind: function
-status: probable
-summary: 'Per-frame movement step for a battle object: moves it along X for a fixed number of frames,
-  then snaps it back to its home panel and reverses its velocity.'
+status: confirmed
+summary: 'Per-frame movement step for a battle object: moves it along X by its X velocity while bobbing
+  vertically and updating its panel, updating a byte at offset 0x60 each call; when the movement ends
+  it sets X to a panel''s coordinates and changes action.'
 interface: (r5 = battle object pointer, caller-set; r0-r3 clobbered as scratch) -> void; no return value
-details: Field 0x60 is a frame counter incremented each call; while it is below the limit at 0x63, the
-  object's world X (0x34) is advanced by the value at 0x40, sub_80DE350 is called, and the object's panel
-  position is recomputed from its coordinates via object_setPanelsFromCoordinates. When the counter reaches
-  the limit, the flag at 0x62 is toggled (eor 1), the velocity at 0x44 is negated, and the object's position
-  0x34 is reset to the pixel coordinates of its stored panel (0x12=column, 0x13=row) via object_getCoordinatesForPanels.
+details: 'Field 0x60 is a frame counter incremented each call; while it is below the limit at 0x63, the
+  object''s world X (0x34) is advanced by the value at 0x40, sub_80DE350 is called, and the object''s
+  panel position is recomputed from its coordinates via object_setPanelsFromCoordinates. When the counter
+  reaches the limit, the flag at 0x62 is toggled (eor 1), the velocity at 0x44 is negated, and the object''s
+  position 0x34 is reset to the pixel coordinates of its stored panel (0x12=column, 0x13=row) via object_getCoordinatesForPanels.
   The counter is then zeroed and byte 0x9 is set to 4, likely a state/animation switch. Behavior matches
   a timed out-and-back (bouncing/boomerang-style) motion between panels. Note the object pointer comes
   in r5, so the caller must set it up beforehand.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame movement step for a battle object:
+  moves it along X for a fixed number of frames, then snaps it back to its home panel and reverses its
+  velocity.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: for a counted number of frames;
+  when the count runs out.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -29,6 +41,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DE266
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updateCountedMovement
+  result: 6 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2 22 31; scn_c11_3 1 2 22 31; scn_w4b_r9_c113 1 2 22 31
+  predictions:
+  - when: calls(object_getCoordinatesForPanels) == 0
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) % 0x100000000
+    round: 2
+  - when: '1'
+    then: unchanged(BattleObject(r5).XVelocity)
+    round: 2
+  - when: calls(object_getCoordinatesForPanels) == 0
+    then: calls(object_updateSineBob) == 1 and calls(object_setPanelsFromCoordinates) == 1
+    round: 2
+  - when: '1'
+    then: changed(u8(r5 + 0x60))
+    round: 2
+  - when: calls(object_getCoordinatesForPanels) >= 1
+    then: after(BattleObject(r5).XCoord) == result(object_getCoordinatesForPanels, 0)
+    round: 2
+  - when: '1'
+    then: changed(BattleObject(r5).CurAction) == (calls(object_getCoordinatesForPanels) >= 1)
+    round: 2
 open_questions:
 - No known caller, so the meaning of state byte 0x9=4 and what sub_80DE350 does are unconfirmed
 - Whether 0x62/0x44 control direction of a subsequent movement phase needs a caller or the routine reading
@@ -44,5 +85,12 @@ changes:
   what: rename sub_80DE266 -> object_updateCountedMovement
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame movement step for a battle object: moves it along X for a fixed number of frames,
+    then snaps it back to its home panel and reverses its velocity.; taken out as wrong against the assembly:
+    home panel''s'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DE266

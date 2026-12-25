@@ -1,9 +1,13 @@
 name: battle_raiseAiFlag40IfPresent_8015994
 address: '0x08015994'
 kind: function
-status: probable
-summary: 'Proposed name: battle_raiseAiFlag40IfPresent_8015994. Sets AI flag 0x40 on a battle object''s
-  AI data, but only when the object pointer passed in is not null.'
+status: confirmed
+summary: 'Proposed name: battle_raiseAiFlag40IfPresent_8015994. Sets AI flag 0x40 on the AI data of the
+  battle object passed in, changing no other field of that AI data.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: only when the object
+  pointer passed in is not null.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -28,6 +32,23 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015994|battle_raiseAiFlag40IfPresent_8015994'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_raiseAiFlag40IfPresent_8015994
+  result: 2 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_nc_1 1; scn_w4b_bxa_tengu 1
+  predictions:
+  - when: r0 != 0
+    then: after(AIData(BattleObject(r0).AIDataPtr).AIFlags) == (AIData(BattleObject(r0).AIDataPtr).AIFlags
+      | 0x40)
+    round: 1
+  - when: r0 != 0
+    then: only(AIData(BattleObject(r0).AIDataPtr), AIFlags)
+    round: 1
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
 - The meaning of flag 0x40 in the AI data is not shown in the context.
@@ -42,5 +63,11 @@ changes:
   what: rename sub_8015994 -> battle_raiseAiFlag40IfPresent_8015994
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_raiseAiFlag40IfPresent_8015994. Sets AI flag 0x40 on a battle object''s
+    AI data, but only when the object pointer passed in is not null.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8015994

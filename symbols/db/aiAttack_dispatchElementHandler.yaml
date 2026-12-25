@@ -1,9 +1,9 @@
 name: aiAttack_dispatchElementHandler
 address: '0x080ECCB0'
 kind: function
-status: probable
-summary: Dispatches an AI attack handler chosen by the attack's element field, defaulting to the tick-timer-and-exit
-  handler
+status: confirmed
+summary: 'Dispatches an AI attack handler chosen by the attack''s element field (HitElement): element
+  0 runs the periodic spawn step, and a later element runs the tick-timer-and-exit handler.'
 interface: (r0 = scratch/arg passed through, r7 = AI attack struct) -> tail-calls handler[HitElement];
   no return value of its own
 details: 'Loads the byte at r7+oAIAttackVars_HitElement and indexes off_80ECCC4, then performs a Thumb
@@ -11,7 +11,13 @@ details: 'Loads the byte at r7+oAIAttackVars_HitElement and indexes off_80ECCC4,
   Table entry 0 is sub_80ECCCC (unknown), entry 1 is aiAttack_tickTimerAndExitWhenDone_80ECA0C, the generic
   ''wait until attack finished then exit'' behavior. The 2-entry table suggests a boolean split: element
   0 (normal/none) gets the special path, any other element gets the default wait handler. Since the tail-call
-  sets lr, the callee''s return goes straight to this function''s caller.'
+  sets lr, the callee''s return goes straight to this function''s caller.
+
+
+  The summary before the check on recorded calls (2026-12-25): Dispatches an AI attack handler chosen
+  by the attack''s element field, defaulting to the tick-timer-and-exit handler
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -25,6 +31,26 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchElementHandler
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 16 17; beastsp_r7 16; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: calls(ai_attackPeriodicSpawnStep) + calls(aiAttack_tickTimerAndExitWhenDone_80ECA0C) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_attackPeriodicSpawnStep) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement != 0
+    then: calls(aiAttack_tickTimerAndExitWhenDone_80ECA0C) == 1
+    round: 2
 open_questions:
 - what sub_80ECCCC does (the element-0 handler), which would reveal the semantic split
 - no known callers, so the context of r7 and the meaning of the HitElement field value 0 are unconfirmed
@@ -39,5 +65,11 @@ changes:
   what: rename sub_80ECCB0 -> aiAttack_dispatchElementHandler
   where: bn6f f3b509a5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Dispatches an AI attack handler chosen by the attack''s element field, defaulting to
+    the tick-timer-and-exit handler'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80ECCB0

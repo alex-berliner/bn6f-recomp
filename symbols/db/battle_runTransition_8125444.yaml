@@ -3,10 +3,10 @@ address: '0x08125444'
 kind: function
 previous_names:
 - sub_8125444
-status: probable
+status: confirmed
 summary: 'One-shot battle-transition pump: draws player/enemy row sprites, ticks chip/eStruct/entities,
-  and (if the `r5+0x70` flag is set) clears it, reloads the static+scene tilemaps and redraws the 32x32
-  background tiles.'
+  and, if the r5+0x70 flag is set, clears it, reloads the scene tilemaps and redraws screen-sized (30
+  by 20 tile) background rectangles.'
 interface: '(r5 = battle state ptr, r10 = toolkit ptr) -> (none, void) ; side effects: OAM/VRAM writes
   via callees, sets [r5+0x70] = 0 when consumed'
 details: "1. push {lr}; call drawBattleRowSprites_81265DC, battle_updateChipSprite_8126630,\n   entity_runAllUpdateHandlers_80465BC\
@@ -19,7 +19,11 @@ details: "1. push {lr}; call drawBattleRowSprites_81265DC, battle_updateChipSpri
   \ for a battle-scene object).\n4. pop {pc} returns to the caller; r5/r10 are callee-saved and preserved.\n\
   The function is called from at least six different per-frame/state routines in the battle subsystem\n\
   (intro, scene update, transition tick, shield update, sprite stage-2 init, sprite init, etc.), all of\n\
-  which keep r5 as the active \"battle object / battle state\" pointer.\n"
+  which keep r5 as the active \"battle object / battle state\" pointer.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): One-shot battle-transition pump: draws player/enemy row sprites, ticks\
+  \ chip/eStruct/entities, and (if the `r5+0x70` flag is set) clears it, reloads the static+scene tilemaps\
+  \ and redraws the 32x32 background tiles.\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-25: reloads the static tilemaps.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -43,6 +47,42 @@ evidence:
   note: 'Proposed name (pending rename): battle_runTransition_8125444
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_runTransition_8125444
+  result: 8 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r9 1 2 61 62; scn_lib_r11 1 2 55 56; story2 1 2 30 31
+  predictions:
+  - when: '1'
+    then: calls(entity_runAllUpdateHandlers_80465BC) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_updateEStructSprites_80465F8) == 1
+    round: 2
+  - when: u8(r5 + 0x70) != 0
+    then: after(u8(r5 + 0x70)) == 0
+    round: 2
+  - when: u8(r5 + 0x70) != 0
+    then: calls(CopyBackgroundTiles) >= 2 and arg(CopyBackgroundTiles, 4) == 30 and arg(CopyBackgroundTiles,
+      5) == 20
+    round: 2
+  - when: u8(r5 + 0x70) == 0
+    then: calls(CopyBackgroundTiles) == 0 and calls(scene_loadBackgrounds_81252C0) == 0
+    round: 2
+  - when: '1'
+    then: calls(drawBattleRowSprites_81265DC) >= 1
+    round: 2
+  - when: '1'
+    then: calls(battle_updateChipSprite_8126630) >= 1
+    round: 2
+  - when: u8(r5 + 0x70) != 0
+    then: calls(scene_loadBackgrounds_81252C0) >= 1
+    round: 2
 open_questions:
 - The exact semantics of the r5+0x70 flag (whether it is a "stage changed" latch or a counter) and whether
   r5 here is a BattleObject or a BattleState would be settled by reading the callers' contracts — they
@@ -59,3 +99,10 @@ changes:
   what: rename sub_8125444 -> battle_runTransition_8125444
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: One-shot battle-transition pump: draws player/enemy row sprites, ticks chip/eStruct/entities,
+    and (if the `r5+0x70` flag is set) clears it, reloads the static+scene tilemaps and redraws the 32x32
+    background tiles.'
+  where: recomp
+  tool: tools/func_claims.py promote

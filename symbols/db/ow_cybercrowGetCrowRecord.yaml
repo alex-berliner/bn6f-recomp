@@ -1,15 +1,22 @@
 name: ow_cybercrowGetCrowRecord
 address: '0x081431F8'
 kind: function
-status: probable
-summary: Returns a pointer to one of the eight Cybercrow crow records (index * 0x14 into byte_2000D20).
+status: confirmed
+summary: Returns a pointer to the 0x14-byte record at the given index in the table at byte_2000D20 (0x02000D20
+  + index * 0x14), without changing memory.
 interface: (r0 = record index) -> r0 = &byte_2000D20[index * 0x14] (0x14-byte crow record); flags not
   meaningful
 details: 'Multiplies r0 by the 0x14 record size and adds the base byte_2000D20, returning the address
   of that slot. The records are the Cybercrow lesson crow records: +0 state byte, +2/+6 timers, +4 heading,
   +8/+0xC/+0x10 s16.16 X/Y/Z position. It is a pure address computation with no side effects; callers
   then read or mutate the returned record''s fields. Despite pushing r4-r7, none are used — likely compiler
-  artifact.'
+  artifact.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: one of the eight records;
+  the records are Cybercrow crow records.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +32,22 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081431F8
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_cybercrowGetCrowRecord
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == 0x02000D20 + r0 * 0x14
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - exact in-game identity of the 8 crow records beyond the Cybercrow lesson context (whether they belong
   to the map object alone)
@@ -39,5 +62,10 @@ changes:
   what: rename sub_81431F8 -> ow_cybercrowGetCrowRecord
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns a pointer to one of the eight Cybercrow crow records (index * 0x14 into byte_2000D20).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81431F8

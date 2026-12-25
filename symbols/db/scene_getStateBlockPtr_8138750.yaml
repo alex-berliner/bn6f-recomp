@@ -1,7 +1,7 @@
 name: scene_getStateBlockPtr_8138750
 address: '0x08138750'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: scene_getStateBlockPtr_8138750. Returns the guest address of the fixed work-RAM
   block at unk_2011CE0.'
 evidence:
@@ -36,6 +36,22 @@ evidence:
     holds.'
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check scene_getStateBlockPtr_8138750
+  result: 2 predictions held on every call that met their condition (3 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2; beastsp_r2b 2
+  predictions:
+  - when: '1'
+    then: out(r0) == 0x2011CE0
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - The contents of unk_2011CE0 and what the callers do with the pointer are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -58,5 +74,9 @@ changes:
   what: rename sub_8138750 -> scene_getStateBlockPtr_8138750
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8138750

@@ -1,9 +1,10 @@
 name: ow_crowLessonInteraction
 address: '0x08142FC8'
 kind: function
-status: probable
-summary: 'Per-frame overworld handler for the Cybercrow lesson spot: a denied forward/jack-in press begins
-  a flag-staged cutscene sequence with the crows.'
+status: confirmed
+summary: 'Overworld handler for the Cybercrow lesson: checks whether the player can advance forward, spawns
+  crows around the player and checks crow collisions, can start cutscenes and change event flags, and
+  returns 0.'
 interface: () -> r0 = 0 always; runs each frame while the player stands at the spot, setting/clearing
   EVENT_962/EVENT_963 and starting cutscenes as side effects
 details: 'Runs only when check_playerCanAdvanceForward_8034C36 reports the player is pressing forward
@@ -14,7 +15,17 @@ details: 'Runs only when check_playerCanAdvanceForward_8034C36 reports the playe
   to pick one of two follow-up cutscenes from the table off_8143078; sub_8143198 signals when the lesson
   sequence is done, at which point both flags are cleared and the handler returns 0. The flags are also
   cleared every frame on the early-exit paths, so they act as one-frame-latched step markers rather than
-  persistent progress.'
+  persistent progress.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame overworld handler for the Cybercrow
+  lesson spot: a denied forward/jack-in press begins a flag-staged cutscene sequence with the crows.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sequence staged by EVENT_962/EVENT_963;
+  triggered by a denied forward/jack-in press or by the lesson''s own progress; per-frame.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +43,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08142FC8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_crowLessonInteraction
+  result: 6 predictions held on every call that met their condition (11 different calls from 1 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 863 864 865 1120 1121 1122 1979 2715 4347
+  predictions:
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
+  - when: '1'
+    then: calls(check_playerCanAdvanceForward_8034C36) == 1
+    round: 2
+  - when: calls(StartCutscene) > 0
+    then: changed(CutsceneState.CutsceneScriptPos)
+    round: 2
+  - when: after(event_flag(0x962)) != event_flag(0x962) or after(event_flag(0x963)) != event_flag(0x963)
+    then: calls(SetEventFlagFromImmediate) + calls(ClearEventFlagFromImmediate) + calls(SetEventFlag)
+      >= 1
+    round: 2
+  - when: calls(StartCutscene) == 0
+    then: unchanged(CutsceneState.CutsceneScriptPos)
+    round: 2
+  - when: calls(ow_crowLessonCheckCrowCollisions) > 0
+    then: calls(ow_cybercrowTrySpawnAroundPlayer_8143314) >= 1
+    round: 2
 open_questions:
 - Exact location/NPC this handler is attached to, and the contents of cutscene scripts byte_808C004/byte_808C0F4/byte_808C2F0,
   are unknown without script data
@@ -48,5 +89,11 @@ changes:
   what: rename sub_8142FC8 -> ow_crowLessonInteraction
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame overworld handler for the Cybercrow lesson spot: a denied forward/jack-in press
+    begins a flag-staged cutscene sequence with the crows.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8142FC8

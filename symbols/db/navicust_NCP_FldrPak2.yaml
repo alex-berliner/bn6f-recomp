@@ -1,43 +1,66 @@
 name: navicust_NCP_FldrPak2
 address: '0x0813CA6C'
 kind: function
-status: probable
-summary: Runs the MegFldr2 NaviCust effect, then the Custom 2 effect, as one family 2 program bundle.
+status: confirmed
+summary: Applies the MegFldr2 and Custom 2 NaviCust effects together, adding 2 to each of the current
+  navi's MegaChipLimit and CustomLevel.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: then (order of the
+  two effects); as one family 2 program bundle.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 dispatches to this function through navicust_jt_NCPs as one of the active
-    NaviCust program handlers.
+  detail: applyNavicustPrograms_813C684 dispatches to this function through navicust_jt_NCPs as one of
+    the active NaviCust program handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_FldrPak2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The body is identical in shape to navicust_NCP_FldrPak1: push lr, call navicust_NCP_MegFldr2, call navicust_NCP_Custom2,
-    pop pc. It is a pure chain of two calls.'
+  detail: 'The body is identical in shape to navicust_NCP_FldrPak1: push lr, call navicust_NCP_MegFldr2,
+    call navicust_NCP_Custom2, pop pc. It is a pure chain of two calls.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The assembly is a plain sequence: push lr, call navicust_NCP_MegFldr2, call navicust_NCP_Custom2, pop
-    pc. The C calls apply_megfldr2 and then Custom 2 in the same order.'
+  detail: 'The assembly is a plain sequence: push lr, call navicust_NCP_MegFldr2, call navicust_NCP_Custom2,
+    pop pc. The C calls apply_megfldr2 and then Custom 2 in the same order.'
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_FldrPak2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee summaries say MegFldr2 raises stat byte 0x0B by 2 (capped at 10) and Custom2 raises stat byte
-    0x0A by 2 (capped at 8). Both callees are still hypothesis or probable, so the bundle meaning rests on those
-    summaries.
+  detail: The callee summaries say MegFldr2 raises stat byte 0x0B by 2 (capped at 10) and Custom2 raises
+    stat byte 0x0A by 2 (capped at 8). Both callees are still hypothesis or probable, so the bundle meaning
+    rests on those summaries.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The confirmed caller applyNavicustPrograms_813C684 dispatches this handler as one of the family program
-    slots, which fits its role as a bundle.
+  detail: The confirmed caller applyNavicustPrograms_813C684 dispatches this handler as one of the family
+    program slots, which fits its role as a bundle.
   refs:
   - cport/src/game/asm37_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_NCP_FldrPak2
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_nc_3 1 2
+  predictions:
+  - when: '1'
+    then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x0b)) == (u8(Toolkit.NaviStatsPtr
+      + GameState.CurPETNavi * 0x64 + 0x0b) + 2) & 0xff
+    round: 1
+  - when: '1'
+    then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x0a)) == (u8(Toolkit.NaviStatsPtr
+      + GameState.CurPETNavi * 0x64 + 0x0a) + 2) & 0xff
+    round: 1
 open_questions:
-- The callees have no descriptions in the context, so the actual effect is unknown. It is not clear whether this
-  is the family 2 counterpart of FldrPak1 or a different program that uses the same pattern.
+- The callees have no descriptions in the context, so the actual effect is unknown. It is not clear whether
+  this is the family 2 counterpart of FldrPak1 or a different program that uses the same pattern.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -53,3 +76,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Runs the MegFldr2 NaviCust effect, then the Custom 2 effect, as one family 2 program
+    bundle.'
+  where: recomp
+  tool: tools/func_claims.py promote

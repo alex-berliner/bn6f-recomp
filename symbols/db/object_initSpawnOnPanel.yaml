@@ -1,18 +1,30 @@
 name: object_initSpawnOnPanel
 address: '0x080CB71C'
 kind: function
-status: probable
-summary: 'Init phase of a battle object: places it at its panel coordinates, builds its hitbox from a
-  per-variant table, then hands it to the normal update state with a sound cue.'
+status: confirmed
+summary: 'Init phase of a battle object: places it at its panel coordinates, sets up its hitbox, sets
+  Timer2 to 1, moves to the update state with a sound cue, and runs battle_objectUpdateDestroyOnCollision
+  in the same call.'
 interface: (r5 = battle object) -> r0 destroyed; sets oBattleObject_Timer2 = 1 and state phase to CUR_STATE_UPDATE
-details: This is an object's first-run/init handler. It recomputes the object's pixel X/Y from its panel
-  grid position via object_setCoordinatesFromPanels, then allocates a collision-data slot; if allocation
+details: 'This is an object''s first-run/init handler. It recomputes the object''s pixel X/Y from its
+  panel grid position via object_setCoordinatesFromPanels, then allocates a collision-data slot; if allocation
   fails the object is freed immediately (object_freeMemory) and the routine exits. On success it reads
   a 3-byte entry (indexed by oBattleObject_Param1 * 3) from the table at byte_80CB6F0 — evidently width/height/offset
   hitbox dimensions — into object_setupCollisionData, sets hit effect 0xFF, and runs object_presentCollisionData
-  for the frame. It then sets Timer2 to 1, switches the object's state field to CUR_STATE_UPDATE so subsequent
+  for the frame. It then sets Timer2 to 1, switches the object''s state field to CUR_STATE_UPDATE so subsequent
   frames use the update handler, calls the helper sub_80CB762, and plays sound effect 0xAE. Param1 therefore
   selects one of several hitbox variants of the same spawned object.
+
+
+  The summary before the check on recorded calls (2026-12-25): Init phase of a battle object: places it
+  at its panel coordinates, builds its hitbox from a per-variant table, then hands it to the normal update
+  state with a sound cue.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: from a per-variant table;
+  which may already destroy it.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +42,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CB71C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_initSpawnOnPanel
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_c11_2 1; scn_c11_7 1; scn_dc_5 1; scn_l_r11_f13_2 1; scn_w4b_r9_c113 1
+  predictions:
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_setupCollisionData) == 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Timer2) == 1
+    round: 2
+  - when: calls(PlaySoundEffect) == 1
+    then: after(BattleObject(r5).CurState) == 4
+    round: 2
+  - when: '1'
+    then: calls(PlaySoundEffect) >= 1
+    round: 2
+  - when: '1'
+    then: calls(battle_objectUpdateDestroyOnCollision) == 1
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -47,5 +88,11 @@ changes:
   what: rename sub_80CB71C -> object_initSpawnOnPanel
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Init phase of a battle object: places it at its panel coordinates, builds its hitbox
+    from a per-variant table, then hands it to the normal update state with a sound cue.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CB71C

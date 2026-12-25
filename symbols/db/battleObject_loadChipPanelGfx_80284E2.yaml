@@ -3,9 +3,9 @@ address: '0x080284E2'
 kind: function
 previous_names:
 - sub_80284E2
-status: probable
-summary: Battle side-effect routine that streams the chip-activation panel graphics (chip name tiles,
-  icon, element palette, attack counter BCD digits) into VRAM for the active battle object's side.
+status: confirmed
+summary: Battle routine that looks up a chip, renders its name text and queues the graphics for transfer
+  to VRAM.
 interface: (r0 = chip_id_word, r1 = ?, r2 = ?, r3 = toolkit-derived pointer) -> r0 = pointer into gfx
   chunk table (e.g. 0x0802a6c0) or VRAM-side data; only caller-saved regs (r4-r10) survive
 details: "- Saves r0 (chip id word) on the stack, then calls `chip_SelectNameTextTable_8027D10` to split\n\
@@ -30,7 +30,9 @@ details: "- Saves r0 (chip id word) on the stack, then calls `chip_SelectNameTex
   \ ring buffer; nothing is written back to game-side state, so callers may treat this\n    as a `void`\
   \ \"render chip panel\" routine (returned r0 values look incidental: the cached\n    pointer at 0x0802a6c0\
   \ / 0x086e415c / 0x086e421c / 0x086e431c from prior `sub_802868C` /\n    `getChip` calls, kept in r0\
-  \ only because the function pops straight to `pop {r4,pc}`).\n"
+  \ only because the function pops straight to `pop {r4,pc}`).\n\nRead from the code, not shown by the\
+  \ recorded calls tested on 2026-12-25: chip-activation panel; icon; element palette; attack counter\
+  \ (what the digits show, and that they are loaded).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -59,6 +61,35 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_loadChipPanelGfx_80284E2
+  result: 5 predictions held on every call that met their condition (23 different calls from 15 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 99; beastsp_r2b 77; scn_anti_r9_1 6; scn_c11_7 8; scn_dc_5 37; scn_n_r11_ai3 1 2 5;
+    scn_nv_r2_dust2 1; scn_r4_boss4 1; scn_st_r11_gs 1 2 6; scn_w4b_bxa_dustf3 1 4 8; scn_w4b_r9_c111
+    21; scn_w4b_r9_c121 10 11; scn_w4b_r9_c122 2 8; scn_w4b_r9_tier 5; scn_w5b_r9_yoyo 1
+  predictions:
+  - when: '1'
+    then: calls(getChip8021DA8) >= 1 and calls(chip_SelectNameTextTable_8027D10) >= 1 and calls(renderTextGfx_8045F8C)
+      >= 1
+    round: 2
+  - when: '1'
+    then: calls(QueueEightWordAlignedGFXTransfer) >= 1 and calls(QueueWordAlignedGFXTransfer) >= 1
+    round: 2
+  - when: '1'
+    then: calls(countHexDigits_8000C5C) == calls(memory_bcdConvert)
+    round: 2
+  - when: '1'
+    then: out(r0) >= 0x02000000 and out(r0) < 0x0A000000
+    round: 2
+  - when: calls(memory_bcdConvert) > 0
+    then: arg(countHexDigits_8000C5C, 0) == result(memory_bcdConvert, 0)
+    round: 2
 open_questions:
 - Exact role of `sub_80109A4` and the meaning of the value returned into `sp+0x10` are not
 - used downstream; it may select a battle-side flag index but is otherwise dead in this fn.
@@ -76,3 +107,10 @@ changes:
   what: rename sub_80284E2 -> battleObject_loadChipPanelGfx_80284E2
   where: bn6f 0c53d483
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle side-effect routine that streams the chip-activation panel graphics (chip name
+    tiles, icon, element palette, attack counter BCD digits) into VRAM for the active battle object''s
+    side.; taken out as wrong against the assembly: for the active battle object''s side'
+  where: recomp
+  tool: tools/func_claims.py promote

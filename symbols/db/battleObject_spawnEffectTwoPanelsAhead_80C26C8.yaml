@@ -1,7 +1,7 @@
 name: battleObject_spawnEffectTwoPanelsAhead_80C26C8
 address: '0x080C26C8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_spawnEffectTwoPanelsAhead_80C26C8. Spawns effect 0x59 two panels
   in front of a battle object and gives it a half-second timer.'
 evidence:
@@ -33,6 +33,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C26C8|battleObject_spawnEffectTwoPanelsAhead_80C26C8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnEffectTwoPanelsAhead_80C26C8
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1; scn_w4b_r9_c121 1
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and (arg(spawn_t1_0x0_EffectObject, 4) & 255) == 0x59
+    round: 1
+  - when: calls(object_getCoordinatesForPanels) > 0
+    then: (arg(object_getCoordinatesForPanels, 0) & 255) == ((BattleObject(r5).PanelX + 2 * signed(result(object_getFrontDirection,
+      0), 32)) & 255) and (arg(object_getCoordinatesForPanels, 1) & 255) == BattleObject(r5).PanelY
+    round: 1
+  - when: result(spawn_t1_0x0_EffectObject, 5) != 0
+    then: after(BattleObject(result(spawn_t1_0x0_EffectObject, 5)).Timer) == 30
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of effect 0x59 is not known from the context.
@@ -47,5 +67,9 @@ changes:
   what: rename sub_80C26C8 -> battleObject_spawnEffectTwoPanelsAhead_80C26C8
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C26C8

@@ -3,9 +3,9 @@ address: '0x08123C98'
 kind: function
 previous_names:
 - sub_8123C98
-status: probable
-summary: 'PET status sub-screen: clears the status tilemap area, fills it with the pre-loaded char stat
-  tiles, and renders the status icon for the active PET navi.'
+status: confirmed
+summary: 'PET status sub-screen drawing: copies background tiles, expands the text rows, reads the current
+  PET Navi''s stats and draws a status or indicator icon.'
 interface: '(r5 = SubMenu* / runtime state, r10 = Toolkit*, lr = ret) -> void ; side effects: clobbers
   r0–r7/lr, writes tilemap at unk_20347D8 and the status block bg tiles via CopyBackgroundTiles.'
 details: "1. call_sub_3005EBA(3,6,2,0,0x17,2) at the start books a 3x6 blank-tilemap run over rows 0x17\
@@ -18,7 +18,11 @@ details: "1. call_sub_3005EBA(3,6,2,0,0x17,2) at the start books a 3x6 blank-til
   \ block 2 starting at row 6.\n  5. Reads [r7+0x14] (FuturePanelX-style field on the submenu/pet context)\
   \ and GetCurPETNaviStatsByte(value, 9) -> returns byte 9 of the navi stats (RegUP per NaviStats.inc).\n\
   \  6. battleObject_drawIndicatorOrStatusIcon_812053C(value, 0x8160, 0x37) draws the per-status icon\
-  \ at slot 0x37 with palette arg 0x8160; runs entirely in r0/r1/r2 -> nothing returned (void).\n"
+  \ at slot 0x37 with palette arg 0x8160; runs entirely in r0/r1/r2 -> nothing returned (void).\n\nThe\
+  \ summary before the check on recorded calls (2026-12-25): PET status sub-screen: clears the status\
+  \ tilemap area, fills it with the pre-loaded char stat tiles, and renders the status icon for the active\
+  \ PET navi.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: clears the\
+  \ status tilemap area; the icon is chosen from the Navi's stats.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +48,32 @@ evidence:
 
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus3, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check pet_menu_drawCharacterStatBlock_8123C98
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(call_sub_3005EBA) >= 1 and stores() > 0
+    round: 2
+  - when: '1'
+    then: calls(CopyBackgroundTiles) >= 1
+    round: 2
+  - when: '1'
+    then: calls(GetCurPETNaviStatsByte) >= 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_drawIndicatorOrStatusIcon_812053C) >= 1
+    round: 2
+  - when: '1'
+    then: calls(chatbox_fillBlankRowsAndExpandText_8120348) >= 1
+    round: 2
 open_questions:
 - The exact role of [r7+0xc] (some submenu state byte, possibly a category selector) - whether it is a
   submenu draw-state index or a per-row flag.
@@ -60,3 +90,10 @@ changes:
   what: rename sub_8123C98 -> pet_menu_drawCharacterStatBlock_8123C98
   where: bn6f 717c16f5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: PET status sub-screen: clears the status tilemap area, fills it with the pre-loaded char
+    stat tiles, and renders the status icon for the active PET navi.; taken out as wrong against the assembly:
+    the tiles copied are the pre-loaded character stat tiles'
+  where: recomp
+  tool: tools/func_claims.py promote

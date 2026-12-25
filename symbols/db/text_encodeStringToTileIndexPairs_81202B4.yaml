@@ -3,7 +3,7 @@ address: '0x081202B4'
 kind: function
 previous_names:
 - sub_81202B4
-status: probable
+status: confirmed
 summary: 'Proposed name: text_encodeStringToTileIndexPairs_81202B4. Expand a text string into pairs of
   font tile indices (two u16 arrays), offset by a base tile.'
 interface: (r0 = string, r2/r3 = left/right tile arrays, r4 = base tile, r5 = slots) -> bytes < 0xE4 characters,
@@ -92,6 +92,34 @@ evidence:
     zero-pads up to the slot count.
   refs:
   - cport/src/game/asm32_811CAEC.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check text_encodeStringToTileIndexPairs_81202B4
+  result: 6 predictions held on every call that met their condition (9 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 5; beastsp_r6 1 5 6; scn_n_r11_ai3 1 2; scn_st_r11_gs 15; story8 1 5
+  predictions:
+  - when: u8(r0) < 0xE4 and r5 > 0
+    then: after(u16(r3)) != after(u16(r2))
+    round: 1
+  - when: u8(r0) < 0xE4 and r5 > 0
+    then: after(u16(r2)) >= (r4 & 0xFFFF) and after(u16(r3)) >= (r4 & 0xFFFF)
+    round: 1
+  - when: u8(r0) < 0xE4 and r5 > 0
+    then: after(u16(r2)) == ((r4 + 2 * u8(r0)) & 0xFFFF)
+    round: 1
+  - when: u8(r0) < 0xE4 and r5 > 0
+    then: after(u16(r3)) == ((after(u16(r2)) + 1) & 0xFFFF)
+    round: 1
+  - when: u8(r0) < 0xE4 and u8(r0 + 1) < 0xE4 and r5 > 1
+    then: ((after(u16(r2 + 2)) - after(u16(r2))) & 0xFFFF) == ((2 * (u8(r0 + 1) - u8(r0))) & 0xFFFF)
+    round: 1
+  - when: u8(r0) < 0xE4 and u8(r0 + 1) < 0xE4 and r5 > 1
+    then: ((after(u16(r3 + 2)) - after(u16(r3))) & 0xFFFF) == ((2 * (u8(r0 + 1) - u8(r0))) & 0xFFFF)
+    round: 1
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_misc.c
@@ -114,6 +142,10 @@ changes:
   what: rename sub_81202B4 -> text_encodeStringToTileIndexPairs_81202B4
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm32_811CAEC.c
 coverage:
 - battles1

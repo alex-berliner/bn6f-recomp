@@ -3,11 +3,10 @@ address: '0x0811ED58'
 kind: function
 previous_names:
 - sub_811ED58
-status: probable
-summary: 'PET/Navi-select start-screen per-frame tick: advances an init timer, then on maturity loads
-  GFX anim scripts, spawns eStruct records, and finally queues corner OAM, replays sprite frames, updates
-  the cursor pulse, initialises PET comm-save slots, and scrolls/redraws the BG (with the Navi overlay
-  redraw only after the init phase finishes).'
+status: confirmed
+summary: 'Per-frame tick of the Navi-select start screen: redraws the PET background, updates the cursor
+  pulse and initialises the PET comm-save slots. On ticks where it redraws the Navi overlay it also spawns
+  eStruct records, queues the corner arrow OAM and replays sprite frames.'
 interface: (r5 = startScreen state scratch, r10 = toolkit) -> side effects only; clobbers scratch regs
   as listed
 details: 'Reads the s16 init counter at r5+0x10, adds 4, and stores it back (`add r0,#4 ; strh r0,[r5,#0x10]`).
@@ -33,6 +32,16 @@ details: 'Reads the s16 init counter at r5+0x10, adds 4, and stores it back (`ad
   `eS20047CC` carries an `Unk_56..Unk_60` cluster of small scalars matching the r5 writes seen here (0x0,
   0x2, 0x4 at offsets 0x9, 0xd, 0x0/0xe), reinforcing r5 as start-screen scratch.
 
+
+  The summary before the check on recorded calls (2026-12-25): PET/Navi-select start-screen per-frame
+  tick: advances an init timer, then on maturity loads GFX anim scripts, spawns eStruct records, and finally
+  queues corner OAM, replays sprite frames, updates the cursor pulse, initialises PET comm-save slots,
+  and scrolls/redraws the BG (with the Navi overlay redraw only after the init phase finishes).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: every tick advances the init
+  timing; Once the init phase has finished; loads GFX anim scripts.
+
   '
 evidence:
 - method: assembly-reading
@@ -55,6 +64,38 @@ evidence:
   note: 'Proposed name (pending rename): startScreen_naviSelectTick_811ED58
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check startScreen_naviSelectTick_811ED58
+  result: 7 predictions held on every call that met their condition (11 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 8; beastsp_r6 8; beastsp_r8 1 8; scn_w4m_bc 1 8; scn_w4m_unl 1 8; story8 1 8
+  predictions:
+  - when: '1'
+    then: calls(battle_updateCursorPulsate_811F0C8) == 1
+    round: 2
+  - when: '1'
+    then: calls(petCommSaveInit_811F11C) == 1
+    round: 2
+  - when: '1'
+    then: calls(CopyBackgroundTiles_PET_811EF70) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_spawnEStructRecordsFromTable_80465A0) == calls(CopyBackgroundTiles_onNaviSelect_811F54C)
+    round: 2
+  - when: '1'
+    then: calls(startScreen_queueFourCornerArrows_811F1B8) == calls(CopyBackgroundTiles_onNaviSelect_811F54C)
+    round: 2
+  - when: '1'
+    then: calls(replaySpriteFrames_811F24C) == calls(CopyBackgroundTiles_onNaviSelect_811F54C)
+    round: 2
+  - when: '1'
+    then: calls(CopyBackgroundTiles_onNaviSelect_811F54C) <= 1
+    round: 2
 open_questions:
 - Exact layout of r5-scoped state (likely `eS20047CC` or another 0x64-byte start-screen struct); only
   three byte writes seen here (offsets 0x9, 0xd, 0xe, 0x0), so the rest is inferred from callee signatures.
@@ -71,6 +112,14 @@ changes:
   what: rename sub_811ED58 -> startScreen_naviSelectTick_811ED58
   where: bn6f ce204b1d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: PET/Navi-select start-screen per-frame tick: advances an init timer, then on maturity
+    loads GFX anim scripts, spawns eStruct records, and finally queues corner OAM, replays sprite frames,
+    updates the cursor pulse, initialises PET comm-save slots, and scrolls/redraws the BG (with the Navi
+    overlay redraw only after the init phase finishes).'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:fecd43ae1a0d2a1c
   range: 0x0811ED58-0x0811EDB4

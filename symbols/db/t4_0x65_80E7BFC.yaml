@@ -1,28 +1,54 @@
 name: t4_0x65_80E7BFC
 address: '0x080E7BFC'
 kind: function
-status: probable
-summary: Time freeze effect object. It begins the freeze, then runs a chip name display state that dims the screen,
-  shows the chip name and restores the screen, and finally ends the freeze and cleans up.
+status: confirmed
+summary: Time freeze effect object. It begins the freeze, runs the chip name display state, and finally
+  ends the freeze and frees itself.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: the display state
+  dims the screen; the display state restores the screen.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The state table holds object_timefreezeBegin, object_chipNameDisplayUpdate and object_timefreezeEnd, in
-    that order. This is a begin, display, and end sequence.
+  detail: The state table holds object_timefreezeBegin, object_chipNameDisplayUpdate and object_timefreezeEnd,
+    in that order. This is a begin, display, and end sequence.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Unlike the 0x63 and 0x64 handlers, this function does not call any sprite update step after the state
-    handler. It only dispatches the state.
+  detail: Unlike the 0x63 and 0x64 handlers, this function does not call any sprite update step after
+    the state handler. It only dispatches the state.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee descriptions agree on a time freeze theme. object_timefreezeBegin starts a freeze, object_chipNameDisplayUpdate
-    shows a chip name, and object_timefreezeEnd ends the freeze and resets counters. The caller sub_80042A6 only
-    refers to this function without its body in the context.
+  detail: The callee descriptions agree on a time freeze theme. object_timefreezeBegin starts a freeze,
+    object_chipNameDisplayUpdate shows a chip name, and object_timefreezeEnd ends the freeze and resets
+    counters. The caller sub_80042A6 only refers to this function without its body in the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x65_80E7BFC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x65_80E7BFC
+  result: 4 predictions held on every call that met their condition (9 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 3 157; scn_c12_2 3 157; scn_w4b_r9_c122 1 2 157
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(object_timefreezeBegin) == 1
+    round: 1
+  - when: BattleObject(r5).CurState == 4
+    then: calls(object_chipNameDisplayUpdate) == 1
+    round: 1
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_timefreezeEnd) == 1
+    round: 1
+  - when: calls(object_timefreezeEnd) == 1
+    then: calls(object_freeMemory) == 1
+    round: 1
 open_questions:
-- Whether the chip name shown is fixed or set by the spawner, and what triggers the transition from the display
-  state to the end state.
+- Whether the chip name shown is fixed or set by the spawner, and what triggers the transition from the
+  display state to the end state.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +56,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Time freeze effect object. It begins the freeze, then runs a chip name display state
+    that dims the screen, shows the chip name and restores the screen, and finally ends the freeze and
+    cleans up.'
+  where: recomp
+  tool: tools/func_claims.py promote

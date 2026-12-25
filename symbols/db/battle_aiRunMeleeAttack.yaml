@@ -1,10 +1,9 @@
 name: battle_aiRunMeleeAttack
 address: '0x080EE1AC'
 kind: function
-status: probable
-summary: 'Per-frame driver of an AI navi''s melee attack: starts the swing animation/sound, spawns the
-  navi-specific attack object and slash effect, then at a fixed timer tick spawns a damage collision region
-  on the panel in front and hits up to three panels.'
+status: confirmed
+summary: 'Per-frame driver of an AI navi''s melee attack: starts the swing animation and sound, spawns
+  a temporary attack object and slash effect, and spawns a damage collision region on the panel in front.'
 interface: (r5 = battle object, r7 = AI attack vars) -> void; sets oAIAttackVars_AttackElement/StepTimer,
   oAIAttackVars_HitElement when done
 details: 'State machine keyed on oAIAttackVars_AttackElement: when 0, it plays animation 5, sound 0x1F,
@@ -14,7 +13,13 @@ details: 'State machine keyed on oAIAttackVars_AttackElement: when 0, it plays a
   as region params) with a 10-frame timer, damage taken from oAIAttackVars_Damage + AttackBoost, and loops
   x=1..3 calling sub_80CD488 (hit/damage application per panel offset). When the timer goes negative it
   sets HitElement=4 to end the attack. The InitFlag field is passed to the collision-region spawner as
-  a parameter.'
+  a parameter.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: navi-specific; at a fixed
+  timer tick; hits up to three panels.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +38,41 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080EE1AC
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiRunMeleeAttack
+  result: 7 predictions held on every call that met their condition (18 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1; beastsp_r6 1 2 10 22; scn_bx_tengu 1; scn_dc_5 1 2 10; scn_nc_1 1; scn_nc_2 1;
+    scn_nc_3 1 10; scn_nc_4 1 10; scn_w4b_bxa_tengu 1 10 22
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setAnimation) == 1 and calls(PlaySoundEffect) >= 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 1 and calls(spawn_t1_0x0_EffectObject) >= 1
+    round: 2
+  - when: AIAttackVars(r7).AttackElement != 0
+    then: calls(object_setAnimation) == 0 and calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 0
+    round: 2
+  - when: calls(object_spawnCollisionRegion) == 1
+    then: (arg(object_spawnCollisionRegion, 0) & 0xff) == ((BattleObject(r5).PanelX + result(object_getFrontDirection,
+      0)) & 0xff)
+    round: 2
+  - when: calls(object_spawnCollisionRegion) == 1
+    then: (arg(object_spawnCollisionRegion, 1) & 0xff) == BattleObject(r5).PanelY
+    round: 2
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) + calls(object_highlightPanel) <= 4
+    round: 2
+  - when: changed(AIAttackVars(r7).HitElement)
+    then: after(AIAttackVars(r7).HitElement) == AIAttackVars(r7).HitElement + 4 and calls(object_spawnCollisionRegion)
+      == 0
+    round: 2
 open_questions:
 - exact meaning of the 0x1205FF04 region-parameter word and the sub_80CD488 loop's per-panel semantics
 - which AI navi(s) use this routine (no known callers) and what animation 5 looks like
@@ -47,5 +87,12 @@ changes:
   what: rename sub_80EE1AC -> battle_aiRunMeleeAttack
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame driver of an AI navi''s melee attack: starts the swing animation/sound, spawns
+    the navi-specific attack object and slash effect, then at a fixed timer tick spawns a damage collision
+    region on the panel in front and hits up to three panels.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EE1AC

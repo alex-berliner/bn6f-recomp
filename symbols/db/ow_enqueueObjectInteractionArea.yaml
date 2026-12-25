@@ -1,19 +1,24 @@
 name: ow_enqueueObjectInteractionArea
 address: '0x080A8D7C'
 kind: function
-status: probable
-summary: Appends an overworld interaction area for an OW object using its stored x/y with z lowered by
-  0x140000 and kind 0x808, then writes 0 to the address formed from the 0x10000 flag constant.
+status: confirmed
+summary: Appends an overworld interaction area of kind 0x808 for an OW object and returns 0.
 interface: (r5 = OW object struct pointer, carried in) -> r0 = 0; flags from createOWObjectInteractionArea_80037ac
-details: Reads the object's stored position fields at struct+0xc, +0x10 and +0x14, subtracting 0x140000
+details: 'Reads the object''s stored position fields at struct+0xc, +0x10 and +0x14, subtracting 0x140000
   (20 << 16, i.e. 20 units in fixed point) from the z field, and passes them with interaction kind 0x808
   and payload flags 0x40000/0x10000 to createOWObjectInteractionArea_80037ac, which appends the area to
   the overworld interaction-area array. Afterwards it stores 0 to struct+0x24, evidently the flag/counter
   that caused this enqueue, making the request one-shot. The wrapper performs no logic of its own beyond
-  the z adjustment and the flag clear, so it is the standard 'object wants a talk/check area spawned'
+  the z adjustment and the flag clear, so it is the standard ''object wants a talk/check area spawned''
   helper. r5 is used without being set inside the body, so the struct pointer must be established by the
   caller (or the listing omits a prologue move); the callers sub_80A8B4C/sub_80A8BBC are undocumented
   and would confirm which struct type (OW object) and when the +0x24 flag is set.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: using its stored x/y; z lowered
+  by 0x140000.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -38,6 +43,25 @@ evidence:
     field. The name''s direction is fine but the summary needs correcting.; run wf investigate investigate-20261019-030611;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_enqueueObjectInteractionArea
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(createOWObjectInteractionArea_80037ac) == 1
+    round: 1
+  - when: '1'
+    then: arg(createOWObjectInteractionArea_80037ac, 3) == 0x808
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
 open_questions:
 - meaning of interaction kind 0x808 and the 0x40000/0x10000 payload flags
 - which structure +0xc/+0x10/+0x14/+0x24 belong to and what sets +0x24
@@ -59,5 +83,12 @@ changes:
   what: rename sub_80A8D7C -> ow_enqueueObjectInteractionArea
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Appends an overworld interaction area for an OW object using its stored x/y with z lowered
+    by 0x140000 and kind 0x808, then writes 0 to the address formed from the 0x10000 flag constant.; taken
+    out as wrong against the assembly: writes 0 to the address formed from the 0x10000 flag constant'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80A8D7C

@@ -36,6 +36,9 @@ open_questions:
 - exact meaning of ObjectFlags1 bit 0x200 (protected vs. untargetable)
 - which panel flag bit is requested by the find-actor helper (passed internally)
 - the semantics of [r6,#0] values 4 and 8 in the owning state machine
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The target
+  panel is not always checked: if the halfword at [r6,#4] is greater than 3, the panel and actor check
+  is skipped and it goes straight to the chip-in-hand check and attack attempt.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:

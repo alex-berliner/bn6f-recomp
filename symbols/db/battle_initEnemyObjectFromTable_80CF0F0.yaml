@@ -1,7 +1,7 @@
 name: battle_initEnemyObjectFromTable_80CF0F0
 address: '0x080CF0F0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_initEnemyObjectFromTable_80CF0F0. Initializes a new enemy object from
   its 8-byte entry in table byte_80CF0C0 (indexed by Param1): loads its sprite, shadow and animation,
   flip and panel position, sets HP, MaxHP and timer from the entry, creates and sets up its collision
@@ -48,6 +48,50 @@ evidence:
     and object_presentCollisionData, and sets CurState to the update state before calling battle_updateEnemyObjectFrame.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initEnemyObjectFromTable_80CF0F0
+  result: 9 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_4 1; scn_w4b_r9_c114 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).HP) == after(BattleObject(r5).MaxHP)
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).HP) in [u16(0x80CF0C0 + 8*BattleObject(r5).Param1), u16(0x80CF0C0 + 8*BattleObject(r5).Param1
+      + 2), u16(0x80CF0C0 + 8*BattleObject(r5).Param1 + 4), u16(0x80CF0C0 + 8*BattleObject(r5).Param1
+      + 6)]
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).Timer) in [u16(0x80CF0C0 + 8*BattleObject(r5).Param1), u16(0x80CF0C0
+      + 8*BattleObject(r5).Param1 + 2), u16(0x80CF0C0 + 8*BattleObject(r5).Param1 + 4), u16(0x80CF0C0
+      + 8*BattleObject(r5).Param1 + 6), u8(0x80CF0C0 + 8*BattleObject(r5).Param1 + 4), u8(0x80CF0C0 +
+      8*BattleObject(r5).Param1 + 5), u8(0x80CF0C0 + 8*BattleObject(r5).Param1 + 6), u8(0x80CF0C0 + 8*BattleObject(r5).Param1
+      + 7)]
+    round: 1
+  - when: '1'
+    then: calls(sprite_load) >= 1 and calls(sprite_setAnimation) >= 1 and calls(sprite_loadAnimationData)
+      >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_hasShadow) + calls(sprite_noShadow) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setFlip) >= 1
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 1
+  - when: '1'
+    then: calls(object_createCollisionData) >= 1 and calls(object_setupCollisionData) >= 1
+    round: 1
 open_questions:
 - The exact enemy type that uses this table is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -70,5 +114,9 @@ changes:
   what: rename sub_80CF0F0 -> battle_initEnemyObjectFromTable_80CF0F0
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CF0F0

@@ -68,6 +68,10 @@ open_questions:
 - 'The exact channel-record size (0x50) is inferred from the stride `add r4, #0x50`; m4a standard `SoundChannel`
   struct is 0x40 in size, so the stride here is larger — could be a megaman-custom record or a wrapping
   struct. Worth verifying with the SoundChannel struct definition if it lives elsewhere in the project.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It is
+  not only a fade-out: if bit 1 of the halfword at +0x28 is set, the volume steps up by 16, is capped
+  at 0x100 and the fade then ends.; Track flags bytes are not always cleared at the bottom of a fade-out:
+  they are cleared only when bit 0 of the halfword at +0x28 is clear.'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:

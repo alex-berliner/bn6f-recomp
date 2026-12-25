@@ -3,7 +3,7 @@ address: '0x0811EC50'
 kind: function
 previous_names:
 - sub_811EC50
-status: probable
+status: confirmed
 summary: 'Runs the per-frame map-name display sequence: queues GFX transfers, updates the map-name display,
   and renders the map-name screens.'
 interface: '(r10 = toolkit ptr, lr = return addr) -> r4-r6/r8-r9 preserved ; side effects: submits GFX
@@ -45,6 +45,39 @@ evidence:
 
     '
   result: the body read as described above
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check mapName_runSequence_811EC50
+  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_w4b_r9_c122 1; scn_w4m_unl 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(queueGFXTransfersFromTable_811EC68) == 1 and calls(QueueEightWordAlignedGFXTransfer) >=
+      1
+    round: 2
+  - when: '1'
+    then: calls(updateMapNameDisplay_811F014) == 1
+    round: 2
+  - when: '1'
+    then: calls(drawMapNamesScreen_811F050) == 1
+    round: 2
+  - when: '1'
+    then: calls(drawCurrentMapName_811F08C) == 1
+    round: 2
+  - when: '1'
+    then: calls(ow_renderMapNameHudGfx) >= 1
+    round: 2
+  - when: '1'
+    then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6
+    round: 2
+  - when: '1'
+    then: out(r8) == r8 and out(r9) == r9
+    round: 2
 open_questions:
 - Exact role of `sub_811EFB8` (still unnamed) is not pinned down by this function alone; its summary will
   need to be settled by examining its own callees/body. The name `mapName_runSequence_811EC50` will need
@@ -60,6 +93,10 @@ changes:
   what: rename sub_811EC50 -> mapName_runSequence_811EC50
   where: bn6f 98444f5f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:32e8e9b520cbbbc3
   range: 0x0811EC50-0x0811EC68

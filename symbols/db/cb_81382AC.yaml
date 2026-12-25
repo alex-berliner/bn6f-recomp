@@ -1,24 +1,47 @@
 name: cb_81382AC
 address: '0x081382AC'
 kind: function
-status: probable
-summary: 'Per-frame callback that reads a state byte and jumps to the matching mode handler: the credits scene,
-  the normal game frame tick, or sub_8138730.'
+status: confirmed
+summary: 'Dispatcher that gets the scene state block through scene_getStateBlockPtr_8138750 and runs one
+  of three handlers: the credits scene, the normal game frame tick, or sub_8138730.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: Per-frame callback;
+  reads a state byte; jumps to the matching mode handler (which state value selects which handler).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls sub_8138750 to get a pointer in r5, loads the byte at [r5], and uses it as an offset into JumpTable81382C4.
-    The entries are the credits scene, game_runModeHandlersAndFrameTick, and sub_8138730, in that order.
+  detail: It calls sub_8138750 to get a pointer in r5, loads the byte at [r5], and uses it as an offset
+    into JumpTable81382C4. The entries are the credits scene, game_runModeHandlersAndFrameTick, and sub_8138730,
+    in that order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: main_ is the main loop that runs the current game subsystem each frame. This routine is the dispatcher
-    for that per-frame work and calls game_runModeHandlersAndFrameTick as one of its options.
+  detail: main_ is the main loop that runs the current game subsystem each frame. This routine is the
+    dispatcher for that per-frame work and calls game_runModeHandlersAndFrameTick as one of its options.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'cb_81382AC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm36.s, bn6f/asm/main.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check cb_81382AC
+  result: 2 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2 3 12002 12003; beastsp_r2b 1 2 3 9813 9814
+  predictions:
+  - when: '1'
+    then: calls(playCreditsScene_81382D0) + calls(game_runModeHandlersAndFrameTick) + calls(sub_8138730)
+      == 1
+    round: 2
+  - when: '1'
+    then: calls(scene_getStateBlockPtr_8138750) >= 1
+    round: 2
 open_questions:
-- The state byte is used as a raw byte offset, not scaled by 4 as a word table would need. Only state 0 lands on
-  a real table entry, so the byte may be scaled elsewhere or the code may be wrong. The meaning of each state value
-  is also unknown.
+- The state byte is used as a raw byte offset, not scaled by 4 as a word table would need. Only state
+  0 lands on a real table entry, so the byte may be scaled elsewhere or the code may be wrong. The meaning
+  of each state value is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -26,3 +49,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame callback that reads a state byte and jumps to the matching mode handler: the
+    credits scene, the normal game frame tick, or sub_8138730.'
+  where: recomp
+  tool: tools/func_claims.py promote

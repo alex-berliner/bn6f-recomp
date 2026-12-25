@@ -2,8 +2,8 @@ name: t4_0x7_80E0AD4
 address: '0x080E0AD4'
 kind: function
 status: probable
-summary: 'Per-frame state machine for a type-sprite battle object: it initializes, updates, or frees the object
-  by state, and refreshes its sprite unless the battle is paused under a flag.'
+summary: 'Per-frame state machine for a type-sprite battle object: it initializes, updates, or frees the
+  object by state, and refreshes its sprite unless the battle is paused under a flag.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,17 +11,20 @@ evidence:
     or object_freeMemoryWrapper_8016C9C, which reads as init, update and free states.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the dispatch, it reads the battle flags and tests bit 0. If that bit is set and the battle is paused,
-    it skips UpdateBattleObjectSprite. Otherwise it calls UpdateBattleObjectSprite.
+  detail: After the dispatch, it reads the battle flags and tests bit 0. If that bit is set and the battle
+    is paused, it skips UpdateBattleObjectSprite. Otherwise it calls UpdateBattleObjectSprite.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 calls this routine and also calls t4_0x6_80E08FC, which has the same state-table shape, so
-    this is probably one of several per-object-type update routines.
+  detail: sub_80042A6 calls this routine and also calls t4_0x6_80E08FC, which has the same state-table
+    shape, so this is probably one of several per-object-type update routines.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x7_80E0AD4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
-- What the flag bit 0 means in battle_getFlags, and which object type this table belongs to. The context does not
-  say.
+- What the flag bit 0 means in battle_getFlags, and which object type this table belongs to. The context
+  does not say.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Refreshes
+  its sprite unless the battle is paused'': the update is skipped only if battle_getFlags bit 0 is set
+  and battle_isPaused is nonzero. With the bit clear, the sprite updates even when paused.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:

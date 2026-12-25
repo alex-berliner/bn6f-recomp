@@ -1,9 +1,12 @@
 name: reqBBS_813ED40
 address: '0x0813ED40'
 kind: function
-status: probable
-summary: Queues a fixed 0x80-byte graphics transfer into the BG tile id block at offset 0x180 for the request board
+status: confirmed
+summary: Queues a fixed 0x80-byte graphics transfer to offset 0x180 of the BG tile id blocks.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: for the request board
   screen.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -14,8 +17,28 @@ evidence:
   detail: Its only caller is reqBBS_draw_813E2AC, so it runs as part of the board's drawing step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813ED40' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check reqBBS_813ED40
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(QueueEightWordAlignedGFXTransfer) == 1
+    round: 1
+  - when: '1'
+    then: arg(QueueEightWordAlignedGFXTransfer, 2) == 0x80
+    round: 1
+  - when: '1'
+    then: arg(QueueEightWordAlignedGFXTransfer, 1) == Toolkit.iBGTileIdBlocks_Ptr + 0x180
+    round: 1
 open_questions:
-- What the source data at byte_813DEC4 contains (for example which tiles or frame graphic) is not shown in the context.
+- What the source data at byte_813DEC4 contains (for example which tiles or frame graphic) is not shown
+  in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -23,3 +46,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Queues a fixed 0x80-byte graphics transfer into the BG tile id block at offset 0x180
+    for the request board screen.'
+  where: recomp
+  tool: tools/func_claims.py promote

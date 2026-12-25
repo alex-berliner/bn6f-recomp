@@ -3,9 +3,9 @@ address: '0x08120458'
 kind: function
 previous_names:
 - sub_8120458
-status: probable
-summary: Loads per-battle icon slot descriptors (chip ID + alt code) for a list of battle objects into
-  an out buffer.
+status: confirmed
+summary: Loads battle chip slot descriptors for r5 entries into the out buffer at r2, which it first zero-fills.
+  Each filled slot is two u16, an id and id+1, and an empty slot stays zero.
 interface: '(r0 = startIndex, r1 = basePtr, r2 = outSlotsPtr, r3 = altCode, r5 = count) -> void ; side
   effect: writes 2 u16 per slot to r2 (id, id+1)'
 details: "Walks `count` battle-object-sized (0x20) entries starting at `basePtr + startIndex*0x20`,\n\
@@ -20,7 +20,10 @@ details: "Walks `count` battle-object-sized (0x20) entries starting at `basePtr 
   \ max)\n  before the loop, so the loop only ever overwrites the first `count` slots.\n\n  Called from\
   \ drawBattleBackground_8123AB8, menuCopyBackgroundTiles_804A7C0, and several\n  sub_812D3E4/sub_81304EC/sub_81341A0/sub_8134310\
   \ menu helpers, suggesting the result feeds\n  into BG chip-icon tile uploads tied to a battle field/menu\
-  \ tileset.\n"
+  \ tileset.\n\nThe summary before the check on recorded calls (2026-12-25): Loads per-battle icon slot\
+  \ descriptors (chip ID + alt code) for a list of battle objects into an out buffer.\n\nRead from the\
+  \ code, not shown by the recorded calls tested on 2026-12-25: that the slot descriptors are battle chip\
+  \ icons.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +50,36 @@ evidence:
 
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus3, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_loadChipIconSlots_8120458
+  result: 6 predictions held on every call that met their condition (21 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: battles1 53 754; beastsp_r1 235 2229; beastsp_r11 1290; beastsp_r2b 1 118 3330 3707 3708 7473;
+    beastsp_r6 1 710 888 1438; beastsp_r9 2802 8284 8285; scn_n_r11_ai3 1 40; story8 1
+  predictions:
+  - when: r5 > 0
+    then: unchanged(u32(r2 + 4 * r5))
+    round: 2
+  - when: '1'
+    then: calls(getChip8021DA8) <= r5
+    round: 2
+  - when: '1'
+    then: calls(ZeroFillByHalfword) >= 1 and any_arg(ZeroFillByHalfword, 0, r2)
+    round: 2
+  - when: r5 > 0 and after(u16(r2)) != 0
+    then: after(u16(r2 + 2)) == ((after(u16(r2)) + 1) & 0xFFFF)
+    round: 2
+  - when: r5 > 1 and after(u16(r2 + 4 * r5 - 4)) != 0
+    then: after(u16(r2 + 4 * r5 - 2)) == ((after(u16(r2 + 4 * r5 - 4)) + 1) & 0xFFFF)
+    round: 2
+  - when: r5 > 0 and after(u16(r2)) == 0
+    then: after(u16(r2 + 2)) == 0
+    round: 2
 open_questions:
 - Exact semantics of r3 (`altCode` / element variant offset) and how callers pick it; the
 - chip-record byte scan only goes 0..2, so likely uses index within first 3 fields of the
@@ -66,3 +99,9 @@ changes:
   what: rename sub_8120458 -> battle_loadChipIconSlots_8120458
   where: bn6f 57429803
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Loads per-battle icon slot descriptors (chip ID + alt code) for a list of battle objects
+    into an out buffer.'
+  where: recomp
+  tool: tools/func_claims.py promote

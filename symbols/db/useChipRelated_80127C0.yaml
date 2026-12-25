@@ -1,33 +1,72 @@
 name: useChipRelated_80127C0
 address: '0x080127C0'
 kind: function
-status: probable
-summary: Runs when a battle object uses a chip. It picks the chip's parameters, looks up the chip data, stores the
-  chip ID, damage and charge flag into the AI attack variables, plays sound effects, and applies damage or healing
-  to the target.
+status: confirmed
+summary: 'Runs when a battle object uses a chip: it looks up the chip data, stores the chip ID into the
+  AI attack variables, and calls the helpers that dispatch on the chip and write its parameters.'
+details: 'The summary before the check on recorded calls (2026-12-25): Runs when a battle object uses
+  a chip. It picks the chip''s parameters, looks up the chip data, stores the chip ID, damage and charge
+  flag into the AI attack variables, plays sound effects, and applies damage or healing to the target.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: stores the damage into the
+  AI attack variables; In some cases it also plays a sound effect.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'All four callers are chip-use paths: the player AI attack trigger, the AI chip attack routine, the AI
-    attack result handler, and the AI chip-use battle action. This points to a shared chip-use step.'
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'useChipRelated_80127C0' bn6f | grep -v '// symdb:'
+  detail: 'All four callers are chip-use paths: the player AI attack trigger, the AI chip attack routine,
+    the AI attack result handler, and the AI chip-use battle action. This points to a shared chip-use
+    step.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'useChipRelated_80127C0' bn6f | grep -v '//
+    symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function reads the chip record through getChip8021DA8 and runs a handler through dispatchHandlerById_8010D58.
-    It then writes chip ID, damage, charge flag and attack boost into the AI attack variables. Sound effects are
-    played when navi-type or category bonuses apply.
+    It then writes chip ID, damage, charge flag and attack boost into the AI attack variables. Sound effects
+    are played when navi-type or category bonuses apply.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: For enemy objects, a flag from GetAIData_Unk_44_Flag selects a path that sets the invincible flag and
-    uses battle_getEnemyChipAttackParams. Other objects take the path through getBattleObjectStateInfo_800EDD0.
+  detail: For enemy objects, a flag from GetAIData_Unk_44_Flag selects a path that sets the invincible
+    flag and uses battle_getEnemyChipAttackParams. Other objects take the path through getBattleObjectStateInfo_800EDD0.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Near the end, the function checks a navi-stat value, possibly a heal path (the code comment says spoutcross
-    chip heal), and then calls battleObject_applyHPAndHandleSpecial_800E2FC to change HP.
+  detail: Near the end, the function checks a navi-stat value, possibly a heal path (the code comment
+    says spoutcross chip heal), and then calls battleObject_applyHPAndHandleSpecial_800E2FC to change
+    HP.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check useChipRelated_80127C0
+  result: 5 predictions held on every call that met their condition (22 different calls from 14 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 56 57 85; beastsp_r2b 9 12; beastsp_r6 2 18 29 88; beastsp_r8 4; scn_dc_5 4; scn_n_r11_ai3
+    1 2; scn_nc_1 16; scn_r4_boss1 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 2 14; scn_w4b_r9_c121
+    2; scn_w4b_r9_c122 1; story9 8
+  predictions:
+  - when: '1'
+    then: calls(getChip8021DA8) >= 1
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).ChipID) == arg(getChip8021DA8, 0)
+    round: 2
+  - when: '1'
+    then: calls(somethingWriteChipParams_80126E4) >= 1 and calls(dispatchHandlerById_8010D58) >= 1
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).ChargeReadyFlag) in [0, 1]
+    round: 2
+  - when: '1'
+    then: calls(PlaySoundEffect) <= 1
+    round: 2
 open_questions:
-- What the 0x10000 flag in the AI data means, what dispatchHandlerById_8010D58 returns, and which chips take the
-  heal path. The meaning of the comment about spoutcross is not confirmed.
+- What the 0x10000 flag in the AI data means, what dispatchHandlerById_8010D58 returns, and which chips
+  take the heal path. The meaning of the comment about spoutcross is not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +74,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Runs when a battle object uses a chip. It picks the chip''s parameters, looks up the
+    chip data, stores the chip ID, damage and charge flag into the AI attack variables, plays sound effects,
+    and applies damage or healing to the target.; taken out as wrong against the assembly: stores the
+    charge flag (only that it is 0 or 1 afterwards)'
+  where: recomp
+  tool: tools/func_claims.py promote

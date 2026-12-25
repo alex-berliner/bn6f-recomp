@@ -1,9 +1,13 @@
 name: navicust_drawLabelText_8135F34
 address: '0x08135F34'
 kind: function
-status: probable
-summary: 'Proposed name: navicust_drawLabelText_8135F34. Renders a Navi Customizer text string into the
-  graphics buffer and copies its tile block onto the background map.'
+status: confirmed
+summary: 'Proposed name: navicust_drawLabelText_8135F34. Renders text graphics with renderTextGfx_8045F8C
+  and copies a tile block onto the background map with CopyBackgroundTiles.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: Navi Customizer; its
+  tile block (which tiles are copied).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -29,6 +33,26 @@ evidence:
     label to the background.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_drawLabelText_8135F34
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
+  predictions:
+  - when: '1'
+    then: calls(renderTextGfx_8045F8C) == 1
+    round: 2
+  - when: '1'
+    then: stores() > 0
+    round: 2
+  - when: '1'
+    then: calls(CopyBackgroundTiles) == 1
+    round: 2
 readable_c: cport/src/game/asm36.c
 open_questions:
 - The exact text ids and which screen label each one shows are not in the context.
@@ -43,5 +67,11 @@ changes:
   what: rename sub_8135F34 -> navicust_drawLabelText_8135F34
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: navicust_drawLabelText_8135F34. Renders a Navi Customizer text string
+    into the graphics buffer and copies its tile block onto the background map.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8135F34

@@ -3,9 +3,10 @@ address: '0x080A5974'
 kind: function
 previous_names:
 - sub_80A5974
-status: probable
-summary: Facing-aware animation swap for an OW player's navi sprite based on the vector to the overworld
-  player
+status: confirmed
+summary: Facing-aware animation swap for the r5 object's sprite, based on an angle octant computed after
+  reading the overworld player's coordinates; when the animation changes, it is set and loaded, the shadow
+  is removed and the index is recorded at r5+0x30.
 interface: '(r5 = OWPlayerObject*) -> void ; side effects: triggers sprite_setAnimation / sprite_loadAnimationData
   / sprite_noShadow on the same object; updates r5+0x30 with the new anim index'
 details: "1. Calls ReadOWPlayerObjectCoords to get the current overworld player object's X/Y into r0/r1\
@@ -22,7 +23,7 @@ details: "1. Calls ReadOWPlayerObjectCoords to get the current overworld player 
   \ at 0x80A598C is dead/unreachable via fall-through; the only path that reaches the tail body is the\
   \ `b loc_80A598E` from 0x80A597A, then later paths. This looks like the lifter linearised a small jump-around-the-push\
   \ pattern.\n  r5 is callee-saved by the project convention, so the function is void-like from the caller's\
-  \ POV.\n"
+  \ POV.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: navi.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -48,6 +49,38 @@ evidence:
 
     '
   result: beastsp, maps
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owPlayer_setDirectionAnimFromOffset_80A5974
+  result: 7 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 68 69 1011 1129; beastsp_r2b 1 68 69 70 273
+  predictions:
+  - when: '1'
+    then: calls(ReadOWPlayerObjectCoords) == 1 and calls(battle_calcAngleOctant_800118A) == 1
+    round: 2
+  - when: calls(sprite_setAnimation) == 0
+    then: stores() == 0
+    round: 2
+  - when: calls(sprite_setAnimation) > 0
+    then: changed(u8(r5 + 0x30))
+    round: 2
+  - when: calls(sprite_setAnimation) > 0
+    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 5) == r5
+    round: 2
+  - when: '1'
+    then: calls(sprite_loadAnimationData) == calls(sprite_setAnimation)
+    round: 2
+  - when: '1'
+    then: calls(sprite_noShadow) == calls(sprite_setAnimation)
+    round: 2
+  - when: calls(sprite_setAnimation) > 0
+    then: after(u8(r5 + 0x30)) == arg(sprite_setAnimation, 0)
+    round: 2
 open_questions:
 - Which object type `r5` actually points to (overworld NPC vs. battle/aux object) — the 0xC/0x10 offsets
   match BattleObject/Unk_0c/Unk_0d but not OWPlayerObject's 0x1C; structural identification would settle
@@ -64,3 +97,9 @@ changes:
   what: rename sub_80A5974 -> owPlayer_setDirectionAnimFromOffset_80A5974
   where: bn6f d34dcc4e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Facing-aware animation swap for an OW player''s navi sprite based on the vector to the
+    overworld player'
+  where: recomp
+  tool: tools/func_claims.py promote

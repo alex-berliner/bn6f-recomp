@@ -1,27 +1,58 @@
 name: object_setPanelType
 address: '0x0800CC0A'
 kind: function
-status: probable
-summary: Changes the panel type under a battle object by forwarding the call to the real routine _object_setPanelType.
+status: confirmed
+summary: Changes the type of a battle panel by forwarding its arguments in r0 to r2 unchanged to _object_setPanelType.
+details: 'The summary before the check on recorded calls (2026-12-25): Changes the panel type under a
+  battle object by forwarding the call to the real routine _object_setPanelType.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: r0 and r1 are column and row,
+  r2 is the type.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function saves r4 to r6 and lr, loads the Thumb address of _object_setPanelType, calls it with bx,
-    and restores r4 to r6 before returning. It is a pure trampoline with no logic of its own.
+  detail: The function saves r4 to r6 and lr, loads the Thumb address of _object_setPanelType, calls it
+    with bx, and restores r4 to r6 before returning. It is a pure trampoline with no logic of its own.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Callers such as battle_breakFrontPanels (marks panels as type 7), battle_initTrapObject (sets type 2)
-    and battle_bombBreakPanelPhase (turns a cracked panel into a broken one) all set a panel type, which matches
-    the callee description.
+  detail: Callers such as battle_breakFrontPanels (marks panels as type 7), battle_initTrapObject (sets
+    type 2) and battle_bombBreakPanelPhase (turns a cracked panel into a broken one) all set a panel type,
+    which matches the callee description.
   refs:
   - cport/src/game/object.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setPanelType' bn6f | grep -v '// symdb:'
   result: '28 lines in 4 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_setPanelType
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_st_r11_gs 1; scn_w4b_r9_c121
+    1
+  predictions:
+  - when: '1'
+    then: calls(_object_setPanelType) == 1
+    round: 2
+  - when: '1'
+    then: arg(_object_setPanelType, 0) == r0 and arg(_object_setPanelType, 1) == r1 and arg(_object_setPanelType,
+      2) == r2
+    round: 2
+  - when: r0 >= 1 and r0 <= 6 and r1 >= 1 and r1 <= 3
+    then: stores() <= 16
+    round: 2
 readable_c: cport/src/game/object.c
 open_questions:
-- The full list of panel types and the status flag each one sets is known only from the callee, not from this trampoline.
+- The full list of panel types and the status flag each one sets is known only from the callee, not from
+  this trampoline.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +60,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Changes the panel type under a battle object by forwarding the call to the real routine
+    _object_setPanelType.'
+  where: recomp
+  tool: tools/func_claims.py promote

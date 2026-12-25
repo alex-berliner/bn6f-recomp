@@ -36,6 +36,10 @@ open_questions:
 - exact meaning of target object fields 0x12 (assumed panel column) and halfword 0x24
 - semantics of sub_810FA2C and the state+0x7F flag (custom/forced direction?)
 - how ai_rushAttackStep consumes the return value (destination column vs. boolean)
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
+  not always compute target PanelX minus front direction: when the byte at r5+0x7F is nonzero, it calls
+  ai_rushPickRandomTargetPanel and returns that call''s result (0 if it fails), without using TargetObjectPtr
+  or the front direction.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:

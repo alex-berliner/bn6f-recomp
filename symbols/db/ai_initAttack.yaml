@@ -17,8 +17,8 @@ details: Reads the enemy AI data difficulty byte and stores the mapped tier (0-2
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl battle_getAiDifficultyTier_800FE36 + strb r0,[r7,#oAIAttackVars_AttackVariant] stores
-    the AI tier; ldr r0,off_8106DE4 (=sub_8107970+1); str r0,[r7,#oAIAttackVars_PanelChooseCallback] installs
+  detail: bl battle_getAiDifficultyTier_800FE36 + strb r0,[r7,#oAIAttackVars_AttackVariant] stores the
+    AI tier; ldr r0,off_8106DE4 (=sub_8107970+1); str r0,[r7,#oAIAttackVars_PanelChooseCallback] installs
     a panel-choose callback; eor r0,r1 with battle_findPlayer gives the opposing-alliance object stored
     as TargetObjectPtr; mov r0,#0xd; bl object_setAttack0 starts attack id 0xD at the end; both callers
     sub_8106964/sub_81069B4 are AI attack wrappers on the battlesweep route
@@ -49,6 +49,8 @@ open_questions:
   which equals sub_8107970+1, so it''s a THUMB+1 switch-callback, not sub_8107970 directly). The function
   is an AI attack init that launches attack 0xD, so ai_initAttack is more accurate and avoids the misleading
   details.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Clears
+  the init flag'': the zero is stored to oAIAttackVars_HitElementFlags, not to an init flag.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:

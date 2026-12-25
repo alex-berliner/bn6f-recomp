@@ -1,24 +1,50 @@
 name: t4_0x6_80E08FC
 address: '0x080E08FC'
 kind: function
-status: probable
-summary: 'Per-frame state machine for an effect object attached to an actor''s arm: an unnamed first state, a per-frame
-  tick, and a free step.'
+status: confirmed
+summary: 'Per-frame state machine for an effect object attached to an actor''s arm: the first state initializes
+  it and advances to the next, which updates it every frame.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: a free step.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine dispatches on oBattleObject_CurState through a three-entry table: sub_80E091C, battle_updateArmAttachedEffectObject
-    and object_freeMemoryWrapper_8016C9C. Unlike the sibling routines, it does not call object_updateSprite.'
+  detail: 'The routine dispatches on oBattleObject_CurState through a three-entry table: sub_80E091C,
+    battle_updateArmAttachedEffectObject and object_freeMemoryWrapper_8016C9C. Unlike the sibling routines,
+    it does not call object_updateSprite.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_updateArmAttachedEffectObject is described as a per-frame tick for an effect riding on its owner's
-    arm slot, and it frees itself when done. That matches the tick state and the free state in this table.
+  detail: battle_updateArmAttachedEffectObject is described as a per-frame tick for an effect riding on
+    its owner's arm slot, and it frees itself when done. That matches the tick state and the free state
+    in this table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x6_80E08FC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 also calls t4_0x7_80E0AD4, which has the same dispatch shape, so both routines are probably
-    run from the same per-object loop.
+  detail: sub_80042A6 also calls t4_0x7_80E0AD4, which has the same dispatch shape, so both routines are
+    probably run from the same per-object loop.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x6_80E08FC
+  result: 3 predictions held on every call that met their condition (12 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 230; beastsp_r4 1 2; beastsp_r6 1 2 3 301; scn_w4b_r9_tier 1 2
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battle_initArmAttachedEffectObject_80E091C) == 1 and after(BattleObject(r5).CurState)
+      == 4
+    round: 2
+  - when: BattleObject(r5).CurState != 0
+    then: calls(battle_initArmAttachedEffectObject_80E091C) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battle_updateArmAttachedEffectObject) == 1 and calls(object_freeMemory) == 0
+    round: 2
 open_questions:
 - What sub_80E091C does in the first state. It may be a setup step, but that is not shown in the context.
 sources:
@@ -28,3 +54,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state machine for an effect object attached to an actor''s arm: an unnamed
+    first state, a per-frame tick, and a free step.'
+  where: recomp
+  tool: tools/func_claims.py promote

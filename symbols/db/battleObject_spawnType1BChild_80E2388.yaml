@@ -1,7 +1,7 @@
 name: battleObject_spawnType1BChild_80E2388
 address: '0x080E2388'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_spawnType1BChild_80E2388. Spawns a type-4 object with ID 0x1B at
   x, y, z with the given params. If the spawn succeeds, it copies the parent''s AllianceAndDirectionFlip
   onto the child. It returns the parent in r5.'
@@ -38,6 +38,30 @@ evidence:
     this routine's role as a periodic child spawner.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnType1BChild_80E2388
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType4) == 1 and arg(object_spawnType4,0) == 0x1B
+    round: 1
+  - when: '1'
+    then: arg(object_spawnType4,1) == r1 and arg(object_spawnType4,2) == r2 and arg(object_spawnType4,3)
+      == r3 and arg(object_spawnType4,4) == r4
+    round: 1
+  - when: result(object_spawnType4,5) != 0
+    then: after(BattleObject(result(object_spawnType4,5)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(result(object_spawnType4,5)).DirectionFlip)
+      == BattleObject(r5).DirectionFlip
+    round: 1
+  - when: '1'
+    then: out(r5) == r5
+    round: 1
 open_questions:
 - What the type 0x1B effect is and what it does after it spawns is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -60,5 +84,9 @@ changes:
   what: rename sub_80E2388 -> battleObject_spawnType1BChild_80E2388
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E2388

@@ -1,9 +1,9 @@
 name: object_timerWaitAdvancePhase8
 address: '0x080CDB2C'
 kind: function
-status: probable
-summary: Battle-object phase step that counts down a frame timer and, on expiry, sets a sprite field,
-  plays sound 0xC1, reloads the timer with 60, and moves the object to phase 8.
+status: confirmed
+summary: Battle-object phase step that counts down a frame timer and, on expiry, plays sound 0xC1, reloads
+  the timer with 60, and moves the object to phase 8.
 interface: (r5 = battle object ptr, r0 unused) -> r0 = 8 after trigger, else timer-decrement result; sets
   oBattleObject_CurPhase
 details: 'Standard battle-object state handler: decrements the halfword at oBattleObject_Timer and returns
@@ -11,7 +11,12 @@ details: 'Standard battle-object state handler: decrements the halfword at oBatt
   probably animation/display bits in the high byte 0x2C), reloads oBattleObject_Timer with 0x3C (60 frames)
   for the next cycle, plays sound effect 0xC1 via PlaySoundEffect, and stores phase 8 into oBattleObject_CurPhase
   so the next tick runs a different handler. The 60-frame reload implies the action repeats every second
-  while the object stays in phase 7 (this handler''s phase).'
+  while the object stays in phase 7 (this handler''s phase).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets a sprite field.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -26,6 +31,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CDB2C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_timerWaitAdvancePhase8
+  result: 6 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_pa_r9_2 1 2 113
+  predictions:
+  - when: BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase)
+    round: 1
+  - when: BattleObject(r5).Timer == 1
+    then: any_arg(PlaySoundEffect, 0, 0xC1)
+    round: 1
+  - when: BattleObject(r5).Timer > 1
+    then: calls(PlaySoundEffect) == 0
+    round: 1
+  - when: BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).Timer) == 60
+    round: 1
+  - when: BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurPhase) == 8
+    round: 1
+  - when: BattleObject(r5).Timer == 1
+    then: out(r0) == 8
+    round: 1
 open_questions:
 - No caller or dispatch table seen, so the owning object and phase number are unconfirmed
 - Meaning of the 0x2C000000 payload in the sprite field 0x2c and what sound 0xC1 corresponds to in-game
@@ -40,5 +73,11 @@ changes:
   what: rename sub_80CDB2C -> object_timerWaitAdvancePhase8
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object phase step that counts down a frame timer and, on expiry, sets a sprite
+    field, plays sound 0xC1, reloads the timer with 60, and moves the object to phase 8.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CDB2C

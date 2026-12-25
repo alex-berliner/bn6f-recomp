@@ -35,6 +35,10 @@ open_questions:
   collision/attack on expiry
 - Why row 1 is hardcoded in the panel-to-coordinate conversion, and whether column 6/1 are absolute columns
   or side-relative
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Sets
+  its Timer to a positive dash duration, which it also returns'' and always starts a dash: if PanelX already
+  equals the front-most column (6 for alliance 0, otherwise 1), XVelocity and Timer are set to 0 and it
+  returns 0.'
 sources:
 - wf investigate investigate-20261019-003606
 changes:

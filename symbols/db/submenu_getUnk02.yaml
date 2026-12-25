@@ -1,16 +1,21 @@
 name: submenu_getUnk02
 address: '0x0813561C'
 kind: function
-status: probable
-summary: Tiny getter returning byte 0x02 of the sSubmenu state struct (likely a selection/state index)
-  for the beast-SP text-sequence handlers.
+status: confirmed
+summary: Tiny getter returning byte 0x02 (JumpOffset02) of the sSubmenu state struct.
 interface: () -> r0 = sSubmenu.unk_02 (byte, zero-extended); no flags set meaningfully (ldrb does not
   set flags).
-details: Loads the address of sSubmenu from a literal pool, reads the byte at offset 0x02, and returns
+details: 'Loads the address of sSubmenu from a literal pool, reads the byte at offset 0x02, and returns
   it in r0 — nothing else. All five callers are submenu/beast-SP input-and-script step handlers that compare
-  this value to advance scripts 0xb/0x10/0x11, so the field is evidently the submenu's current state/cursor
+  this value to advance scripts 0xb/0x10/0x11, so the field is evidently the submenu''s current state/cursor
   byte. Adjacent data (byte_8135628 lookup tables and tile-index table at 0x21C0+) belongs to the same
   submenu module but is not referenced by this function.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: likely a selection/state index;
+  for the beast-SP text-sequence handlers.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -26,6 +31,22 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0813561C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_getUnk02
+  result: 2 predictions held on every call that met their condition (16 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: link_random.a 0 1 2 3 4 5 6 7; link_random.b 0 1 2 3 4 5 6 7
+  predictions:
+  - when: '1'
+    then: out(r0) == SubMenu.JumpOffset02
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - exact meaning of sSubmenu.unk_02 (selection index vs. phase/state) — would need the writer of that field
   or the submenu main loop to confirm
@@ -40,5 +61,11 @@ changes:
   what: rename sub_813561C -> submenu_getUnk02
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Tiny getter returning byte 0x02 of the sSubmenu state struct (likely a selection/state
+    index) for the beast-SP text-sequence handlers.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813561C

@@ -3,8 +3,10 @@ address: '0x0814E168'
 kind: function
 previous_names:
 - sub_814E168
-status: probable
-summary: Advances the buster/chip-charge frame on a battle object and stores a damage-scaled value
+status: confirmed
+summary: 'Music-track tempo command: reads the next byte of the track''s command stream (track in r1),
+  stores twice that value at player+0x1c (player in r0) and that doubled value times the halfword at player+0x1e,
+  divided by 256, at player+0x20. Returns with r0 preserved.'
 interface: '(r0 = BattleObject*, r1 = ?) -> r0 = BattleObject* ; side effects: writes halfwords to BattleObject+0x1c
   and +0x20, clobbers r1..r3 and flags'
 details: "Saved-lr dispatch (mov r12, lr / bx r12) so this is invoked from a tail-call / jump-table\n\
@@ -16,7 +18,9 @@ details: "Saved-lr dispatch (mov r12, lr / bx r12) so this is invoked from a tai
   \ value, takes the high byte (lsr #8) and stores the result at\n  BattleObject+0x20 (Timer).\n  PwrAtkButton\
   \ is at +0x1e in the BattleObject struct, and +0x1c/0x20 are the small\n  charge-state fields directly\
   \ below PwrAtkState — strongly suggests this computes a chip\n  charge bar / power-atk charge frame\
-  \ value.\n  Returns the original BattleObject* in r0 (r0 is preserved through the callee).\n"
+  \ value.\n  Returns the original BattleObject* in r0 (r0 is preserved through the callee).\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Advances the buster/chip-charge frame on a battle\
+  \ object and stores a damage-scaled value\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -43,6 +47,29 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_updateChipCharge_814E168
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: after(u32(r1 + 0x40)) == u32(r1 + 0x40) + 1
+    round: 2
+  - when: '1'
+    then: after(u16(r0 + 0x1c)) == u8(u32(r1 + 0x40)) * 2
+    round: 2
+  - when: '1'
+    then: after(u16(r0 + 0x20)) == ((u8(u32(r1 + 0x40)) * 2 * u16(r0 + 0x1e)) >> 8) & 0xFFFF
+    round: 2
+  - when: '1'
+    then: out(r0) == r0
+    round: 2
 open_questions:
 - The exact semantics of fields +0x1c/+0x1e (not in AIData/BattleObject labels) make
 - the specific meaning ("chip charge", "buster charge", "PwrAtk tick") a guess; looking
@@ -61,6 +88,11 @@ changes:
   what: rename sub_814E168 -> battleObject_updateChipCharge_814E168
   where: bn6f eb615ac5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances the buster/chip-charge frame on a battle object and stores a damage-scaled value'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:0ee365d54babf205
   range: 0x0814E168-0x0814E17C

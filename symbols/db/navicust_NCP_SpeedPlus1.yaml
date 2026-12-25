@@ -1,27 +1,48 @@
 name: navicust_NCP_SpeedPlus1
 address: '0x0813CAF8'
 kind: function
-status: probable
-summary: Raises the current PET navi speed stat by one, stopping at 4.
+status: confirmed
+summary: Raises the current PET navi's speed stat by one when it is below 4.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: stopping at 4.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads stat byte 2, adds 1, clamps to 4 with a signed compare, and writes the result back
-    to byte 2 through SetCurPETNaviStatsByte. The readable C comment also says byte 2 holds the speed value.
+  detail: The function reads stat byte 2, adds 1, clamps to 4 with a signed compare, and writes the result
+    back to byte 2 through SetCurPETNaviStatsByte. The readable C comment also says byte 2 holds the speed
+    value.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 calls this handler from its per-program dispatch table, so it applies when
-    the Speed+1 part is active.
+  detail: applyNavicustPrograms_813C684 calls this handler from its per-program dispatch table, so it
+    applies when the Speed+1 part is active.
   refs:
   - cport/src/game/asm37_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_SpeedPlus1' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_SpeedPlus1' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_NCP_SpeedPlus1
+  result: 2 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1; scn_r4_boss1 1; scn_r4_boss4 1; scn_w4m_bc 1
+  predictions:
+  - when: GameState.CurPETNavi == 0 and NaviStats(Toolkit.NaviStatsPtr).Speed < 4
+    then: after(NaviStats(Toolkit.NaviStatsPtr).Speed) == NaviStats(Toolkit.NaviStatsPtr).Speed + 1
+    round: 1
+  - when: GameState.CurPETNavi == 0
+    then: after(NaviStats(Toolkit.NaviStatsPtr).Speed) <= 4
+    round: 1
 readable_c: cport/src/game/asm37_0.c
 open_questions:
-- The stat meaning comes from the comment in the readable C, not from a separate struct definition. Whether the
-  speed byte is used the same way by the battle code is not shown here.
+- The stat meaning comes from the comment in the readable C, not from a separate struct definition. Whether
+  the speed byte is used the same way by the battle code is not shown here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +50,8 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Raises the current PET navi speed stat by one, stopping at 4.'
+  where: recomp
+  tool: tools/func_claims.py promote

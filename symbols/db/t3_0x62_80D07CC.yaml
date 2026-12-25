@@ -1,27 +1,58 @@
 name: t3_0x62_80D07CC
 address: '0x080D07CC'
 kind: function
-status: probable
-summary: Per-frame state driver for a battle object that can be time stopped. It runs the handler for its current
-  state, then advances its sprite either paused or under time stop, depending on Param1.
+status: confirmed
+summary: 'Per-frame state driver for a battle object: runs the handler for its current state, then updates
+  its sprite once, using the time-stop sprite update when Param1 is nonzero.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: advances its sprite
+  paused (the Param1 == 0 branch).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code dispatches on CurState through a three-entry table, calls the selected handler, then reads Param1.
-    If Param1 is 0 it calls object_updateSpritePaused, otherwise it calls object_updateSpriteTimestop.
+  detail: The code dispatches on CurState through a three-entry table, calls the selected handler, then
+    reads Param1. If Param1 is 0 it calls object_updateSpritePaused, otherwise it calls object_updateSpriteTimestop.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_updateSpritePaused is described as time stop immune, and object_updateSpriteTimestop as frozen
-    by a time stop. So Param1 appears to choose whether the object ignores or respects time stop, though this comes
-    from the callee summaries.
+  detail: object_updateSpritePaused is described as time stop immune, and object_updateSpriteTimestop
+    as frozen by a time stop. So Param1 appears to choose whether the object ignores or respects time
+    stop, though this comes from the callee summaries.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x62_80D07CC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The third table entry is object_genericDestroy, which suggests a final destroy state. The first two handlers
-    are unnamed, so their roles are not known.
+  detail: The third table entry is object_genericDestroy, which suggests a final destroy state. The first
+    two handlers are unnamed, so their roles are not known.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x62_80D07CC
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 2 4 5 217 218
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battleObject_initPanelSpriteAndCollision_80D07FC) == 1
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battleObject_runCollisionGatedAction_80D0868) == 1
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_genericDestroy) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_updateSpritePaused) + calls(object_updateSpriteTimestop) == 1
+    round: 2
+  - when: BattleObject(r5).Param1 != 0
+    then: calls(object_updateSpriteTimestop) == 1
+    round: 2
 open_questions:
-- What the two unnamed handlers (sub_80D07FC and sub_80D0868) do, and what Param1 means for this object type.
+- What the two unnamed handlers (sub_80D07FC and sub_80D0868) do, and what Param1 means for this object
+  type.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +60,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state driver for a battle object that can be time stopped. It runs the handler
+    for its current state, then advances its sprite either paused or under time stop, depending on Param1.'
+  where: recomp
+  tool: tools/func_claims.py promote

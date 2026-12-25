@@ -1,7 +1,7 @@
 name: battle_objectUpdateDestroyOnCollision
 address: '0x080CB762'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame update handler for a battle attack object: runs its action step, and when it takes
   a collision it plays a sound, spawns a hit effect, and destroys itself.'
 interface: (r5 = battle object) -> void; destroys object (sets CurState = CUR_STATE_DESTROY) when colliding
@@ -34,6 +34,30 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectUpdateDestroyOnCollision
+  result: 4 predictions held on every call that met their condition (16 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 11 43 48; scn_c11_2 1 2 6; scn_c11_3 9; scn_c11_7 1; scn_dc_5 1; scn_l_r11_f13_2
+    1 11; scn_w4b_r9_c113 1 7; scn_x_r11_2 3 8
+  predictions:
+  - when: after(BattleObject(r5).CurState) != 8
+    then: calls(sub_80CB7BC) + calls(battle_updatePanelEffectList) >= 1
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision != 0
+    then: calls(PlaySoundEffect) >= 1
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision != 0
+    then: calls(spawn_t1_0x0_EffectObject) >= 1
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision != 0
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -52,5 +76,9 @@ changes:
   what: rename sub_80CB762 -> battle_objectUpdateDestroyOnCollision
   where: bn6f ffbdad58
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CB762

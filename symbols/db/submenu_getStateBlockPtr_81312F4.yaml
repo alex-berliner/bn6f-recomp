@@ -1,9 +1,13 @@
 name: submenu_getStateBlockPtr_81312F4
 address: '0x081312F4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: submenu_getStateBlockPtr_81312F4. Returns a pointer to the fixed RAM block at
-  0x2037700 that holds the submenu state.'
+  0x2037700, without changing memory.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: that holds the submenu
+  state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -32,6 +36,22 @@ evidence:
   detail: 'The probable caller battleObject_checkPwrAtkTargetSwitch_8119880 also reads submenu select
     and switch slots. A caveat: pet_applyStatModsToCurNavi reads unk_2037700 directly, so the block may
     be shared beyond the submenu.'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_getStateBlockPtr_81312F4
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r9 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == 0x2037700
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - pet_applyStatModsToCurNavi also touches the block at 0x2037700 for stat overrides, so the block may
   be shared or may have a different owner. The submenu name follows the callers, not a confirmed layout.
@@ -55,5 +75,11 @@ changes:
   what: rename sub_81312F4 -> submenu_getStateBlockPtr_81312F4
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: submenu_getStateBlockPtr_81312F4. Returns a pointer to the fixed RAM block
+    at 0x2037700 that holds the submenu state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81312F4

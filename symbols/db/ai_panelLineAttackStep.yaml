@@ -1,7 +1,7 @@
 name: ai_panelLineAttackStep
 address: '0x080F5FF4'
 kind: function
-status: probable
+status: confirmed
 summary: AI attack step handler that triggers a line-of-panels attack (sound, animation, spawn), then
   on timer expiry queues the hit element per step.
 interface: (r7 = AI attack vars struct, r5 = battle object) -> void; flags set by timer decrement compare
@@ -27,6 +27,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F5FF4
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_panelLineAttackStep
+  result: 5 predictions held on every call that met their condition (14 different calls from 2 routes
+    or scenarios); the set passes for 3 of 24 other functions
+  calls: scn_n_r11_ai4 1 2 3 61 62 122; scn_w4b_r11_erase 1 2 3 61 62 122 183 244
+  predictions:
+  - when: calls(ai_attackSpawnPanelLine) > 0
+    then: calls(PlaySoundEffect) >= 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(PlaySoundEffect) >= 1 and calls(object_setAnimation) + calls(sprite_setAnimation) + changed(BattleObject(r5).CurAnim)
+      >= 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
+    then: changed(AIAttackVars(r7).HitElement)
+    round: 1
+  - when: AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).AttackElement != 0
+    then: unchanged(AIAttackVars(r7).HitElement)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
+    round: 1
 open_questions:
 - which boss/attack uses this handler (no callers known), so the attack's in-game identity is unconfirmed
 - what element values 4/0x28/0x30 map to in the element enum
@@ -41,5 +67,9 @@ changes:
   what: rename sub_80F5FF4 -> ai_panelLineAttackStep
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F5FF4

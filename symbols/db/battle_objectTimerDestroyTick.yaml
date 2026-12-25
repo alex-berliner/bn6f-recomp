@@ -32,6 +32,10 @@ open_questions:
 - What sub_80C00CE does (per-object hook) and which object scripts install this update — needed to name
   the specific effect
 - Exact meaning of value 8 written to the spawner object's offset 8 by sub_80E1A86
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The text
+  says it calls sprite_updateRelatedObjectIfActive and counts down the timer on each update. In fact,
+  after battle_syncFromRelatedAndAdvanceYZ, it returns early when battle_isTimeStop is nonzero, skipping
+  the sprite call, the countdown and the destruction.'
 sources:
 - wf investigate investigate-20261018-230610
 changes:

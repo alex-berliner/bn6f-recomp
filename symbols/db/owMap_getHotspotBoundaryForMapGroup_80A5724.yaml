@@ -3,9 +3,9 @@ address: '0x080A5724'
 kind: function
 previous_names:
 - sub_80A5724
-status: probable
-summary: Returns a hotspot boundary byte pair for a given map group's hotspot region during overworld
-  camera hotspot tests.
+status: confirmed
+summary: Returns a hotspot boundary byte pair for a given map group, read from two ROM tables indexed
+  by the byte at r6+5, without writing memory.
 interface: (r6 = ptr to map group hotspot context, byte at r6+5 = region index) -> r0 = byte from dword_80A573C[region],
   r1 = byte from dword_80A5740[region]
 details: "Pure lookup helper used by the rectangular-hotspot test in sub_80A5690.\n  Reads an index byte\
@@ -15,7 +15,8 @@ details: "Pure lookup helper used by the rectangular-hotspot test in sub_80A5690
   \ per sub_80A5690) to decide whether the field camera\n  lies inside the map group's current hotspot\
   \ box. No memory writes; callee-saves\n  only r4, lr. The byte at r6+5 being the index matches the camera/hotspot\n\
   \  per-map-group context the caller iterates; the r6 base is treated as already\n  pointing at the matching\
-  \ row, so this is just a per-region fetcher.\n"
+  \ row, so this is just a per-region fetcher.\n\nRead from the code, not shown by the recorded calls\
+  \ tested on 2026-12-25: during overworld camera hotspot tests.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -38,6 +39,25 @@ evidence:
 
     '
   result: beastsp, story5, story6
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMap_getHotspotBoundaryForMapGroup_80A5724
+  result: 3 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2; story5 1; story6 1
+  predictions:
+  - when: '1'
+    then: out(r0) == u8(dword_80A573C + u8(r6 + 5))
+    round: 1
+  - when: '1'
+    then: out(r1) == u8(dword_80A5740 + u8(r6 + 5))
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - What r6 actually points to (some camera/hotspot context struct for the current map group) and whether
   the two bytes form (minX, maxX), (minY, maxY) or some other pairing would be settled by confirming r6's
@@ -53,6 +73,12 @@ changes:
   what: rename sub_80A5724 -> owMap_getHotspotBoundaryForMapGroup_80A5724
   where: bn6f 438cfa55
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns a hotspot boundary byte pair for a given map group''s hotspot region during overworld
+    camera hotspot tests.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:ce2dafcbf2180db3
   range: 0x080A5724-0x080A5744

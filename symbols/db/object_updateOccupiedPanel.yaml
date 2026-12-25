@@ -1,9 +1,10 @@
 name: object_updateOccupiedPanel
 address: '0x080DE730'
 kind: function
-status: probable
-summary: When the battle object has moved to a new panel, restores the panel type on its old panel, saves
-  the new panel coords, and refreshes its collision region.
+status: confirmed
+summary: When the battle object's panel differs from the panel coords saved in its extra variables (offset
+  0x60), calls the solid panel type change helper, saves the new panel coords there, and refreshes its
+  collision region; when they match, does nothing.
 interface: (r5 = battle object ptr, no args) -> r0 = collision data ptr from object_setCollisionRegion;
   no meaningful flags
 details: 'Compares the object''s current PanelX/PanelY with cached copies at offsets 0x60/0x61 (previous
@@ -12,7 +13,18 @@ details: 'Compares the object''s current PanelX/PanelY with cached copies at off
   effectively clearing/restoring the panel it occupied. Then it writes the new PanelX/PanelY into 0x60/0x61
   and calls object_setCollisionRegion with region index 1 to re-base the object''s collision on the new
   panel. Quirk: it''s the object''s own tracked position, not the engine''s, that decides whether anything
-  happens.'
+  happens.
+
+
+  The summary before the check on recorded calls (2026-12-25): When the battle object has moved to a new
+  panel, restores the panel type on its old panel, saves the new panel coords, and refreshes its collision
+  region.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: restores the panel type on
+  the old panel (only that the panel type helper is called is tested, not which panel or type).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -32,6 +44,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DE730
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updateOccupiedPanel
+  result: 4 predictions held on every call that met their condition (17 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2 3 9 20; scn_c11_3 1 2 3 9 20 62; scn_w4b_r9_c113 1 2 3 9 20 62
+  predictions:
+  - when: (BattleObject(r5).ExtraWord60 & 0xFFFF) != BattleObject(r5).PanelXY
+    then: calls(object_changeSolidPanelType) == 1
+    round: 2
+  - when: (BattleObject(r5).ExtraWord60 & 0xFFFF) != BattleObject(r5).PanelXY
+    then: (after(BattleObject(r5).ExtraWord60) & 0xFFFF) == BattleObject(r5).PanelXY
+    round: 2
+  - when: (BattleObject(r5).ExtraWord60 & 0xFFFF) != BattleObject(r5).PanelXY
+    then: calls(object_setCollisionRegion) == 1
+    round: 2
+  - when: (BattleObject(r5).ExtraWord60 & 0xFFFF) == BattleObject(r5).PanelXY
+    then: calls(object_setCollisionRegion) == 0 and calls(object_changeSolidPanelType) == 0 and stores()
+      == 0
+    round: 2
 open_questions:
 - What entity uses this (callers sub_80DE544 etc. are unnamed), and whether the Param1 table restores
   the original ground type or a fixed type
@@ -47,5 +83,11 @@ changes:
   what: rename sub_80DE730 -> object_updateOccupiedPanel
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: When the battle object has moved to a new panel, restores the panel type on its old panel,
+    saves the new panel coords, and refreshes its collision region.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DE730

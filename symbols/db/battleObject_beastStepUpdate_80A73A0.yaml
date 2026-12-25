@@ -3,9 +3,9 @@ address: '0x080A73A0'
 kind: function
 previous_names:
 - sub_80A73A0
-status: probable
-summary: Per-frame Beast-out movement step for a battle object (sliding on its X or Y slot by a slot-width
-  delta, clamped to the lane bounds), with optional sub-state advancement.
+status: confirmed
+summary: 'Per-frame movement step for an object: moves it along either its X or its Y coordinate, projects
+  it to the camera and checks for a panel match.'
 interface: (r5 = battle object, r10 = toolkit) -> void ; reads/writes battle object +0x5..+0x10,+0x18,+0x1c;
   calls render projector at +0xc
 details: "Loads the object's coords block (+0xC) into the camera projector at sub_8003694 to get the\n\
@@ -17,7 +17,12 @@ details: "Loads the object's coords block (+0xC) into the camera projector at su
   \ also zeros Param3 back to 0.\n  After that, sub_80A7590 returns a slot-pixel delta into r2. Reads\
   \ the lane clamps from object\n  +0x18 (X clamp) / +0x1c (Y clamp) and Param2 (object+0x5) selects the\
   \ slot axis/mode (0..3):\n  0 = +X clamped to +0x18; 1 = +Y clamped to +0x1c; 2 = -X clamped to +0x18;\
-  \ 3 = -Y clamped to +0x1c.\n  The result is stored back into either X (+0xc) or Y (+0x10).\n"
+  \ 3 = -Y clamped to +0x1c.\n  The result is stored back into either X (+0xc) or Y (+0x10).\n\nThe summary\
+  \ before the check on recorded calls (2026-12-25): Per-frame Beast-out movement step for a battle object\
+  \ (sliding on its X or Y slot by a slot-width delta, clamped to the lane bounds), with optional sub-state\
+  \ advancement.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: Beast-out;\
+  \ by a slot-width delta; clamped to the lane bounds; optional sub-state advancement; can set a new facing\
+  \ or direction animation.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +50,30 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_beastStepUpdate_80A73A0
+  result: 4 predictions held on every call that met their condition (24 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 202 370 500 1599; beastsp_r2b 1 3 71 145 149 152 293 296 517 580 727 730 874 954 957
+    1021 1171 1239 1483 1522
+  predictions:
+  - when: '1'
+    then: changed(u32(r5 + 0xc)) + changed(u32(r5 + 0x10)) == 1
+    round: 2
+  - when: '1'
+    then: unchanged(u32(r5 + 0x34), u32(r5 + 0x38), u32(r5 + 0x3c))
+    round: 2
+  - when: '1'
+    then: calls(cameraProjectObject_8003694) == 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_checkPanelMatch_80A743C) == 1
+    round: 2
 open_questions:
 - What sub_80A743C / sub_80A7454 / sub_80A74A8 / sub_80A7514 / sub_80A7590 actually do
 - (e.g., animation, panel step, sound). Knowing whether the delta from sub_80A7590 is in pixels
@@ -61,3 +90,9 @@ changes:
   what: rename sub_80A73A0 -> battleObject_beastStepUpdate_80A73A0
   where: bn6f d76a3a2d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame Beast-out movement step for a battle object (sliding on its X or Y slot by
+    a slot-width delta, clamped to the lane bounds), with optional sub-state advancement.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,17 +1,23 @@
 name: battle_applyXMoveAndCheckDestroy_80CAE94
 address: '0x080CAE94'
 kind: function
-status: probable
+status: confirmed
 summary: Applies horizontal velocity to a battle object, refreshes its collision panels, and sets it to
-  CUR_STATE_DESTROY if it collided or left the valid panel area.
+  CUR_STATE_DESTROY if it left the valid panel area.
 interface: 'u32 battle_applyXMove(BattleObject* r5) -> r0 (CUR_STATE_DESTROY or panel-validity value);
   flags: nz'
-details: Adds oBattleObject_XVelocity to oBattleObject_X, then calls object_setPanelsFromCoordinates and
-  object_updateCollisionPanels (both via r5). Reads oBattleObject_CollisionDataPtr -> oCollisionData_FlagsFromCollision;
+details: 'Adds oBattleObject_XVelocity to oBattleObject_X, then calls object_setPanelsFromCoordinates
+  and object_updateCollisionPanels (both via r5). Reads oBattleObject_CollisionDataPtr -> oCollisionData_FlagsFromCollision;
   if nonzero the object collided and is destroyed. Otherwise calls object_isCurrentPanelValid; if it returns
   zero the panel is invalid and the object is destroyed. Destruction path calls object_clearCollisionRegion
   and writes CUR_STATE_DESTROY (8) into oBattleObject_CurStateActionPhaseAndPhaseInitialized. r4 and r6
   are only saved/restored; r3 is listed as input but unused in the body.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets it to CUR_STATE_DESTROY
+  if it collided.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -47,6 +53,37 @@ evidence:
   date: '2026-10-11'
   detail: 'Executed by: battle, battlesweep, chips.'
   reproduce: grep -l '^080cae94 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_applyXMoveAndCheckDestroy_80CAE94
+  result: 6 predictions held on every call that met their condition (12 different calls from 4 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: battle 1 50; beastsp_r1 1 2 44 97; beastsp_r2a 1 44; beastsp_r2b 1 2 31 56
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) &
+      0xffffffff) and unchanged(BattleObject(r5).YCoord, BattleObject(r5).ZCoord)
+    round: 2
+  - when: '1'
+    then: calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels) == 1
+    round: 2
+  - when: calls(object_isCurrentPanelValid) >= 1 and result(object_isCurrentPanelValid, 0) == 0
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision == 0 and result(object_isCurrentPanelValid,
+      0) != 0
+    then: after(BattleObject(r5).CurState) == BattleObject(r5).CurState
+    round: 2
+  - when: after(BattleObject(r5).CurState) == 8 and BattleObject(r5).CurState != 8
+    then: out(r0) == 8
+    round: 2
+  - when: after(BattleObject(r5).CurState) != 8
+    then: out(r0) == result(object_isCurrentPanelValid, 0)
+    round: 2
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm31_80C6CE4.c
@@ -68,6 +105,12 @@ changes:
   what: rename sub_80CAE94 -> battle_applyXMoveAndCheckDestroy_80CAE94
   where: bn6f 4e85acae
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Applies horizontal velocity to a battle object, refreshes its collision panels, and sets
+    it to CUR_STATE_DESTROY if it collided or left the valid panel area.'
+  where: recomp
+  tool: tools/func_claims.py promote
 coverage:
 - battle
 - battlesweep
@@ -101,6 +144,6 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT3BattleObject1, eT3BattleObject2'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

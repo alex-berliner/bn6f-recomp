@@ -1,24 +1,53 @@
 name: object_setPanelTypeBlink
 address: '0x0800CC52'
 kind: function
-status: probable
-summary: Arms a blink on one panel by setting the blink flag and storing two blink parameters in the panel data.
+status: confirmed
+summary: Arms a blink on one panel by setting the blink flag and storing two blink parameters in the panel
+  data.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls object_getPanelDataOffset to get a panel data pointer in r0, then writes 1 to the TypeBlinkFlag
-    byte and stores r2 and r3 into BlinkParamA and BlinkPanelTypeSecondary. The field names point to a blinking
-    panel with a secondary panel type.
+  detail: The function calls object_getPanelDataOffset to get a panel data pointer in r0, then writes
+    1 to the TypeBlinkFlag byte and stores r2 and r3 into BlinkParamA and BlinkPanelTypeSecondary. The
+    field names point to a blinking panel with a secondary panel type.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_panelBlinkAndSetAll and object_blinkPanelsThenSet blink panels as a warning before converting them,
-    and battle_panelConvertUpdate blinks panels while converting them. This matches arming a blink before a type
-    change.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setPanelTypeBlink' bn6f | grep -v '// symdb:'
+  detail: battle_panelBlinkAndSetAll and object_blinkPanelsThenSet blink panels as a warning before converting
+    them, and battle_panelConvertUpdate blinks panels while converting them. This matches arming a blink
+    before a type change.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setPanelTypeBlink' bn6f | grep -v '//
+    symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_setPanelTypeBlink
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_hp_r11_bass 1; scn_n_r11_ai5 1; scn_n_r11_aie 1
+  predictions:
+  - when: '1'
+    then: calls(object_getPanelDataOffset) == 1 and arg(object_getPanelDataOffset, 0) == r0 and arg(object_getPanelDataOffset,
+      1) == r1
+    round: 2
+  - when: '1'
+    then: after(PanelData(result(object_getPanelDataOffset, 0)).TypeBlinkFlag) != 0
+    round: 2
+  - when: '1'
+    then: after(PanelData(result(object_getPanelDataOffset, 0)).BlinkParamA) == (r2 & 0xFF)
+    round: 2
+  - when: '1'
+    then: after(PanelData(result(object_getPanelDataOffset, 0)).BlinkPanelTypeSecondary) == (r3 & 0xFF)
+    round: 2
+  - when: '1'
+    then: stores() <= 3
+    round: 2
 open_questions:
-- The role of r2 (BlinkParamA) is not confirmed, and the context does not say what blink timing it controls. The
-  second parameter is inferred to be the blink target type only from its field name.
+- The role of r2 (BlinkParamA) is not confirmed, and the context does not say what blink timing it controls.
+  The second parameter is inferred to be the blink target type only from its field name.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -26,3 +55,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

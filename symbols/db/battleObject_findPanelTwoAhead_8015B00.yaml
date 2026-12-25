@@ -1,9 +1,13 @@
 name: battleObject_findPanelTwoAhead_8015B00
 address: '0x08015B00'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_findPanelTwoAhead_8015B00. Returns the panel two columns in front
-  of a battle object in its facing direction, or X 0 if that panel fails the flag check.'
+  of a battle object in its facing direction (X, with the object''s own row as Y), checked with object_checkPanelParameters.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: or X 0 if that panel
+  fails the flag check.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -29,6 +33,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8015B00|battleObject_findPanelTwoAhead_8015B00'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_findPanelTwoAhead_8015B00
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_bl_tom 1; scn_bo_r9_1 1
+  predictions:
+  - when: out(r0) != 0
+    then: out(r0) == BattleObject(r5).PanelX + (-2 if (BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip)
+      else 2)
+    round: 1
+  - when: out(r0) != 0
+    then: out(r1) == BattleObject(r5).PanelY
+    round: 1
+  - when: calls(object_checkPanelParameters) == 1 and result(object_checkPanelParameters, 0) != 0
+    then: out(r0) == arg(object_checkPanelParameters, 0)
+    round: 1
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
 - The illusion caller's summary says the spawn is one panel behind the user, but this function checks
@@ -45,5 +69,11 @@ changes:
   what: rename sub_8015B00 -> battleObject_findPanelTwoAhead_8015B00
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_findPanelTwoAhead_8015B00. Returns the panel two columns
+    in front of a battle object in its facing direction, or X 0 if that panel fails the flag check.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8015B00

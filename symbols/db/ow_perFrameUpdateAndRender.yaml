@@ -1,7 +1,7 @@
 name: ow_perFrameUpdateAndRender
 address: '0x08138848'
 kind: function
-status: probable
+status: confirmed
 summary: 'Runs the overworld frame: updates player/NPC/map objects, resolves interactions, then queues
   and flushes all overworld sprites.'
 interface: () -> (); no arguments or return value, r0-r3 clobbered by the calls
@@ -28,6 +28,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08138848
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_perFrameUpdateAndRender
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(TryUpdateEachOWPlayerObject_8003BA2) == 1
+    round: 2
+  - when: '1'
+    then: calls(TryUpdateEachOverworldNPCObject_800461E) == 1
+    round: 2
+  - when: '1'
+    then: calls(TryUpdateEachOverworldMapObject_80048D2) == 1
+    round: 2
+  - when: '1'
+    then: calls(checkOWObjectInteractions_80037f4) == 1
+    round: 2
+  - when: '1'
+    then: calls(npc_drawSprites_800467C) == 1 and calls(owMapObject_queueSprites_8004934) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_finalizeBattleSpriteGroupQueue_8004298) >= 1 and calls(sprite_finishGroup_8004590)
+      >= 1
+    round: 2
 open_questions:
 - whether this is called directly from the main overworld loop or via a state dispatcher; caller sub_8138348's
   own role is unrenamed
@@ -42,5 +72,9 @@ changes:
   what: rename sub_8138848 -> ow_perFrameUpdateAndRender
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8138848

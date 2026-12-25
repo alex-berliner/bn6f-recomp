@@ -1,10 +1,13 @@
 name: battleObject_spawnBaseInitialized_80DD91A
 address: '0x080DD91A'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_spawnBaseInitialized_80DD91A. Spawns a type 0xC2 battle object and,
-  if the spawn succeeded, runs BasicBattleObjectInitialize on the new object with the caller''s object
-  passed in r5.'
+status: confirmed
+summary: 'Proposed name: battleObject_spawnBaseInitialized_80DD91A. Spawns a type 0xC2 battle object and
+  runs BasicBattleObjectInitialize with the caller''s object passed in r5.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: if the spawn succeeded
+  (failure case never observed); on the new object.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -42,6 +45,25 @@ evidence:
   detail: Both callees are confirmed, which supports the spawn and base initialization described.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnBaseInitialized_80DD91A
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_anti_r9_1 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0xC2
+    round: 1
+  - when: '1'
+    then: calls(BasicBattleObjectInitialize) == (1 if result(object_spawnType3, 5) != 0 else 0)
+    round: 1
+  - when: calls(BasicBattleObjectInitialize) > 0
+    then: arg(BasicBattleObjectInitialize, 5) == r5
+    round: 1
 open_questions:
 - What the 0xC2 spawn type stands for in game terms is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -64,5 +86,12 @@ changes:
   what: rename sub_80DD91A -> battleObject_spawnBaseInitialized_80DD91A
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_spawnBaseInitialized_80DD91A. Spawns a type 0xC2 battle object
+    and, if the spawn succeeded, runs BasicBattleObjectInitialize on the new object with the caller''s
+    object passed in r5.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DD91A

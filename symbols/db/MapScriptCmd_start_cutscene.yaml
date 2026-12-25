@@ -1,29 +1,57 @@
 name: MapScriptCmd_start_cutscene
 address: '0x08035E8E'
 kind: function
-status: probable
-summary: Map script command that starts a cutscene. It reads the cutscene script pointer and a parameter word from
-  the script, starts the cutscene, and moves the script cursor past the command.
+status: confirmed
+summary: Map script command that starts a cutscene. It reads the cutscene script pointer and a parameter
+  word from the script, starts the cutscene, and moves the script cursor past the command.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine reads two words with ReadMapScriptWord, first with mode 5 and then with mode 1, then passes
-    them to StartCutscene as the script and the parameter. It advances the cursor by 9 and returns 1, matching the
-    command body described in the header comment (ptr1 and word5).
+  detail: The routine reads two words with ReadMapScriptWord, first with mode 5 and then with mode 1,
+    then passes them to StartCutscene as the script and the parameter. It advances the cursor by 9 and
+    returns 1, matching the command body described in the header comment (ptr1 and word5).
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee StartCutscene is described as initializing the Toolkit cutscene state with a new script and
-    parameter, which matches the role of this command. No callers are listed, so the dispatch context is not confirmed.
+  detail: The callee StartCutscene is described as initializing the Toolkit cutscene state with a new
+    script and parameter, which matches the role of this command. No callers are listed, so the dispatch
+    context is not confirmed.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_start_cutscene' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCmd_start_cutscene' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check MapScriptCmd_start_cutscene
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1
+  predictions:
+  - when: '1'
+    then: after(CutsceneState.CutsceneScriptPos) in [u32(r7), u32(r7 + 1)]
+    round: 1
+  - when: '1'
+    then: calls(ReadMapScriptWord) >= 1 or after(CutsceneState.CutsceneScriptPos) in [u32(r7), u32(r7
+      + 1)]
+    round: 1
+  - when: '1'
+    then: out(r7) - r7 in [8, 9]
+    round: 1
+  - when: '1'
+    then: after(CutsceneState.CutsceneParam32) in [u8(r7 + 4), u8(r7 + 5)]
+    round: 1
+  - when: '1'
+    then: calls(ReadMapScriptWord) == 2
+    round: 1
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- No callers are listed, so it is unclear which script opcode table dispatches this command or which cutscenes use
-  it.
+- No callers are listed, so it is unclear which script opcode table dispatches this command or which cutscenes
+  use it.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +59,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,9 @@
 name: getSpawnTablePos
 address: '0x080B8E62'
 kind: function
-status: probable
-summary: reads a two-byte (x,y)-style entry from the table at byte_80B8BD4 (5-byte stride) for the given
-  index, used to position an illusion spawn.
+status: confirmed
+summary: Reads a two-byte (x,y)-style entry for the given index from the table at byte_80B8BD4 (5-byte
+  stride) and returns the two bytes, without writing memory.
 interface: (r0 = entry index) -> r0 = first byte (low/pos component), r1 = second byte (high component);
   no flags set (returns via mov pc, lr)
 details: 'Pure table lookup: multiplies r0 by 5, indexes into byte_80B8BD4, and returns the first two
@@ -11,7 +11,13 @@ details: 'Pure table lookup: multiplies r0 by 5, indexes into byte_80B8BD4, and 
   passes index 0x11 and combines the result with object_getFlip(): r4 = flip*0xB00 + r1*0x100 + r0, i.e.
   a packed coordinate that is mirrored for the other flip side, then loads data from the object at +0x34
   and calls spawnIllusionObject_80E33FA. The 5-byte stride and the flip-dependent packing suggest each
-  record holds a mirrored-able position/offset for spawning the illusion object.'
+  record holds a mirrored-able position/offset for spawning the illusion object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: used to position an illusion
+  spawn.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -26,6 +32,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080B8E62
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-045129'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check getSpawnTablePos
+  result: 3 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1; scn_bo_r9_1 1; scn_w4b_r9_c111 1
+  predictions:
+  - when: '1'
+    then: out(r0) == u8(byte_80B8BD4 + r0*5)
+    round: 1
+  - when: '1'
+    then: out(r1) == u8(byte_80B8BD4 + r0*5 + 1)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - what the remaining 3 bytes of each 5-byte record mean
 - what the two returned bytes exactly are (x/y pixels, tile, or packed offset) and whether other callers
@@ -42,5 +67,11 @@ changes:
   what: rename sub_80B8E62 -> getSpawnTablePos
   where: bn6f 3e7e443d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: reads a two-byte (x,y)-style entry from the table at byte_80B8BD4 (5-byte stride) for
+    the given index, used to position an illusion spawn.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B8E62

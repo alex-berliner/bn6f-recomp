@@ -1,19 +1,24 @@
 name: battle_spawnType58Object
 address: '0x080CB410'
 kind: function
-status: probable
-summary: Spawns a battle object of type-3 kind with ID 0x3a and initializes its panel position, element,
-  related-object link, damage field and extra-vars back-pointer from the caller's arguments.
+status: confirmed
+summary: Spawns a type-3 battle object with ID 0x3a and initializes its panel position, element, related-object
+  link (to r5) and damage field from the caller's arguments.
 interface: (r0 = panelX, r1 = panelY, r2 = element, r5 = related battle object, r6 = damage/stamina value,
   r7 = extra-vars pointer) -> r0 = spawned object or 0
-details: Pushes r0-r2 and r5 so object_spawnType3 can read them as its four stack arguments (type id 0x3a
-  in r0 makes five caller-supplied args), then takes the new object pointer (returned in r5) into r0.
-  On success it stores the original r0/r1/r2 into oBattleObject_PanelX/PanelY/Element, the original r5
-  into oBattleObject_RelatedObject1Ptr, r6 into oBattleObject_DamageAndStaminaDamageCounterDisabler and
-  r7 into oBattleObject_ExtraVars, and writes the new object pointer back through r7 (*extraVars = object).
-  It also copies AllianceAndDirectionFlip from the related object (r5) to the new one, so the spawned
-  object inherits the linked object's alliance/direction. On spawn failure (r5 == 0) it returns immediately
-  without touching any object.
+details: 'Pushes r0-r2 and r5 so object_spawnType3 can read them as its four stack arguments (type id
+  0x3a in r0 makes five caller-supplied args), then takes the new object pointer (returned in r5) into
+  r0. On success it stores the original r0/r1/r2 into oBattleObject_PanelX/PanelY/Element, the original
+  r5 into oBattleObject_RelatedObject1Ptr, r6 into oBattleObject_DamageAndStaminaDamageCounterDisabler
+  and r7 into oBattleObject_ExtraVars, and writes the new object pointer back through r7 (*extraVars =
+  object). It also copies AllianceAndDirectionFlip from the related object (r5) to the new one, so the
+  spawned object inherits the linked object''s alliance/direction. On spawn failure (r5 == 0) it returns
+  immediately without touching any object.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: extra-vars back-pointer.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -30,6 +35,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CB410
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnType58Object
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x3a
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xff) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xff)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Element) == (r2 & 0xff)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xffff)
+    round: 1
 open_questions:
 - What kind of battle object ID 0x3a is (only one caller sub_80F8914, itself undocumented, would tell)
 - Why the caller passes arguments in r5/r6/r7 — likely sub_80F8914 already holds these values in registers
@@ -46,5 +77,11 @@ changes:
   what: rename sub_80CB410 -> battle_spawnType58Object
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a battle object of type-3 kind with ID 0x3a and initializes its panel position,
+    element, related-object link, damage field and extra-vars back-pointer from the caller''s arguments.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CB410

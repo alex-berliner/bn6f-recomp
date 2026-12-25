@@ -1,9 +1,13 @@
 name: battleObject_spawnOwnedChild46_80CCD4A
 address: '0x080CCD4A'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_spawnOwnedChild46_80CCD4A. Spawns a type-3 object 0x46 at a panel,
-  giving it an element, a damage word and the owner''s alliance, and leaves the owner in place.'
+status: confirmed
+summary: 'Proposed name: battleObject_spawnOwnedChild46_80CCD4A. Spawns a type-3 object 0x46 with the
+  owner''s alliance, and leaves the owner in place.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: at a panel; giving
+  it an element; giving it a damage word.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -29,6 +33,25 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CCD4A|battleObject_spawnOwnedChild46_80CCD4A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnOwnedChild46_80CCD4A
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_pg_r9_1 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x46
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance
+    round: 1
+  - when: '1'
+    then: unchanged(BattleObject(r5).PanelX, BattleObject(r5).PanelY, BattleObject(r5).XCoord, BattleObject(r5).YCoord)
+    round: 1
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The game meaning of object type 0x46 is not given in the context. The name reflects the owner-based
@@ -44,5 +67,11 @@ changes:
   what: rename sub_80CCD4A -> battleObject_spawnOwnedChild46_80CCD4A
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_spawnOwnedChild46_80CCD4A. Spawns a type-3 object 0x46 at
+    a panel, giving it an element, a damage word and the owner''s alliance, and leaves the owner in place.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CCD4A

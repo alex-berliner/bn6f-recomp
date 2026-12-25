@@ -1,9 +1,13 @@
 name: t4_0x64_80E7ACC
 address: '0x080E7ACC'
 kind: function
-status: probable
-summary: Visual clone object. On entry it copies the spawner's sprite slot block, then each frame it mirrors a related
-  object's appearance (palette, shader, flip, scaling). It frees itself at the end.
+status: confirmed
+summary: Visual clone object. It sets itself up on entry, then each frame mirrors a related object's appearance
+  (palette, with color shader and flip also set). It frees itself at the end.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: on entry it copies
+  the spawner''s sprite slot block (only that at least 16 bytes change); mirrors scaling.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,18 +15,44 @@ evidence:
     This is an init, a sync, and a cleanup step.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The sprite update tail is the same as in the 0x63 handler, choosing the paused or time stop step from
-    Param1.
+  detail: The sprite update tail is the same as in the 0x63 handler, choosing the paused or time stop
+    step from Param1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The per-frame state is the only part that mirrors another object. The callee description of object_syncAppearanceFromRelated
-    says it copies a related object's sprite appearance each frame, which agrees with the init step copying the
-    spawner's sprite slots. The caller sub_80042A6 only refers to this function without its body in the context.
+  detail: The per-frame state is the only part that mirrors another object. The callee description of
+    object_syncAppearanceFromRelated says it copies a related object's sprite appearance each frame, which
+    agrees with the init step copying the spawner's sprite slots. The caller sub_80042A6 only refers to
+    this function without its body in the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x64_80E7ACC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x64_80E7ACC
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: scn_n_r11_ai5 1 2 3 21 22 142
+  predictions:
+  - when: BattleObject(r5).CurState == 4 and after(BattleObject(r5).CurState) == 4
+    then: calls(sprite_setPalette) >= 1 and after(BattleObject(r5).PaletteIndex) == BattleObject(BattleObject(r5).RelatedObject1Ptr).PaletteIndex
+    round: 1
+  - when: BattleObject(r5).CurState == 4 and after(BattleObject(r5).CurState) == 4
+    then: calls(sprite_setColorShader) >= 1
+    round: 1
+  - when: BattleObject(r5).CurState == 4 and after(BattleObject(r5).CurState) == 4
+    then: calls(sprite_setFlip) >= 1
+    round: 1
+  - when: BattleObject(r5).CurState == 0
+    then: stores() >= 16
+    round: 1
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_freeMemory) == 1
+    round: 1
 open_questions:
-- Which spawner or related object this clone follows in practice, and what the Param2 timer controls in the sync
-  step.
+- Which spawner or related object this clone follows in practice, and what the Param2 timer controls in
+  the sync step.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +60,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Visual clone object. On entry it copies the spawner''s sprite slot block, then each frame
+    it mirrors a related object''s appearance (palette, shader, flip, scaling). It frees itself at the
+    end.'
+  where: recomp
+  tool: tools/func_claims.py promote

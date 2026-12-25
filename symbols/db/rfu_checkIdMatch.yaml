@@ -1,15 +1,22 @@
 name: rfu_checkIdMatch
 address: '0x0813D648'
 kind: function
-status: probable
-summary: Wrapper that runs the RFU soft-reset/game-ID check and returns TRUE when the IDs match.
+status: confirmed
+summary: Wrapper that runs the RFU soft-reset and ID check (rfu_REQBN_softReset_and_checkID) and returns
+  its result unchanged.
 interface: () -> r0 = 1 if rfu_REQBN_softReset_and_checkID returned 1 (ID check passed), else 0
-details: Calls rfu_REQBN_softReset_and_checkID with no arguments of its own, then compares the return
+details: 'Calls rfu_REQBN_softReset_and_checkID with no arguments of its own, then compares the return
   value against the constant 1 (loaded from a nearby literal pool) and returns the comparison result as
   r0, making it a boolean predicate over the raw RFU result. It preserves no registers besides lr and
   relies on the callee for all real work, so it is purely a convenience/normalization wrapper. Used broadly
   across battle, menu, story, and wander routes, consistent with connection-ID checking being done wherever
   wireless link state is polled.
+
+
+  The summary before the check on recorded calls (2026-12-25): Wrapper that runs the RFU soft-reset/game-ID
+  check and returns TRUE when the IDs match.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +32,23 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0813D648
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check rfu_checkIdMatch
+  result: 2 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; beastsp_r8 1; scn_st_r11_ed 1; title_mash_a 1
+  predictions:
+  - when: '1'
+    then: calls(rfu_REQBN_softReset_and_checkID) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == result(rfu_REQBN_softReset_and_checkID, 0)
+    round: 2
 coverage:
 - battle
 - battles1
@@ -59,5 +83,11 @@ changes:
   what: rename sub_813D648 -> rfu_checkIdMatch
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Wrapper that runs the RFU soft-reset/game-ID check and returns TRUE when the IDs match.;
+    taken out as wrong against the assembly: 1 when the IDs match'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813D648

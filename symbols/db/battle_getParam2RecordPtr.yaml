@@ -1,7 +1,7 @@
 name: battle_getParam2RecordPtr
 address: '0x080E5B7A'
 kind: function
-status: probable
+status: confirmed
 summary: Tiny helper that computes the address of a 12-byte record, indexed by the current battle object's
   Param2, inside a table and leaves it in r6.
 interface: (r0 = table base pointer; r5 = battle object pointer already set by caller) -> r6 = r0 + Param2*12
@@ -30,6 +30,22 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E5B7A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_getParam2RecordPtr
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r3 1; beastsp_r6 1; scn_battles1_virus3 1
+  predictions:
+  - when: '1'
+    then: out(r6) == (r0 + BattleObject(r5).Param2 * 12 + 0x40) & 0xFFFFFFFF
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -48,5 +64,9 @@ changes:
   what: rename sub_80E5B7A -> battle_getParam2RecordPtr
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E5B7A

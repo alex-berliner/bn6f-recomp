@@ -1,19 +1,30 @@
 name: submenu_moveCursorBack
 address: '0x0803AE78'
 kind: function
-status: probable
-summary: Menu input handler that moves the selection back one entry, cleans up the entry buffer, and plays
-  the cursor-move sound effect.
+status: confirmed
+summary: When the selection index at r5+0x11 is above zero, moves it back one entry, cleans up the entry
+  buffer (reclaiming the chatbox free-list tail and clearing r5+0x13) and plays a sound effect; when the
+  index is zero it changes nothing.
 interface: (r5 = menu/screen state struct) -> decrements u8 at r5+0x11, clears u8 at r5+0x13, plays sound;
   no return value used
-details: Reads the byte at [r5+0x11] (a selected-index or entry counter) and, if it is already 0, returns
+details: 'Reads the byte at [r5+0x11] (a selected-index or entry counter) and, if it is already 0, returns
   without doing anything — so the action is a no-op at the first entry. Otherwise it stores the decremented
   value back, then calls sub_803C0BE with r0=0x11 and r1=0x90, whose job is to walk a 2-byte-per-entry
   list to its 0xE6 terminator and rewrite trailing free slots (0x00 or 0xE5) as 0xE5 0xE5 padding — i.e.
   trimming/padding the entry text buffer after the selection shrinks. It then zeroes the byte at [r5+0x13]
   (a sub-state/flag) and plays SOUND_CUR_MOVE_80, the cursor-movement effect. The guard-then-decrement
-  plus cursor sound is consistent with an 'up/previous' or 'back' handler in a list menu. The exact meaning
-  of the callee's r0=0x11 argument is not visible from this call site.
+  plus cursor sound is consistent with an ''up/previous'' or ''back'' handler in a list menu. The exact
+  meaning of the callee''s r0=0x11 argument is not visible from this call site.
+
+
+  The summary before the check on recorded calls (2026-12-25): Menu input handler that moves the selection
+  back one entry, cleans up the entry buffer, and plays the cursor-move sound effect.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Menu input handler; the sound
+  is the cursor-move sound.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -29,6 +40,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0803AE78
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_moveCursorBack
+  result: 5 predictions held on every call that met their condition (20 different calls from 3 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: link_fight.a 0 1 2 3 4 6 7; link_fight.b 0 1 2 3 4 5 6; link_fight_real.b 0 1 2 3 4 5
+  predictions:
+  - when: u8(r5 + 0x11) > 0
+    then: after(u8(r5 + 0x11)) == u8(r5 + 0x11) - 1
+    round: 2
+  - when: '1'
+    then: calls(chatbox_reclaimFreeListTail_803C0BE) == (u8(r5 + 0x11) > 0)
+    round: 2
+  - when: u8(r5 + 0x11) > 0
+    then: after(u8(r5 + 0x13)) == 0
+    round: 2
+  - when: '1'
+    then: calls(PlaySoundEffect) == (u8(r5 + 0x11) > 0)
+    round: 2
+  - when: u8(r5 + 0x11) == 0
+    then: stores() == 0
+    round: 2
 open_questions:
 - No callers known, so which menu/screen owns the r5 struct (offsets 0x11/0x13) is unconfirmed
 - What sub_803C0BE's r0=0x11 and r1=0x90 arguments mean (offset vs. ID, and length vs. capacity)
@@ -43,5 +80,11 @@ changes:
   what: rename sub_803AE78 -> submenu_moveCursorBack
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Menu input handler that moves the selection back one entry, cleans up the entry buffer,
+    and plays the cursor-move sound effect.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_803AE78

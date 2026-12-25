@@ -2,9 +2,9 @@ name: sub_8143406
 address: '0x08143406'
 kind: function
 previous_names: []
-status: probable
-summary: 'Proposed name: e_rollEffectSlot2RandomByte_8143406. Writes GetRNG & 3 into eStruct2001010 + 0xA (byte_200101A);
-  meaning unknown (the vidsync doc flags it the same way).'
+status: confirmed
+summary: 'Proposed name: e_rollEffectSlot2RandomByte_8143406. Writes GetRNG & 3 into eStruct2001010 +
+  0xA (byte_200101A); meaning unknown (the vidsync doc flags it the same way).'
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -13,19 +13,35 @@ evidence:
   result: bl GetRNG / mov r1,#3 / and r0,r1 / strb r0,[r5,#0xA]
 - method: assembly-reading
   date: '2026-12-17'
-  detail: Calls GetRNG, masks the result with 3, and stores it with strb at eStruct2001010 plus 0xA. Nothing else
-    is written.
+  detail: Calls GetRNG, masks the result with 3, and stores it with strb at eStruct2001010 plus 0xA. Nothing
+    else is written.
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-17'
-  detail: Its only listed caller is e_initMinigameEffectSlot2, which clears the effect slot 2 work area and then
-    calls this function along with sub_814343A.
+  detail: Its only listed caller is e_initMinigameEffectSlot2, which clears the effect slot 2 work area
+    and then calls this function along with sub_814343A.
   refs:
   - cport/src/game/asm37_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143406|e_rollEffectSlot2RandomByte_8143406' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143406|e_rollEffectSlot2RandomByte_8143406'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_1.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8143406
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(GetRNG) == 1 and after(u8(0x200101A)) == (result(GetRNG, 0) & 3)
+    round: 1
+  - when: '1'
+    then: after(u8(0x200101A)) <= 3
+    round: 1
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 9, Cybercrow lesson)
 related:
@@ -42,3 +58,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 600ad1bb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

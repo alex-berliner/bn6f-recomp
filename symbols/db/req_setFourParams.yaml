@@ -1,7 +1,7 @@
 name: req_setFourParams
 address: '0x0809E3C4'
 kind: function
-status: probable
+status: confirmed
 summary: Stores four pending parameters into the eStruct2000aa0 request block and raises its active/valid
   flag byte.
 interface: (r0 = param1, r1 = param2, r2 = param3, r3 = param4) -> r0 = 1 (clobbered); no flags meaningful
@@ -27,6 +27,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0809E3C4
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check req_setFourParams
+  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(u32(eStruct2000aa0 + 0xc)) == r0
+    round: 2
+  - when: '1'
+    then: after(u32(eStruct2000aa0 + 0x10)) == r1
+    round: 2
+  - when: '1'
+    then: after(u32(eStruct2000aa0 + 0x14)) == r2
+    round: 2
+  - when: '1'
+    then: after(u32(eStruct2000aa0 + 0x18)) == r3
+    round: 2
+  - when: '1'
+    then: after(u8(eStruct2000aa0 + 0xb)) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
+  - when: '1'
+    then: stores() <= 17
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -46,5 +78,9 @@ changes:
   what: rename sub_809E3C4 -> req_setFourParams
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_809E3C4

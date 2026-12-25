@@ -3,10 +3,9 @@ address: '0x080FEEB8'
 kind: function
 previous_names:
 - sub_80FEEB8
-status: probable
-summary: Advances one frame of an AI-launched throw/arc move (e.g. cannon/anchor) for the battle object
-  in r5, integrating velocity, decaying Z velocity, and finishing by snapping the object to its destination
-  panel and marking it currently-moving.
+status: confirmed
+summary: Advances one frame of a throw/arc move for the battle object in r5, integrating velocity, decaying
+  Z velocity, and finishing by snapping the object to its destination panel.
 interface: '(r5 = battleObject, r7 = aiAttackVars) -> void ; side effects: writes r5 object X/Y/Z/Velocities,
   PanelX/Y, FuturePanelX/Y, Z16, CollisionData flags/region, and r7 Unk_01/Unk_00/Unk_10'
 details: '- State byte at oAIAttackVars_Unk_01 gates a two-phase machine: 0 -> throw-init, non-zero ->
@@ -31,6 +30,10 @@ details: '- State byte at oAIAttackVars_Unk_01 gates a two-phase machine: 0 -> t
   - r7 is the AIAttackVars block (offset inside AIData+0xA0..+0xF0), used to drive the timer/state of
   the attack sub-phase.
 
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: AI-launched; e.g. cannon/anchor;
+  marking it currently-moving.
+
   '
 evidence:
 - method: assembly-reading
@@ -53,6 +56,33 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_throwArcingMoveUpdate_80FEEB8
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_throwArcingMoveUpdate_80FEEB8
+  result: 4 predictions held on every call that met their condition (13 different calls from 5 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 32; beastsp_r2b 1 2 3 32 33 64; beastsp_r4 2; scn_n_r11_aie 1 32; scn_r4_boss2 2
+    32
+  predictions:
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) &
+      0xffffffff) and after(BattleObject(r5).YCoord) == ((BattleObject(r5).YCoord + BattleObject(r5).YVelocity)
+      & 0xffffffff)
+    round: 1
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: after(BattleObject(r5).ZCoord) == ((BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity) &
+      0xffffffff)
+    round: 1
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: signed(after(BattleObject(r5).ZVelocity), 32) < signed(BattleObject(r5).ZVelocity, 32)
+    round: 1
+  - when: calls(object_setCoordinatesFromPanels) > 0
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
+      == BattleObject(r5).FuturePanelY
+    round: 1
 open_questions:
 - Exact role of Unk_00=8 at exit (next AI jump-table index) and what AIAttackVars fields Unk_00/Unk_01
   represent semantically; Unk_01=4 looks like a sub-state, not a generic "1".
@@ -69,3 +99,10 @@ changes:
   what: rename sub_80FEEB8 -> battleObject_throwArcingMoveUpdate_80FEEB8
   where: bn6f ce204b1d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances one frame of an AI-launched throw/arc move (e.g. cannon/anchor) for the battle
+    object in r5, integrating velocity, decaying Z velocity, and finishing by snapping the object to its
+    destination panel and marking it currently-moving.'
+  where: recomp
+  tool: tools/func_claims.py promote

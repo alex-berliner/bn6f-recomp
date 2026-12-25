@@ -1,9 +1,8 @@
 name: battle_forEachBattleObject
 address: '0x080EFD74'
 kind: function
-status: probable
-summary: Loops 8 iterations calling sub_80EFD8C with the caller's r2 forwarded via r7; due to the `bl`
-  being before the `add r0,#4`, all 8 calls actually receive the first list entry pointer in r0.
+status: confirmed
+summary: Loops 8 iterations calling sub_80EFD8C with the caller's r2 forwarded via r7.
 interface: (r0 = unused at entry, r2 = argument forwarded to the per-object helper) -> r0 = last helper
   result; no meaningful flags
 details: Reads the battle state pointer from the toolkit (r10 + oToolkit_BattleStatePtr) and bases on
@@ -35,6 +34,22 @@ evidence:
     ''the current list entry'' as argument (the helper''s r0 isn''t checked, only its r7/r2 use is implied).;
     run wf investigate investigate-20261019-052112; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
     accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_forEachBattleObject
+  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bx_dust 1; scn_dc_5 2
+  predictions:
+  - when: '1'
+    then: calls(sub_80EFD8C) == 8
+    round: 1
+  - when: '1'
+    then: arg(sub_80EFD8C, 7) == r2
+    round: 1
 open_questions:
 - what sub_80EFD8C does to each battle object (damage, status flag, timer, spawn...) — it is not shown
 - what the r2 argument means (an attack id, element, or value written to each object)
@@ -55,5 +70,13 @@ changes:
   what: rename sub_80EFD74 -> battle_forEachBattleObject
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Loops 8 iterations calling sub_80EFD8C with the caller''s r2 forwarded via r7; due to
+    the `bl` being before the `add r0,#4`, all 8 calls actually receive the first list entry pointer in
+    r0.; taken out as wrong against the assembly: due to the `bl` being before the `add r0,#4`, all 8
+    calls actually receive the first list entry pointer in r0'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EFD74

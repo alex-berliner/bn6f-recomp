@@ -36,6 +36,9 @@ open_questions:
 - 'Exact meaning of effect 0x15 (which visual: buster hit, contact spark, etc.) not confirmed from code'
 - Whether the spawned-object pointer in r0 is consumed by the callers
 - The exact field layout of the type-4 effect object and how the <<8 variant bits map to its variant field
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The effect
+  is not placed at the r5 object''s panel: the position comes from the column/row the caller passes in
+  r0/r1. r5 supplies only Alliance XOR DirectionFlip for the variant'
 sources:
 - wf investigate investigate-20261018-200615
 changes:

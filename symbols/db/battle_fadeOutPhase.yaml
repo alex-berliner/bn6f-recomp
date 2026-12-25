@@ -1,15 +1,22 @@
 name: battle_fadeOutPhase
 address: '0x08009F5E'
 kind: function
-status: probable
-summary: Battle sub-phase that fades the screen out, then stops music, clears objects, and advances the
-  battle state
-interface: (r0-r4 unused, r5 = battleState struct) -> void; sets oBattleState_StateIndex = 8 when fade completes
-details: A per-frame battle sub-phase handler using the battleState struct pointed to by r5. On first
+status: confirmed
+summary: Battle sub-phase that starts a screen fade, waits for it to finish, then cleans up objects and
+  memory and advances the battle to state 8.
+interface: (r0-r4 unused, r5 = battleState struct) -> void; sets oBattleState_StateIndex = 8 when fade
+  completes
+details: 'A per-frame battle sub-phase handler using the battleState struct pointed to by r5. On first
   run (oBattleState_SubPhaseInitFlag == 0) it calls SetScreenFade(0xC, 0x10) and sets the init flag to
   4. On later frames it polls IsScreenFadeActive; once the fade is no longer active it calls musicGameState_8000784
   to stop BGM, frees all objects of type 0x1A via FreeAllObjectsOfSpecifiedTypes, and writes 8 to oBattleState_StateIndex
   to move to the next battle state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: stops music; the fade is a
+  fade out (the SetScreenFade argument is not checked).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +32,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08009F5E
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_fadeOutPhase
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 3 17 18 34
+  predictions:
+  - when: after(BattleState(r5).StateIndex) != BattleState(r5).StateIndex
+    then: after(BattleState(r5).StateIndex) == 8
+    round: 1
+  - when: calls(IsScreenFadeActive) > 0 and result(IsScreenFadeActive, 0) != 0
+    then: unchanged(BattleState(r5).StateIndex)
+    round: 1
+  - when: BattleState(r5).SubPhaseInitFlag == 0 and BattleState(r5).StatePhase == 0
+    then: calls(SetScreenFade) == 1
+    round: 1
+  - when: calls(IsScreenFadeActive) > 0 and result(IsScreenFadeActive, 0) == 0
+    then: after(BattleState(r5).StateIndex) == 8
+    round: 1
+  - when: after(BattleState(r5).StateIndex) == 8 and BattleState(r5).StateIndex != 8
+    then: calls(ZeroFillByWord) + calls(object_freeMemory) + calls(object_genericDestroy) > 0
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -41,5 +73,11 @@ changes:
   what: rename sub_8009F5E -> battle_fadeOutPhase
   where: bn6f be30f643
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle sub-phase that fades the screen out, then stops music, clears objects, and advances
+    the battle state'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8009F5E

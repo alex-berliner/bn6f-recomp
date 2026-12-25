@@ -1,25 +1,28 @@
 name: naviAi_changePanel_8013CC4
 address: '0x08013CC4'
 kind: function
-status: probable
-summary: 'Navi-AI panel-altering behavior: with a probability tied to the Navi''s stats, converts/recolors/cracks/breaks
-  the panel under the Navi''s feet and plays a panel-type SFX.'
+status: confirmed
+summary: 'Navi-AI panel-altering behavior: reads the Navi''s stats and, depending on a random number,
+  can crack the panel under the Navi''s feet and play a sound effect.'
 interface: 'void sub_8013CC4(u32 obj, u32 param, /* via r5 */ u32 battleObject);
 
   // clobbers r0-r3, r4-r7, r10, lr; flags NZCV
 
   '
-details: "Reads the battle object's AI data; only acts when actor_type == 2\n(i.e. a Navi-controlled battle object).\
-  \ Uses two stat-byte lookups on\nthe Navi via GetBattleNaviStatsByte_AllianceFromBattleObject:\n  - stat 0x13:\
-  \ probability gate (a value of 0 disables the behavior)\n  - stat 0x12: target panel type to apply\nRolls (RNG\
-  \ & 7) and skips if the roll exceeds (prob - 1).\nLooks up the panel under (obj,param) via object_getPanelDataOffset;\n\
-  bails out if the current panel type is 0 (empty) or 1 (normal).\nThen dispatches by desired new type:\n  - new_type\
-  \ == 1 -> object_breakPanel_dup2 (break the panel)\n  - new_type == 3 -> object_crackPanelDup1 (crack the panel)\n\
-  \  - otherwise     -> object_setPanelType(obj,param,new_type)\nIf the type actually changed and the per-new-type\
-  \ entry in\nPanelChangeSfxTable (at byte_8013D44, 16 halfwords indexed by\nnew_type*2) is non-zero, plays it via\
-  \ PlaySoundEffect. Notable SFX\nids visible: 0x0090 (idx 4), 0x00A4 (idx 6), 0x011B/0x0118/0x011C/\n0x01FC (idx\
-  \ 8..11), 0x00FC (idx 12..15). No SFX for new types 0..3\nand 5/7. r5 (battle object) is preserved across the\
-  \ call; r0/r1\n(obj + param) flow through unchanged.\n"
+details: "Reads the battle object's AI data; only acts when actor_type == 2\n(i.e. a Navi-controlled battle\
+  \ object). Uses two stat-byte lookups on\nthe Navi via GetBattleNaviStatsByte_AllianceFromBattleObject:\n\
+  \  - stat 0x13: probability gate (a value of 0 disables the behavior)\n  - stat 0x12: target panel type\
+  \ to apply\nRolls (RNG & 7) and skips if the roll exceeds (prob - 1).\nLooks up the panel under (obj,param)\
+  \ via object_getPanelDataOffset;\nbails out if the current panel type is 0 (empty) or 1 (normal).\n\
+  Then dispatches by desired new type:\n  - new_type == 1 -> object_breakPanel_dup2 (break the panel)\n\
+  \  - new_type == 3 -> object_crackPanelDup1 (crack the panel)\n  - otherwise     -> object_setPanelType(obj,param,new_type)\n\
+  If the type actually changed and the per-new-type entry in\nPanelChangeSfxTable (at byte_8013D44, 16\
+  \ halfwords indexed by\nnew_type*2) is non-zero, plays it via PlaySoundEffect. Notable SFX\nids visible:\
+  \ 0x0090 (idx 4), 0x00A4 (idx 6), 0x011B/0x0118/0x011C/\n0x01FC (idx 8..11), 0x00FC (idx 12..15). No\
+  \ SFX for new types 0..3\nand 5/7. r5 (battle object) is preserved across the call; r0/r1\n(obj + param)\
+  \ flow through unchanged.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ converts or recolors the panel; breaks the panel; the probability's dependence on the Navi's stat\
+  \ values; the sound effect is specific to the panel type.\n"
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -27,15 +30,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 61' --file inbox_farm_61.c naviAi_changePanel_8013CC4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 61' --file inbox_farm_61.c
+    naviAi_changePanel_8013CC4
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function naviAi_changePanel_8013CC4
 
     ./wf verify --function naviAi_changePanel_8013CC4 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
-    of domain (verify run convert-20261011-005019-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
+    300 out of domain (verify run convert-20261011-005019-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -52,21 +56,56 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-005019-verify-3)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2, story4, story5,
-    story6, story7, story8, story9.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, chips, fuzz, menus2, menus3, story2,
+    story4, story5, story6, story7, story8, story9.'
   reproduce: grep -l '^08013cc4 ' tools/traces/coverage/*.prof
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check naviAi_changePanel_8013CC4
+  result: 7 predictions held on every call that met their condition (14 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_bl_tom 1 5; scn_bx_tengu 2; scn_nc_1 1 3 4; scn_nc_3 1; scn_st_r11_gs 1; scn_w4b_bxa_tengu
+    1 2; scn_w4b_bxa_tom 9; scn_w4b_r9_c122 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(GetBattleNaviStatsByte_AllianceFromBattleObject) >= 1
+    round: 2
+  - when: calls(object_crackPanelDup1) >= 1
+    then: calls(GetPositiveSignedRNG) >= 1
+    round: 2
+  - when: calls(object_crackPanelDup1) >= 1
+    then: (arg(object_crackPanelDup1, 0) & 0xFF) == BattleObject(r5).PanelX and (arg(object_crackPanelDup1,
+      1) & 0xFF) == BattleObject(r5).PanelY
+    round: 2
+  - when: calls(GetPositiveSignedRNG) == 0
+    then: calls(object_crackPanelDup1) == 0 and calls(PlaySoundEffect) == 0
+    round: 2
+  - when: calls(object_crackPanelDup1) >= 1
+    then: calls(PlaySoundEffect) == 1
+    round: 2
+  - when: calls(PlaySoundEffect) >= 1
+    then: calls(object_getPanelDataOffset) >= 1 and stores() > 0
+    round: 2
+  - when: calls(object_getPanelDataOffset) >= 1
+    then: (arg(object_getPanelDataOffset, 0) & 0xFF) == BattleObject(r5).PanelX and (arg(object_getPanelDataOffset,
+      1) & 0xFF) == BattleObject(r5).PanelY
+    round: 2
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm00_2_8012BA2.c
   where: recomp 1a91c64
   tool: tools/wf convert (minimax/MiniMax-M3)
 - date: '2026-10-11'
-  what: 'readable C taken out of cport/src/game/asm00_2_8012BA2.c after review against the assembly (the lifted
-    original runs again); status confirmed -> probable, as the checks that confirmed it ran code that differs from
-    the original: The sound-effect table was copied wrongly. Asm: `add r1, r4, r4; ldrh r0, [r0,r1]` reads halfword
-    index new_type from byte_8013D44 (.byte 0,0,0,0,0,0,0,0,0x90,0,0xA4,0,0x1B,1,0x18,1,0x1C,1,0xFC,0,...). So the
-    halfwords are [0..3]=0, [4]=0x90, [5]=0xA4, [6]=0x11B, [7]=0x118, [8]=0x11C, [9..12]=0xFC (13 entries). C PanelChangeSfxTable
-    has [4]=0x90, [5]=0, [6]=0xA4, [7]=0, [8]=0x11B, [9]=0x118, [10]=...'
+  what: 'readable C taken out of cport/src/game/asm00_2_8012BA2.c after review against the assembly (the
+    lifted original runs again); status confirmed -> probable, as the checks that confirmed it ran code
+    that differs from the original: The sound-effect table was copied wrongly. Asm: `add r1, r4, r4; ldrh
+    r0, [r0,r1]` reads halfword index new_type from byte_8013D44 (.byte 0,0,0,0,0,0,0,0,0x90,0,0xA4,0,0x1B,1,0x18,1,0x1C,1,0xFC,0,...).
+    So the halfwords are [0..3]=0, [4]=0x90, [5]=0xA4, [6]=0x11B, [7]=0x118, [8]=0x11C, [9..12]=0xFC (13
+    entries). C PanelChangeSfxTable has [4]=0x90, [5]=0, [6]=0xA4, [7]=0, [8]=0x11B, [9]=0x118, [10]=...'
   tool: review (Claude, workstream J)
 - date: '2026-10-11'
   what: doc comment (symdb block) at the definition
@@ -80,6 +119,12 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Navi-AI panel-altering behavior: with a probability tied to the Navi''s stats, converts/recolors/cracks/breaks
+    the panel under the Navi''s feet and plays a panel-type SFX.'
+  where: recomp
+  tool: tools/func_claims.py promote
 coverage:
 - battle
 - battles1
@@ -97,12 +142,12 @@ coverage:
 - story8
 - story9
 open_questions:
-- What stat 0x12 actually represents (panel-type code? element? team color?) -- its meaning is opaque from this
-  function alone.
-- Whether sub_8013CC4 is called once per step or per chip/cust -- callers all pass obj/param via r0/r1 but the call-site
-  context hasn't been examined.
-- 'The exact meaning of actor_type == 2: confirmed-Navi filter, but which byte/struct (oBattleObject_AIDataPtr +
-  oAIData_ActorType) and whether other actor_type values deserve their own variants.'
+- What stat 0x12 actually represents (panel-type code? element? team color?) -- its meaning is opaque
+  from this function alone.
+- Whether sub_8013CC4 is called once per step or per chip/cust -- callers all pass obj/param via r0/r1
+  but the call-site context hasn't been examined.
+- 'The exact meaning of actor_type == 2: confirmed-Navi filter, but which byte/struct (oBattleObject_AIDataPtr
+  + oAIData_ActorType) and whether other actor_type values deserve their own variants.'
 sources:
 - tools/wf run convert-20261011-005019
 - recomp 1a91c64
@@ -133,6 +178,6 @@ signature:
   - 'r0: captures: 40 calls, int 0x1, 0x2, 0x3'
   - 'r1: captures: 40 calls, int 0x1, 0x2, 0x3'
   - 'r5: captures: 40 calls, struct eT1BattleObject0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'

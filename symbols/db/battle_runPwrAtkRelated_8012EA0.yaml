@@ -3,7 +3,7 @@ address: '0x08012EA0'
 kind: function
 previous_names:
 - sub_8012EA0
-status: probable
+status: confirmed
 summary: tail-call passthrough that runs the PWR-atk / joypad-related update
 interface: (in = r5, r10, lr) -> out r0 = result of pwrAtkRelated_readsFromJoypad_8012FC8 ; no side effects
   beyond callee
@@ -39,6 +39,23 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_runPwrAtkRelated_8012EA0
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8
+    1
+  predictions:
+  - when: '1'
+    then: calls(pwrAtkRelated_readsFromJoypad_8012FC8) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) == result(pwrAtkRelated_readsFromJoypad_8012FC8, 0)
+    round: 1
 open_questions:
 - What pwrAtkRelated_readsFromJoypad_8012FC8 actually does (write input into AIData.Joypad* fields, run
 - charge timer, etc.) - that would settle whether sub_8012EA0 is just a relocatable trampoline or a named
@@ -54,3 +71,7 @@ changes:
   what: rename sub_8012EA0 -> battle_runPwrAtkRelated_8012EA0
   where: bn6f 57429803
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

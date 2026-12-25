@@ -58,6 +58,11 @@ open_questions:
 - exact meaning of the 0x18 constant passed as sprite_load arg1 (palette bank vs. VRAM slot)
 - what sets eStruct2000aa0_Sprite_04 and which forms the byte_809D338 pairs map to
 - why EVENT_COPYBOT_ACTIVE forces the internet-map sprite path outside the net
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Loads
+  the player''s sprite for the current navi'' holds only on internet maps (and then only if eStruct2000aa0
+  Sprite_04 does not override it). Outside the internet, with EVENT_COPYBOT_ACTIVE clear, it loads the
+  fixed sprite 0x18/0x00. With the flag set, it uses 0x18/0x37 unless overridden, whatever the current
+  navi is.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

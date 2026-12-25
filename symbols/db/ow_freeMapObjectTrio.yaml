@@ -1,7 +1,7 @@
 name: ow_freeMapObjectTrio
 address: '0x08089D0E'
 kind: function
-status: probable
+status: confirmed
 summary: Frees up to three overworld map objects whose pointers are stored consecutively in a caller-provided
   array.
 interface: (r7 = base of array of 3 object pointers) -> r0 = last FreeOverworldMapObject result; frees
@@ -26,6 +26,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08089D0E
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_freeMapObjectTrio
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(FreeOverworldMapObject) == (u32(r7) != 0) + (u32(r7 + 4) != 0) + (u32(r7 + 8) != 0)
+    round: 1
+  - when: u32(r7) != 0
+    then: any_arg(FreeOverworldMapObject, 5, u32(r7))
+    round: 1
+  - when: u32(r7 + 8) != 0
+    then: any_arg(FreeOverworldMapObject, 5, u32(r7 + 8))
+    round: 1
+  - when: '1'
+    then: unchanged(u32(r7), u32(r7 + 4), u32(r7 + 8))
+    round: 1
 coverage:
 - beastsp
 open_questions:
@@ -43,5 +65,9 @@ changes:
   what: rename sub_8089D0E -> ow_freeMapObjectTrio
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8089D0E

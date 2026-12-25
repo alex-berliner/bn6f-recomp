@@ -1,7 +1,7 @@
 name: spawn_panelEffectForSide
 address: '0x0810E774'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a type-0 battle effect object at a given field panel, tagged with the source object's
   side (alliance XOR direction flip).
 interface: (r0 = panel column, r1 = panel row, r5 = source battle object) -> r0 = spawned effect object
@@ -30,6 +30,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810E774
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check spawn_panelEffectForSide
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2; scn_battles1_virus2 1 2
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1
+    round: 2
+  - when: '1'
+    then: (arg(object_getCoordinatesForPanels, 0) & 0xff) == (r0 & 0xff) and (arg(object_getCoordinatesForPanels,
+      1) & 0xff) == (r1 & 0xff)
+    round: 2
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject,
+      2) == result(object_getCoordinatesForPanels, 1)
+    round: 2
+  - when: '1'
+    then: ((arg(spawn_t1_0x0_EffectObject, 4) >> 8) & 0xff) == (BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip)
+    round: 2
+  - when: '1'
+    then: out(r0) == result(spawn_t1_0x0_EffectObject, 0)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -48,5 +76,9 @@ changes:
   what: rename sub_810E774 -> spawn_panelEffectForSide
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810E774

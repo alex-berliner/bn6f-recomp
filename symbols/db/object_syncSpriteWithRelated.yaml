@@ -1,9 +1,9 @@
 name: object_syncSpriteWithRelated
 address: '0x080BFFC0'
 kind: function
-status: probable
-summary: Copies a related object's sprite appearance state (flags, shader, palette, flip, mosaic/alpha)
-  onto this object, then dispatches to a per-action handler.
+status: confirmed
+summary: Copies a related object's sprite appearance state (flags, color shader, palette, flip, alpha
+  mode) onto this object, then runs a follow-up handler.
 interface: (r5 = battle object with oBattleObject_RelatedObject1Ptr set) -> tail-dispatches via off_80C001C
   jump table indexed by oBattleObject_CurAction; no r0 return of its own
 details: 'Reads the object''s RelatedObject1Ptr and mirrors the parent''s visual state onto itself: ORs
@@ -13,7 +13,13 @@ details: 'Reads the object''s RelatedObject1Ptr and mirrors the parent''s visual
   It then loads a handler from off_80C001C using oBattleObject_CurAction (five entries, sub_80C0030..sub_80C0072)
   and tail-jumps to it with lr set so the handler returns to this function''s caller. This looks like
   an attached/mirrored battle entity (shadow, clone, or effect object) that inherits its related object''s
-  rendering every tick.'
+  rendering every tick.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: mosaic; per-action (how the
+  handler is selected).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +38,39 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BFFC0
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_syncSpriteWithRelated
+  result: 6 predictions held on every call that met their condition (13 different calls from 5 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 828 829; beastsp_r6 1 2 117 5661 5662; beastsp_r7 1 116; beastsp_r8 1 84; beastsp_r9
+    1 116
+  predictions:
+  - when: BattleObject(r5).RelatedObject1Ptr != 0
+    then: after(BattleObject(r5).Flags) & 2 == after(BattleObject(BattleObject(r5).RelatedObject1Ptr).Flags)
+      & 2
+    round: 2
+  - when: BattleObject(r5).RelatedObject1Ptr != 0
+    then: calls(sprite_setColorShader) >= 1 and after(BattleObject(r5).ColorShader) == after(BattleObject(BattleObject(r5).RelatedObject1Ptr).ColorShader)
+    round: 2
+  - when: BattleObject(r5).RelatedObject1Ptr != 0
+    then: after(BattleObject(r5).PaletteIndex) == after(BattleObject(BattleObject(r5).RelatedObject1Ptr).PaletteIndex)
+    round: 2
+  - when: BattleObject(r5).RelatedObject1Ptr != 0
+    then: calls(sprite_setFlip) >= 1 and after(BattleObject(r5).OamFlipAffine) & 0x30 == after(BattleObject(BattleObject(r5).RelatedObject1Ptr).OamFlipAffine)
+      & 0x30
+    round: 2
+  - when: BattleObject(r5).RelatedObject1Ptr != 0
+    then: calls(sprite_setAlpha) >= 1 and after(BattleObject(r5).OamModeFlags) == after(BattleObject(BattleObject(r5).RelatedObject1Ptr).OamModeFlags)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_syncRelatedAndCheckAction_80C0030) + calls(object_updateWithExtras) + calls(battle_objectTimerDestroyTick)
+      >= 1
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -49,5 +88,11 @@ changes:
   what: rename sub_80BFFC0 -> object_syncSpriteWithRelated
   where: bn6f be30f643
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Copies a related object''s sprite appearance state (flags, shader, palette, flip, mosaic/alpha)
+    onto this object, then dispatches to a per-action handler.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BFFC0

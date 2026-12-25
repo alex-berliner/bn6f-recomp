@@ -3,9 +3,10 @@ address: '0x08123BC0'
 kind: function
 previous_names:
 - sub_8123BC0
-status: probable
-summary: Forwards fixed AI-attack parameter table plus per-frame params into battleObject_applyAIDataToAttackTable_8123C20
-  for all battle objects on the field.
+status: confirmed
+summary: 'Forwards to battleObject_applyAIDataToAttackTable_8123C20, the loop over battle objects, with
+  fixed parameters: r0 = address of dword_8123BDC (which holds 0x0302F2E), r1 = 1, r2 = address of byte_81233D8,
+  r3 = 4, r4 = 0x1c.'
 interface: '(r0 = dword_8123BDC = 0x0302F2E, r1 = 0x1, r2 = byte_81233D8, r3 = 0x4, r4 = 0x1c) -> void
   ; side effects: jumps into the per-battle-object loop in 8123C20'
 details: "Thin trampoline (8 instructions of code + data pool). It hardcodes a constant\n  data bundle\
@@ -20,17 +21,19 @@ details: "Thin trampoline (8 instructions of code + data pool). It hardcodes a c
   \ sub-mode.\n  r2 = byte_81233D8 is the AIAttackVars/constant data table passed straight through.\n\
   \  r3 = 0x4 (the loop phase / count selector).\n  r4 = 0x1c (28-byte stride, matching `oAIAttackVars.Size`\
   \ = 0x50? No: 0x1c is the\n  element count / per-actor stride used by the callee and matches\n  `oT4BattleObject.ExtraVars`\
-  \ extra_vars_size = 0x1c).\n"
+  \ extra_vars_size = 0x1c).\n\nThe summary before the check on recorded calls (2026-12-25): Forwards\
+  \ fixed AI-attack parameter table plus per-frame params into battleObject_applyAIDataToAttackTable_8123C20\
+  \ for all battle objects on the field.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- The body is `push {r4-r7,lr}; ldr r0,[pc]; mov r1,#1; ldr r2,[pc]; mov r3,#4; mov r4,#0x1c;
     bl battleObject_applyAIDataToAttackTable_8123C20; pop {r4-r7,pc}` - literally a fixed-arg forwarder.
     - Captured-call snapshots show all 40 callers are the per-frame battle update path (`battle_updateFrame_8123558`
-    retails r0/lr at 0x08123559, the literal address inside its body, which means battleObject_applyAIDataToAttackTable_8123BC0 is reached
-    either inlined-via-trampoline or directly from there). - `off_8123BD4 -> byte_81233D8` (an actual
-    data table) and `off_8123BD8 -> 0x0302F2E` are both pc-pool loads resolved at fixed offsets, so the
-    constants cannot vary at runtime. - The callee contract lists `in=[''r0'',''r1'',''r2'',''r3'',''r4'',''r5'',''r6'',''r10'',''lr'']`
+    retails r0/lr at 0x08123559, the literal address inside its body, which means battleObject_applyAIDataToAttackTable_8123BC0
+    is reached either inlined-via-trampoline or directly from there). - `off_8123BD4 -> byte_81233D8`
+    (an actual data table) and `off_8123BD8 -> 0x0302F2E` are both pc-pool loads resolved at fixed offsets,
+    so the constants cannot vary at runtime. - The callee contract lists `in=[''r0'',''r1'',''r2'',''r3'',''r4'',''r5'',''r6'',''r10'',''lr'']`
     - matching exactly the 5 fixed values pushed plus r5/r6/r10/lr held by the caller (callers'' saved
     register set).'
   refs:
@@ -47,6 +50,38 @@ evidence:
 
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus3, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_applyAIDataToAttackTable_8123BC0
+  result: 7 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(battleObject_applyAIDataToAttackTable_8123C20) == 1
+    round: 2
+  - when: '1'
+    then: arg(battleObject_applyAIDataToAttackTable_8123C20, 0) == 0x8123BDC
+    round: 2
+  - when: '1'
+    then: u32(0x8123BDC) == 0x0302F2E
+    round: 2
+  - when: '1'
+    then: arg(battleObject_applyAIDataToAttackTable_8123C20, 1) == 1
+    round: 2
+  - when: '1'
+    then: arg(battleObject_applyAIDataToAttackTable_8123C20, 2) == byte_81233D8
+    round: 2
+  - when: '1'
+    then: arg(battleObject_applyAIDataToAttackTable_8123C20, 3) == 4
+    round: 2
+  - when: '1'
+    then: arg(battleObject_applyAIDataToAttackTable_8123C20, 4) == 0x1c
+    round: 2
 open_questions:
 - Without disassembly of sub_8123C20 the semantics of "AI attack vars table" cannot be proven; the name
   is borrowed from the callee's project summary.
@@ -63,6 +98,12 @@ changes:
   what: rename sub_8123BC0 -> battleObject_applyAIDataToAttackTable_8123BC0
   where: bn6f d34dcc4e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Forwards fixed AI-attack parameter table plus per-frame params into battleObject_applyAIDataToAttackTable_8123C20
+    for all battle objects on the field.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:c9248396f032eb00
   range: 0x08123BC0-0x08123BE0

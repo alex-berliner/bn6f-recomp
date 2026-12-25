@@ -1,7 +1,7 @@
 name: battle_updateTimerObject
 address: '0x080D072C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame handler that drives a battle object''s timer: removes and re-presents its collision
   data, spawns a hit effect, highlights its panel each tick, and destroys the object once its timer expires.'
 interface: (r0/r5 = battle object) -> r0 = 0 or next-state; sets oBattleObject state to CUR_STATE_DESTROY
@@ -36,6 +36,38 @@ evidence:
     a simpler name fits the single primary purpose (timer-driven object lifecycle) better.; run wf investigate
     investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_updateTimerObject
+  result: 7 predictions held on every call that met their condition (15 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_1 1 2 10 478 479; scn_hp_r11_bass 1 2 594 595 642 1242; scn_w4b_r9_c111 1 2 664 665
+  predictions:
+  - when: BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: '1'
+    then: calls(object_removeCollisionData) == 1
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: calls(object_presentCollisionData) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_spawnCollisionEffect) == 1
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: calls(object_highlightPanel) == 1
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurState) == 8 and calls(object_presentCollisionData) == 0
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: unchanged(BattleObject(r5).CurState)
+    round: 2
 open_questions:
 - Purpose of callee sub_80D0766 is unknown
 - Which gameplay object/attack uses this handler (caller sub_80D0634 is undocumented), so the specific
@@ -56,5 +88,9 @@ changes:
   what: rename sub_80D072C -> battle_updateTimerObject
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D072C

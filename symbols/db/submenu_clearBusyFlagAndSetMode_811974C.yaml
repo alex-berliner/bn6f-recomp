@@ -1,7 +1,7 @@
 name: submenu_clearBusyFlagAndSetMode_811974C
 address: '0x0811974C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: submenu_clearBusyFlagAndSetMode_811974C. Clears bit 1 of the status byte at the
   object''s base address, then sets the byte at offset +9 to 0x0C.'
 interface: void state_ClearBit1AndSetFieldC(void *state /* r5 */) — trashes r0 (=0xC), r1 (=2), NZ flags;
@@ -84,6 +84,25 @@ evidence:
     or action byte. That supports the name but does not confirm the meaning of bit 1.
   refs:
   - cport/src/game/asm32_8119438.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_clearBusyFlagAndSetMode_811974C
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1
+  predictions:
+  - when: '1'
+    then: after(u8(r5)) == (u8(r5) & ~2)
+    round: 1
+  - when: '1'
+    then: after(u8(r5 + 9)) == 0x0C
+    round: 1
+  - when: '1'
+    then: out(r0) == 0x0C and out(r1) == 2
+    round: 1
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -114,6 +133,10 @@ changes:
   what: rename sub_811974C -> submenu_clearBusyFlagAndSetMode_811974C
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - battles1

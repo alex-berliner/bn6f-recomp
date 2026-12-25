@@ -1,10 +1,14 @@
 name: battleObject_tickCollisionHitAction_80DBA50
 address: '0x080DBA50'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_tickCollisionHitAction_80DBA50. Per-frame update of an attacking
-  object: it clears its collision data, spawns the hit effect, runs the handler selected by its CurAction
-  byte (battle_updateSlidingAttackerStep here), then re-registers its collision data.'
+  object: it clears its collision data, spawns the hit effect, runs battle_updateSlidingAttackerStep,
+  then re-registers its collision data.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: the handler is selected
+  by its CurAction byte.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -45,6 +49,28 @@ evidence:
     detail rests partly on that.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickCollisionHitAction_80DBA50
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_clearCollisionRegion) + calls(object_removeCollisionData) >= 1
+    round: 1
+  - when: '1'
+    then: calls(object_spawnCollisionEffect) >= 1
+    round: 1
+  - when: '1'
+    then: calls(battle_updateSlidingAttackerStep) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_presentCollisionData) + calls(object_updateCollisionData) >= 1
+    round: 1
 open_questions:
 - The fallback path that stores 8 into the object's field at offset 8 and its meaning are not confirmed,
   and the table may contain other action handlers.
@@ -68,5 +94,12 @@ changes:
   what: rename sub_80DBA50 -> battleObject_tickCollisionHitAction_80DBA50
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickCollisionHitAction_80DBA50. Per-frame update of an attacking
+    object: it clears its collision data, spawns the hit effect, runs the handler selected by its CurAction
+    byte (battle_updateSlidingAttackerStep here), then re-registers its collision data.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DBA50

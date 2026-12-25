@@ -1,18 +1,23 @@
 name: ai_pickRandomPanelExcludingSelf
 address: '0x08112B06'
 kind: function
-status: probable
-summary: AI helper that returns a random battle panel (x,y) for the acting enemy to target, temporarily
-  reserving the object's own panel while searching.
+status: confirmed
+summary: AI helper that returns a random battle panel (x,y) other than the acting object's own, temporarily
+  reserving panels while searching.
 interface: (r4 = AI data of acting object, r5 = its battle object) -> r0 = chosen panel X (low 3 bits),
   r1 = chosen panel Y (high nibble); both 0 if no candidate panel was found.
-details: It first reserves the panel under the object (object_reservePanel on r5's PanelX/PanelY), then
+details: 'It first reserves the panel under the object (object_reservePanel on r5''s PanelX/PanelY), then
   looks up an alliance-dependent panel-parameter entry from byte_8112B60 and calls sub_800D45C with a
   stack buffer, which fills a candidate panel list and returns its count. If that fails it retries with
   object_getPanelsFiltered; given a nonzero count it draws GetPositiveSignedRNG, divides by the count
   (svc 6), and reads the indexed buffer byte, splitting it into a 3-bit X and a 4-bit Y. Finally it releases
   the reservation via object_removePanelReserve and returns the coordinates. The 0,0 fallback when no
-  panels are available means callers must treat (0,0) as 'no target'.
+  panels are available means callers must treat (0,0) as ''no target''.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: for the acting enemy to target.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +37,31 @@ evidence:
     run wf investigate investigate-20261018-155607; the run''s proposed name ai_pickRandomPanelTarget
     was contested; tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed,
     minimax/MiniMax-M3 agreed)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_pickRandomPanelExcludingSelf
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 1; beastsp_r4 1; beastsp_r6 1 2; scn_battles1_virus4 1 2
+  predictions:
+  - when: out(r0) != 0
+    then: out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1) <= 3
+    round: 1
+  - when: out(r0) != 0
+    then: calls(GetRNG) + calls(GetPositiveSignedRNG) >= 1
+    round: 1
+  - when: out(r0) != 0
+    then: out(r0) != BattleObject(r5).PanelX or out(r1) != BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: calls(object_reservePanel) >= 1 and calls(object_removePanelReserve) >= 1
+    round: 1
+  - when: '1'
+    then: (out(r0) == 0) == (out(r1) == 0)
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -50,5 +80,11 @@ changes:
   what: rename sub_8112B06 -> ai_pickRandomPanelExcludingSelf
   where: bn6f ffbdad58
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI helper that returns a random battle panel (x,y) for the acting enemy to target, temporarily
+    reserving the object''s own panel while searching.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8112B06

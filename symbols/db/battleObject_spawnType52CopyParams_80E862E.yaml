@@ -1,10 +1,14 @@
 name: battleObject_spawnType52CopyParams_80E862E
 address: '0x080E862E'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_spawnType52CopyParams_80E862E. Spawns a type 0x52 battle object
-  at the given panel, copying the calling object''s element, Z position, params and damage disabler into
-  the spawn call, and preserves r4 and r6 across the call.'
+status: confirmed
+summary: 'Proposed name: battleObject_spawnType52CopyParams_80E862E. Spawns a type 0x52 battle object,
+  copying the calling object''s Z position and params into the spawn call, and preserves r4 and r6 across
+  the call.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: at the given panel;
+  copying the calling object''s element; copying the damage disabler.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -41,6 +45,28 @@ evidence:
     'spawn type 0x52 child' meaning.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnType52CopyParams_80E862E
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w5b_r9_yoyo 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x52
+    round: 1
+  - when: '1'
+    then: arg(object_spawnType3, 3) == BattleObject(r5).ZCoord
+    round: 1
+  - when: '1'
+    then: arg(object_spawnType3, 4) == BattleObject(r5).Params
+    round: 1
+  - when: '1'
+    then: out(r4) == r4 and out(r6) == r6
+    round: 1
 open_questions:
 - Which attack or effect uses this spawn, and why these four fields are passed along, is not visible from
   the context.
@@ -64,5 +90,12 @@ changes:
   what: rename sub_80E862E -> battleObject_spawnType52CopyParams_80E862E
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_spawnType52CopyParams_80E862E. Spawns a type 0x52 battle
+    object at the given panel, copying the calling object''s element, Z position, params and damage disabler
+    into the spawn call, and preserves r4 and r6 across the call.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E862E

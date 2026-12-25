@@ -620,6 +620,10 @@ def explain(t, c: Call) -> str:
     return "; ".join(out[:2])
 
 
+# What evaluating a prediction raises when its text makes no sense (a field that does not exist, ...): it says nothing then.
+UNTESTABLE = (ValueError, SyntaxError, TypeError, RecursionError, IndexError, KeyError, OverflowError, MemoryError, AttributeError)
+
+
 def run(name: str, preds: list[dict]) -> list[dict]:
     """Each prediction on the calls of one function. Calls 0, 2, 4, ... are half A and the others half B; a single call is half B."""
     cs = calls_of(name)
@@ -637,7 +641,7 @@ def run(name: str, preds: list[dict]) -> list[dict]:
                 r[half][1] += h
                 if not h and half == "A" and len(r["miss"]) < 3:
                     r["miss"].append(explain(t, c))
-        except (ValueError, SyntaxError, TypeError, RecursionError, IndexError, KeyError, OverflowError, MemoryError, AttributeError) as x:
+        except UNTESTABLE as x:
             r["error"] = str(x)[:140]
         out.append(r)
     return out
@@ -699,7 +703,13 @@ def test(name: str, c: dict) -> dict:
             res["tried"][kind] += 1
             got = []
             for (w, t), (_, r) in zip(trees, kept):
-                hs = [h for h in (holds(w, t, x) for x in cs) if h >= 0]
+                if "error" in r:
+                    continue
+                try:
+                    hs = [h for h in (holds(w, t, x) for x in cs) if h >= 0]
+                except UNTESTABLE as x:     # its own calls never came to the part that makes no sense (2026-12-25)
+                    r["error"] = str(x)[:140]
+                    continue
                 if hs:
                     r["others"][0] += 1
                     r["others"][1] += all(hs)

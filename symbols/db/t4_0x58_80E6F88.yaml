@@ -1,23 +1,48 @@
 name: t4_0x58_80E6F88
 address: '0x080E6F88'
 kind: function
-status: probable
-summary: 'State dispatcher for a time-freeze battle object: starts the freeze, runs an unnamed middle state, and
-  ends the freeze, based on the object''s current state byte.'
+status: confirmed
+summary: 'State dispatcher for a time-freeze battle object: starts the freeze, runs an unnamed middle
+  state, and ends the freeze, based on the object''s current state byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry table with CurState from r5. State 0 calls object_timefreezeBegin, state
-    1 calls sub_80E6FA8, and state 2 calls object_timefreezeEnd. The layout matches t4_0x56_80E6BDC, with the dim
-    handler replaced by sub_80E6FA8.
+  detail: The routine indexes a three-entry table with CurState from r5. State 0 calls object_timefreezeBegin,
+    state 1 calls sub_80E6FA8, and state 2 calls object_timefreezeEnd. The layout matches t4_0x56_80E6BDC,
+    with the dim handler replaced by sub_80E6FA8.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 is the only listed caller. The begin and end handlers are the same time-freeze pair used by
-    t4_0x56_80E6BDC.
+  detail: sub_80042A6 is the only listed caller. The begin and end handlers are the same time-freeze pair
+    used by t4_0x56_80E6BDC.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x58_80E6F88' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x58_80E6F88
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 3 218
+  predictions:
+  - when: '1'
+    then: calls(object_timefreezeBegin) + calls(battleObject_dispatchDimScreenAction_80E6FA8) + calls(object_timefreezeEnd)
+      == 1
+    round: 2
+  - when: '1'
+    then: calls(object_timefreezeBegin) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_dispatchDimScreenAction_80E6FA8) == (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: '1'
+    then: calls(object_timefreezeEnd) == (BattleObject(r5).CurState == 8)
+    round: 2
 open_questions:
-- What sub_80E6FA8 does during the middle state, and how this variant differs from t4_0x56_80E6BDC in use.
+- What sub_80E6FA8 does during the middle state, and how this variant differs from t4_0x56_80E6BDC in
+  use.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -25,3 +50,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,9 +3,8 @@ address: '0x0800AA40'
 kind: function
 previous_names:
 - sub_800AA40
-status: probable
-summary: Removes a battle object's AI attack reference from the "Next" entries list at 0x2038170, then
-  compacts the entry.
+status: confirmed
+summary: Removes the battle object's entry (r5) from the "Next" list at 0x2038170, then compacts the list.
 interface: (r5 = u32 value to remove) -> side effects only; r0/r1/r3/r4/lr clobbered, no return
 details: 'The function pushes r0 (as a placeholder) and lr, then calls
 
@@ -35,6 +34,9 @@ details: 'The function pushes r0 (as a placeholder) and lr, then calls
 
   should no longer appear in the Next list.
 
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: AI attack reference.
+
   '
 evidence:
 - method: assembly-reading
@@ -53,6 +55,22 @@ evidence:
 
     '
   result: the body read as described above
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_removeFromNextList_800AA40
+  result: 2 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: r5 != 0 and u32(0x2038170) == r5
+    then: after(u32(0x2038170)) != r5
+    round: 1
+  - when: r5 != 0 and u32(0x2038170) == r5 and u32(0x2038174) != 0 and u32(0x2038174) != r5
+    then: after(u32(0x2038170)) != 0
+    round: 1
 open_questions:
 - Whether the "Next" array here is the same Next list as the broader `getNextEntryAddress_800AAAE` (confirmed
   base 0x2038170) or a per-table variant; the entry index source is the pushed r0 whose origin across
@@ -69,3 +87,9 @@ changes:
   what: rename sub_800AA40 -> battleObject_removeFromNextList_800AA40
   where: bn6f 98444f5f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Removes a battle object''s AI attack reference from the "Next" entries list at 0x2038170,
+    then compacts the entry.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -33,6 +33,9 @@ evidence:
 open_questions:
 - Which visual the effect id 0x16 produces is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''type-0
+  effect object'': nothing in the code shows type 0; the spawner called is spawn_t1_0x0_EffectObject (t1,
+  type 1), with id 0x16'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:

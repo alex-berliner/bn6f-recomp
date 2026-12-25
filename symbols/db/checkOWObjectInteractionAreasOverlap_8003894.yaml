@@ -2,11 +2,12 @@ name: checkOWObjectInteractionAreasOverlap_8003894
 address: '0x08003894'
 kind: function
 previous_names: []
-status: probable
-summary: 'Test whether two overworld interaction areas overlap: circles on X/Y, then the lower one''s Z reach must
-  reach the other.'
+status: confirmed
+summary: 'Test whether two overworld interaction areas overlap: circles on X/Y, then the lower one''s
+  Z reach must reach the other.'
 interface: (r0 = area A, r1 = area B; halfwords x, y, z, radius, z reach) -> r0 = 1 overlap, 0 not
-details: Coordinates are read with ldrsh (LDS16 in the readable version; the draft's (s16)LD16 differs at odd addresses).
+details: Coordinates are read with ldrsh (LDS16 in the readable version; the draft's (s16)LD16 differs
+  at odd addresses).
 evidence:
 - method: assembly-reading
   date: '2026-10-08'
@@ -15,8 +16,8 @@ evidence:
   - bn6f/asm/asm00_1.s:1243
 - method: readable-c
   date: '2026-10-08'
-  detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks (captured
-    calls + random inputs), then reviewed against the assembly and integrated by Claude.
+  detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks
+    (captured calls + random inputs), then reviewed against the assembly and integrated by Claude.
   refs:
   - cport/src/game/asm00_1.c
 - method: difftest
@@ -28,7 +29,8 @@ evidence:
   result: 'ok: 2000 trials, 0 failures, 1661 out-of-domain'
 - method: difftest
   date: '2026-10-08'
-  detail: Readable vs lifted on calls captured from the original (tools/convert/capture.sh on the recorded routes).
+  detail: Readable vs lifted on calls captured from the original (tools/convert/capture.sh on the recorded
+    routes).
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/story1.trace 0 9700 40 checkOWObjectInteractionAreasOverlap_8003894
 
     (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build/repro/snaps/checkOWObjectInteractionAreasOverlap_8003894
@@ -70,11 +72,44 @@ evidence:
   result: 8/8 routes OK, 116/116 battles at recomp b86ffb0 (2026-10-08)
 - method: coverage
   date: '2026-10-08'
-  detail: 'Executed by: battle, battles1, battlesweep, fuzz, maps, menus2, story1, story2, story3, wander; lockstep
-    checks it there.'
+  detail: 'Executed by: battle, battles1, battlesweep, fuzz, maps, menus2, story1, story2, story3, wander;
+    lockstep checks it there.'
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check checkOWObjectInteractionAreasOverlap_8003894
+  result: 6 predictions held on every call that met their condition (22 different calls from 14 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 112723 114278 184126; beastsp_r2a 636030 636037 636038; beastsp_r2b 1266731 1266740;
+    beastsp_r6 12303; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1 42; scn_w4m_bc 6050; scn_w4m_cs_ug
+    1; scn_w4m_unl 1 14693; story3 61807; story4 5736 8456; story5 81727; story8 465
+  predictions:
+  - when: '1'
+    then: out(r0) in [0, 1]
+    round: 2
+  - when: (s16(r0) - s16(r1)) * (s16(r0) - s16(r1)) + (s16(r0+2) - s16(r1+2)) * (s16(r0+2) - s16(r1+2))
+      > (u8(r0+6) + u8(r1+6)) * (u8(r0+6) + u8(r1+6))
+    then: out(r0) == 0
+    round: 2
+  - when: s16(r0+4) < s16(r1+4) and s16(r0+4) + u8(r0+7) < s16(r1+4)
+    then: out(r0) == 0
+    round: 2
+  - when: s16(r1+4) < s16(r0+4) and s16(r1+4) + u8(r1+7) < s16(r0+4)
+    then: out(r0) == 0
+    round: 2
+  - when: (s16(r0) - s16(r1)) * (s16(r0) - s16(r1)) + (s16(r0+2) - s16(r1+2)) * (s16(r0+2) - s16(r1+2))
+      < (u8(r0+6) + u8(r1+6)) * (u8(r0+6) + u8(r1+6)) and s16(r0+4) == s16(r1+4)
+    then: out(r0) == 1
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/ow_objects.c
@@ -85,8 +120,13 @@ changes:
   where: bn6f d722c690
   tool: tools/symdoc.py
 - date: '2026-12-23'
-  what: moved from cport/src/game/ow_objects.c to cport/src/game/asm00_1.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
+  what: moved from cport/src/game/ow_objects.c to cport/src/game/asm00_1.c by tools/layout.py (typed C
+    in the layout's part form; the function's text unchanged)
   tool: tools/layout.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm00_1.c
 coverage:
 - battle
@@ -105,7 +145,8 @@ open_questions: []
 sources:
 - Claude Code session 2026-10-08
 signature:
-  c: bool checkOWObjectInteractionAreasOverlap_8003894(OWObjectInteractionArea *a, OWObjectInteractionArea *b)
+  c: bool checkOWObjectInteractionAreasOverlap_8003894(OWObjectInteractionArea *a, OWObjectInteractionArea
+    *b)
   params:
   - reg: r0
     type: OWObjectInteractionArea *
@@ -128,8 +169,8 @@ signature:
   - 'r1: captures: 40 calls, struct eOWObjectInteractionArea_0, eOWObjectInteractionArea_11'
   - 'result: captures at exit: r0 int 0x0'
   - 'model minimax/MiniMax-M3: Only r0/r1 are used; r2-r7 are scratch.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:23df0772e9e33690

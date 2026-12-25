@@ -43,6 +43,10 @@ open_questions:
 - What caller sub_80F71E0 passes in r0 (attack parameter count) and how this routine maps to a named AI
   script command
 - The exact meaning of each panel attribute bit in the two alliance-indexed mask tables
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The candidates
+  are not all shuffled together. The target panel, if it passes the check, is never shuffled and always
+  comes first. The surrounding panels and then the other field panels are shuffled only within their own
+  groups, keeping that priority order.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

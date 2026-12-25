@@ -1,35 +1,62 @@
 name: battle_t3id3_main_80c52b0
 address: '0x080C52B0'
 kind: function
-status: probable
-summary: 'Per-state dispatcher for a battle object: calls the handler for the object''s current state from a three-entry
-  table. The handlers are a chained-collision init/update, a lifetime and hit-destroy step, and the generic destroy.'
+status: confirmed
+summary: 'Per-state dispatcher for a battle object: calls the handler for the object''s current state,
+  running the chained-collision init step in state 0 and the lifetime and hit-destroy step in state 4.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: the generic destroy
+  handler (state 8); a three-entry table (third entry).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'Same pattern as t3_0x2_80C51AC: reads CurState from r5, indexes the table at off_80C52C4, and calls the
-    chosen handler. The code is a plain state dispatch with no extra logic.'
+  detail: 'Same pattern as t3_0x2_80C51AC: reads CurState from r5, indexes the table at off_80C52C4, and
+    calls the chosen handler. The code is a plain state dispatch with no extra logic.'
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees show the intended flow. A state 0 chained collision setup moves to an update state. The update
-    state decrements a lifetime and destroys the object on a hit or timeout. The last state is the generic destroy,
-    which matches a per-frame state machine.
+  detail: The callees show the intended flow. A state 0 chained collision setup moves to an update state.
+    The update state decrements a lifetime and destroys the object on a hit or timeout. The last state
+    is the generic destroy, which matches a per-frame state machine.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battle_t3id3_main_80c52b0' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battle_t3id3_main_80c52b0' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its listed caller is the same per-frame scene function as the other dispatcher, so both run from the same
-    frame loop.
+  detail: Its listed caller is the same per-frame scene function as the other dispatcher, so both run
+    from the same frame loop.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_t3id3_main_80c52b0
+  result: 3 predictions held on every call that met their condition (12 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 18; beastsp_r6 46; scn_c11_1 34; scn_n_r11_ai3 1; scn_n_r11_ai5 8; scn_st_r11_gs
+    1; scn_w4b_bxa_dustf3 1 4; scn_w4b_r9_c121 54; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battleObject_stepInitializeChainedCollision_80C52D0) == 1
+    round: 2
+  - when: BattleObject(r5).CurState != 0
+    then: calls(battleObject_stepInitializeChainedCollision_80C52D0) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battle_object_stepLifetimeDestroyOnHit_80C532E) == 1 and calls(battleObject_stepInitializeChainedCollision_80C52D0)
+      == 0
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- Which object type this table belongs to, and what the state 0 setup contributes to the chained collision data,
-  are not shown in the context.
+- Which object type this table belongs to, and what the state 0 setup contributes to the chained collision
+  data, are not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -37,3 +64,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-state dispatcher for a battle object: calls the handler for the object''s current
+    state from a three-entry table. The handlers are a chained-collision init/update, a lifetime and hit-destroy
+    step, and the generic destroy.'
+  where: recomp
+  tool: tools/func_claims.py promote

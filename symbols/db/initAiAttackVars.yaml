@@ -1,12 +1,19 @@
 name: initAiAttackVars
 address: '0x080EE2C0'
 kind: function
-status: probable
-summary: Initializes the AI attack variable block for a charge-based attack.
+status: confirmed
+summary: 'Initializes the AI attack variable block for a charge-based attack: sets up the charge cycle
+  count and scratch value and sets HitElement to 4, moving the attack on to its next step.'
 interface: (r7 = pointer to oAIAttackVars block) -> void; flags unchanged
-details: Sets ChargeCycles to 1, clears ScratchVar to 0, and sets HitElement to 4. The required block
+details: 'Sets ChargeCycles to 1, clears ScratchVar to 0, and sets HitElement to 4. The required block
   pointer is supplied implicitly in r7 rather than as a normal function argument. No caller or broader
   battle context is available to identify the attack more specifically.
+
+
+  The summary before the check on recorded calls (2026-12-25): Initializes the AI attack variable block
+  for a charge-based attack.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
@@ -17,6 +24,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080EE2C0
   result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
     wf investigate investigate-20261021-003336'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check initAiAttackVars
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1; scn_bo_r9_1 1; scn_c11_3 1; scn_w4b_r9_c113 1
+  predictions:
+  - when: '1'
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).ChargeCycles) > 0
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).ScratchVar) == 0
+    round: 2
+  - when: '1'
+    then: only(AIAttackVars(r7), HitElement, ChargeCycles, ScratchVar, ScratchVarWord)
+    round: 2
 open_questions:
 - Which attack or AI action invokes this initializer?
 - What elemental meaning does HitElement value 4 have in this battle context?
@@ -31,5 +61,10 @@ changes:
   what: rename sub_80EE2C0 -> initAiAttackVars
   where: bn6f fe6f6c70
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes the AI attack variable block for a charge-based attack.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EE2C0

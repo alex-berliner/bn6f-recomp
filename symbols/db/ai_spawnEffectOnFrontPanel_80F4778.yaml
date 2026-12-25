@@ -1,7 +1,7 @@
 name: ai_spawnEffectOnFrontPanel_80F4778
 address: '0x080F4778'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_spawnEffectOnFrontPanel_80F4778. Spawns an effect object on the panel directly
   in front of the battle object. The panel is found by adding the object''s front direction (+1 or -1)
   to its panel column, keeping its panel row, and converting that panel to screen coordinates.'
@@ -40,6 +40,30 @@ evidence:
   date: '2026-12-15'
   detail: ai_attackSpawnRegionStep is the only caller shown, and its summary describes spawning an attack
     on the panel in front of the enemy, which matches this code.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_spawnEffectOnFrontPanel_80F4778
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai2 1 2
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_getFrontDirection) >= 1 and (arg(object_getCoordinatesForPanels, 0) & 0xFF) ==
+      ((BattleObject(r5).PanelX + result(object_getFrontDirection, 0)) & 0xFF)
+    round: 1
+  - when: '1'
+    then: (arg(object_getCoordinatesForPanels, 1) & 0xFF) == BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject,
+      2) == result(object_getCoordinatesForPanels, 1)
+    round: 1
 open_questions:
 - The function also holds a table of AI state handlers (off_80F4894) that is not used in the shown code,
   so the exact role of the table in this routine is unclear.
@@ -63,5 +87,9 @@ changes:
   what: rename sub_80F4778 -> ai_spawnEffectOnFrontPanel_80F4778
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F4778

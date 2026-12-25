@@ -1,7 +1,7 @@
 name: get_variantOffsetPtr
 address: '0x03006F48'
 kind: function
-status: probable
+status: confirmed
 summary: Returns the input pointer advanced by a per-variant offset looked up from a small table, using
   a type byte in the structure as the index.
 interface: (r0 = pointer to struct whose byte at +0x01 selects a layout variant) -> r0 = r0 + byte_3006F58[type];
@@ -23,6 +23,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x03006F48
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check get_variantOffsetPtr
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_w4m_bc 1; story8 1
+  predictions:
+  - when: '1'
+    then: out(r0) == ((r0 + u8(0x3006F58 + u8(r0 + 1))) & 0xFFFFFFFF)
+    round: 1
+  - when: '1'
+    then: out(Z) == (out(r0) == 0) and out(N) == (out(r0) >> 31)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 coverage:
 - battles1
 - battles2
@@ -49,5 +68,9 @@ changes:
   what: rename sub_3006F48 -> get_variantOffsetPtr
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_3006F48

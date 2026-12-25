@@ -1,17 +1,23 @@
 name: object_initSprite
 address: '0x080AA078'
 kind: function
-status: probable
-summary: Initializes an overworld object's sprite from its object-record fields (sprite id, animation,
-  priority) and stages its initial state.
+status: confirmed
+summary: 'Initializes an overworld object''s sprite: loads the sprite and its animation data, sets the
+  animation and priority, and advances the object''s state.'
 interface: () -> void; operates on the object pointer in r5, sets its state bytes and animation handle
-details: r5 points to an object/record struct being set up. The routine writes 3 to byte 0 (a state/step
+details: 'r5 points to an object/record struct being set up. The routine writes 3 to byte 0 (a state/step
   counter), then calls sprite_load with palette bank 0x80, resource id 0x1C and the sprite id read from
   byte 5. It then applies byte 6 as the animation index via sprite_setAnimation, loads the animation data,
   clears the shadow via sprite_removeShadow, sets the OAM priority from byte 7, and forces palette 0.
   Byte 4 is passed to sub_80AA134 whose result (likely a script/handle/id) is stored at +0x14; +0x24 is
   zeroed and byte 8 set to 4 before a final call to sub_80AA0B8, so bytes 4/7 and the +0x14 field likely
   steer follow-up setup.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: from its object-record fields
+  (sprite id, animation, priority).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +35,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080AA078
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_initSprite
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r11 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) == 1 and calls(sprite_loadAnimationData) >= 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setAnimation) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setPriority_8002E14) == 1
+    round: 2
+  - when: '1'
+    then: after(OverworldMapObject(r5).CurState) == OverworldMapObject(r5).CurState + 4
+    round: 2
 coverage:
 - maps
 open_questions:
@@ -47,5 +76,11 @@ changes:
   what: rename sub_80AA078 -> object_initSprite
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes an overworld object''s sprite from its object-record fields (sprite id, animation,
+    priority) and stages its initial state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80AA078

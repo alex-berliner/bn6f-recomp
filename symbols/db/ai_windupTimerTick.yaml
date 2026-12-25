@@ -1,18 +1,24 @@
 name: ai_windupTimerTick
 address: '0x081138D8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame AI attack phase tick: counts down a wind-up timer and, on expiry, launches the enemy''s
-  attack (anim, sound 0xBA, hitbox setup).'
+  attack (sets anim 3, sets counter time, plays sound 0xBA, calls sub_80C00C2) and reloads the timer from
+  the attack duration.'
 interface: (r5 = battle object, r7 = oAIAttackVars) -> void; sets object anim to 3, counter time 0x18,
   reloads StepTimer from AttackDuration
-details: Each invocation decrements oAIAttackVars_StepTimer and returns unless it hits zero, so callers
-  run it every frame while the wind-up phase lasts. On expiry it sets the object's counter to 0x18 frames
+details: 'Each invocation decrements oAIAttackVars_StepTimer and returns unless it hits zero, so callers
+  run it every frame while the wind-up phase lasts. On expiry it sets the object''s counter to 0x18 frames
   via object_setCounterTime, switches oBattleObject_CurAnim to 3 (attack pose), calls sub_80C00C2 with
-  (ExtraVars+8, 9) and two unknown helpers (sub_8113C48, sub_8113BAC) that likely place the attack's hitbox/projectile,
-  then plays sound effect 0xBA. It reloads StepTimer from oAIAttackVars_AttackDuration so the next phase
-  will also tick down, and clears the attack element while setting HitElement to 0xC (likely a fixed damage/elem
-  value for this attack).
+  (ExtraVars+8, 9) and two unknown helpers (sub_8113C48, sub_8113BAC) that likely place the attack''s
+  hitbox/projectile, then plays sound effect 0xBA. It reloads StepTimer from oAIAttackVars_AttackDuration
+  so the next phase will also tick down, and clears the attack element while setting HitElement to 0xC
+  (likely a fixed damage/elem value for this attack).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: hitbox setup.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +35,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081138D8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_windupTimerTick
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 12 24; beastsp_r6 1 2 12 24
+  predictions:
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(PlaySoundEffect)
+      == 0
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(BattleObject(r5).CurAnim) == 3
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: calls(object_setCounterTime) == 1 and arg(object_setCounterTime, 0) == 0x18
+    round: 2
+  - when: '1'
+    then: any_arg(PlaySoundEffect, 0, 0xBA) == (AIAttackVars(r7).StepTimer == 1)
+    round: 2
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    round: 2
+  - when: '1'
+    then: calls(sub_80C00C2) == (AIAttackVars(r7).StepTimer == 1)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +82,11 @@ changes:
   what: rename sub_81138D8 -> ai_windupTimerTick
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame AI attack phase tick: counts down a wind-up timer and, on expiry, launches
+    the enemy''s attack (anim, sound 0xBA, hitbox setup).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81138D8

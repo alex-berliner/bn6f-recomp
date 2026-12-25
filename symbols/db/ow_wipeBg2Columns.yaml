@@ -1,9 +1,9 @@
 name: ow_wipeBg2Columns
 address: '0x0802AFD4'
 kind: function
-status: probable
-summary: 'Advances a horizontal BG2 wipe transition: blanks background columns one by one while scrolling
-  BG2, until the scroll reaches 120px.'
+status: confirmed
+summary: 'Advances a horizontal BG2 transition: copies background tiles while scrolling BG2 by 12px per
+  call, up to 120px.'
 interface: (r0 unused/r5 = effect state struct) -> r0 = new BG2 scroll X; Z set iff scroll == 0x78 (wipe
   finished)
 details: 'Uses a per-effect struct: byte +2 is an init/state flag (set to 4 on first call), +0x38 is the
@@ -11,7 +11,13 @@ details: 'Uses a per-effect struct: byte +2 is an init/state flag (set to 4 on f
   index into the 32x32 tile block. Each iteration calls CopyBackgroundTiles(col, 0, tileBlock=3, tileIds=byte_802B024
   (60 zero tiles), jSize=1, iSize=0x14), writing blank tiles as a full 20-tile-tall column. The number
   of columns per call alternates 1/2 based on bit 2 of the incremented scroll value. The new scroll value
-  is written to toolkit->RenderInfo->BG2ScrollX and returned so callers can test for the 0x78 endpoint.'
+  is written to toolkit->RenderInfo->BG2ScrollX and returned so callers can test for the 0x78 endpoint.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: blanks background columns;
+  one by one.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -29,6 +35,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802AFD4
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_wipeBg2Columns
+  result: 5 predictions held on every call that met their condition (10 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_vm_1 1 2 3; scn_vm_2 1 2 3 4 5; scn_vm_pc 4 5
+  predictions:
+  - when: RenderInfo.BG2ScrollX < 0x78
+    then: after(RenderInfo.BG2ScrollX) > RenderInfo.BG2ScrollX and after(RenderInfo.BG2ScrollX) <= 0x78
+    round: 2
+  - when: RenderInfo.BG2ScrollX <= 0x6c
+    then: after(RenderInfo.BG2ScrollX) == RenderInfo.BG2ScrollX + 12
+    round: 2
+  - when: RenderInfo.BG2ScrollX < 0x70
+    then: calls(CopyBackgroundTiles) in [1, 2]
+    round: 2
+  - when: '1'
+    then: out(r0) == after(RenderInfo.BG2ScrollX)
+    round: 2
+  - when: '1'
+    then: out(Z) == (out(r0) == 0x78)
+    round: 2
 open_questions:
 - callers' code not shown, so the exact transition context (area warp vs cutscene) and how they test the
   0x78 condition are unconfirmed
@@ -45,5 +77,11 @@ changes:
   what: rename sub_802AFD4 -> ow_wipeBg2Columns
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances a horizontal BG2 wipe transition: blanks background columns one by one while
+    scrolling BG2, until the scroll reaches 120px.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802AFD4

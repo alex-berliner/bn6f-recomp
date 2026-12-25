@@ -1,28 +1,56 @@
 name: riskyHoneyObject_init_80D30F4
 address: '0x080D30F4'
 kind: function
-status: probable
-summary: Sets up a risky honey object when it appears. It loads the sprite and collision, then either starts it
-  moving in its facing direction or, if loading fails, spawns an effect and frees the object.
+status: confirmed
+summary: 'Sets up a battle object when it appears: loads its sprite, creates its collision data and starts
+  it moving in its facing direction.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: risky honey; if loading
+  fails, spawns an effect and frees the object.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function places the object from its panels, then calls the sprite and collision loader. If that returns
-    0, it spawns an effect object at the offset 0x34 position and calls object_freeMemory, so the object is removed.
+  detail: The function places the object from its panels, then calls the sprite and collision loader.
+    If that returns 0, it spawns an effect object at the offset 0x34 position and calls object_freeMemory,
+    so the object is removed.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On success it sets flag bit 2, sets hit effect 4, applies a palette from Param1, and loads two ExtraVars
-    values from a table indexed by Param1. It then sets XVelocity to the table value times object_getFrontDirection,
+  detail: On success it sets flag bit 2, sets hit effect 4, applies a palette from Param1, and loads two
+    ExtraVars values from a table indexed by Param1. It then sets XVelocity to the table value times object_getFrontDirection,
     and sets CurState to the update state.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is riskyHoneyObject_80D30D0, which is not documented here, so the exact trigger for setup
-    is not known from context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_init_80D30F4' bn6f | grep -v '// symdb:'
+  detail: The only caller is riskyHoneyObject_80D30D0, which is not documented here, so the exact trigger
+    for setup is not known from context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_init_80D30F4' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check riskyHoneyObject_init_80D30F4
+  result: 4 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1; scn_c11_4 1; scn_c12_2 1; scn_w4b_r9_c113 1; scn_w4b_r9_c122 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_createCollisionData) == 1
+    round: 1
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).XVelocity) != 0 and calls(object_getFrontDirection) >= 1
+    round: 1
+  - when: calls(object_freeMemory) == 0 and result(object_getFrontDirection,0) == 1
+    then: signed(after(BattleObject(r5).XVelocity),32) > 0
+    round: 1
 open_questions:
-- The timer is set by a division (svc 6) of 0x280000 by the table speed value, so the units of Timer2 are unclear.
-  The meaning of the table values and of the effect type spawned on failure is also unknown.
+- The timer is set by a division (svc 6) of 0x280000 by the table speed value, so the units of Timer2
+  are unclear. The meaning of the table values and of the effect type spawned on failure is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +58,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets up a risky honey object when it appears. It loads the sprite and collision, then
+    either starts it moving in its facing direction or, if loading fails, spawns an effect and frees the
+    object.'
+  where: recomp
+  tool: tools/func_claims.py promote

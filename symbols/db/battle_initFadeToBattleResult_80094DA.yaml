@@ -3,8 +3,9 @@ address: '0x080094DA'
 kind: function
 previous_names:
 - sub_80094DA
-status: probable
-summary: Drives a battle-end fade-out and hands off to the post-battle state when the fade finishes.
+status: confirmed
+summary: Battle sub-phase that starts a screen fade once and, when the fade is no longer active, changes
+  the battle state index.
 interface: (no input registers from caller) -> r0 = fade colour slot (1 or 4) on the first entry, nothing
   afterwards ; sets oBattleState_Unk_03 and oBattleState_StateIndex
 details: "Called every frame while the battle main loop sits in battle state Index_00 = 8 (the comment\
@@ -19,7 +20,9 @@ details: "Called every frame while the battle main loop sits in battle state Ind
   \ objects, and 8 is stored into\n  oBattleState_StateIndex to switch the battle main state machine into\
   \ the post-fade handler.\ndetails: |\n  The two constant ranges (0x173-0x17e NameIDs and the high-nibble\
   \ check of Unk_1f) suggest the\n  early branch only triggers for a particular family of opponent actors\
-  \ (the NameIDs correspond\n  to specific Navi/virus entries).\n"
+  \ (the NameIDs correspond\n  to specific Navi/virus entries).\n\nRead from the code, not shown by the\
+  \ recorded calls tested on 2026-12-25: battle-end; the fade is a fade-out; the state handed off to is\
+  \ the post-battle one.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -47,6 +50,33 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initFadeToBattleResult_80094DA
+  result: 5 predictions held on every call that met their condition (22 different calls from 13 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 37; beastsp_r2b 253; beastsp_r6 1 2 4; scn_c11_7 1; scn_hp_r11_falzar 1; scn_st_r11_gs
+    1 17; scn_w4b_r9_c111 1 2 17; scn_w4b_r9_c122 1 2 17; scn_w4m_cs_ug 1 17; scn_w4p_cs2 1; scn_w4p_cs4
+    1; scn_w4p_cs5 1; story8 1 2
+  predictions:
+  - when: BattleState.SubPhaseInitFlag == 0
+    then: calls(SetScreenFade) == 1
+    round: 1
+  - when: BattleState.SubPhaseInitFlag == 0
+    then: out(r0) in [1, 4]
+    round: 1
+  - when: BattleState.SubPhaseInitFlag == 0
+    then: after(BattleState.SubPhaseInitFlag) != 0
+    round: 1
+  - when: BattleState.SubPhaseInitFlag != 0 and result(IsScreenFadeActive, 0) == 0
+    then: changed(BattleState.StateIndex)
+    round: 1
+  - when: BattleState.SubPhaseInitFlag != 0 and result(IsScreenFadeActive, 0) != 0
+    then: unchanged(BattleState.StateIndex)
+    round: 1
 open_questions:
 - Which specific opponent NameIDs 0x173..0x17e gate the alternate fade colour, and what Unk_1f's
 - high nibble semantically represents; the comment "trigger sub_8007B80 via battle_main_8007800"
@@ -62,3 +92,8 @@ changes:
   what: rename sub_80094DA -> battle_initFadeToBattleResult_80094DA
   where: bn6f 57429803
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Drives a battle-end fade-out and hands off to the post-battle state when the fade finishes.'
+  where: recomp
+  tool: tools/func_claims.py promote

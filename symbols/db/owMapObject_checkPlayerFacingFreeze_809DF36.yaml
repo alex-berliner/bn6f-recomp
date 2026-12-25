@@ -3,8 +3,8 @@ address: '0x0809DF36'
 kind: function
 previous_names:
 - sub_809DF36
-status: probable
-summary: Reads the player's frozen-animation byte from eStruct200ace0 and returns its current value.
+status: confirmed
+summary: Returns the current value of the first byte of eStruct200ace0 without changing memory.
 interface: () -> r0 = byte at eStruct200ace0+0 ; clobbers r7
 details: "- The function pushes lr then loads r7 from the literal pool entry `eStruct200ace0`.\n  - It\
   \ jumps into a tiny trampoline (`loc_809DF3A`) that loads `ldrb r0, [r7]` and `pop {pc}` to return that\
@@ -15,17 +15,18 @@ details: "- The function pushes lr then loads r7 from the literal pool entry `eS
   \ only r7 is destroyed and r0 holds the return value.\n  - All captured call sites share `r3 = 0x020047cc`\
   \ (likely the OWPlayerObject pointer) and return `r0 = 1` with the Z bit still set, suggesting the byte\
   \ is being treated as a boolean (`!= 0`) by the caller.\n  - No callees; this is a leaf helper assembled\
-  \ next to its only caller.\n"
+  \ next to its only caller.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ that the byte is the player's frozen-animation byte.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `owMapObject_checkPlayerFacingFreeze_809DF36:` `push {lr}` followed by `ldr r7, off_809DF40` with `off_809DF40 = eStruct200ace0`
-    (`asm/ow_player.s:1859`). - `loc_809DF3A:` `ldrb r0, [r7]; pop {pc}` — the entire body is a byte load
-    from that pointer returned in r0. - Sits in `ow_player.s`, consistent with reading a field of the
-    overworld player state block. - Captured invocations all show entry `r3 = 0x020047cc` (OW player object
-    slot) and exit `r0 = 0x01` with Z flag set, matching a "is-fixed?" boolean read. - S200ace0 definition
-    places the natural candidate at offset 0x02 (`owPlayerFixedAnimationSelect_02`), one byte wide, matching
-    the `ldrb` semantics.'
+  detail: '- `owMapObject_checkPlayerFacingFreeze_809DF36:` `push {lr}` followed by `ldr r7, off_809DF40`
+    with `off_809DF40 = eStruct200ace0` (`asm/ow_player.s:1859`). - `loc_809DF3A:` `ldrb r0, [r7]; pop
+    {pc}` — the entire body is a byte load from that pointer returned in r0. - Sits in `ow_player.s`,
+    consistent with reading a field of the overworld player state block. - Captured invocations all show
+    entry `r3 = 0x020047cc` (OW player object slot) and exit `r0 = 0x01` with Z flag set, matching a "is-fixed?"
+    boolean read. - S200ace0 definition places the natural candidate at offset 0x02 (`owPlayerFixedAnimationSelect_02`),
+    one byte wide, matching the `ldrb` semantics.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0809DF36
@@ -41,6 +42,23 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, story1, story2,
     story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMapObject_checkPlayerFacingFreeze_809DF36
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r6 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1; story8
+    1
+  predictions:
+  - when: '1'
+    then: out(r0) == u8(eStruct200ace0)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - The exact field name — `S200ace0` is small and contains several 1-byte slots around offset 0x02 (the
   doc comment says `owPlayerFixedAnimationSelect_02` but the field used could be a neighbour such as `fixOWPlayerAnim_15`);
@@ -58,3 +76,9 @@ changes:
   what: rename sub_809DF36 -> owMapObject_checkPlayerFacingFreeze_809DF36
   where: bn6f 06d70503
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reads the player''s frozen-animation byte from eStruct200ace0 and returns its current
+    value.'
+  where: recomp
+  tool: tools/func_claims.py promote

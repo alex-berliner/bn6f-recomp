@@ -1,10 +1,13 @@
 name: battleObject_spawnType3AndInit_80D75D4
 address: '0x080D75D4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_spawnType3AndInit_80D75D4. Spawns type 3 battle object 0x92 using
-  the caller''s setup and spawn arguments. If a slot was free, it fills in the base battle-object fields
-  with the caller''s object as parent.'
+  the caller''s spawn arguments, and records the caller''s object as the new object''s parent.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: If a slot was free
+  (the failure case is not shown); it fills in the base battle-object fields (beyond the parent pointer).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -43,6 +46,26 @@ evidence:
     which fits a spawn-and-initialize helper.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnType3AndInit_80D75D4
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1; scn_c11_4 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x92
+    round: 1
+  - when: '1'
+    then: arg(object_spawnType3, 1) == r1 and arg(object_spawnType3, 2) == r2 and arg(object_spawnType3,
+      3) == r3
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).RelatedObject1Ptr) == r5
+    round: 1
 open_questions:
 - What object type 0x92 represents and what sub_80EE66E spawns through this wrapper.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -65,5 +88,12 @@ changes:
   what: rename sub_80D75D4 -> battleObject_spawnType3AndInit_80D75D4
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_spawnType3AndInit_80D75D4. Spawns type 3 battle object 0x92
+    using the caller''s setup and spawn arguments. If a slot was free, it fills in the base battle-object
+    fields with the caller''s object as parent.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D75D4

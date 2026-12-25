@@ -3,8 +3,9 @@ address: '0x0813B7EC'
 kind: function
 previous_names:
 - sub_813B7EC
-status: probable
-summary: Copies 0x31 bytes of chip/buster data from a beastSP buffer (r7) into a battle object (r4).
+status: confirmed
+summary: Copies 0x31 bytes from the source at r7 into the RAM buffer at r4 (such as the one at 0x2009F00),
+  using CopyBytes.
 interface: (r0=r7=src buffer ptr, r1=r4=dest battle object ptr, r2=0x31) -> side effects only
 details: "Tail-end helper of the beastSP/custom-slot logic. The function does not read its incoming r0/r1\n\
   \  from r0/r1 directly; instead it takes the pointers from callee-saved registers r7 (source) and\n\
@@ -15,7 +16,10 @@ details: "Tail-end helper of the beastSP/custom-slot logic. The function does no
   \ returns in r1 the source pointer (which is how the contract\n  explains the `out=['r1']` value), and\
   \ the original capture traces show exit r0 with C set\n  (NS-C-Z) because CopyBytes leaves the Thumb\
   \ carry flag from its final loop iteration; the\n  function itself is functionally void for the caller,\
-  \ which is why it restores lr via\n  `pop {pc}` instead of `bx lr`.\n"
+  \ which is why it restores lr via\n  `pop {pc}` instead of `bx lr`.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Copies 0x31 bytes of chip/buster data from a beastSP buffer (r7) into\
+  \ a battle object (r4).\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ the data is beast SP chip/buster data; the source can be in ROM.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -42,6 +46,32 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_copyBeastSpChipData_813B7EC
+  result: 4 predictions held on every call that met their condition (7 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 3038 7887; beastsp_r6 1; beastsp_r9 2842; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1;
+    scn_w4b_r9_c122 1
+  predictions:
+  - when: '1'
+    then: after(u8(r4)) == u8(r7) and after(u32(r4 + 0x10)) == u32(r7 + 0x10) and after(u8(r4 + 0x30))
+      == u8(r7 + 0x30)
+    round: 2
+  - when: '1'
+    then: unchanged(u8(r4 + 0x31)) and stores() <= 0x31
+    round: 2
+  - when: '1'
+    then: calls(CopyBytes) == 1 and arg(CopyBytes, 0) == r7 and arg(CopyBytes, 1) == r4 and arg(CopyBytes,
+      2) == 0x31
+    round: 2
+  - when: '1'
+    then: r4 >= 0x02000000 and r4 < 0x04000000
+    round: 2
 open_questions:
 - What kind of object exactly lives at the r4 destination (T1 BattleObject, BeastObject, or
 - beastSP slot wrapper) and whether the 0x31 bytes cover AIData/NaviStats rather than just
@@ -58,3 +88,9 @@ changes:
   what: rename sub_813B7EC -> battleObject_copyBeastSpChipData_813B7EC
   where: bn6f 1bd2afd1
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Copies 0x31 bytes of chip/buster data from a beastSP buffer (r7) into a battle object
+    (r4).'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,7 +1,7 @@
 name: object_chipNameDisplayUpdate
 address: '0x080E7C1C'
 kind: function
-status: probable
+status: confirmed
 summary: State-machine update for a battle object that dims the screen, shows a chip name, waits, then
   restores the screen.
 interface: (r5 = battle object, r0 unused on entry) -> dispatches to handler for [r5,#oBattleObject_CurAction];
@@ -23,6 +23,37 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E7C1C
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_chipNameDisplayUpdate
+  result: 6 predictions held on every call that met their condition (18 different calls from 3 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: scn_c11_5 1 2 18 19 78 79 138 139; scn_c12_2 18 19 78 79 138 139; scn_w4b_r9_c122 1 2 18 78
+  predictions:
+  - when: '1'
+    then: BattleObject(r5).CurAction % 4 == 0 and unchanged(BattleObject(r5).CurState)
+    round: 2
+  - when: '1'
+    then: calls(object_dimScreen) == (BattleObject(r5).CurAction == 0)
+    round: 2
+  - when: '1'
+    then: calls(object_drawChipName) == (BattleObject(r5).CurAction == 4)
+    round: 2
+  - when: BattleObject(r5).CurAction == 8 and BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer
+      > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurAction)
+      == 8
+    round: 2
+  - when: BattleObject(r5).CurAction == 8 and BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) == 59 and after(BattleObject(r5).PhaseInitialized) != 0
+    round: 2
+  - when: calls(object_undimScreen) > 0
+    then: BattleObject(r5).CurAction >= 8
+    round: 2
 coverage:
 - chips
 open_questions:
@@ -39,5 +70,9 @@ changes:
   what: rename sub_80E7C1C -> object_chipNameDisplayUpdate
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E7C1C

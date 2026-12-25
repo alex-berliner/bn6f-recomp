@@ -1,14 +1,21 @@
 name: clearWordIfNonNull
 address: '0x080FCF9C'
 kind: function
-status: probable
-summary: Null-safe helper that writes 0 through a pointer (clears a flag/word) if the pointer is non-null.
+status: confirmed
+summary: Helper that writes 0 to the word at the pointer passed in r0 (clears a flag/word), leaving r0
+  unchanged.
 interface: (r0 = pointer to word, or NULL) -> if r0 != 0, *r0 = 0; r0 unchanged, no meaningful return
 details: 'Tests r0 against itself (tst r0, r0); if the pointer is null it returns immediately, otherwise
   it stores 0 (mov r1, #0; str r1, [r0]) to the addressed 32-bit word. This is a classic defensive ''clear
   if set'' utility used to zero a flag, counter, or request field without risking a NULL write. Nothing
   else is touched and no callee is invoked. The exact meaning of the cleared word depends on the callers,
-  none of which are documented here.'
+  none of which are documented here.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Null-safe; if the pointer
+  is non-null.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -24,6 +31,22 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FCF9C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check clearWordIfNonNull
+  result: 2 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: scn_w4b_r9_c111 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1; scn_w4b_r9_tier 1
+  predictions:
+  - when: r0 != 0
+    then: after(u32(r0)) == 0 and stores() <= 4
+    round: 1
+  - when: '1'
+    then: out(r0) == r0
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -39,5 +62,11 @@ changes:
   what: rename sub_80FCF9C -> clearWordIfNonNull
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Null-safe helper that writes 0 through a pointer (clears a flag/word) if the pointer
+    is non-null.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FCF9C

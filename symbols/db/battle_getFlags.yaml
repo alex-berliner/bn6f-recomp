@@ -2,7 +2,7 @@ name: battle_getFlags
 address: '0x0800A2F0'
 kind: function
 previous_names: []
-status: probable
+status: confirmed
 summary: Return the halfword at oBattleState_Unk_32 of the battle state.
 interface: () -> r0 = battle state halfword 0x32
 evidence:
@@ -13,8 +13,8 @@ evidence:
   - bn6f/asm/asm00_1.s:15235
 - method: readable-c
   date: '2026-10-08'
-  detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks (captured
-    calls + random inputs), then reviewed against the assembly and integrated by Claude.
+  detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks
+    (captured calls + random inputs), then reviewed against the assembly and integrated by Claude.
   refs:
   - cport/src/game/battle_helpers.c
 - method: difftest
@@ -26,10 +26,12 @@ evidence:
   result: 'ok: 2000 trials, 0 failures, 1997 out-of-domain'
 - method: difftest
   date: '2026-10-08'
-  detail: Readable vs lifted on calls captured from the original (tools/convert/capture.sh on the recorded routes).
+  detail: Readable vs lifted on calls captured from the original (tools/convert/capture.sh on the recorded
+    routes).
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/story1.trace 0 9700 40 battle_getFlags
 
-    (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build/repro/snaps/battle_getFlags battle_getFlags)'
+    (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build/repro/snaps/battle_getFlags
+    battle_getFlags)'
   result: 'ok: 40 snapshots, 40 runs, 0 failures, 0 out-of-domain'
 - method: cpu-oracle
   date: '2026-10-08'
@@ -67,10 +69,27 @@ evidence:
   result: 8/8 routes OK, 116/116 battles at recomp b86ffb0 (2026-10-08)
 - method: coverage
   date: '2026-10-08'
-  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story2; lockstep checks it there.'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story2; lockstep checks
+    it there.'
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_getFlags
+  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
+  predictions:
+  - when: '1'
+    then: out(r0) == BattleState.BattleStateFlags
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/battle_helpers.c
@@ -80,6 +99,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f d722c690
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/battle_helpers.c
 coverage:
 - battle
@@ -108,8 +131,8 @@ signature:
   - 'contract (lifter, refined): may read nothing; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
   - 'result: captures at exit: r0 int 0x0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:61bfec1796162d50

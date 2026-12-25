@@ -1,17 +1,22 @@
 name: battle_testEntityStateFlag
 address: '0x0804691A'
 kind: function
-status: probable
-summary: Returns the first byte (a state/active flag) of the 0x58-byte entry indexed by r0 in the array
-  at byte_2011860, as a Z-flag boolean test
+status: confirmed
+summary: Returns the first byte of the 0x58-byte entry indexed by r0 in the array at byte_2011860, setting
+  the Z flag when that byte is zero.
 interface: (r0 = index into byte_2011860 array) -> r0 = byte value; Z set if byte == 0 (mov pc, lr preserves
   flags)
-details: Loads the base byte_2011860, computes base + r0*0x58 with a multiply, and reads the entry's byte
-  at offset 0. It returns via 'mov pc, lr' after 'tst r0, r0', deliberately keeping the Z flag so callers
-  branch on whether the flag byte is zero. The 0x58-byte stride suggests a table of fixed-size records
-  (one per battle entity or task slot) whose first byte is a status/active flag. The caller (a battle
-  main-loop function that also dispatches AI and updates sprite graphics) tests entry 3 and, if the flag
-  is nonzero, calls sub_811E744. No writes are performed; it is a pure read-and-test helper.
+details: 'Loads the base byte_2011860, computes base + r0*0x58 with a multiply, and reads the entry''s
+  byte at offset 0. It returns via ''mov pc, lr'' after ''tst r0, r0'', deliberately keeping the Z flag
+  so callers branch on whether the flag byte is zero. The 0x58-byte stride suggests a table of fixed-size
+  records (one per battle entity or task slot) whose first byte is a status/active flag. The caller (a
+  battle main-loop function that also dispatches AI and updates sprite graphics) tests entry 3 and, if
+  the flag is nonzero, calls sub_811E744. No writes are performed; it is a pure read-and-test helper.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a state/active flag.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -26,6 +31,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0804691A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-045129'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_testEntityStateFlag
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == u8(byte_2011860 + r0 * 0x58)
+    round: 1
+  - when: '1'
+    then: out(Z) == (u8(byte_2011860 + r0 * 0x58) == 0)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - What structure the 0x58-byte records at byte_2011860 actually are (entity slots vs. task/message slots)
 - The exact meaning of the offset-0 flag byte and what sub_811E744 does when it is set
@@ -41,5 +65,11 @@ changes:
   what: rename sub_804691A -> battle_testEntityStateFlag
   where: bn6f 3e7e443d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns the first byte (a state/active flag) of the 0x58-byte entry indexed by r0 in
+    the array at byte_2011860, as a Z-flag boolean test'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_804691A

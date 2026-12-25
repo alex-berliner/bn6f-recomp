@@ -1,7 +1,7 @@
 name: copy_reverse7x7Grid
 address: '0x0813B818'
 kind: function
-status: probable
+status: confirmed
 summary: Copies a 49-byte 7x7 grid from [r7] to [r4] in reversed order (180-degree flip).
 interface: (r4 = dest buffer (49 bytes), r7 = source cursor) -> writes 49 bytes to r4; r7 advanced past
   source; no return value
@@ -22,6 +22,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0813B818
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check copy_reverse7x7Grid
+  result: 4 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r6 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs5 1
+  predictions:
+  - when: r4 + 49 <= r7 or r7 + 49 <= r4
+    then: after(u8(r4)) == u8(r7 + 48) and after(u8(r4 + 48)) == u8(r7)
+    round: 1
+  - when: r4 + 49 <= r7 or r7 + 49 <= r4
+    then: after(u8(r4 + 1)) == u8(r7 + 47) and after(u8(r4 + 24)) == u8(r7 + 24) and after(u8(r4 + 6))
+      == u8(r7 + 42)
+    round: 1
+  - when: '1'
+    then: out(r7) == r7 + 49
+    round: 1
+  - when: '1'
+    then: stores() <= 49
+    round: 1
 open_questions:
 - What 7x7 byte grid this flips (tile, minimap, dungeon chunk, etc.) and which subsystem owns r4's buffer
 - Which functions call it and what they do with the reversed copy, which would give a game-terms name
@@ -37,5 +60,9 @@ changes:
   what: rename sub_813B818 -> copy_reverse7x7Grid
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_813B818

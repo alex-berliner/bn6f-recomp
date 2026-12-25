@@ -3,9 +3,9 @@ address: '0x0814E1E8'
 kind: function
 previous_names:
 - sub_814E1E8
-status: probable
-summary: One-shot update routine that bumps the battle object's element index and marks the routine as
-  finished
+status: confirmed
+summary: 'Music-track pitch-bend command: reads the next byte of the track''s command stream (track in
+  r1), stores it minus 0x40 at track+0x0E and ORs 0x0C into the track''s flag byte. Returns with r0 preserved.'
 interface: (r0 = BattleObject*, r1 = AIData*) -> r0 = BattleObject* ; sets Element, ORs flags, returns
   same BattleObject
 details: "Called as the handler of a battle object's update routine when a routine finishes (lifts a routine\
@@ -18,20 +18,23 @@ details: "Called as the handler of a battle object's update routine when a routi
   \  Function is a `bx r12` tail-call — r12 was saved as `lr` at entry, so it returns to the caller's\
   \ saved LR (the LR captured in the traces is 0x0814e36d, one of the routine dispatchers).\n  All high\
   \ registers r4–r11 are preserved by convention; the contract lists only them as live-out, and `out`\
-  \ does not include r0/r1, meaning the caller already knows r0/r1 are still the BattleObject and AIData.\n"
+  \ does not include r0/r1, meaning the caller already knows r0/r1 are still the BattleObject and AIData.\n\
+  \nThe summary before the check on recorded calls (2026-12-25): One-shot update routine that bumps the\
+  \ battle object's element index and marks the routine as finished\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `mov r12, lr` then `bx r12` (battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 prologue/epilogue) shows this is invoked through
-    a `blx r12` dispatch from the routine runner, with r0=object and r1=AIData. - `bl battleObject_runUpdateRoutineAndAdvancePC_814E0D0`
-    is the only callee; that helper bumps the routine PC by 0x40 (`sub r3, #0x40` on return), explaining
-    the `-0x40` here. - `strb r3, [r1,#0xe]` writes the decremented value to the AIData byte 0xe (`Element`/Unk_0e).
-    - `ldrb r3, [r1]` then `orr r3, #0xc` then `strb r3, [r1]` ORs 0x0C into the first byte of the AIData,
-    flipping the two low bits of the AIState/status byte; in context this flags the routine as completed.
-    - All captured traces have r1 ∈ {0x02008028, 0x02008078, 0x02007f38}, the AIData pools whose first
-    byte changes value across calls but always ends with bits 0x4 and 0x8 set after this routine runs
-    (e.g. snap_story2_13 ends `...00 00 00 00 00 f0 02 75 20 4b` vs entry `00 00 00 00 00 00`). - r0 always
-    returns to 0x02010890 (the BattleObject pointer), and the caller 0x0814e36d reads r0 to continue iterating.'
+  detail: '- `mov r12, lr` then `bx r12` (battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8 prologue/epilogue)
+    shows this is invoked through a `blx r12` dispatch from the routine runner, with r0=object and r1=AIData.
+    - `bl battleObject_runUpdateRoutineAndAdvancePC_814E0D0` is the only callee; that helper bumps the
+    routine PC by 0x40 (`sub r3, #0x40` on return), explaining the `-0x40` here. - `strb r3, [r1,#0xe]`
+    writes the decremented value to the AIData byte 0xe (`Element`/Unk_0e). - `ldrb r3, [r1]` then `orr
+    r3, #0xc` then `strb r3, [r1]` ORs 0x0C into the first byte of the AIData, flipping the two low bits
+    of the AIState/status byte; in context this flags the routine as completed. - All captured traces
+    have r1 ∈ {0x02008028, 0x02008078, 0x02007f38}, the AIData pools whose first byte changes value across
+    calls but always ends with bits 0x4 and 0x8 set after this routine runs (e.g. snap_story2_13 ends
+    `...00 00 00 00 00 f0 02 75 20 4b` vs entry `00 00 00 00 00 00`). - r0 always returns to 0x02010890
+    (the BattleObject pointer), and the caller 0x0814e36d reads r0 to continue iterating.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0814E1E8
@@ -47,6 +50,29 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: after(u8(r1 + 0x0E)) == (u8(u32(r1 + 0x40)) - 0x40) & 0xFF
+    round: 2
+  - when: '1'
+    then: after(u8(r1)) == u8(r1) | 0x0C
+    round: 2
+  - when: '1'
+    then: after(u32(r1 + 0x40)) == u32(r1 + 0x40) + 1
+    round: 2
+  - when: '1'
+    then: out(r0) == r0
+    round: 2
 open_questions:
 - Which exact AI state byte is being OR'd — the caller's frame suggests `[r1]` is the AIState pointer
   (the function below `battleObject_runUpdateRoutineAndAdvancePC` likely walks a sub-state). Whether 0xC
@@ -63,6 +89,12 @@ changes:
   what: rename sub_814E1E8 -> battleObject_removeElementAndFlagFromUpdateRoutine_814E1E8
   where: bn6f dfa12bf8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: One-shot update routine that bumps the battle object''s element index and marks the routine
+    as finished'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:694053728a6df767
   range: 0x0814E1E8-0x0814E1FC

@@ -3,7 +3,7 @@ address: '0x080C57F4'
 kind: function
 previous_names:
 - sub_80C57F4
-status: probable
+status: confirmed
 summary: Initialiser for an aura-style battle object — loads its sprite, sets palette, creates collision
   data and hands off to the per-frame aura update.
 interface: (r5 = battle object) -> void ; returns r5/r8/r10 alive
@@ -74,6 +74,31 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_auraInit_80C57F4
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_auraInit_80C57F4
+  result: 5 predictions held on every call that met their condition (8 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 11; beastsp_r2a 1; beastsp_r2b 1 2 3; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setPalette) >= 1
+    round: 1
+  - when: '1'
+    then: calls(object_createCollisionData) >= 1
+    round: 1
+  - when: result(object_createCollisionData, 0) != 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: result(object_createCollisionData, 0) != 0
+    then: calls(battleObject_auraUpdateOrDestroy_80C5886) == 1
+    round: 1
 open_questions:
 - The precise sprite type/palette meaning (sprite id 0x80, sub-id 0x10, table 0x17) and the BattleObject
   "aura" identity (which chip/object this represents) can't be recovered from the asm alone; matching
@@ -89,3 +114,7 @@ changes:
   what: rename sub_80C57F4 -> battleObject_auraInit_80C57F4
   where: bn6f f491ae79
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

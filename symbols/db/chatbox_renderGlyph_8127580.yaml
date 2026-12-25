@@ -3,8 +3,8 @@ address: '0x08127580'
 kind: function
 previous_names:
 - sub_8127580
-status: probable
-summary: Renders one glyph chunk into the chatbox/text tile area at a given palette offset.
+status: confirmed
+summary: Renders chatbox glyph graphics through renderTextGfx.
 interface: '(r0 = glyphIndex, r1 = paletteOffset, r2 = VRAM tile dest, r3 = toolkit text renderer state,
   r4..r7/r10/lr = toolkit live) -> r0 = 0xB or 0x4 (sub-renderer return) ; side effect: text-gfx base
   ptr published via renderTextGfx_8045F8C, plus tile write into r2+r1/r0 region'
@@ -21,7 +21,8 @@ details: "Tiny thunk that just rearranges the five caller-supplied arguments and
   \ returns 4 = \"no more chars\").\n  Used both by battle_renderChipSlots_81275C8 (chip slot render,\
   \ three calls with palette\n  offsets 0x000 / 0x400 / 0x800, r0 = glyph index, r2 = 0x06009000 BG tile\
   \ dest) and by\n  sub_8127718 / sub_8127788 (chatbox per-glyph render during text streaming, r2 typically\n\
-  \  0x0600A000 tile dest).\n"
+  \  0x0600A000 tile dest).\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ one glyph chunk; into the chatbox/text tile area; at a given palette offset.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -50,6 +51,25 @@ evidence:
 
     '
   result: beastsp, menus3, story2
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_renderGlyph_8127580
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; story2 1
+  predictions:
+  - when: '1'
+    then: stores() > 0
+    round: 1
+  - when: '1'
+    then: calls(renderTextGfx_8045F8C) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) in [0xb, 4]
+    round: 1
 open_questions:
 - Whether the constant in r4 (`r4 + paletteOffset`) really is meant to be the per-call destination offset
   rather than a separate text-renderer slot id; reading the body of renderTextGfx_8045F8C would settle
@@ -65,3 +85,8 @@ changes:
   what: rename sub_8127580 -> chatbox_renderGlyph_8127580
   where: bn6f 57a30947
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Renders one glyph chunk into the chatbox/text tile area at a given palette offset.'
+  where: recomp
+  tool: tools/func_claims.py promote

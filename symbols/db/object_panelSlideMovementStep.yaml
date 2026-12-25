@@ -1,12 +1,11 @@
 name: object_panelSlideMovementStep
 address: '0x080CE932'
 kind: function
-status: probable
-summary: 'Per-frame update for a battle object sliding horizontally panel-by-panel: it advances X until
-  it crosses into the next panel, then re-syncs grid/collision, and once the configured panel count is
-  exhausted it hands control to the next action.'
+status: confirmed
+summary: 'Per-frame update for a battle object sliding horizontally across panels: it adds XVelocity to
+  X, updates its Timer and keeps it in step with the panel grid.'
 interface: (r5 = battle object ptr, implied) -> updates oBattleObject fields in place; r0 clobbered
-details: Runs as an object state-machine step. Each frame it adds oBattleObject_XVelocity to oBattleObject_X
+details: 'Runs as an object state-machine step. Each frame it adds oBattleObject_XVelocity to oBattleObject_X
   and, via convertXYToPanelXY, checks whether the object has entered a new column; on crossing it updates
   PanelX in both the object and its CollisionDataPtr and re-registers collision region 1. A countdown
   Timer (reset to 8 frames) gates the panel snap via object_setCoordinatesFromPanels, and a counter in
@@ -15,6 +14,13 @@ details: Runs as an object state-machine step. Each frame it adds oBattleObject_
   flag); then if Param2 != 1 it computes Param3 - remaining as a new value stored at ExtraVars+0xc, sets
   CurAction = 4 and phase = 0 to transition to the next behavior, whereas Param2 == 1 instead calls sub_80E8612
   on the related object with (Param3 - remaining, remaining).
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object sliding
+  horizontally panel-by-panel: it advances X until it crosses into the next panel, then re-syncs grid/collision,
+  and once the configured panel count is exhausted it hands control to the next action.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +39,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CE932
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_panelSlideMovementStep
+  result: 5 predictions held on every call that met their condition (18 different calls from 7 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r6 1 4 8 16; scn_n_r11_ai3 8 16; scn_n_r11_ai4 1 8; scn_n_r11_ai5 8; scn_n_r11_aib 1
+    4 16; scn_n_r11_aie 1 4 8 16; scn_w5b_r9_yoyo 22 44
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) % 4294967296
+    round: 2
+  - when: '1'
+    then: unchanged(BattleObject(r5).YCoord)
+    round: 2
+  - when: '1'
+    then: changed(BattleObject(r5).Timer)
+    round: 2
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) + calls(convertXYToPanelXY_800E258) >= 1
+    round: 2
+  - when: after(BattleObject(r5).CurAction) != BattleObject(r5).CurAction
+    then: after(BattleObject(r5).CurPhase) == 0
+    round: 2
 open_questions:
 - Meaning of Param2/Param3 and the sub_80E8612 call in the Param2==1 branch (likely notifies a related
   object with remaining-travel data)
@@ -48,5 +81,13 @@ changes:
   what: rename sub_80CE932 -> object_panelSlideMovementStep
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a battle object sliding horizontally panel-by-panel: it advances
+    X until it crosses into the next panel, then re-syncs grid/collision, and once the configured panel
+    count is exhausted it hands control to the next action.; taken out as wrong against the assembly:
+    when the slide is done hands control to the next action'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CE932

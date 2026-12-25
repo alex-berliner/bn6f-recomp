@@ -1,27 +1,40 @@
 name: m4aSoundMain
 address: '0x0814E918'
 kind: function
-status: probable
+status: confirmed
 summary: Runs one frame of the m4a sound engine by calling SoundMain, then returns to the caller.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine pushes lr, calls SoundMain, pops the saved return address into r0 and returns through it.
-    It does no other work, so it is a pure pass-through to the sound engine's per-frame update.
+  detail: The routine pushes lr, calls SoundMain, pops the saved return address into r0 and returns through
+    it. It does no other work, so it is a pure pass-through to the sound engine's per-frame update.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: call_m4aSoundMain is described as the wrapper the VCount interrupt path uses to invoke the m4a per-frame
-    update, which matches a once-per-frame sound tick.
+  detail: call_m4aSoundMain is described as the wrapper the VCount interrupt path uses to invoke the m4a
+    per-frame update, which matches a once-per-frame sound tick.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'm4aSoundMain' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/libs.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check m4aSoundMain
+  result: 1 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: calls(SoundMain) == 1
+    round: 1
 readable_c: cport/src/game/libs.c
 open_questions:
-- The readable C adds a check of the engine ident word and a computed r3 value. Those details come from the lifted
-  code and were not cross-checked against the original assembly beyond the trampoline itself.
+- The readable C adds a check of the engine ident word and a computed r3 value. Those details come from
+  the lifted code and were not cross-checked against the original assembly beyond the trampoline itself.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +42,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

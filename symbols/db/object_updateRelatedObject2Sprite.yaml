@@ -1,15 +1,21 @@
 name: object_updateRelatedObject2Sprite
 address: '0x080E5700'
 kind: function
-status: probable
+status: confirmed
 summary: Advances the sprite animation of the object reachable via this->RelatedObject1Ptr->RelatedObject2Ptr
-  by calling object_updateSpriteTimestop on it if non-null.
+  by calling object_updateSpriteTimestop on it.
 interface: (r5 = battle object) -> r0 = result of object_updateSpriteTimestop; flags from that call
-details: Takes the battle object in r5 and reads its RelatedObject1Ptr (oBattleObject_RelatedObject1Ptr),
+details: 'Takes the battle object in r5 and reads its RelatedObject1Ptr (oBattleObject_RelatedObject1Ptr),
   then from that object reads RelatedObject2Ptr. If the resulting pointer is non-null, it calls object_updateSpriteTimestop
-  on it, advancing that linked object's sprite animation one frame unless paused or time-stopped. It is
-  essentially a sprite-tick helper that redirects the update from the current object to a dependent/attached
-  object. The r5 'this' convention is the standard battle-object calling convention.
+  on it, advancing that linked object''s sprite animation one frame unless paused or time-stopped. It
+  is essentially a sprite-tick helper that redirects the update from the current object to a dependent/attached
+  object. The r5 ''this'' convention is the standard battle-object calling convention.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if non-null (no recorded call
+  had a null RelatedObject2Ptr).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +36,26 @@ evidence:
     The summary is accurate, but the name ''updateRelatedObjectSprite'' is ambiguous about which related
     object (1 vs 2).; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updateRelatedObject2Sprite
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r5 2; beastsp_r6 1
+  predictions:
+  - when: '1'
+    then: calls(object_updateSpriteTimestop) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).RelatedObject2Ptr
+      != 0)
+    round: 1
+  - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).RelatedObject2Ptr != 0
+    then: arg(object_updateSpriteTimestop, 5) == BattleObject(BattleObject(r5).RelatedObject1Ptr).RelatedObject2Ptr
+    round: 1
+  - when: calls(object_updateSpriteTimestop) == 1
+    then: out(r0) == result(object_updateSpriteTimestop, 0)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -50,5 +76,11 @@ changes:
   what: rename sub_80E5700 -> object_updateRelatedObject2Sprite
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Advances the sprite animation of the object reachable via this->RelatedObject1Ptr->RelatedObject2Ptr
+    by calling object_updateSpriteTimestop on it if non-null.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E5700

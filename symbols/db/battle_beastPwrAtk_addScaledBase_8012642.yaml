@@ -3,9 +3,10 @@ address: '0x08012642'
 kind: function
 previous_names:
 - sub_8012642
-status: probable
-summary: 'Battle helper: add (baseDamage * beastOutMulti) to running total, with the multiplier clamped
-  to 5.'
+status: confirmed
+summary: 'Battle helper: adds a Beast Out multiple of baseDamage (r1), obtained with computeBeastDamageCap
+  and no more than 5 times it, to the running total in r0. Returns the new total in r0 and the added amount
+  in r1.'
 interface: (r0 = currentDamageTotal, r1 = baseDamage) -> r0 = currentDamageTotal + baseDamage * clamp(beastDamageCap,
   0, 5) ; r1 unchanged
 details: "- Saves lr, then pushes r0/r1 onto the stack so they survive the helper call (r0 = accumulated\
@@ -19,7 +20,10 @@ details: "- Saves lr, then pushes r0/r1 onto the stack so they survive the helpe
   \ slashcrossBPwrAtk_init_8011CD6, spoutcrossBPwrAtk_init_8011C5E, plus ~20 sub_8011xxx sub-spell initializers\
   \ whose names all \"XBPwrAtk_init\" / \"XAPwrAtk_init\"). Captured-call signatures (entry r0=0x14, r1=0xa,\
   \ exit r0=0x1e) match a typical \"running total += base * factor\" pattern: 14 + 10*1 = 0x1e when the\
-  \ beast cap is 1.\n"
+  \ beast cap is 1.\n\nThe summary before the check on recorded calls (2026-12-25): Battle helper: add\
+  \ (baseDamage * beastOutMulti) to running total, with the multiplier clamped to 5.\n\nRead from the\
+  \ code, not shown by the recorded calls tested on 2026-12-25: the multiplier is clamped to at most 5\
+  \ (no case above the limit is shown); the exact multiplier applied to baseDamage.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +49,30 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastPwrAtk_addScaledBase_8012642
+  result: 4 predictions held on every call that met their condition (7 different calls from 7 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1; scn_bx_dust 1; scn_r4_boss1 1; scn_w4b_bxa_tengu
+    5
+  predictions:
+  - when: r1 > 0 and r1 < 0x10000
+    then: ((out(r0) - r0) & 0xFFFFFFFF) % r1 == 0
+    round: 2
+  - when: '1'
+    then: calls(computeBeastDamageCap_801265A) == 1
+    round: 2
+  - when: r1 < 0x10000
+    then: ((out(r0) - r0) & 0xFFFFFFFF) <= 5 * r1
+    round: 2
+  - when: '1'
+    then: out(r1) == ((out(r0) - r0) & 0xFFFFFFFF)
+    round: 2
 open_questions:
 - Whether r0 is a *running* Damage total over all targets vs. something else (an AttackVars.Damage field
   would also fit); the unit is unclear from the captured calls alone, but every caller is a beast-power-attack
@@ -60,3 +88,9 @@ changes:
   what: rename sub_8012642 -> battle_beastPwrAtk_addScaledBase_8012642
   where: bn6f 9d86d495
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle helper: add (baseDamage * beastOutMulti) to running total, with the multiplier
+    clamped to 5.'
+  where: recomp
+  tool: tools/func_claims.py promote

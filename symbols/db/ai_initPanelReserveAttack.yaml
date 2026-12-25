@@ -1,21 +1,26 @@
 name: ai_initPanelReserveAttack
 address: '0x08110F36'
 kind: function
-status: probable
-summary: 'AI attack setup: reserves the panel under the acting object, then fills the AI attack vars with
-  version-dependent parameters and kicks off attack type 0xB.'
+status: confirmed
+summary: 'AI attack setup: reserves the panel under the acting object, fills the AI attack vars with parameters
+  and kicks off attack type 0xB.'
 interface: (r5 = battle object, r4 = AIData, r6 = AI state, r7 = AIAttackVars; version from [r4+0x16])
   -> r0 = 0; no meaningful flags
-details: First it copies the object's PanelX/PanelY into fields 0x78/0x79 of the same object and calls
+details: 'First it copies the object''s PanelX/PanelY into fields 0x78/0x79 of the same object and calls
   object_reservePanel to claim that panel. It then indexes five byte tables (0x8110E60, E68, E70, E50,
-  E58) by the AI's version field to fill SubStepIndex, ScratchVar, Unk_32, AiAttackParam and Unk_36 in
+  E58) by the AI''s version field to fill SubStepIndex, ScratchVar, Unk_32, AiAttackParam and Unk_36 in
   the AIAttackVars, plus a damage value from byte_8110E30 and a halfword AttackBoost2 from word table
   byte_8110E24 (version*2 index), hardcoding ExtraDamage = 10. PanelChooseCallback is set to r5+0x70,
-  i.e. a pointer into the object's own data (likely a callback/function table at object+0x70 rather than
+  i.e. a pointer into the object''s own data (likely a callback/function table at object+0x70 rather than
   a separate function). Finally it calls object_setAttack0 with attack id 0xB and zeroes AIState_ScriptId,
-  so the AI falls back to script 0 for the rest of the turn. The per-version tables imply the attack's
+  so the AI falls back to script 0 for the rest of the turn. The per-version tables imply the attack''s
   behaviour/damage differs between Gregar and Falzar versions; executed on the battlesweep and beastsp
   recorded routes.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: version-dependent (parameters).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +36,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08110F36
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_initPanelReserveAttack
+  result: 6 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_reservePanel) == 1
+    round: 1
+  - when: '1'
+    then: stores() > 0
+    round: 1
+  - when: '1'
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == 0xB
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
+  - when: '1'
+    then: (arg(object_reservePanel, 0) & 0xFF) == BattleObject(r5).PanelX and (arg(object_reservePanel,
+      1) & 0xFF) == BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: not unchanged(AIAttackVars(r7).Damage, AIAttackVars(r7).StepTimer, AIAttackVars(r7).AttackDuration,
+      AIAttackVars(r7).AiAttackParamWord, AIAttackVars(r7).ScratchVarWord)
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -50,5 +85,11 @@ changes:
   what: rename sub_8110F36 -> ai_initPanelReserveAttack
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack setup: reserves the panel under the acting object, then fills the AI attack
+    vars with version-dependent parameters and kicks off attack type 0xB.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8110F36

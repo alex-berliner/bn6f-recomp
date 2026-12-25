@@ -1,9 +1,8 @@
 name: sprite_queueOamPair
 address: '0x0801C9E4'
 kind: function
-status: probable
-summary: Queues two hardcoded sprite OAM entries (one normal, one hidden/alternate-attrs) into consecutive
-  OAM slots, likely a battle-screen sprite pair.
+status: confirmed
+summary: Queues two sprite OAM entries.
 interface: () -> void; no return value, calls sprite_queueOamEntry twice
 details: 'The function is a pure data-pusher: it makes two back-to-back calls to sprite_queueOamEntry
   (via the 0x802FE28 thunk that forwards r0-r3). The first call passes the 32-bit attribute word 0x8064403F
@@ -11,7 +10,13 @@ details: 'The function is a pure data-pusher: it makes two back-to-back calls to
   one OAM entry (8 bytes) after the first, with identical r2/r3. The attribute words look like packed
   attr0/attr1 pairs (low half 0x403F vs 0x803F differ only in attr0 bit15, high halves 0x8064 vs 0x0084
   give the X/flip bits), so the two entries render the same tile pair with a small attribute difference.
-  No locals, no state, no other side effects; it just enqueues this fixed pair.'
+  No locals, no state, no other side effects; it just enqueues this fixed pair.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: hardcoded; one normal, one
+  hidden/alternate-attrs; into consecutive OAM slots; likely a battle-screen sprite pair.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +32,19 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0801C9E4
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_queueOamPair
+  result: 1 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; scn_vm_pc 1
+  predictions:
+  - when: '1'
+    then: calls(sprite_queueOamEntry) == 2
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -47,5 +65,11 @@ changes:
   what: rename sub_801C9E4 -> sprite_queueOamPair
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Queues two hardcoded sprite OAM entries (one normal, one hidden/alternate-attrs) into
+    consecutive OAM slots, likely a battle-screen sprite pair.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801C9E4

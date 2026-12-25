@@ -1,9 +1,10 @@
 name: battle_objectIsOffscreenLeft
 address: '0x080DFB2C'
 kind: function
-status: probable
-summary: Returns whether a battle object's X coordinate has reached the far-offscreen sentinel position,
-  playing a sound and calling a helper for object types 3/4.
+status: confirmed
+summary: Returns 1 if a battle object's X coordinate has reached the far-left offscreen sentinel (X <=
+  0xFF740000), else 0. For some offscreen objects of type 3/4 it also plays a sound and spawns a field
+  hitbox.
 interface: (r5 = battle object pointer, r0 unused on entry) -> r0 = 1 if obj->X <= 0xFF740000 (offscreen
   sentinel), else 0; no flags meaningful
 details: 'Reads the object''s X field at offset 0x00 of the battle object struct pointed to by r5 and
@@ -13,7 +14,14 @@ details: 'Reads the object''s X field at offset 0x00 of the battle object struct
   plays sound effect 0xC3 (PlaySoundEffect); either way it then returns 1. Note r5 is not set up in this
   function, so the caller sub_80DFAA8 must hold the object pointer in r5 across the call. The asymmetric
   handling of types 3/4 suggests those objects trigger an extra effect (in sub_80DFB56) when they leave
-  the field.'
+  the field.
+
+
+  The summary before the check on recorded calls (2026-12-25): Returns whether a battle object''s X coordinate
+  has reached the far-offscreen sentinel position, playing a sound and calling a helper for object types
+  3/4.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +38,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DFB2C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectIsOffscreenLeft
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2 661 1413 1720 1848
+  predictions:
+  - when: '1'
+    then: out(r0) == (1 if signed(BattleObject(r5).XCoord, 32) <= signed(0xFF740000, 32) else 0)
+    round: 2
+  - when: signed(BattleObject(r5).XCoord, 32) > signed(0xFF740000, 32)
+    then: stores() == 0
+    round: 2
+  - when: calls(PlaySoundEffect) >= 1
+    then: signed(BattleObject(r5).XCoord, 32) <= signed(0xFF740000, 32) and (BattleObject(r5).Type & 0xF)
+      in [3, 4]
+    round: 2
+  - when: signed(BattleObject(r5).XCoord, 32) > signed(0xFF740000, 32)
+    then: calls(PlaySoundEffect) == 0
+    round: 2
+  - when: '1'
+    then: calls(battle_spawnFieldHitbox) == calls(PlaySoundEffect)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -48,5 +83,11 @@ changes:
   what: rename sub_80DFB2C -> battle_objectIsOffscreenLeft
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns whether a battle object''s X coordinate has reached the far-offscreen sentinel
+    position, playing a sound and calling a helper for object types 3/4.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DFB2C

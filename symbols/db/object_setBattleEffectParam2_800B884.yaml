@@ -3,7 +3,7 @@ address: '0x0800B884'
 kind: function
 previous_names:
 - sub_800B884
-status: probable
+status: confirmed
 summary: Writes the low byte of r1 to byte offset 0x1 of the (r0-indexed) entry in the byte_203CF00 0x50-byte-per-entry
   table and returns that entry pointer in r0.
 interface: (r0 = index, r1 = byte value) -> r0 = &byte_203CF00[index] ; no side effects beyond the one
@@ -41,6 +41,25 @@ evidence:
   note: 'Proposed name (pending rename): object_setBattleEffectParam2_800B884
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_setBattleEffectParam2_800B884
+  result: 3 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1; scn_n_r11_ai3 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: '1'
+    then: after(u8(byte_203CF00 + r0 * 0x50 + 1)) == (r1 & 0xFF)
+    round: 1
+  - when: '1'
+    then: out(r0) == byte_203CF00 + r0 * 0x50
+    round: 1
+  - when: '1'
+    then: stores() <= 1
+    round: 1
 open_questions:
 - The semantic meaning of "entry+1" for each caller (chip-name draw, SnakeArm action step, time-freeze
   end, panel animation step) is not pinned down by the function itself; callers' one-line summaries suggest
@@ -58,6 +77,10 @@ changes:
   what: rename sub_800B884 -> object_setBattleEffectParam2_800B884
   where: bn6f ceec2432
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:e479e17c703e36b3
   range: 0x0800B884-0x0800B892

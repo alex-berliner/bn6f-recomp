@@ -1,18 +1,23 @@
 name: battle_aiAttackInit
 address: '0x080FB028'
 kind: function
-status: probable
-summary: 'Initializes an AI attack: loads difficulty tier, sets phase flags, configures attack duration/timer/sub-step
-  fields, installs the panel-choose callback, targets the opposing player via XOR''d alliance, and starts
-  the attack with object_setAttack0(0xc).'
+status: confirmed
+summary: 'Initializes an AI attack: reads the difficulty tier, installs the panel-choose callback, targets
+  the opposing player via XOR''d alliance, and starts the attack with object_setAttack0(0xc).'
 interface: (r0 = attack AI data ptr, r5 = attacker object, r7 = oAIAttackVars state) -> r0 = 0 (from object_setAttack0);
   no flags expected
-details: Reads the enemy AI difficulty byte via battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AttackVariant,
+details: 'Reads the enemy AI difficulty byte via battle_getAiDifficultyTier_800FE36 into oAIAttackVars_AttackVariant,
   then writes 0x10 to InitFlag (a state-machine phase marker). Calls sub_80FB062(2) to configure something
   (likely an attack mode/step), then fills AttackDuration from sub_80FAF7C and AttackBoost2/TimerOrCycles/SubStepIndex
   from sub_80FAF44. Installs sub_80FB812 as PanelChooseCallback — the routine that picks panels while
-  the attack runs. Flips the attacker's Alliance bit and calls battle_findPlayer to store the enemy player
+  the attack runs. Flips the attacker''s Alliance bit and calls battle_findPlayer to store the enemy player
   object in TargetObjectPtr, then calls object_setAttack0 with 0xc to begin the attack phase.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: configures attack duration/timer/sub-step
+  fields.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -38,6 +43,35 @@ evidence:
     role, so the revision is just a tighter summary.; run wf investigate investigate-20261018-182231;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiAttackInit
+  result: 6 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: arg(object_setAttack0, 0) == 0xC
+    round: 1
+  - when: '1'
+    then: calls(battle_getAiDifficultyTier_800FE36) >= 1
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).PanelChooseCallback) >= 0x8000000 and after(AIAttackVars(r7).PanelChooseCallback)
+      < 0xA000000
+    round: 1
+  - when: '1'
+    then: arg(battle_findPlayer, 0) == BattleObject(r5).Alliance ^ 1
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).TargetObjectPtr) == result(battle_findPlayer, 0)
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
 coverage:
 - battlesweep
 - chips
@@ -62,5 +96,13 @@ changes:
   what: rename sub_80FB028 -> battle_aiAttackInit
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes an AI attack: loads difficulty tier, sets phase flags, configures attack
+    duration/timer/sub-step fields, installs the panel-choose callback, targets the opposing player via
+    XOR''d alliance, and starts the attack with object_setAttack0(0xc).; taken out as wrong against the
+    assembly: sets phase flags'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FB028

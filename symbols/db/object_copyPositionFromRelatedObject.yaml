@@ -1,7 +1,7 @@
 name: object_copyPositionFromRelatedObject
 address: '0x080D5CC8'
 kind: function
-status: probable
+status: confirmed
 summary: Copies the world X/Y/Z position of the battle object's related object onto the object itself
   and recomputes its panel coordinates.
 interface: (r5 = battle object) -> r0 = passed through to object_setPanelsFromCoordinates; flags clobbered
@@ -27,6 +27,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D5CC8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_copyPositionFromRelatedObject
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1; scn_bo_r9_1 1 2; scn_c11_3 1; scn_w4b_r9_c113 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).YCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).ZCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
+    round: 1
+  - when: '1'
+    then: calls(object_setPanelsFromCoordinates) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) == result(object_setPanelsFromCoordinates, 0)
+    round: 1
 open_questions:
 - Which entity types use RelatedObject1Ptr (parent, mirrored boss part, etc.) and when this sync runs
   is unknown without seeing the caller sub_80D5C9A
@@ -42,5 +67,9 @@ changes:
   what: rename sub_80D5CC8 -> object_copyPositionFromRelatedObject
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D5CC8

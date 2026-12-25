@@ -37,6 +37,9 @@ coverage:
 open_questions:
 - No callers captured, so which enemy/attack script selects this step is unknown
 - Purpose of fields at object+0x34..0x39 and sub_81096BA (probable attack fire) not confirmed
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Spawning
+  an effect object is not unconditional: both spawns (at StepTimer == 3 and when the timer reaches 0)
+  happen only if AttackVariant bit 1 (value 2) is set.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

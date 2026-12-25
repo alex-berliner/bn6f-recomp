@@ -1,26 +1,46 @@
 name: navicust_NCP_Tango
 address: '0x0813CAC0'
 kind: function
-status: probable
-summary: Sets bit 2 (value 4) in byte 0x0D of the current navi's NaviStats record, flagging the Tango support effect
-  as active.
+status: confirmed
+summary: Sets bit 2 (value 4) in byte 0x0D of the current navi's NaviStats record, keeping the other bits.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: the Tango support
+  effect (that bit 2 means Tango).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads byte 0x0D of the current navi's stats, ORs 4 into it, and writes it back, so it sets
-    only bit 2.
+  detail: The function reads byte 0x0D of the current navi's stats, ORs 4 into it, and writes it back,
+    so it sets only bit 2.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 calls this handler for each active NaviCust program, so the bit is set while
-    the Tango program is active.
+  detail: applyNavicustPrograms_813C684 calls this handler for each active NaviCust program, so the bit
+    is set while the Tango program is active.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Tango' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: It matches navicust_NCP_Rush and navicust_NCP_Beat in structure, with mask 4 as the only difference.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_NCP_Tango
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_nc_4 1 2
+  predictions:
+  - when: '1'
+    then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x0d)) == u8(Toolkit.NaviStatsPtr
+      + GameState.CurPETNavi * 0x64 + 0x0d) | 4
+    round: 1
+  - when: '1'
+    then: stores() <= 1
+    round: 1
 open_questions:
-- The game effect of bit 2 at offset 0x0D is not shown in this context. The Tango name is inferred from the handler
-  name.
+- The game effect of bit 2 at offset 0x0D is not shown in this context. The Tango name is inferred from
+  the handler name.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -28,3 +48,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets bit 2 (value 4) in byte 0x0D of the current navi''s NaviStats record, flagging the
+    Tango support effect as active.'
+  where: recomp
+  tool: tools/func_claims.py promote

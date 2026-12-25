@@ -1,9 +1,9 @@
 name: object_runFrame
 address: '0x080DBFC0'
 kind: function
-status: probable
-summary: 'Per-frame tick for one battle object: tear down/refresh its collision data, spawn any hit effect,
-  dispatch its current action handler, and update its sprite.'
+status: confirmed
+summary: 'Per-frame tick for one battle object: removes and re-presents its collision data, spawns any
+  hit effect, runs an action handler, and updates its sprite.'
 interface: (r5 = battle object pointer; uses no argument registers) -> r0 = handler/last-call result;
   flags clobbered
 details: 'Acts as the main update driver for a battle object: it first removes stale collision data, spawns
@@ -13,7 +13,13 @@ details: 'Acts as the main update driver for a battle object: it first removes s
   the object''s sprite animation and finally refreshes/present the object''s collision state for this
   frame. The code after the first pop {pc} (clearing the collision region, storing 8 to [r5,#8], and clearing
   bit 1 of the flags byte at [r5]) belongs to one of the action handlers (likely the shared tail of sub_80DC000/18/AC),
-  resetting the object''s collision region and a state flag.'
+  resetting the object''s collision region and a state flag.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the handler dispatched
+  is chosen by the current action.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +35,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DBFC0
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-230610'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_runFrame
+  result: 5 predictions held on every call that met their condition (10 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 3 21 39; scn_w4b_r9_c111 2 3 16 21 39
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_presentCollisionData) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_spawnCollisionEffect) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_objectFallingLandUpdate) + calls(object_beginDestroy) + calls(battle_waitThenSetAction4)
+      >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_updateSprite) == 1
+    round: 2
 open_questions:
 - no caller is known, so the exact r5 object structure ownership and when this is called in the battle
   loop is inferred only from callees
@@ -45,5 +78,11 @@ changes:
   what: rename sub_80DBFC0 -> object_runFrame
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame tick for one battle object: tear down/refresh its collision data, spawn any
+    hit effect, dispatch its current action handler, and update its sprite.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DBFC0

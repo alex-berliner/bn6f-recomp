@@ -3,9 +3,9 @@ address: '0x0811E048'
 kind: function
 previous_names:
 - sub_811E048
-status: probable
-summary: Initialise a Beast-out navi's battle sprite (animation 0, palette bank 0xB, OAM priority 1, palette
-  0, no shadow) and chain into the Beast-out per-frame sprite update hook.
+status: confirmed
+summary: Initializes a battle object's sprite (animation 0, palette bank 0xB, OAM priority 1, palette
+  0, no shadow) and updates the sprite.
 interface: '(r5 = battle object) -> void ; side effects: writes object header flags byte at [r5]+0 (0x23),
   object CurState at [r5,#8] = 0x4, sprite sub-record nibbles/palettes; called from one Beast-out caller
   at 0x0811E032.'
@@ -43,6 +43,10 @@ details: '- Entry `r0=0811e049` is the standard Thumb-mode LR+1 sentinel (functi
   - No callers are listed; the function is presumably invoked from the Beast-out init code at the captured
   `lr=0x0811E032`.
 
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the navi is a Beast-out
+  navi; chain into the Beast-out per-frame sprite update hook.
+
   '
 evidence:
 - method: assembly-reading
@@ -65,6 +69,40 @@ evidence:
   note: 'Proposed name (pending rename): battle_beastOutInitSprite_811E048
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_beastOutInitSprite_811E048
+  result: 8 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2
+  predictions:
+  - when: '1'
+    then: any_arg(sprite_setAnimation, 0, 0)
+    round: 1
+  - when: '1'
+    then: any_arg(sprite_setSubEntryPaletteBank_800304A, 0, 0xb)
+    round: 1
+  - when: '1'
+    then: any_arg(sprite_setPriority_8002E14, 0, 1)
+    round: 1
+  - when: '1'
+    then: any_arg(sprite_setPalette, 0, 0)
+    round: 1
+  - when: '1'
+    then: calls(sprite_noShadow) >= 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_update) >= 1
+    round: 1
+  - when: '1'
+    then: after(u8(r5)) == 0x23
+    round: 1
+  - when: '1'
+    then: after(u8(r5 + 8)) == 4
+    round: 1
 open_questions:
 - The exact value of `initGuiSprite_8002770`'s second argument (`a2`) on entry is unknown (r1 was captured
   as 0, but the callee contract mentions two args).
@@ -83,3 +121,9 @@ changes:
   what: rename sub_811E048 -> battle_beastOutInitSprite_811E048
   where: bn6f c4e8f87c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initialise a Beast-out navi''s battle sprite (animation 0, palette bank 0xB, OAM priority
+    1, palette 0, no shadow) and chain into the Beast-out per-frame sprite update hook.'
+  where: recomp
+  tool: tools/func_claims.py promote

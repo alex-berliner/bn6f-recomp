@@ -1,7 +1,7 @@
 name: ai_attackHitElementTickDispatch
 address: '0x080F1F18'
 kind: function
-status: probable
+status: confirmed
 summary: Dispatches an AI attack-state tick handler based on the attack's hit element (two-way jump table)
 interface: (r7 = AI attack vars struct base) -> tail-dispatch to handler(r0 = HitElement); no return value
   of its own
@@ -22,6 +22,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080F1F18
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackHitElementTickDispatch
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4b_r2_dust_b 1 2 37 38
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_attackSpawnLinkedEffectStep_80F1F34) == 1 and calls(ai_attackRecoveryTick) == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_attackRecoveryTick) == 1 and calls(ai_attackSpawnLinkedEffectStep_80F1F34) == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: arg(ai_attackSpawnLinkedEffectStep_80F1F34, 0) == 0
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: arg(ai_attackRecoveryTick, 0) == 4
+    round: 2
 open_questions:
 - No callers known, so the purpose of sub_80F1F34 (the element-0 handler) and why only two hit elements
   are distinguished is unknown
@@ -38,5 +61,9 @@ changes:
   what: rename sub_80F1F18 -> ai_attackHitElementTickDispatch
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F1F18

@@ -1,7 +1,7 @@
 name: clearRenderFlags
 address: '0x0804C42C'
 kind: function
-status: probable
+status: confirmed
 summary: Clears bits 0x4800 in the halfword at offset 0 of the toolkit RenderInfo pointer and writes it
   back, with no other observable side effects.
 interface: () -> nothing; writes back to [toolkit->renderInfoPtr]
@@ -29,6 +29,22 @@ evidence:
     fits the naming rules and avoids asserting a display effect unconfirmed by callers.; run wf investigate
     investigate-20261018-212108; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check clearRenderFlags
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2
+  predictions:
+  - when: '1'
+    then: after(u16(Toolkit.RenderInfoPtr)) == (u16(Toolkit.RenderInfoPtr) & ~0x4800)
+    round: 1
+  - when: '1'
+    then: stores() <= 2
+    round: 1
 coverage:
 - beastsp
 open_questions:
@@ -51,5 +67,9 @@ changes:
   what: rename sub_804C42C -> clearRenderFlags
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_804C42C

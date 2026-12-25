@@ -31,6 +31,9 @@ open_questions:
 - Exact element values mapping to each entry (which elements hit slots 0/1/2)
 - What sub_8106E0C and sub_8106E94 do, and why ai_attackCommitStep is the middle case
 - Which callers populate AI attack vars HitElement before reaching this dispatch
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''element-specific
+  routines'': the byte is used as a phase offset (0/4/8) into a table of sequential step stages (try to
+  reserve future panel, commit step, step timer tick or end attack), not per-element handlers'
 sources:
 - wf investigate investigate-20261018-222121
 changes:

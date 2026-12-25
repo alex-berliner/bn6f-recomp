@@ -1,18 +1,25 @@
 name: object_expireAfterTimer
 address: '0x080D9498'
 kind: function
-status: probable
-summary: Object routine that clears the object's collision region, counts a timer down, and marks the
-  object for deletion when it expires
+status: confirmed
+summary: Object routine that clears the object's collision region and counts its timer down, returning
+  the remaining count in r0 while still counting. When the timer expires it changes the object's Flags
+  and CurAction and resets CurPhase and PhaseInitialized to 0.
 interface: (r5 = battle object ptr) -> r0 = 0 while timer still counting; updates oBattleObject_Timer,
   oObjectHeader_Flags, oBattleObject_CurAction, oBattleObject_CurPhaseAndPhaseInitialized
-details: Called with the battle object in r5 (same convention as the callee object_clearCollisionRegion).
+details: 'Called with the battle object in r5 (same convention as the callee object_clearCollisionRegion).
   It unconditionally calls object_clearCollisionRegion to remove the object from its current collision
   region, then decrements oBattleObject_Timer and returns while it is still positive. Once the timer reaches
   zero, it sets bit 1 (value 2) of oObjectHeader_Flags, sets oBattleObject_CurAction to 4, and resets
   oBattleObject_CurPhaseAndPhaseInitialized to 0 — the flag/action pair that appears to signal object
   removal, leaving the deletion itself to the normal object-update flow. The behavior reads as a generic
-  'lingering object that becomes intangible and then despawns after a delay'.
+  ''lingering object that becomes intangible and then despawns after a delay''.
+
+
+  The summary before the check on recorded calls (2026-12-25): Object routine that clears the object''s
+  collision region, counts a timer down, and marks the object for deletion when it expires
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +32,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D9498
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_expireAfterTimer
+  result: 6 predictions held on every call that met their condition (10 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 3 4; scn_st_r11_ke 1 2 4 10; scn_w4b_r9_c122 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_clearCollisionRegion) == 1
+    round: 2
+  - when: BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: changed(BattleObject(r5).Flags)
+    round: 2
+  - when: signed(after(BattleObject(r5).Timer), 16) > 0
+    then: unchanged(BattleObject(r5).Flags, BattleObject(r5).CurAction)
+    round: 2
+  - when: signed(after(BattleObject(r5).Timer), 16) > 0
+    then: out(r0) == after(BattleObject(r5).Timer)
+    round: 2
+  - when: BattleObject(r5).Timer == 1
+    then: changed(BattleObject(r5).CurAction) and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
+      == 0
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -43,5 +80,12 @@ changes:
   what: rename sub_80D9498 -> object_expireAfterTimer
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Object routine that clears the object''s collision region, counts a timer down, and marks
+    the object for deletion when it expires; taken out as wrong against the assembly: marks the object
+    for deletion'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D9498

@@ -1,25 +1,58 @@
 name: snakearmAI_spawnCollisionRegionIfPanelTest_8115028
 address: '0x08115028'
 kind: function
-status: probable
-summary: Looks one X-velocity step ahead of the object, checks that panel's flags for 0x800000, and spawns a collision
-  region there only if that bit is set.
+status: confirmed
+summary: Looks one X-velocity step ahead of the object, checks that panel's flags for 0x800000, and spawns
+  a collision region there only if that bit is set.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: Adds XVelocity to X, converts the result with Y and Z into panel coordinates, calls object_getPanelParameters,
-    and tests the result against 0x800000. The spawn call runs only when the bit is set, so the name's panel test
-    matches the code.
+    and tests the result against 0x800000. The spawn call runs only when the bit is set, so the name's
+    panel test matches the code.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Four snakearm attack and update functions call it, so the check runs during the snake arm's attack and
-    update steps and not on a fixed schedule.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_spawnCollisionRegionIfPanelTest_8115028' bn6f
-    | grep -v '// symdb:'
+  detail: Four snakearm attack and update functions call it, so the check runs during the snake arm's
+    attack and update steps and not on a fixed schedule.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_spawnCollisionRegionIfPanelTest_8115028'
+    bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmAI_spawnCollisionRegionIfPanelTest_8115028
+  result: 6 predictions held on every call that met their condition (8 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 345 508; beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) == ((result(object_getPanelParameters, 0) & 0x800000) !=
+      0)
+    round: 1
+  - when: '1'
+    then: calls(object_getPanelParameters) == 1
+    round: 1
+  - when: '1'
+    then: unchanged(BattleObject(r5).XCoord, BattleObject(r5).XVelocity)
+    round: 1
+  - when: signed((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff, 32) // 65536 >=
+      -120 and signed((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff, 32) // 65536
+      < 120
+    then: arg(object_getPanelParameters, 0) == (signed((BattleObject(r5).XCoord + BattleObject(r5).XVelocity)
+      & 0xffffffff, 32) // 65536 + 160) // 40
+    round: 1
+  - when: '1'
+    then: arg(object_getPanelParameters, 1) == BattleObject(r5).PanelY
+    round: 1
+  - when: calls(object_spawnCollisionRegion) == 1
+    then: arg(object_spawnCollisionRegion, 0) == arg(object_getPanelParameters, 0) and arg(object_spawnCollisionRegion,
+      1) == arg(object_getPanelParameters, 1)
+    round: 1
 open_questions:
-- The game meaning of the 0x800000 panel flag is not in the context. It is also unclear whether the one-step lookahead
-  is meant to match the snake arm's leading edge.
+- The game meaning of the 0x800000 panel flag is not in the context. It is also unclear whether the one-step
+  lookahead is meant to match the snake arm's leading edge.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -27,3 +60,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,9 @@
 name: battle_objStartAction8WithSfx
 address: '0x080DA15C'
 kind: function
-status: probable
+status: confirmed
 summary: Plays SFX 0x94 and switches the current battle object into action state 8 (phase 0) with a 10-frame
-  Timer2 delay, as part of the chip-use flow.
+  Timer2 delay, returning 0.
 interface: (r0 unused on entry) -> r0 = 0 on return; uses r5 = battle object pointer; no flags of interest
 details: 'Writes 10 into the object''s Timer2 field (oBattleObject_Timer2) via r5, calls PlaySoundEffect
   with ID 0x94, then stores 8 into oBattleObject_CurAction and clears oBattleObject_CurPhaseAndPhaseInitialized
@@ -11,7 +11,12 @@ details: 'Writes 10 into the object''s Timer2 field (oBattleObject_Timer2) via r
   state machine step will run action 8 after the timer elapses. It appears to be the tail end of a chip-use
   sequence (routes record it under chips), likely the transition into the post-chip/finished action accompanied
   by a sound. The function is trivially a state-transition thunk; all behavior follows from what action
-  8 does elsewhere.'
+  8 does elsewhere.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: as part of the chip-use flow.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +30,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DA15C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objStartAction8WithSfx
+  result: 5 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_c11_5 1; scn_c12_2 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: '1'
+    then: calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect, 0) == 0x94
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurAction) == 8
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurPhase) == 0
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).Timer2) == 10
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
 coverage:
 - chips
 open_questions:
@@ -42,5 +72,11 @@ changes:
   what: rename sub_80DA15C -> battle_objStartAction8WithSfx
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Plays SFX 0x94 and switches the current battle object into action state 8 (phase 0) with
+    a 10-frame Timer2 delay, as part of the chip-use flow.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DA15C

@@ -1,20 +1,55 @@
 name: t4_0x62_80E78BC
 address: '0x080E78BC'
 kind: function
-status: probable
-summary: 'Per-frame state handler for a timed battle object: runs its current state, advances its sprite under time
-  stop rules, and despawns when its timer ends or frees it in the final state.'
+status: confirmed
+summary: 'Per-frame state handler for a timed battle object: runs its setup or active state, advances
+  its sprite under time stop rules, and while active counts down its timer through the timed-despawn routine.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: frees it in the final
+  state (no recorded call freed memory).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches on oBattleObject_CurState to sub_80E78E0, battle_updateTimedDespawn, or object_freeMemory,
-    then always calls object_updateSpriteTimestop.
+  detail: The routine dispatches on oBattleObject_CurState to sub_80E78E0, battle_updateTimedDespawn,
+    or object_freeMemory, then always calls object_updateSpriteTimestop.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is sub_80042A6, which has no description. The callee battle_updateTimedDespawn
     is described as despawning on timer expiry or battle end, which fits the state 1 step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x62_80E78BC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x62_80E78BC
+  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2 3 17; scn_c11_6 1 2 3
+  predictions:
+  - when: '1'
+    then: calls(object_updateSpriteTimestop) == 1 and calls(object_updateSpritePaused) == 0 and calls(object_updateSprite)
+      == 0
+    round: 2
+  - when: '1'
+    then: calls(battleObject_setupTimedSpriteState_80E78E0) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 2
+  - when: '1'
+    then: calls(battle_updateTimedDespawn) == (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: BattleObject(r5).CurState == 4 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurState)
+      == 4
+    round: 2
+  - when: '1'
+    then: calls(object_freeMemory) == (BattleObject(r5).CurState == 8)
+    round: 2
 open_questions:
 - What sub_80E78E0 does in state 0, and what kind of object uses this state table.
 sources:
@@ -24,3 +59,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state handler for a timed battle object: runs its current state, advances its
+    sprite under time stop rules, and despawns when its timer ends or frees it in the final state.'
+  where: recomp
+  tool: tools/func_claims.py promote

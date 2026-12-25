@@ -37,6 +37,9 @@ open_questions:
 - What collision type 0x36 denotes and what Param1 means for this object class
 - Which callers route here — none are known; a caller would confirm which state table this handler belongs
   to
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
+  not always give collision data and advance to the update state: if object_createCollisionData returns
+  0, it calls object_freeMemory and returns without setting CurState to update.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

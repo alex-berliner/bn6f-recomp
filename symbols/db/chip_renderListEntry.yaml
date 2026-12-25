@@ -1,9 +1,9 @@
 name: chip_renderListEntry
 address: '0x0801E95C'
 kind: function
-status: probable
-summary: Builds and queues the display line for one chip entry (name plus numeric code digits) on a chip-list
-  screen.
+status: confirmed
+summary: 'Builds and queues the display graphics for one chip entry: looks up the chip, renders its name
+  text and queues the graphics transfer.'
 interface: (r0 = ?, r1 = packed code word, r3 = chip id, r5 = entry struct) -> r0 = 0 on success / 1 via
   alternate epilogue; clobbers r0-r3
 details: 'Stores the chip id (r3) into entry+4, splits it into a name-text table via chip_SelectNameTextTable_8027D10,
@@ -14,7 +14,14 @@ details: 'Stores the chip id (r3) into entry+4, splits it into a name-text table
   the 0x8000 remnant is similarly rendered with a 0xaaab pattern from dword_801EA88, its count stored
   at entry+0xB. Entry+2 is then adjusted by (15 - nameLen - digitA - digitB)*4 - flag*0x80, a per-entry
   x/scroll layout offset. Finally a 0x20-byte tile block is queued from dword_86E1C78 to byte_30016B0
-  and a data list at off_801EAB0 is queued via QueueGFXTransfersInList.'
+  and a data list at off_801EAB0 is queued via QueueGFXTransfersInList.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: numeric code digits (only
+  that BCD conversion goes with the digit helper, not when digits are queued or what they show); on a
+  chip-list screen.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,6 +42,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0801E95C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chip_renderListEntry
+  result: 5 predictions held on every call that met their condition (19 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1 8; scn_c11_5 13; scn_n_r11_ai3 1 3 4; scn_n_r11_ai4 3; scn_n_r11_ai5
+    1 3; scn_n_r11_aib 3; scn_n_r11_aie 3; scn_w4b_r9_c111 1 2; scn_w4b_r9_c121 1 6; scn_w4b_r9_c122 1
+    3; story9 2
+  predictions:
+  - when: out(r0) == 0
+    then: calls(renderTextGfx_8045F8C) == 1 and calls(QueueEightWordAlignedGFXTransfer) >= 1
+    round: 2
+  - when: '1'
+    then: any_arg(getChip8021DA8, 0, r3)
+    round: 2
+  - when: '1'
+    then: calls(chip_SelectNameTextTable_8027D10) >= 1
+    round: 2
+  - when: calls(chip_queueFourDigitGlyphTransfers_801EA34) >= 1
+    then: calls(memory_bcdConvert) >= 1
+    round: 2
+  - when: '1'
+    then: out(r0) in [0, 1]
+    round: 2
 coverage:
 - beastsp
 - chips
@@ -59,5 +94,11 @@ changes:
   what: rename sub_801E95C -> chip_renderListEntry
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Builds and queues the display line for one chip entry (name plus numeric code digits)
+    on a chip-list screen.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_801E95C

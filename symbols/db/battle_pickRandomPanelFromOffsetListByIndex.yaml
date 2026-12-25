@@ -1,9 +1,9 @@
 name: battle_pickRandomPanelFromOffsetListByIndex
 address: '0x0811000E'
 kind: function
-status: probable
+status: confirmed
 summary: Wrapper that selects a panel-offset list from PanelOffsetListsPointerTable by index and returns
-  a uniformly random matching panel from it.
+  the column and row of a random matching panel picked from it by battle_pickRandomPanelFromOffsetList.
 interface: (r0 = panel-parameter masks/args for callee, r4 = list index) -> r0 = random panel (x, y, count);
   clobbers r4-r7, lr
 details: 'Thin dispatcher: shifts the index in r4 left by 2, reads the corresponding pointer from PanelOffsetListsPointerTable,
@@ -11,7 +11,12 @@ details: 'Thin dispatcher: shifts the index in r4 left by 2, reads the correspon
   masks and returns one uniformly random matching panel (x, y, and candidate count). The r0 argument is
   passed through untouched, so the caller sets up whatever mask/parameter arguments the random-panel routine
   expects. The table indirection lets callers request a random panel from one of several predefined offset
-  lists by number. No quirks visible; it is just an indexed lookup plus a call.'
+  lists by number. No quirks visible; it is just an indexed lookup plus a call.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: uniformly.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -26,6 +31,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0811000E
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_pickRandomPanelFromOffsetListByIndex
+  result: 3 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1; scn_st_r11_ed 1
+  predictions:
+  - when: '1'
+    then: calls(battle_pickRandomPanelFromOffsetList) == 1 and out(r0) == result(battle_pickRandomPanelFromOffsetList,
+      0) and out(r1) == result(battle_pickRandomPanelFromOffsetList, 1)
+    round: 2
+  - when: '1'
+    then: u32(PanelOffsetListsPointerTable + 4 * r4) in [arg(battle_pickRandomPanelFromOffsetList, 0),
+      arg(battle_pickRandomPanelFromOffsetList, 1), arg(battle_pickRandomPanelFromOffsetList, 2), arg(battle_pickRandomPanelFromOffsetList,
+      3), arg(battle_pickRandomPanelFromOffsetList, 4), arg(battle_pickRandomPanelFromOffsetList, 5),
+      arg(battle_pickRandomPanelFromOffsetList, 6), arg(battle_pickRandomPanelFromOffsetList, 7)]
+    round: 2
+  - when: out(r0) != 0
+    then: out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1) <= 3 and calls(GetPositiveSignedRNG)
+      + calls(GetRNG) >= 1
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -42,5 +72,11 @@ changes:
   what: rename sub_811000E -> battle_pickRandomPanelFromOffsetListByIndex
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Wrapper that selects a panel-offset list from PanelOffsetListsPointerTable by index and
+    returns a uniformly random matching panel from it.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811000E

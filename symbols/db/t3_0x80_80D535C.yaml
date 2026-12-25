@@ -1,28 +1,64 @@
 name: t3_0x80_80D535C
 address: '0x080D535C'
 kind: function
-status: probable
-summary: Per-frame state machine for a battle object with two working states and a destroy state. After the state
-  handler runs, it advances the sprite either normally or with timestop handling, chosen by the Param2 field.
+status: confirmed
+summary: 'Per-frame state machine for a battle object: initialization (CurState 0), a working state (4)
+  and a destroy state (8). After the state handler it advances the sprite, using the update that keeps
+  running while paused when Param2 is zero.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state machine for a battle
+  object with two working states and a destroy state. After the state handler runs, it advances the sprite
+  either normally or with timestop handling, chosen by the Param2 field.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the time-stop-aware update
+  (Param2 nonzero).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The CurState byte indexes a table with sub_80D538C, sub_80D53F4 and object_genericDestroy. The third entry
-    is the destructor, so the first two are the object's active states.
+  detail: The CurState byte indexes a table with sub_80D538C, sub_80D53F4 and object_genericDestroy. The
+    third entry is the destructor, so the first two are the object's active states.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the Param2 byte. When it is zero it calls object_updateSpritePaused, which is the timestop-immune
-    path. When it is nonzero it calls object_updateSpriteTimestop, which freezes the animation during a time stop.
-    The choice is made per object.
+  detail: The function reads the Param2 byte. When it is zero it calls object_updateSpritePaused, which
+    is the timestop-immune path. When it is nonzero it calls object_updateSpriteTimestop, which freezes
+    the animation during a time stop. The choice is made per object.
 - method: caller-analysis
   date: '2026-12-09'
   detail: It has the same single per-frame caller as the other two functions, scene_perFrame_paletteGroupRecordInit_8003E98,
     so it runs in the per-frame object update.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x80_80D535C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x80_80D535C
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 4 5 184 185
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battleObject_initSpriteAndCollision_80D538C) == 1 and calls(sub_80D53F4) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(sub_80D53F4) == 1 and calls(battleObject_initSpriteAndCollision_80D538C) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_genericDestroy) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_updateSpritePaused) + calls(object_updateSpriteTimestop) == 1
+    round: 2
+  - when: BattleObject(r5).Param2 == 0
+    then: calls(object_updateSpritePaused) == 1 and calls(object_updateSpriteTimestop) == 0
+    round: 2
 open_questions:
-- The two active states (sub_80D538C and sub_80D53F4) have no descriptions, so what the object does in them is unknown.
-  The meaning of Param2 is inferred only from which sprite routine it selects.
+- The two active states (sub_80D538C and sub_80D53F4) have no descriptions, so what the object does in
+  them is unknown. The meaning of Param2 is inferred only from which sprite routine it selects.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +66,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state machine for a battle object with two working states and a destroy state.
+    After the state handler runs, it advances the sprite either normally or with timestop handling, chosen
+    by the Param2 field.'
+  where: recomp
+  tool: tools/func_claims.py promote

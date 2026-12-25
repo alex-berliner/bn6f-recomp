@@ -3,9 +3,9 @@ address: '0x08120CC8'
 kind: function
 previous_names:
 - sub_8120CC8
-status: probable
-summary: Looks up the next animation table entry for a battle object — fetches `t[i]` from `r1`; if the
-  byte is `0xFF` it returns the first byte of the table instead.
+status: confirmed
+summary: 'Wraps a table index: returns the index r0 unchanged, or 0 if the byte at r1 + r0 is the 0xFF
+  terminator. It writes no memory.'
 interface: (r0 = index, r1 = table ptr) -> r0 = byte ; preserves lr via tail-call, no memory writes
 details: 'Saves `r0` into `r3` and `r1` into `r2`, then loads `r1 = byte [r2 + r3]`, i.e. `table[index]`.
 
@@ -18,6 +18,15 @@ details: 'Saves `r0` into `r3` and `r1` into `r2`, then loads `r1 = byte [r2 + r
   it from `sub_8120CC8` when it reaches zero") and in `sub_811F508`''s chip-use/custom-data ticker ("reloads
   a per-instance timer via `sub_8120CC8` when it expires"). Captured-call snapshots show r0 across many
   values (0,1,4) being returned unchanged, consistent with an index passed through.
+
+
+  The summary before the check on recorded calls (2026-12-25): Looks up the next animation table entry
+  for a battle object — fetches `t[i]` from `r1`; if the byte is `0xFF` it returns the first byte of the
+  table instead.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: animation table; for a battle
+  object.
 
   '
 evidence:
@@ -38,6 +47,27 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_advanceAnimTableBy0xFF_8120CC8
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_advanceAnimTableBy0xFF_8120CC8
+  result: 3 predictions held on every call that met their condition (10 different calls from 6 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r6 18; scn_n_r11_ai3 1 7; scn_vm_1 1 4; scn_w4b_r9_c122 1; scn_w4m_unl 1 13; story8 1
+    24
+  predictions:
+  - when: u8(r1 + r0) != 0xFF
+    then: out(r0) == r0
+    round: 2
+  - when: u8(r1 + r0) == 0xFF
+    then: out(r0) == 0
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - Whether r0 is meant as the byte value, the slot id, or the animation id is not strictly disambiguated
   by the assembly alone — caller-side use (e.g. `sub_8134740` hypothesis saying "reloading obj+0x15")
@@ -54,6 +84,12 @@ changes:
   what: rename sub_8120CC8 -> battleObject_advanceAnimTableBy0xFF_8120CC8
   where: bn6f f491ae79
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Looks up the next animation table entry for a battle object — fetches `t[i]` from `r1`;
+    if the byte is `0xFF` it returns the first byte of the table instead.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:70bf5dc072435c65
   range: 0x08120CC8-0x08120D10

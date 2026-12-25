@@ -1,7 +1,7 @@
 name: battle_getObjectPanelXY
 address: '0x0802661C'
 kind: function
-status: probable
+status: confirmed
 summary: Returns a battle object's panel coordinates (x in r0, y in r1) from its oBattleObject struct.
 interface: (r5 = battle object pointer) -> r0 = oBattleObject_PanelX, r1 = oBattleObject_PanelY; flags
   untouched
@@ -21,6 +21,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802661C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-033611'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_getObjectPanelXY
+  result: 3 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1 2; scn_bx_tengu 1; scn_c11_7 1; scn_nc_1 1
+  predictions:
+  - when: '1'
+    then: out(r0) == BattleObject(r5).PanelX
+    round: 1
+  - when: '1'
+    then: out(r1) == BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - no callers are known, so the convention of passing the object via r5 (vs r0) is unverified
 - whether callers expect signed or clamped values for out-of-bounds panel coordinates is unknown
@@ -35,5 +54,9 @@ changes:
   what: rename sub_802661C -> battle_getObjectPanelXY
   where: bn6f efc3f1a6
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802661C

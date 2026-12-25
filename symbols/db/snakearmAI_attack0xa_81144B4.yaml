@@ -1,25 +1,58 @@
 name: snakearmAI_attack0xa_81144B4
 address: '0x081144B4'
 kind: function
-status: probable
-summary: 'Per-frame handler for snake arm attack 0xA: clears the object''s collision region when its collision flags
-  match a mask, then jumps to one of four sub-handlers picked by the attack''s hit element value.'
+status: confirmed
+summary: 'Per-frame handler for snake arm attack 0xA: may clear the object''s collision region, and jumps
+  to one of four sub-handlers picked by the attack''s hit element value.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: clears the collision
+  region when its collision flags match a mask (the mask condition).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads the collision flags from the object's collision data and tests them against mask 0xC000000.
-    If any of those bits are set, it calls object_clearCollisionRegion. It then reads the byte at AIAttackVars HitElement
-    and uses it as an index into a four-entry jump table, which calls one of the four snakearmAI_attack0xa sub-handlers.
+  detail: The code reads the collision flags from the object's collision data and tests them against mask
+    0xC000000. If any of those bits are set, it calls object_clearCollisionRegion. It then reads the byte
+    at AIAttackVars HitElement and uses it as an index into a four-entry jump table, which calls one of
+    the four snakearmAI_attack0xa sub-handlers.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: snakearmAI_setCollisionRegionIfSomePanelXYComparison_81146CC refers to this function, which fits it being
-    one step of the snake arm attack logic. The four sub-handler names all start with the same attack 0xA prefix,
-    which supports this being a dispatcher.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_81144B4' bn6f | grep -v '// symdb:'
+  detail: snakearmAI_setCollisionRegionIfSomePanelXYComparison_81146CC refers to this function, which
+    fits it being one step of the snake arm attack logic. The four sub-handler names all start with the
+    same attack 0xA prefix, which supports this being a dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_81144B4' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check snakearmAI_attack0xa_81144B4
+  result: 4 predictions held on every call that met their condition (24 different calls from 4 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 21 43 78 79 135 243; beastsp_r4 1 21 39; beastsp_r6 1 2 21 22 41 42 69 70; scn_st2_r11_ed
+    1 21 41 69 125 334
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(snakearmAI_attack0xa_0x0_81144E8) == 1 and calls(snakearmAI_attack0xa_0x4_811456A) ==
+      0
+    round: 1
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(snakearmAI_attack0xa_0x4_811456A) == 1 and calls(snakearmAI_attack0xa_0x0_81144E8) ==
+      0
+    round: 1
+  - when: AIAttackVars(r7).HitElement in [8, 12]
+    then: calls(snakearmAI_attack0xa_0x0_81144E8) == 0 and calls(snakearmAI_attack0xa_0x4_811456A) ==
+      0
+    round: 1
+  - when: calls(object_clearCollisionRegion) >= 1
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).Region) == 0
+    round: 1
 open_questions:
-- The field is named HitElement, but the values used as the table index are 0 to 3, so it may be a stage or variant
-  number rather than an element. The meaning of the 0xC000000 collision bits is not given in the context.
+- The field is named HitElement, but the values used as the table index are 0 to 3, so it may be a stage
+  or variant number rather than an element. The meaning of the 0xC000000 collision bits is not given in
+  the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -27,3 +60,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame handler for snake arm attack 0xA: clears the object''s collision region when
+    its collision flags match a mask, then jumps to one of four sub-handlers picked by the attack''s hit
+    element value.'
+  where: recomp
+  tool: tools/func_claims.py promote

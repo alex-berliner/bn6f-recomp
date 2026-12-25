@@ -10,8 +10,8 @@ details: 'Reads the battle object at r5. First returns without action if battle_
   it goes straight to freeing, since the battle-over branch falls into the free path). Otherwise decrements
   oBattleObject_Timer; if it hits 0 or below, the object is released via object_freeMemory. While the
   timer is still positive, adds oBattleObject_XVelocity to oBattleObject_X and oBattleObject_YVelocity
-  to oBattleObject_YFraction, i.e. straight-line movement with no other behavior. Object fields used: Timer, X,
-  Y, XVelocity, YVelocity.'
+  to oBattleObject_YFraction, i.e. straight-line movement with no other behavior. Object fields used:
+  Timer, X, Y, XVelocity, YVelocity.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +33,10 @@ coverage:
 open_questions:
 - Which object type(s) use this as their update handler (projectile vs. effect) — no caller listing available
 - Whether velocity units need a shift/scale elsewhere, since this code adds them raw to X/Y
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Says
+  the timer is decremented and the object moved each frame: during time stop (battle_isTimeStop nonzero)
+  it returns without decrementing, moving or expiring, unless the battle is over, in which case it frees
+  the object.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:

@@ -3,9 +3,10 @@ address: '0x0810CF4A'
 kind: function
 previous_names:
 - sub_810CF4A
-status: probable
-summary: 'AI attack step: selects the chip for use on the chosen target panel and stages it on the AI''s
-  battle object'
+status: confirmed
+summary: AI attack step that fetches the chip selected for use and, when the attack goes ahead, consumes
+  the held chip, writes its chip and attack parameters, and switches the AI's battle object to the attack
+  action.
 interface: (r0 = ?, r5 = ?, r7 = ?, r10 = toolkit) -> r0 = ?, r1 = ? ; side effects write the AI's selected
   chip and attack params into battle object / related object state
 details: "Called once from `sub_810CE1A` (the AI's \"decide what to attack and with what\" turn step).\n\
@@ -38,7 +39,9 @@ details: "Called once from `sub_810CE1A` (the AI's \"decide what to attack and w
   \ pointer — the project callee summaries for `object_setAttack0` and `somethingWriteChipParams_80126E4`\
   \ take r5, but which one is which is not nailed down without assembly.\n  - Role of `sub_800F322` (called\
   \ with only r5) — likely a small related-state nudge, but unverified.\n  - What r0/r1 outputs encode\
-  \ for the caller.\n"
+  \ for the caller.\n\nThe summary before the check on recorded calls (2026-12-25): AI attack step: selects\
+  \ the chip for use on the chosen target panel and stages it on the AI's battle object\n\nRead from the\
+  \ code, not shown by the recorded calls tested on 2026-12-25: for use on the chosen target panel.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -65,6 +68,32 @@ evidence:
 
     '
   result: battlesweep, beastsp, story5, story6, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_ai_setupAttackOnTargetPanel_810CF4A
+  result: 5 predictions held on every call that met their condition (8 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1 4 8 9; beastsp_r6 1; story9 1
+  predictions:
+  - when: '1'
+    then: calls(battle_getSelectedChipForUse_800ED90) == 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_decrementChipHeldAndClearChip_800F322) == calls(object_setAttack0)
+    round: 2
+  - when: '1'
+    then: calls(somethingWriteChipParams_80126E4) == calls(object_setAttack0)
+    round: 2
+  - when: calls(object_setAttack0) > 0
+    then: changed(BattleObject(r5).CurAction)
+    round: 2
+  - when: calls(object_setAttack0) == 0
+    then: unchanged(BattleObject(r5).CurAction, BattleObject(r5).ChipsHeld)
+    round: 2
 open_questions:
 - Exact mapping of "row opponent + panel" decision (done in caller?) vs "set up the attack on that panel"
   (this function) — only the caller side is a hypothesis and no assembly exists for this function to confirm.
@@ -85,3 +114,9 @@ changes:
   what: rename sub_810CF4A -> battle_ai_setupAttackOnTargetPanel_810CF4A
   where: bn6f 48692679
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step: selects the chip for use on the chosen target panel and stages it on
+    the AI''s battle object'
+  where: recomp
+  tool: tools/func_claims.py promote

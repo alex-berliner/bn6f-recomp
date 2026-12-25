@@ -1,9 +1,10 @@
 name: ai_attackCycleElement
 address: '0x081008C2'
 kind: function
-status: probable
-summary: AI attack-state handler that cycles an enemy through a fixed sequence of elements, re-skinning
-  its palette to match after a white flash.
+status: confirmed
+summary: AI attack-state handler that changes an enemy's element over a step timer, forcing a white palette
+  flash and, on each element change, setting the new element on the object and its collision data and
+  changing its palette.
 interface: (r7 = BattleObject holding AI attack vars) -> void; writes oAIAttackVars.AttackElement/StepTimer/HitElement,
   BattleObject element, and sprite palette
 details: 'On first entry (AttackElement == 0) it initializes the attack: sets AttackElement to 4 and a
@@ -14,7 +15,17 @@ details: 'On first entry (AttackElement == 0) it initializes the attack: sets At
   (byte_8020600 plus count 4... the pointer list at off_8100918 holds byte_8020600 and a second entry
   4, so the palette index read is from a pointer/byte table). Finally it sets HitElement timer to 12 frames.
   The element sequence 0,4,1,3,2 with per-element palettes strongly suggests an enemy that periodically
-  changes its elemental weakness/affinity, telegraphed by a white flash.'
+  changes its elemental weakness/affinity, telegraphed by a white flash.
+
+
+  The summary before the check on recorded calls (2026-12-25): AI attack-state handler that cycles an
+  enemy through a fixed sequence of elements, re-skinning its palette to match after a white flash.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: through a fixed sequence of
+  elements; re-skinning its palette to match (only that the palette changes was tested, not which one).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +42,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081008C2
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackCycleElement
+  result: 6 predictions held on every call that met their condition (16 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 3 11; beastsp_r2b 1 2 3 11 12 22; beastsp_r6 1 2 3 11 12 22
+  predictions:
+  - when: changed(BattleObject(r5).Element)
+    then: calls(battleObject_setElement_8019F8C) == 1
+    round: 2
+  - when: changed(BattleObject(r5).Element)
+    then: calls(sprite_setPalette) == 1 and changed(BattleObject(r5).PaletteIndex)
+    round: 2
+  - when: changed(BattleObject(r5).Element)
+    then: calls(sprite_forceWhitePalette) >= 1
+    round: 2
+  - when: calls(battleObject_setElement_8019F8C) == 1
+    then: after(BattleObject(r5).Element) == arg(battleObject_setElement_8019F8C, 0)
+    round: 2
+  - when: changed(BattleObject(r5).Element)
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).PrimaryElement) == after(BattleObject(r5).Element)
+    round: 2
+  - when: '1'
+    then: changed(AIAttackVars(r7).StepTimer)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -48,5 +88,11 @@ changes:
   what: rename sub_81008C2 -> ai_attackCycleElement
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack-state handler that cycles an enemy through a fixed sequence of elements, re-skinning
+    its palette to match after a white flash.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81008C2

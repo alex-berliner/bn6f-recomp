@@ -1,7 +1,7 @@
 name: battle_confirmSpawnPanelWrap
 address: '0x081335B8'
 kind: function
-status: probable
+status: confirmed
 summary: Trivial wrapper that immediately tail-calls the spawn-panel confirmation routine.
 interface: (r0 = spawn context/panel pick, r1 = secondary arg) -> r0 = passthrough result of battle_confirmSpawnPanel;
   flags clobbered by callee
@@ -23,6 +23,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081335B8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_confirmSpawnPanelWrap
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(battle_confirmSpawnPanel) == 1
+    round: 1
+  - when: '1'
+    then: arg(battle_confirmSpawnPanel, 0) == r0 and arg(battle_confirmSpawnPanel, 1) == r1
+    round: 1
+  - when: '1'
+    then: out(r0) == result(battle_confirmSpawnPanel, 0)
+    round: 1
 coverage:
 - beastsp
 open_questions:
@@ -39,5 +58,9 @@ changes:
   what: rename sub_81335B8 -> battle_confirmSpawnPanelWrap
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81335B8

@@ -1,10 +1,14 @@
 name: battleObject_tickTimer2AndSwitchAnim_80DA1C6
 address: '0x080DA1C6'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_tickTimer2AndSwitchAnim_80DA1C6. Counts down the object''s Timer2
-  each frame. When it reaches zero, it loads the animation from a table indexed by Param3, restarts Timer2
-  at 0xE, and sets the phase to 0xC.'
+  each frame. When it reaches zero, it switches the animation, restarts Timer2 at 0xE, and sets the phase
+  to 0xC.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: loads the animation
+  from a table indexed by Param3.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -39,6 +43,30 @@ evidence:
     name, so it is noted in the meaning line instead.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickTimer2AndSwitchAnim_80DA1C6
+  result: 4 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4b_r9_c122 1 2 10
+  predictions:
+  - when: BattleObject(r5).Timer2 > 1
+    then: after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2 - 1 and unchanged(BattleObject(r5).CurPhase,
+      BattleObject(r5).CurAnim)
+    round: 1
+  - when: BattleObject(r5).Timer2 == 1
+    then: calls(sprite_setAnimation) + calls(object_setAnimation) + calls(sprite_loadAnimationData) >=
+      1 or changed(BattleObject(r5).CurAnim)
+    round: 1
+  - when: BattleObject(r5).Timer2 == 1
+    then: after(BattleObject(r5).Timer2) == 0xE
+    round: 1
+  - when: BattleObject(r5).Timer2 == 1
+    then: after(BattleObject(r5).CurPhase) == 0xC
+    round: 1
 open_questions:
 - The meaning of the 0x0C phase value and of the Param3 animation table is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -61,5 +89,12 @@ changes:
   what: rename sub_80DA1C6 -> battleObject_tickTimer2AndSwitchAnim_80DA1C6
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickTimer2AndSwitchAnim_80DA1C6. Counts down the object''s
+    Timer2 each frame. When it reaches zero, it loads the animation from a table indexed by Param3, restarts
+    Timer2 at 0xE, and sets the phase to 0xC.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DA1C6

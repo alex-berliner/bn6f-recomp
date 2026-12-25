@@ -57,6 +57,9 @@ open_questions:
 - exact role of off_3000E8C and its preceding word (interrupt handler table?) not confirmed from this
   function alone
 - whether the 0x08039xxx callers are all eLink handlers needing verification
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The timer
+  interrupt is not always installed: rfu_setTimerInterrupt(3, 0x3000E88) runs only when the low halfword
+  of rfu_initializeAPI''s result is 0. Otherwise the function just returns 0.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

@@ -1,9 +1,12 @@
 name: t3_0x70_80D25D4
 address: '0x080D25D4'
 kind: function
-status: probable
-summary: 'Per-frame state dispatcher for a battle enemy: runs its init handler, its damage-and-dispatch tick, or
-  its destroy handler, then steps its sprite.'
+status: confirmed
+summary: 'Per-frame state dispatcher for a battle enemy: runs its damage-and-dispatch tick in state 4
+  or its destroy handler in state 8, then steps its sprite with the pause-aware sprite update.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: runs its init handler.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -12,16 +15,43 @@ evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: battle_initParentLinkedEnemy is an init routine that sets up sprite, collision and HP. object_tickHandleDamageAndDispatch
-    applies damage and hit reactions. Together they describe an enemy lifecycle from setup through damage to removal.
+    applies damage and hit reactions. Together they describe an enemy lifecycle from setup through damage
+    to removal.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x70_80D25D4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described as a palette-count
-    recorder, so the caller link is unclear.
+  detail: The listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is described as a
+    palette-count recorder, so the caller link is unclear.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x70_80D25D4
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r3 1 2 3 834; beastsp_r4 1 2 3 802
+  predictions:
+  - when: '1'
+    then: (calls(object_tickHandleDamageAndDispatch) >= 1) == (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: '1'
+    then: (calls(object_genericDestroy) >= 1) == (BattleObject(r5).CurState == 8)
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: calls(object_tickHandleDamageAndDispatch) == 0 and calls(object_genericDestroy) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_updateSpritePaused) == 1
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(sprite_update) >= 1
+    round: 2
 open_questions:
-- Which enemy this is, and whether the parent-linked enemy is a companion of another object. The caller link to
-  the palette-recording function also needs checking.
+- Which enemy this is, and whether the parent-linked enemy is a companion of another object. The caller
+  link to the palette-recording function also needs checking.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +59,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state dispatcher for a battle enemy: runs its init handler, its damage-and-dispatch
+    tick, or its destroy handler, then steps its sprite.'
+  where: recomp
+  tool: tools/func_claims.py promote

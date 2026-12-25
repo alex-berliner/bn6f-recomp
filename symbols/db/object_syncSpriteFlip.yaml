@@ -1,17 +1,23 @@
 name: object_syncSpriteFlip
 address: '0x080BFF56'
 kind: function
-status: probable
-summary: If the given battle object pointer is non-null, fetch its effective horizontal facing via object_getFlip
-  and apply it to the object's sprite via sprite_setFlip.
+status: confirmed
+summary: Fetches the given battle object's effective horizontal facing via object_getFlip and applies
+  it to the object's sprite via sprite_setFlip.
 interface: (r0 = battle object pointer) -> r0 = undefined; calls object_getFlip then sprite_setFlip with
   the resulting flip value
-details: The function returns immediately when r0 is null (tst r0,r0 / beq), so r0 is an object pointer,
-  not just a flag. Otherwise it saves the pointer, calls object_getFlip to get the object's effective
+details: 'The function returns immediately when r0 is null (tst r0,r0 / beq), so r0 is an object pointer,
+  not just a flag. Otherwise it saves the pointer, calls object_getFlip to get the object''s effective
   horizontal facing (alliance XOR DirectionFlip override), and passes that value to sprite_setFlip, which
-  stores the flip into mask 0x30 bits of sprite bytes 0x13 and 0x16. This keeps an object's rendered sprite
-  mirrored in step with its battle facing. It is a tiny wrapper likely called whenever an object's direction
-  changes.
+  stores the flip into mask 0x30 bits of sprite bytes 0x13 and 0x16. This keeps an object''s rendered
+  sprite mirrored in step with its battle facing. It is a tiny wrapper likely called whenever an object''s
+  direction changes.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only if the given battle object
+  pointer is non-null (the null case was never run).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -34,6 +40,23 @@ evidence:
     bookkeeping. Name and summary are otherwise accurate.; run wf investigate investigate-20261018-235109;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_syncSpriteFlip
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_hp_r11_falzar 1 2
+  predictions:
+  - when: r0 != 0
+    then: calls(object_getFlip) == 1 and arg(object_getFlip, 5) == r0
+    round: 1
+  - when: r0 != 0
+    then: calls(sprite_setFlip) == 1 and arg(sprite_setFlip, 0) == result(object_getFlip, 0) and arg(sprite_setFlip,
+      5) == r0
+    round: 1
 open_questions:
 - How the sprite pointer reaches sprite_setFlip (global current-sprite pointer vs. a second argument)
   — the caller sub_80E8FC8 is itself unnamed, so its call context is unknown
@@ -54,5 +77,11 @@ changes:
   what: rename sub_80BFF56 -> object_syncSpriteFlip
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: If the given battle object pointer is non-null, fetch its effective horizontal facing
+    via object_getFlip and apply it to the object''s sprite via sprite_setFlip.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BFF56

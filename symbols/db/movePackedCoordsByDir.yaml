@@ -33,6 +33,10 @@ open_questions:
   what entity/menu uses it is unconfirmed
 - Why the table interleaves zero pairs (whether r1 is a raw direction code where even values mean stationary,
   or an index-doubling convention) is not shown here
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''returns
+  the repacked halfword'': r0 is never truncated to 16 bits, and x is not re-masked after the add. It
+  returns (x+dx*r2) | ((y+dy*r2)<<8), so a negative y sets the upper bits, and x under- or overflow spills
+  into the y byte and beyond. It is a clean halfword only when both results stay within 0..255.'
 sources:
 - wf investigate investigate-20261018-222121
 changes:

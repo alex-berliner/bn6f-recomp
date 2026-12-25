@@ -1,9 +1,8 @@
 name: battle_spawnEffectOnRandomEnemyPanel
 address: '0x080BD2D8'
 kind: function
-status: probable
-summary: Picks a random enemy-occupied panel in front of the battle object and spawns an effect object
-  there.
+status: confirmed
+summary: Picks a random panel in front of the battle object and spawns an effect object there.
 interface: (r5 = battle object) -> r0 = spawned effect handle/0; r0-r3, r4-r7 clobbered
 details: Starting at PanelX plus the front direction, it sweeps columns until off-grid; for each column
   it checks rows 1-3, recording (col<<4|row) into a stack buffer whenever the panel occupant's oPanelData_Alliance
@@ -30,6 +29,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BD2D8
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnEffectOnRandomEnemyPanel
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_1 1 2 3 4; scn_w4b_r9_c111 1 2 3 4
+  predictions:
+  - when: calls(spawn_t1_0x0_EffectObject) >= 1
+    then: calls(GetPositiveSignedRNG) + calls(GetRNG) >= 1
+    round: 1
+  - when: calls(object_getCoordinatesForPanels) >= 1 and calls(object_getFrontDirection) >= 1
+    then: (signed(arg(object_getCoordinatesForPanels, 0), 8) - BattleObject(r5).PanelX) * signed(result(object_getFrontDirection,
+      0), 32) > 0
+    round: 1
+  - when: calls(object_getCoordinatesForPanels) >= 1
+    then: arg(object_getCoordinatesForPanels, 0) in [1,2,3,4,5,6] and arg(object_getCoordinatesForPanels,
+      1) in [1,2,3]
+    round: 1
+  - when: calls(spawn_t1_0x0_EffectObject) >= 1 and calls(object_getCoordinatesForPanels) >= 1
+    then: arg(spawn_t1_0x0_EffectObject, 1) == result(object_getCoordinatesForPanels, 0)
+    round: 1
 open_questions:
 - Which in-game attack/chip uses this (effect IDs 0x21 vs 0x16) — callers sub_80BCF7A/sub_80BD156 would
   tell
@@ -46,5 +69,11 @@ changes:
   what: rename sub_80BD2D8 -> battle_spawnEffectOnRandomEnemyPanel
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Picks a random enemy-occupied panel in front of the battle object and spawns an effect
+    object there.; taken out as wrong against the assembly: the picked panel is enemy-occupied'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BD2D8

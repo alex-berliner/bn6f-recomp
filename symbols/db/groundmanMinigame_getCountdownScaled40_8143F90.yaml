@@ -1,7 +1,7 @@
 name: groundmanMinigame_getCountdownScaled40_8143F90
 address: '0x08143F90'
 kind: function
-status: probable
+status: confirmed
 summary: 'Returns the Groundman minigame countdown left as a 16.16 fixed-point share of 40: (0x280000
   / start value) * remaining.'
 interface: () -> r0 = (0x280000 / groundmanMinigame_getCountdownStart_8143BFC()) * eStruct2001010[+0xC];
@@ -32,16 +32,36 @@ evidence:
 - method: runtime
   date: '2026-12-04'
   detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame
-    376457 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0
-    differing frames. No anchor changed in any intervention (skip, return:0, return:1: 0
-    differing frames; the null run is deterministic with 0). It returns a scaled countdown
-    value, a RAM-only result with no hardware effect inside the window. The entry stays
-    probable. Screenshots were not available in the run directory; the verdict rests on the
-    anchor diffs.'
+    376457 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames.
+    No anchor changed in any intervention (skip, return:0, return:1: 0 differing frames; the null run
+    is deterministic with 0). It returns a scaled countdown value, a RAM-only result with no hardware
+    effect inside the window. The entry stays probable. Screenshots were not available in the run directory;
+    the verdict rests on the anchor diffs.'
   refs:
   - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
-  reproduce: ./wf intervene --function groundmanMinigame_getCountdownScaled40_8143F90 --intervention skip --route beastsp_r2
-  result: 'no anchor changed in any intervention'
+  reproduce: ./wf intervene --function groundmanMinigame_getCountdownScaled40_8143F90 --intervention skip
+    --route beastsp_r2
+  result: no anchor changed in any intervention
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check groundmanMinigame_getCountdownScaled40_8143F90
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: result(groundmanMinigame_getCountdownStart_8143BFC, 0) > 0
+    then: out(r0) == ((0x280000 // result(groundmanMinigame_getCountdownStart_8143BFC, 0)) * u32(0x200101C))
+      & 0xFFFFFFFF
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
+  - when: '1'
+    then: calls(groundmanMinigame_getCountdownStart_8143BFC) == 1
+    round: 1
 changes:
 - date: '2026-12-04'
   what: doc comment (symdb block) at the definition
@@ -51,5 +71,9 @@ changes:
   what: rename sub_8143F90 -> groundmanMinigame_getCountdownScaled40_8143F90
   where: bn6f 5d070dd9
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8143F90

@@ -1,12 +1,12 @@
 name: ai_dashAttackInit
 address: '0x0810FE5C'
 kind: function
-status: probable
-summary: 'Enemy AI attack setup: reserves its panel, targets the nearest enemy, and launches a version-indexed
-  dash/lunge with attack 0xA.'
+status: confirmed
+summary: 'Enemy AI attack setup: reserves a panel, finds the nearest enemy, and launches a dash/lunge
+  (sets the object''s velocity) with attack 0xA.'
 interface: (r5 = BattleObject, r6 = AI state, r7 = AI attack vars) -> r0 = 0 stored to oAIState_ScriptId;
   sets velocities, attack vars, CANNOT_SLIDE flag
-details: If object_canMove fails, it clears oBattleObject_ExtraVars and ends the AI script (script id
+details: 'If object_canMove fails, it clears oBattleObject_ExtraVars and ends the AI script (script id
   0). Otherwise it copies its panelX/panelY to offset 0x64/0x65 and calls object_reservePanel to claim
   its own tile, then finds the closest enemy (alliance XOR 1) into oAIAttackVars_TargetObjectPtr. Attack
   stats (duration, damage, extra damage, step timer) are looked up in byte tables indexed by oAIData_Version_16,
@@ -15,6 +15,11 @@ details: If object_canMove fails, it clears oBattleObject_ExtraVars and ends the
   stashing quotient/derived values at object offsets 0x75/0x76 (likely timer/dividend scratch fields).
   Finally it sets OBJECT_FLAGS_CANNOT_SLIDE, starts attack 0xA via object_setAttack0, zeroes oAIAttackVars_AttackElement
   and fields 0x6e/0x6f, and ends the script.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: version-indexed.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +37,34 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810FE5C
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_dashAttackInit
+  result: 6 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1; scn_st_r11_ed 1 2
+  predictions:
+  - when: '1'
+    then: any_arg(object_setAttack0, 0, 0xA)
+    round: 1
+  - when: '1'
+    then: calls(object_reservePanel) >= 1
+    round: 1
+  - when: '1'
+    then: calls(battleObject_findClosestEnemyBattleObject_80103F8) >= 1
+    round: 1
+  - when: '1'
+    then: calls(object_setFlag1) >= 1
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
+  - when: '1'
+    then: changed(BattleObject(r5).XVelocity) or changed(BattleObject(r5).YVelocity)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -48,5 +81,11 @@ changes:
   what: rename sub_810FE5C -> ai_dashAttackInit
   where: bn6f 2b08d76c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Enemy AI attack setup: reserves its panel, targets the nearest enemy, and launches a
+    version-indexed dash/lunge with attack 0xA.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810FE5C

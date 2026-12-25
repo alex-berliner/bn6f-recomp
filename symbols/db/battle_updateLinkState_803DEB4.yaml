@@ -3,9 +3,8 @@ address: '0x0803DEB4'
 kind: function
 previous_names:
 - sub_803DEB4
-status: probable
-summary: Updates the link-battle state (eLinkState + Camera shake/state fields) and returns a numeric
-  code describing the current link phase.
+status: confirmed
+summary: Runs one step of the link state machine and returns a numeric code, one of 1, 2, 4, 8 or 0x20.
 interface: '(r0 = timer/group index, r1 = pointer to local stack scratch from caller) -> r0 = link-state
   code (1, 2, 4, 8, 0x20, or 4) ; side effects: writes to eLinkState and the camera-struct fields at +0x04
   (pad_54), +0x06 (pad_56), +0x07 (pad_56+1), +0x0C (eCamera.unk_5C), +0x48; calls TestEventFlagFromImmediate
@@ -24,7 +23,11 @@ details: "Steps performed in the function:\n  1. Saves r4-r7, sets r6=1, loads e
   \ ends up as 4 AND eLinkState+0x05 is non-zero, keeps r6 = 4.\n  8. Returns r0 = r6.\n  The captured\
   \ calls all show entry r0=1, r1=0x0200ad04 (EWRAM scratch from the caller), the same story2 sub, with\
   \ timer value descending (0x78, 0x77, 0x6e...) at r1+2, and exit r0=1 — consistent with the \"no special\
-  \ link event this frame\" path.\n"
+  \ link event this frame\" path.\n\nThe summary before the check on recorded calls (2026-12-25): Updates\
+  \ the link-battle state (eLinkState + Camera shake/state fields) and returns a numeric code describing\
+  \ the current link phase.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ Updates the link-battle state in eLinkState (only that something was stored); in some cases testing\
+  \ an event flag (only an upper bound of one call); code describing the current link phase.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -53,6 +56,34 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story1, story2,
     story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_updateLinkState_803DEB4
+  result: 5 predictions held on every call that met their condition (16 different calls from 5 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 61 62 63; beastsp_r6 1 61 62 63; beastsp_r8 1 61 62 63; scn_st_r11_ed 61; title_mash_a
+    1 51 52 53
+  predictions:
+  - when: '1'
+    then: out(r0) in [1, 2, 4, 8, 32]
+    round: 2
+  - when: '1'
+    then: calls(link_stateMachineRunStep_8144250) == 1
+    round: 2
+  - when: '1'
+    then: unchanged(Camera(Toolkit.CameraPtr).X, Camera(Toolkit.CameraPtr).Y, Camera(Toolkit.CameraPtr).ShakeDuration,
+      Camera(Toolkit.CameraPtr).ShakeMagnitude)
+    round: 2
+  - when: '1'
+    then: calls(TestEventFlagFromImmediate) <= 1
+    round: 2
+  - when: '1'
+    then: stores() > 0
+    round: 2
 open_questions:
 - Exact meaning of each return code (1 vs 2 vs 4 vs 8 vs 0x20) — the assembly clearly encodes them but
   the underlying semantics (e.g. 0x20 = "request/connect", 8 = "in progress") are not pinned down without
@@ -68,3 +99,9 @@ changes:
   what: rename sub_803DEB4 -> battle_updateLinkState_803DEB4
   where: bn6f d34dcc4e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Updates the link-battle state (eLinkState + Camera shake/state fields) and returns a
+    numeric code describing the current link phase.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,17 +1,24 @@
 name: ai_sweepHighlightTargetPanel
 address: '0x0811590A'
 kind: function
-status: probable
-summary: Counts down an AI attack timer and, on every other tick, highlights the stored target panel for
-  the enemy's side of the grid
+status: confirmed
+summary: Advances an AI attack counter (AttackBoost2) by one per call and, on some ticks, highlights up
+  to three panels starting at the stored target panel. On ticks without highlighting, r0 returns the new
+  count.
 interface: (r0 = unused on entry, r5 = battle object, r7 = oAIAttackVars) -> r0 = new AttackBoost2 count;
   flags from tst
-details: Increments oAIAttackVars_AttackBoost2 in the AI attack variable block; when the new count has
+details: 'Increments oAIAttackVars_AttackBoost2 in the AI attack variable block; when the new count has
   bit 2 clear (i.e. on odd ticks) it loads oAIAttackVars_TargetPanelX/Y and calls highlightPanelIfSomeCondition_8109660
-  with sideSign = Alliances XOR DirectionFlip and mode 4, so the marked panel flips to the attacker's
+  with sideSign = Alliances XOR DirectionFlip and mode 4, so the marked panel flips to the attacker''s
   column side. When the bit is set it skips the highlight and returns. It touches only the AI attack vars
-  struct and the battle object's alliance/flip fields; no rendering is done directly, the callee performs
+  struct and the battle object''s alliance/flip fields; no rendering is done directly, the callee performs
   the grid-clamped panel highlight.
+
+
+  The summary before the check on recorded calls (2026-12-25): Counts down an AI attack timer and, on
+  every other tick, highlights the stored target panel for the enemy''s side of the grid
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +36,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0811590A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_sweepHighlightTargetPanel
+  result: 4 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 1 2 7 8; beastsp_r4 1 2 3 6; beastsp_r6 1 2 3 6
+  predictions:
+  - when: '1'
+    then: after(AIAttackVars(r7).AttackBoost2) == (AIAttackVars(r7).AttackBoost2 + 1) & 0xff
+    round: 2
+  - when: calls(object_highlightPanel) > 0
+    then: (arg(object_highlightPanel, 0) & 0xff) == AIAttackVars(r7).TargetPanelX and (arg(object_highlightPanel,
+      1) & 0xff) == AIAttackVars(r7).TargetPanelY
+    round: 2
+  - when: '1'
+    then: calls(object_highlightPanel) <= 3
+    round: 2
+  - when: calls(object_highlightPanel) == 0
+    then: out(r0) == after(AIAttackVars(r7).AttackBoost2)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +77,11 @@ changes:
   what: rename sub_811590A -> ai_sweepHighlightTargetPanel
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Counts down an AI attack timer and, on every other tick, highlights the stored target
+    panel for the enemy''s side of the grid'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_811590A

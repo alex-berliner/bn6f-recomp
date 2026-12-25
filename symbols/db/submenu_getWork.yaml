@@ -1,7 +1,7 @@
 name: submenu_getWork
 address: '0x0812D6F8'
 kind: function
-status: probable
+status: confirmed
 summary: Returns the pointer to the shared work/state struct for the submenu screen cluster at 0x02037780.
 interface: () -> r0 = pointer to menu work struct (0x02037780); flags unaffected (returns via mov pc,
   lr)
@@ -31,18 +31,35 @@ evidence:
     run wf investigate investigate-20261019-045129'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm) submenu states
-    0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28]), which follow a made connection: the run code writes the
-    state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton loc_8129FCE (asm33.s),
-    0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4 for the cable, eStruct200BC30
-    mode 0, needs the SIO multi-player library''s connected status, the RFU library for the wireless adapter); every
-    other 0x10-0x48 store is in a function of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm
-    > LINK CBL > NetBattle > save, the connect screen sits in state 0xC for 3,000 frames twice and B returns to
-    8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
-    tools/never_run_roots.py --never build/repro/never.tsv --why submenu_getWork). A single player of the Falzar
-    version cannot run it, so it is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm)
+    submenu states 0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28]), which follow a made connection:
+    the run code writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton
+    loc_8129FCE (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4
+    for the cable, eStruct200BC30 mode 0, needs the SIO multi-player library''s connected status, the
+    RFU library for the wireless adapter); every other 0x10-0x48 store is in a function of these states.
+    Runtime: beastsp_r11 at game frame 60928, PET > Comm > LINK CBL > NetBattle > save, the connect screen
+    sits in state 0xC for 3,000 frames twice and B returns to 8, never 0x10 (mgba_run --watch-writes 0x2009a31
+    1; docs/reviews/never-run-roots.md, Remaining groups) (python3 tools/never_run_roots.py --never build/repro/never.tsv
+    --why submenu_getWork). A single player of the Falzar version cannot run it, so it is left out of
+    the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why submenu_getWork
   result: the referrers listed are the gates named in the detail
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_getWork
+  result: 2 predictions held on every call that met their condition (11 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: link_trade.a 0 1 2 3 4 5 6 7; link_trade.b 1 3 5
+  predictions:
+  - when: '1'
+    then: out(r0) == 0x02037780
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - Full layout of the 0x02037780 struct (only offsets 0x2e and 0x34 seen) and which exact menu screen this
   submenu cluster implements
@@ -57,5 +74,9 @@ changes:
   what: rename sub_812D6F8 -> submenu_getWork
   where: bn6f 3e7e443d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_812D6F8

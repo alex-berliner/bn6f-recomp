@@ -1,7 +1,7 @@
 name: aiAttack_endCurrentAttack_80F9932
 address: '0x080F9932'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_endCurrentAttack_80F9932. Ends the battle object''s current attack by
   forwarding to object_exitAttackState.'
 evidence:
@@ -37,6 +37,19 @@ evidence:
     this rests on that summary.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_endCurrentAttack_80F9932
+  result: 1 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai8 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_exitAttackState) == 1
+    round: 1
 open_questions:
 - Whether it is used only for one attack or for several is not shown by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -59,5 +72,9 @@ changes:
   what: rename sub_80F9932 -> aiAttack_endCurrentAttack_80F9932
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F9932

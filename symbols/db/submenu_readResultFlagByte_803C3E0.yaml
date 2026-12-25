@@ -1,7 +1,7 @@
 name: submenu_readResultFlagByte_803C3E0
 address: '0x0803C3E0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: submenu_readResultFlagByte_803C3E0. Reads the byte at 0x2006772 (word 0x2006770
   plus 2), returns it in r0, and sets N and Z from its value.'
 interface: 'bool testByte_2006772(void) // in: lr only; out: r0 = byte value, Z set if zero, N set if
@@ -77,6 +77,28 @@ evidence:
     flag, though this is inferred from the callers.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check submenu_readResultFlagByte_803C3E0
+  result: 4 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r8 1; title_mash_a 1
+  predictions:
+  - when: '1'
+    then: out(r0) == u8(0x2006772)
+    round: 1
+  - when: '1'
+    then: out(Z) == (u8(0x2006772) == 0)
+    round: 1
+  - when: '1'
+    then: out(N) == ((u8(0x2006772) >> 7) & 1)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -107,6 +129,10 @@ changes:
   what: rename sub_803C3E0 -> submenu_readResultFlagByte_803C3E0
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle

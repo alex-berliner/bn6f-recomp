@@ -1,7 +1,7 @@
 name: battleObject_initSpriteOnPanel_80DC41C
 address: '0x080DC41C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_initSpriteOnPanel_80DC41C. Sets up a battle object when it first
   appears: snaps it to its panel, loads its sprite with no shadow, starts animation 0 with the facing
   flip, and moves it to the update state.'
@@ -30,6 +30,34 @@ evidence:
     state word.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initSpriteOnPanel_80DC41C
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_dc_5 1 2; scn_w4b_r9_c121 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_load) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_noShadow) == 1
+    round: 1
+  - when: '1'
+    then: calls(sprite_setAnimation) == 1 and arg(sprite_setAnimation, 0) == 0
+    round: 1
+  - when: '1'
+    then: calls(object_getFlip) >= 1 and calls(sprite_setFlip) == 1 and arg(sprite_setFlip, 0) == result(object_getFlip)
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact meaning of the sprite load arguments 0x80, 0x14 and 0x14 is not in the context.
@@ -44,5 +72,9 @@ changes:
   what: rename sub_80DC41C -> battleObject_initSpriteOnPanel_80DC41C
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DC41C

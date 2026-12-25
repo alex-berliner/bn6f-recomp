@@ -1,7 +1,7 @@
 name: navicust_NCP_FstBarr
 address: '0x0813C8A8'
 kind: function
-status: probable
+status: confirmed
 summary: Sets a flag to 1 in the current navi's stats at offset 6 when this NaviCust program is applied.
 evidence:
 - method: caller-analysis
@@ -12,6 +12,22 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: It calls SetCurPETNaviStatsByte with field offset 6 and value 1, and does nothing else.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_NCP_FstBarr
+  result: 2 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_r4_boss4 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: '1'
+    then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi*0x64 + 6)) == 1
+    round: 1
+  - when: '1'
+    then: stores() == (u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi*0x64 + 6) != 1)
+    round: 1
 open_questions:
 - Whether offset 6 is a barrier-related flag, and what the name FstBarr stands for in game terms.
 sources:
@@ -21,3 +37,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

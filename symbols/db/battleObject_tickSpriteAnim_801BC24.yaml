@@ -48,6 +48,9 @@ open_questions:
   it might allow updates during timestop when set); the bne to the load path suggests it short-circuits
   the time-stop test entirely, which is what the description above says. A trace on a timestop battle
   would confirm whether objects with the 0x10 bit really do animate while timestop is on.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): "Unless
+  the object is invisible": the test that returns early is bit 0x01 of oObjectHeader_Flags, which is the
+  active flag, not the visible flag (0x02). Visibility is not checked.'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:

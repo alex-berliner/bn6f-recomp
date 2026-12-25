@@ -35,6 +35,9 @@ open_questions:
 - exact enemy/boss this script belongs to (route name 'battlesweep' suggests one specific boss)
 - meaning of byte_8111364/byte_811136C entries and object+0x68 flag
 - what sub_81114C8 and sub_8109974 do
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''then
+  queues attack 0xB'' holds only if target selection succeeds: if ai_sweepTargetSelect (or ai_pickMoveTargetFromClosestEnemy
+  when the counter is 4) returns 0, no enemy lookup or attack is done and only ScriptId is set to 0'
 sources:
 - wf investigate investigate-20261018-182231
 changes:

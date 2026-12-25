@@ -3,12 +3,19 @@ address: '0x0809F526'
 kind: function
 previous_names:
 - sub_809F526
-status: probable
-summary: Rebuild an NPC's interaction areas for this frame (its footprint and its talk range).
-interface: '(r5 = NPC object) -> if active: area 1 = footprint (flag 0x20000 unless collision is disabled by UnkFlags_60
-  bit 2), area 2 = interaction range (skipped if UnkFlags_60 has bit 2 or 0x10); positions = coords + centre offsets,
-  Z from checkZCoordModifiers_8031612 when InteractionLocked; then clears Unk_50/Unk_58; r5, r7 preserved'
-details: The register leftovers on the skip path (r2-r6 = first call's arguments, popped back) are reproduced.
+status: confirmed
+summary: Rebuild an NPC's interaction areas for this frame.
+interface: '(r5 = NPC object) -> if active: area 1 = footprint (flag 0x20000 unless collision is disabled
+  by UnkFlags_60 bit 2), area 2 = interaction range (skipped if UnkFlags_60 has bit 2 or 0x10); positions
+  = coords + centre offsets, Z from checkZCoordModifiers_8031612 when InteractionLocked; then clears Unk_50/Unk_58;
+  r5, r7 preserved'
+details: 'The register leftovers on the skip path (r2-r6 = first call''s arguments, popped back) are reproduced.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: its footprint and its talk
+  range.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-08'
@@ -17,15 +24,15 @@ evidence:
   - bn6f/asm/npc.s:2885
 - method: readable-c
   date: '2026-10-08'
-  detail: Drafted by hyper/glm-5.3-flash with tools/convert/farm.py; accepted after matching the lifted function
-    on 40 calls captured from the original on tools/traces/wander.trace and on random inputs; reviewed and integrated
-    by Claude (offset enums, LDS16 for ldrsh).
+  detail: Drafted by hyper/glm-5.3-flash with tools/convert/farm.py; accepted after matching the lifted
+    function on 40 calls captured from the original on tools/traces/wander.trace and on random inputs;
+    reviewed and integrated by Claude (offset enums, LDS16 for ldrsh).
   refs:
   - cport/src/game/npc.c
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 npc_createInteractionAreas_809F526
 
-    ./wf farm --model hyper/glm-5.3-flash --snapshots build/repro/snaps npc_createInteractionAreas_809F526   # accepted
-    versions: its accepted folder (tag archive-2026-12)'
+    ./wf farm --model hyper/glm-5.3-flash --snapshots build/repro/snaps npc_createInteractionAreas_809F526   #
+    accepted versions: its accepted folder (tag archive-2026-12)'
 - method: difftest
   date: '2026-10-08'
   detail: 'Host difftest: readable vs lifted on random inputs.'
@@ -35,8 +42,8 @@ evidence:
   result: 'ok: 2000 trials, 0 failures, 1569 out of domain (2026-10-08)'
 - method: cpu-oracle
   date: '2026-10-08'
-  detail: 'Original (mGBA) vs readable version from real game states (base: the 30 benchmark functions'' captured
-    calls).'
+  detail: 'Original (mGBA) vs readable version from real game states (base: the 30 benchmark functions''
+    captured calls).'
   reproduce: '# base states: any calls captured from the original, e.g.
 
     tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 TestEventFlag setBGTileIdsBlocks1And2_8030628
@@ -47,8 +54,8 @@ evidence:
   result: ok=12 fail=0 ood=12
 - method: lockstep
   date: '2026-10-08'
-  detail: 'Port ROM with the readable version: palette, VRAM and OAM identical to the original at every checkpoint
-    on all 8 recorded routes.'
+  detail: 'Port ROM with the readable version: palette, VRAM and OAM identical to the original at every
+    checkpoint on all 8 recorded routes.'
   reproduce: 'make -C cport
 
     tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battles1.trace 20111
@@ -69,11 +76,49 @@ evidence:
   result: 8/8 routes OK at recomp 4d2bee5 (2026-10-08)
 - method: coverage
   date: '2026-10-08'
-  detail: 'Executed by: battle, battles1, battlesweep, fuzz, maps, menus2, story1, story2, story3, wander; lockstep
-    checks it there.'
+  detail: 'Executed by: battle, battles1, battlesweep, fuzz, maps, menus2, story1, story2, story3, wander;
+    lockstep checks it there.'
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check npc_createInteractionAreas_809F526
+  result: 6 predictions held on every call that met their condition (22 different calls from 13 routes
+    or scenarios); the set passes for 4 of 24 other functions
+  calls: beastsp_r1 2833 10726 41912; beastsp_r2a 58039; beastsp_r2b 3 88333 304892; scn_n_r11_ai3 1;
+    scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1 2864; scn_w4m_cs_ug 1 8; scn_w4m_unl 1 5428; story3 43118;
+    story5 152019 164100; story8 1; story9 63126; title_mash_a 1 46031
+  predictions:
+  - when: '1'
+    then: calls(createOWObjectInteractionArea_80037ac) <= 2
+    round: 2
+  - when: calls(createOWObjectInteractionArea_80037ac) > 0 and (OverworldNPCObject(r5).UnkFlags_60 & 0x14)
+      == 0
+    then: calls(createOWObjectInteractionArea_80037ac) == 2
+    round: 2
+  - when: (OverworldNPCObject(r5).UnkFlags_60 & 0x14) != 0
+    then: calls(createOWObjectInteractionArea_80037ac) <= 1
+    round: 2
+  - when: OverworldNPCObject(r5).InteractionLocked == 0
+    then: calls(checkZCoordModifiers_8031612) == 0
+    round: 2
+  - when: OverworldNPCObject(r5).InteractionLocked != 0 and calls(createOWObjectInteractionArea_80037ac)
+      > 0
+    then: calls(checkZCoordModifiers_8031612) >= 1
+    round: 2
+  - when: calls(createOWObjectInteractionArea_80037ac) > 0 and (OverworldNPCObject(r5).UnkFlags_60 & 4)
+      == 0
+    then: any_arg(createOWObjectInteractionArea_80037ac, 0, 0x20000) or any_arg(createOWObjectInteractionArea_80037ac,
+      1, 0x20000) or any_arg(createOWObjectInteractionArea_80037ac, 2, 0x20000) or any_arg(createOWObjectInteractionArea_80037ac,
+      3, 0x20000) or any_arg(createOWObjectInteractionArea_80037ac, 4, 0x20000) or any_arg(createOWObjectInteractionArea_80037ac,
+      5, 0x20000) or any_arg(createOWObjectInteractionArea_80037ac, 6, 0x20000) or any_arg(createOWObjectInteractionArea_80037ac,
+      7, 0x20000)
+    round: 2
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/ow_objects.c
@@ -88,8 +133,14 @@ changes:
   where: bn6f 40249438
   tool: tools/symdoc.py
 - date: '2026-12-23'
-  what: moved from cport/src/game/ow_objects.c to cport/src/game/npc.c by tools/layout.py (typed C in the layout's part form; the function's text unchanged)
+  what: moved from cport/src/game/ow_objects.c to cport/src/game/npc.c by tools/layout.py (typed C in
+    the layout's part form; the function's text unchanged)
   tool: tools/layout.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Rebuild an NPC''s interaction areas for this frame (its footprint and its talk range).'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/npc.c
 coverage:
 - battle
@@ -128,11 +179,12 @@ signature:
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r3: captures: 40 calls, field eOverworldNPCObject0+0xa0, eOverworldNPCObject1+0xa0, eOverworldNPCObject2+0xa0,
     eOverworldNPCObject3+0xa0'
-  - 'r5: captures: 40 calls, struct eOverworldNPCObject0, eOverworldNPCObject1, eOverworldNPCObject2, eOverworldNPCObject3'
-  - 'model minimax/MiniMax-M3: Upper and lower bounds agree; r5 is the NPC, r3 is the interaction area array passed
-    from callers.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
-    tools/sig/ask.py merge
+  - 'r5: captures: 40 calls, struct eOverworldNPCObject0, eOverworldNPCObject1, eOverworldNPCObject2,
+    eOverworldNPCObject3'
+  - 'model minimax/MiniMax-M3: Upper and lower bounds agree; r5 is the NPC, r3 is the interaction area
+    array passed from callers.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
+    && python3 tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:3ba20713f614a8be

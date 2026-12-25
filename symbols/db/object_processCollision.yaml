@@ -38,6 +38,12 @@ open_questions:
   from the region)
 - What the two CurAction dispatch handlers (sub_80D6FDC, sub_80D7008) do differently from the default
   presentCollisionData path
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''While
+  the object is not being destroyed, runs one of its collision handlers'': during time stop (battle_isTimeStop
+  nonzero) the handler is skipped even though the object is not being destroyed; only the collision data
+  is presented.; ''Tears down and rebuilds its collision data'': on the destroy path (battle over or object_applyDamage
+  negative) it is not rebuilt; the code only clears the collision region and sets CurState to destroy,
+  without calling object_presentCollisionData.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

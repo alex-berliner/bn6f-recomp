@@ -1,9 +1,13 @@
 name: ow_groundmanStoreStateWord_8143F58
 address: '0x08143F58'
 kind: function
-status: probable
-summary: 'Proposed name: ow_groundmanStoreStateWord_8143F58. Stores the word passed in r0 into the shared
-  eStruct2001010 block at offset 0x10 (Unk_10), which holds the GroundMan minigame state word.'
+status: confirmed
+summary: 'Proposed name: ow_groundmanStoreStateWord_8143F58. Stores the word passed in r0 into the eStruct2001010
+  block at offset 0x10 (Unk_10).'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: which holds the GroundMan
+  minigame state word; shared.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -31,6 +35,22 @@ evidence:
     store with no other side effects.
   refs:
   - cport/src/game/asm37_1.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_groundmanStoreStateWord_8143F58
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(u32(0x2001020)) == r0
+    round: 1
+  - when: '1'
+    then: stores() <= 4
+    round: 1
 open_questions:
 - What the stored dword represents, and whether it is the coordinate state the caller updates.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -53,5 +73,12 @@ changes:
   what: rename sub_8143F58 -> ow_groundmanStoreStateWord_8143F58
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_groundmanStoreStateWord_8143F58. Stores the word passed in r0 into
+    the shared eStruct2001010 block at offset 0x10 (Unk_10), which holds the GroundMan minigame state
+    word.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8143F58

@@ -3,9 +3,10 @@ address: '0x080CE782'
 kind: function
 previous_names:
 - sub_80CE782
-status: probable
-summary: Battle-object destruction step that tears down collision data, then either despawns or hands
-  off to a per-action dispatcher
+status: confirmed
+summary: Battle-object step that removes its collision data and spawns the collision effect, then either
+  clears its collision region and switches to the destroy state (CurState 8, action and phase zero), or
+  stays in its current state and presents its collision data.
 interface: '(r5 = BattleObject*, r10 = toolkit) -> void ; side effects: clears/writes the object''s collision
   region, writes `oBattleObject_CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY (0x8)`, and
   may set `oBattleObject_CurStateActionPhaseAndPhaseInitialized` via the per-action dispatcher'
@@ -22,7 +23,10 @@ details: "Pushes only `{r4,r7,lr}` so r5/r8/r10 survive as the live state.\n  Se
   \ `CUR_STATE_DESTROY (8)` to `oBattleObject_CurStateActionPhaseAndPhaseInitialized` (loc 0x8) so the\
   \ next tick will run DESTROY.\n  Captured-call r2 = `0x02036778` is some EWRAM pointer passed through\
   \ from the caller; r0/r3 = 4 (action index?) and exit r0 = 0x7f/0x08 hints the dispatcher path wrote\
-  \ back either a phase index or stored CUR_STATE_DESTROY after the presentCollision panel pass.\n"
+  \ back either a phase index or stored CUR_STATE_DESTROY after the presentCollision panel pass.\n\nThe\
+  \ summary before the check on recorded calls (2026-12-25): Battle-object destruction step that tears\
+  \ down collision data, then either despawns or hands off to a per-action dispatcher\n\nRead from the\
+  \ code, not shown by the recorded calls tested on 2026-12-25: hands off to a movement step.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -50,6 +54,39 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_destroyStep_80CE782
+  result: 7 predictions held on every call that met their condition (15 different calls from 5 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1 4 24; beastsp_r2a 1 64 68 70 99; beastsp_r2b 1 2 60; beastsp_r6 1 2; scn_battles1_virus3
+    1 2
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_spawnCollisionEffect) >= 1
+    round: 2
+  - when: after(BattleObject(r5).CurState) == 8 and BattleObject(r5).CurState != 8
+    then: calls(object_clearCollisionRegion) >= 1
+    round: 2
+  - when: calls(object_clearCollisionRegion) >= 1
+    then: after(u32(r5 + 8)) == 8
+    round: 2
+  - when: calls(object_clearCollisionRegion) == 0
+    then: calls(object_presentCollisionData) >= 1
+    round: 2
+  - when: calls(object_clearCollisionRegion) == 0
+    then: after(BattleObject(r5).CurState) == BattleObject(r5).CurState
+    round: 2
+  - when: '1'
+    then: calls(battle_isBattleOver) >= 1
+    round: 2
 open_questions:
 - Which CurAction value(s) actually flow through this function — table only has one entry currently (`sub_80CE7C4+1`),
   so most action indices likely never reach the dispatcher; the destruction branch dominates.
@@ -68,3 +105,9 @@ changes:
   what: rename sub_80CE782 -> object_destroyStep_80CE782
   where: bn6f ffe506a3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object destruction step that tears down collision data, then either despawns or
+    hands off to a per-action dispatcher'
+  where: recomp
+  tool: tools/func_claims.py promote

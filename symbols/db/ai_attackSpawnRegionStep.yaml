@@ -8,12 +8,12 @@ interface: (r5 = battle object, r7 = AI attack vars struct) -> void; sets oAIAtt
 details: 'Runs as a three-state script keyed by oAIAttackVars_AttackElement: state 0 initializes it to
   1 with a 10-frame StepTimer delay. State 1, once the timer expires, sets the object''s anim to 0x11,
   computes the target panel as PanelX + object_getEnemyDirection(alliance-based facing) and PanelY, and
-  calls object_spawnCollisionRegion with args r2 = oAIAttackVars_HitElementFlags, r4 = 0x705FF04 (region descriptor),
-  r6 = oAIAttackVars_Damage, r7(overwritten) = 3, then plays sound 0xB0, calls sub_80F4778, and re-arms
-  the timer to 14 + oAIAttackVars_AttackDuration before moving to state 2. State 2 counts the timer down
-  and, at zero, writes HitElement = 0x18, presumably marking the attack''s element for the spawned region''s
-  hit resolution. If oAIAttackVars_PanelParamFlags2 points at a structure, it also stores 0x10 at offset
-  0x10.'
+  calls object_spawnCollisionRegion with args r2 = oAIAttackVars_HitElementFlags, r4 = 0x705FF04 (region
+  descriptor), r6 = oAIAttackVars_Damage, r7(overwritten) = 3, then plays sound 0xB0, calls sub_80F4778,
+  and re-arms the timer to 14 + oAIAttackVars_AttackDuration before moving to state 2. State 2 counts
+  the timer down and, at zero, writes HitElement = 0x18, presumably marking the attack''s element for
+  the spawned region''s hit resolution. If oAIAttackVars_PanelParamFlags2 points at a structure, it also
+  stores 0x10 at offset 0x10.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,6 +35,9 @@ open_questions:
 - exact attack identity (which boss/enemy) and meaning of the 0x705FF04 region descriptor
 - what sub_80F4778 does between the sound and the timer re-arm
 - what struct oAIAttackVars_PanelParamFlags2 points to and why field 0x10 gets 0x10
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The timer
+  is not counted down on every tick that neither spawns nor exits: the first tick (AttackElement not 1
+  or 2) only sets AttackElement=1 and StepTimer=10, with no countdown.'
 sources:
 - wf investigate investigate-20261018-235109
 changes:

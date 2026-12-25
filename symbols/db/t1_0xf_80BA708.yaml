@@ -1,24 +1,56 @@
 name: t1_0xf_80BA708
 address: '0x080BA708'
 kind: function
-status: probable
-summary: 'Per-state dispatcher for another battle object type: loads its sprite, runs its middle state handler,
-  or frees it, then advances its sprite animation unless time stop applies.'
+status: confirmed
+summary: 'Per-state dispatcher for another battle object type: loads its sprite, runs its middle state
+  handler, or frees it, then advances its sprite animation.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: unless time stop applies.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine uses the same pattern as its neighbours: a jump table indexed by CurState, a handler call,
-    then object_updateSpriteTimestop. Its table holds battle_stateLoadObjectSprite, sub_80BA772, and object_freeMemory.'
+  detail: 'The routine uses the same pattern as its neighbours: a jump table indexed by CurState, a handler
+    call, then object_updateSpriteTimestop. Its table holds battle_stateLoadObjectSprite, sub_80BA772,
+    and object_freeMemory.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_stateLoadObjectSprite is described as the state that loads an object's sprite and then moves to
-    update, and object_freeMemory releases the slot. Together they fit a load, update, free sequence.
+  detail: battle_stateLoadObjectSprite is described as the state that loads an object's sprite and then
+    moves to update, and object_freeMemory releases the slot. Together they fit a load, update, free sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0xf_80BA708' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: This routine and its two siblings are all referred to by sub_8003C7A, so they likely share one per-type
-    object loop.
+  detail: This routine and its two siblings are all referred to by sub_8003C7A, so they likely share one
+    per-type object loop.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t1_0xf_80BA708
+  result: 5 predictions held on every call that met their condition (15 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1 2 86; scn_n_r11_ai3 1 2; scn_n_r11_ai5 1 86; scn_n_r11_aib 1 2 86; scn_n_r11_aie
+    1 2 86; scn_w4b_r9_c121 1 86
+  predictions:
+  - when: '1'
+    then: calls(battle_stateLoadObjectSprite) + calls(battleObject_dispatchCurActionHandler_80BA772) +
+      calls(object_freeMemory) == 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_dispatchCurActionHandler_80BA772) == (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: '1'
+    then: calls(sprite_load) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: '1'
+    then: calls(object_freeMemory) == (BattleObject(r5).CurState == 8)
+    round: 2
+  - when: '1'
+    then: calls(object_updateSpriteTimestop) == 1
+    round: 2
 open_questions:
 - What sub_80BA772 does in the update state, and which battle object type uses this table.
 sources:
@@ -28,3 +60,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-state dispatcher for another battle object type: loads its sprite, runs its middle
+    state handler, or frees it, then advances its sprite animation unless time stop applies.'
+  where: recomp
+  tool: tools/func_claims.py promote

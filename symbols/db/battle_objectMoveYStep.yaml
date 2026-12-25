@@ -1,7 +1,7 @@
 name: battle_objectMoveYStep
 address: '0x080DD204'
 kind: function
-status: probable
+status: confirmed
 summary: 'Per-frame Y-axis movement step for a battle object: advances Y by its YVelocity and refreshes
   panel/collision data, or ends the move when a condition holds.'
 interface: (r5 = battle object pointer, r0-r1 scratch) -> void; r0 = result of sub_80DD322 tested with
@@ -16,10 +16,10 @@ details: 'First calls sub_80DD322 and tests its result. If it returns zero, the 
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r0,[r5,#oBattleObject_YFraction] / ldr r1,[r5,#oBattleObject_YVelocity] / add/str: integrates YVelocity
-    into Y; bl object_setPanelsFromCoordinates then bl object_updateCollisionPanels after the Y update;
-    bne loc_80DD220 on sub_80DD322 result takes the termination path instead of moving; termination path:
-    strb #8,[r5,#oBattleObject_CurAction], strb #0,[r5,#oBattleObject_CurPhase], str 0,[r5,#oBattleObject_XVelocity]'
+  detail: 'ldr r0,[r5,#oBattleObject_YFraction] / ldr r1,[r5,#oBattleObject_YVelocity] / add/str: integrates
+    YVelocity into Y; bl object_setPanelsFromCoordinates then bl object_updateCollisionPanels after the
+    Y update; bne loc_80DD220 on sub_80DD322 result takes the termination path instead of moving; termination
+    path: strb #8,[r5,#oBattleObject_CurAction], strb #0,[r5,#oBattleObject_CurPhase], str 0,[r5,#oBattleObject_XVelocity]'
   refs:
   - bn6f/asm/asm31.s:79875
   - 0x0800E2AC object_setPanelsFromCoordinates
@@ -28,6 +28,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DD204
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_objectMoveYStep
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2 41 102; beastsp_r6 1 2 29 68
+  predictions:
+  - when: unchanged(BattleObject(r5).CurState, BattleObject(r5).CurAction, BattleObject(r5).CurPhase)
+    then: after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord + BattleObject(r5).YVelocity) & 0xffffffff
+    round: 1
+  - when: changed(BattleObject(r5).YCoord)
+    then: calls(object_setPanelsFromCoordinates) >= 1
+    round: 1
+  - when: changed(BattleObject(r5).YCoord)
+    then: calls(object_updateCollisionData) + calls(object_presentCollisionData) + calls(object_updateCollisionPanels)
+      >= 1
+    round: 1
+  - when: unchanged(BattleObject(r5).YCoord) and BattleObject(r5).YVelocity != 0
+    then: changed(BattleObject(r5).CurState_CurAction) or changed(BattleObject(r5).CurPhase)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -44,5 +67,9 @@ changes:
   what: rename sub_80DD204 -> battle_objectMoveYStep
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DD204

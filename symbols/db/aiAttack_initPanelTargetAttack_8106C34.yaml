@@ -1,7 +1,7 @@
 name: aiAttack_initPanelTargetAttack_8106C34
 address: '0x08106C34'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_initPanelTargetAttack_8106C34. Sets up an AI attack that uses a panel
   choose callback (object_getRearPanelIfFlagsMatch) and locks onto the opposing side''s player as its
   target, then starts attack state 0xc.'
@@ -35,6 +35,28 @@ evidence:
   date: '2026-12-15'
   detail: The r1 value returned by sub_8106B20 is stored into TimerOrCycles, and the function ends with
     object_setAttack0(0xc). The attack state and the tier and boost setup are consistent with the summary.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_initPanelTargetAttack_8106C34
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai17 1 2
+  predictions:
+  - when: '1'
+    then: (after(AIAttackVars(r7).PanelChooseCallback) & ~1) == (object_getRearPanelIfFlagsMatch & ~1)
+    round: 1
+  - when: '1'
+    then: arg(battle_findPlayer, 0) == (BattleObject(r5).Alliance ^ 1)
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).TargetObjectPtr) == result(battle_findPlayer, 0)
+    round: 1
+  - when: '1'
+    then: any_arg(object_setAttack0, 0, 0xc)
+    round: 1
 open_questions:
 - The panel rule behind the callback at off_8106DE0 and the meaning of the sub_8106B0C and sub_8106B20
   results are not shown.
@@ -58,5 +80,9 @@ changes:
   what: rename sub_8106C34 -> aiAttack_initPanelTargetAttack_8106C34
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8106C34

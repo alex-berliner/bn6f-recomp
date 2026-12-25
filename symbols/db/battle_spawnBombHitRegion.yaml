@@ -1,16 +1,22 @@
 name: battle_spawnBombHitRegion
 address: '0x080CEE38'
 kind: function
-status: probable
-summary: Spawns a short-lived damage collision region on the bomb's current panel using the bomb's element
-  and damage data.
+status: confirmed
+summary: Spawns a short-lived damage collision region on the object's current panel, using the object's
+  element and damage.
 interface: (r5 = bomb battle object) -> r0 = spawned collision region object or 0; sets its Timer to 5
 details: 'Reads the bomb object''s PanelX, PanelY, Element and DamageAndStamina fields and calls object_spawnCollisionRegion
   with those, r3=0, literal 0xA050101 (likely packed hit flags/damage modifiers) and literal 3 (likely
   region type/shape). If a region object is returned, it writes Timer=5 so the hitbox lives only a few
   frames. This is the bomb''s landing impact hitbox: the caller battle_bombFlightPhase invokes it when
   the thrown bomb reaches its target panel, right before the panel crack and explosion effect. The trailing
-  dword/byte tables after the function belong to adjacent bomb-type data, not this routine.'
+  dword/byte tables after the function belong to adjacent bomb-type data, not this routine.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the spawning object is
+  a bomb (''bomb''s current panel'', ''bomb''s element and damage data'').
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -26,6 +32,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CEE38
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnBombHitRegion
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r5 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnCollisionRegion) == 1
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == BattleObject(r5).PanelX and after(BattleObject(out(r0)).PanelY)
+      == BattleObject(r5).PanelY
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Element) == BattleObject(r5).Element
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == BattleObject(r5).Damage
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Timer) == 5
+    round: 1
+  - when: calls(object_spawnCollisionRegion) == 1
+    then: out(r0) == result(object_spawnCollisionRegion, 0)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -42,5 +77,11 @@ changes:
   what: rename sub_80CEE38 -> battle_spawnBombHitRegion
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns a short-lived damage collision region on the bomb''s current panel using the bomb''s
+    element and damage data.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CEE38

@@ -1,9 +1,9 @@
 name: initJackInAnimationScreen
 address: '0x08034268'
 kind: function
-status: probable
-summary: One-time video/GFX setup and state reset that starts the jack-in animation screen (VRAM reset,
-  overlay palette, decompressed GFX, LCD control, fade, state fields).
+status: confirmed
+summary: 'Video and graphics setup that starts the jack-in animation screen: VRAM reset, overlay palette,
+  decompression of the jack-in graphics, LCD control and screen fade.'
 interface: (no args; r5 = global jack-in/animation state object) -> r0 = 0; no flags
 details: 'This is a screen/state initializer: it loads overlay palette slot 9 into the render-info write
   area, then wipes VRAM and the toolkit''s 0x2000-byte BG tile buffer so the decompressed jack-in animation
@@ -12,7 +12,13 @@ details: 'This is a screen/state initializer: it loads overlay palette slot 9 in
   0x50 (frame count?) at r5+4 and clears r5+8 as the animation''s timer/counter fields, requests a screen
   fade via SetScreenFade(0,4), writes state byte 4 to r5+1, and immediately runs one frame-step via sub_80343B0.
   The state object layout (byte +1 = mode/state, halfword +4 = timer, word +8 = counter) matches the chip-select/jack-in
-  animation state described for the callee.'
+  animation state described for the callee.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: One-time; state reset; state
+  fields.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +36,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08034268
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check initJackInAnimationScreen
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_w4b_bxa_dustf3 1; scn_w4m_bc 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(zeroFillVRAM) >= 1
+    round: 2
+  - when: '1'
+    then: calls(decompJackInAnimationGfx_8034314) == 1
+    round: 2
+  - when: '1'
+    then: calls(toolkit_applyOverlayPalette_80015FC) >= 1
+    round: 2
+  - when: '1'
+    then: calls(SetRenderInfoLCDControl) == 1
+    round: 2
+  - when: '1'
+    then: calls(SetScreenFade) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == 0
+    round: 2
 coverage:
 - beastsp
 - maps
@@ -54,5 +89,11 @@ changes:
   what: rename sub_8034268 -> initJackInAnimationScreen
   where: bn6f be30f643
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: One-time video/GFX setup and state reset that starts the jack-in animation screen (VRAM
+    reset, overlay palette, decompressed GFX, LCD control, fade, state fields).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8034268

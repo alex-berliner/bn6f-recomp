@@ -1,7 +1,7 @@
 name: battleObject_clearRelatedAndTickHover_8113108
 address: '0x08113108'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_clearRelatedAndTickHover_8113108. Per-frame tick for a hovering
   battle object: it calls battleObject_clearRelatedObject1Ptr_8113114 on the object and then runs battle_hoverBobObjectUpdate
   on it.'
@@ -38,6 +38,23 @@ evidence:
     as an attack-state updater that calls this function.
   refs:
   - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_clearRelatedAndTickHover_8113108
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_st2_r11_gn 1 2
+  predictions:
+  - when: '1'
+    then: calls(battleObject_clearRelatedObject1Ptr_8113114) == 1 and arg(battleObject_clearRelatedObject1Ptr_8113114,
+      5) == r5
+    round: 1
+  - when: '1'
+    then: calls(battle_hoverBobObjectUpdate) == 1 and arg(battle_hoverBobObjectUpdate, 5) == r5
+    round: 1
 open_questions:
 - Why the hover bob update needs the related pointer cleared first is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -60,5 +77,9 @@ changes:
   what: rename sub_8113108 -> battleObject_clearRelatedAndTickHover_8113108
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8113108

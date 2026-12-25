@@ -3,7 +3,7 @@ address: '0x08014432'
 kind: function
 previous_names:
 - sub_8014432
-status: probable
+status: confirmed
 summary: Increments the AIData.Unk_4c counter for the current battle object's AI data.
 interface: '(r5 = current BattleObject*) -> r0 = AIData* ; side effect: AIData+0x4c += 1'
 details: "Loads the BattleObject's AIDataPtr (offset oBattleObject_AIDataPtr from r5) into r0,\n  reads\
@@ -36,6 +36,27 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story7, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_incrementAIDataUnk4c_8014432
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug
+    1
+  predictions:
+  - when: '1'
+    then: after(AIData(BattleObject(r5).AIDataPtr).AIScriptCounter) == (AIData(BattleObject(r5).AIDataPtr).AIScriptCounter
+      + 1) & 0xFFFFFFFF
+    round: 1
+  - when: '1'
+    then: only(AIData(BattleObject(r5).AIDataPtr), AIScriptCounter)
+    round: 1
+  - when: '1'
+    then: out(r0) == BattleObject(r5).AIDataPtr
+    round: 1
 open_questions:
 - What semantics AIData.Unk_4c actually represents (the struct field is still unnamed) — the role
 - here is clear, but whether it is a turn counter, an attack index, or a generic tick would require
@@ -51,3 +72,7 @@ changes:
   what: rename sub_8014432 -> battle_incrementAIDataUnk4c_8014432
   where: bn6f 48692679
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

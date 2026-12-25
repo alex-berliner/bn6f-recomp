@@ -1,7 +1,7 @@
 name: cutscene_resetGameStateForScene_8097580
 address: '0x08097580'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: cutscene_resetGameStateForScene_8097580. Resets the game state for a new scene
   by calling clear_gameStateForNewScene with the six scene arguments forwarded, then returns 0 with the
   flags set from that result.'
@@ -56,6 +56,33 @@ evidence:
     which fits the name. The caller is a cutscene script, which explains the cutscene_ prefix.
   refs:
   - cport/src/game/dat27.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check cutscene_resetGameStateForScene_8097580
+  result: 5 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r2b 1
+  predictions:
+  - when: '1'
+    then: calls(clear_gameStateForNewScene) == 1
+    round: 1
+  - when: '1'
+    then: arg(clear_gameStateForNewScene, 0) == r0 and arg(clear_gameStateForNewScene, 1) == r1 and arg(clear_gameStateForNewScene,
+      2) == r2
+    round: 1
+  - when: '1'
+    then: arg(clear_gameStateForNewScene, 3) == r3 and arg(clear_gameStateForNewScene, 4) == r4 and arg(clear_gameStateForNewScene,
+      5) == r5
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
+  - when: '1'
+    then: out(Z) == 1
+    round: 1
 open_questions:
 - What sub_8097580 does; its entry would settle this label.
 sources:
@@ -77,5 +104,9 @@ changes:
   what: rename sub_8097580 -> cutscene_resetGameStateForScene_8097580
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8097580

@@ -1,17 +1,23 @@
 name: chatbox_commitAndResetText
 address: '0x081288BC'
 kind: function
-status: probable
-summary: When no screen fade is active, commits the caller's 0x80-byte chatbox text buffer (r5) to unk_2037780,
-  clears it, seeds it with 0x30, and pings the chatbox via chatbox_8040818.
+status: confirmed
+summary: When no screen fade is active, copies the caller's 0x80-byte buffer at r5 to unk_2037780, clears
+  it, seeds its first byte with 0x30, and calls chatbox_8040818.
 interface: (r5 = 0x80-byte text buffer, set by caller) -> r0 = clobbered; copies buffer to unk_2037780,
   zeroes it, sets [r5] = 0x30
-details: Returns immediately if IsScreenFadeActive reports a fade in progress. Otherwise CopyWords copies
-  0x80 bytes from r5 to unk_2037780, then ZeroFillByWord clears the same 0x80 bytes of r5, so the caller's
-  buffer is consumed/moved into the static backup. The byte 0x30 (48, or '0') is stored at [r5] as the
+details: 'Returns immediately if IsScreenFadeActive reports a fade in progress. Otherwise CopyWords copies
+  0x80 bytes from r5 to unk_2037780, then ZeroFillByWord clears the same 0x80 bytes of r5, so the caller''s
+  buffer is consumed/moved into the static backup. The byte 0x30 (48, or ''0'') is stored at [r5] as the
   new first byte, plausibly a length/type/marker for the reset buffer. Finally chatbox_8040818 is called,
   presumably to make the chatbox notice the cleared buffer. r5 is never initialized in this function,
-  so it depends entirely on the caller's register state.
+  so it depends entirely on the caller''s register state.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the buffer is chatbox
+  text.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -36,6 +42,32 @@ evidence:
     known, so its role can''t be fully confirmed.; run wf investigate investigate-20261018-230610; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_commitAndResetText
+  result: 5 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4m_bc 1 2 16
+  predictions:
+  - when: result(IsScreenFadeActive, 0) != 0
+    then: stores() == 0 and calls(chatbox_8040818) == 0
+    round: 1
+  - when: result(IsScreenFadeActive, 0) == 0
+    then: after(u32(unk_2037780)) == u32(r5) and after(u32(unk_2037780 + 0x40)) == u32(r5 + 0x40) and
+      after(u32(unk_2037780 + 0x7c)) == u32(r5 + 0x7c)
+    round: 1
+  - when: result(IsScreenFadeActive, 0) == 0
+    then: after(u32(r5 + 4)) == 0 and after(u32(r5 + 0x40)) == 0 and after(u32(r5 + 0x7c)) == 0
+    round: 1
+  - when: result(IsScreenFadeActive, 0) == 0
+    then: after(u8(r5)) == 0x30
+    round: 1
+  - when: result(IsScreenFadeActive, 0) == 0
+    then: calls(chatbox_8040818) == 1
+    round: 1
 open_questions:
 - No callers known, and r5 is never set inside — a caller would show what buffer is passed and when the
   backup runs
@@ -60,5 +92,11 @@ changes:
   what: rename sub_81288BC -> chatbox_commitAndResetText
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: When no screen fade is active, commits the caller''s 0x80-byte chatbox text buffer (r5)
+    to unk_2037780, clears it, seeds it with 0x30, and pings the chatbox via chatbox_8040818.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81288BC

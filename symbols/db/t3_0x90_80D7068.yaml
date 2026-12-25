@@ -1,26 +1,59 @@
 name: t3_0x90_80D7068
 address: '0x080D7068'
 kind: function
-status: probable
-summary: Per-frame state handler for a battle object with the same layout as its neighbour. It picks a main routine,
-  a collision tick or destruction by current state, and then advances the sprite while the battle is paused.
+status: confirmed
+summary: 'Per-frame state handler for a battle object: by CurState it runs initialization (0), a collision
+  update tick (4) or destruction (8), then advances the sprite with the update that keeps running while
+  the battle is paused.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a battle
+  object with the same layout as its neighbour. It picks a main routine, a collision tick or destruction
+  by current state, and then advances the sprite while the battle is paused.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code matches t3_0x8f_80D6EE0 instruction for instruction. It indexes a three-entry table with CurState,
-    calls the selected routine, then calls object_updateSpritePaused. The table entries are sub_80D708C, object_collisionUpdateTick
-    and object_genericDestroy.
+  detail: The code matches t3_0x8f_80D6EE0 instruction for instruction. It indexes a three-entry table
+    with CurState, calls the selected routine, then calls object_updateSpritePaused. The table entries
+    are sub_80D708C, object_collisionUpdateTick and object_genericDestroy.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The difference from t3_0x8f_80D6EE0 is only the collision routine. object_collisionUpdateTick is a lighter
-    collision update than object_processCollision. Its description says it dispatches the CurAction handler or destroys
-    the object when the battle state ends, so state 1 is the collision and action step for this object.
+  detail: The difference from t3_0x8f_80D6EE0 is only the collision routine. object_collisionUpdateTick
+    is a lighter collision update than object_processCollision. Its description says it dispatches the
+    CurAction handler or destroys the object when the battle state ends, so state 1 is the collision and
+    action step for this object.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It shares the same caller, scene_perFrame_paletteGroupRecordInit_8003E98, which points to per-frame object
-    processing. The caller description does not directly support this, so the link is weak.
+  detail: It shares the same caller, scene_perFrame_paletteGroupRecordInit_8003E98, which points to per-frame
+    object processing. The caller description does not directly support this, so the link is weak.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x90_80D7068' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x90_80D7068
+  result: 4 predictions held on every call that met their condition (16 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 2 3 139 140 244; beastsp_r2b 1 2 3 52; beastsp_r6 1 2 3 52 177 241
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battleObject_initSpriteAndCollisionVars_80D708C) == 1 and calls(object_collisionUpdateTick)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(object_collisionUpdateTick) == 1 and calls(battleObject_initSpriteAndCollisionVars_80D708C)
+      == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_genericDestroy) == 1 and calls(object_freeMemory) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_updateSpritePaused) == 1 and calls(object_updateSprite) == 0 and calls(object_updateSpriteTimestop)
+      == 0
+    round: 2
 open_questions:
 - What sub_80D708C does, and what kind of object uses this handler. The name t3_0x90 is only a tag.
 sources:
@@ -30,3 +63,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state handler for a battle object with the same layout as its neighbour. It
+    picks a main routine, a collision tick or destruction by current state, and then advances the sprite
+    while the battle is paused.'
+  where: recomp
+  tool: tools/func_claims.py promote

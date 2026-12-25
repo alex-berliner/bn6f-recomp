@@ -1,7 +1,7 @@
 name: battleObject_spawnFrontEffect0x57_80C3CA0
 address: '0x080C3CA0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_spawnFrontEffect0x57_80C3CA0. Spawns effect 0x57 a short distance
   in front of the battle object, raised slightly and jittered randomly, facing the same way as the object.'
 evidence:
@@ -34,6 +34,36 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3CA0|battleObject_spawnFrontEffect0x57_80C3CA0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_spawnFrontEffect0x57_80C3CA0
+  result: 6 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 2
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1 and (arg(spawn_t1_0x0_EffectObject, 4) & 0xFF) == 0x57
+    round: 1
+  - when: '1'
+    then: calls(object_getFrontDirection) >= 1
+    round: 1
+  - when: '1'
+    then: abs(signed(arg(spawn_t1_0x0_EffectObject, 1) - BattleObject(r5).XCoord, 32)) < 0x600000 and
+      arg(spawn_t1_0x0_EffectObject, 1) != BattleObject(r5).XCoord
+    round: 1
+  - when: '1'
+    then: signed(arg(spawn_t1_0x0_EffectObject, 3) - BattleObject(r5).ZCoord, 32) > 0
+    round: 1
+  - when: '1'
+    then: calls(GetRNG) + calls(GetPositiveSignedRNG) >= 1
+    round: 1
+  - when: result(spawn_t1_0x0_EffectObject, 5) != 0
+    then: after(BattleObject(result(spawn_t1_0x0_EffectObject, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+      and after(BattleObject(result(spawn_t1_0x0_EffectObject, 5)).Alliance) == BattleObject(r5).Alliance
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The name of effect 0x57 and whether other attack routines use the same effect are not shown in the context.
@@ -48,5 +78,9 @@ changes:
   what: rename sub_80C3CA0 -> battleObject_spawnFrontEffect0x57_80C3CA0
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C3CA0

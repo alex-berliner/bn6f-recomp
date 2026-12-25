@@ -1,39 +1,73 @@
 name: ai_invokeAttack
 address: '0x08103B10'
 kind: function
-status: probable
-summary: Loads the AI attack parameters out of the AIAttackVars struct and invokes the shared attack-execution routine.
-interface: (r0 = attacker/caller context, r7 = AIAttackVars struct ptr) -> r0 = result of sub_80CF058; r2 = InitFlag,
-  and DifficultyTier/Damage/TargetObjectPtr passed via r4/r6/r7
-details: 'This is a thin wrapper that reads four fields from the oAIAttackVars struct addressed by r7: InitFlag
-  into r2, AiDifficultyTier into r4, Damage into r6, and TargetObjectPtr into r7, then tail-calls sub_80CF058 without
-  altering r0. The use of callee-saved r4/r6/r7 to carry arguments suggests sub_80CF058 is a shared helper that
-  reads its extended parameters from these registers (or the wrapper is a trampoline into an inlined call site),
-  which is unusual but consistent across the whole function. The field names mark this as part of the enemy/battle
-  AI attack machinery: it takes the staged attack data (target, damage, difficulty gating, init flag) and hands
-  it to the common executor. Its only caller sub_8103A20 and its appearance in recorded battle routes place it in
-  normal battle AI attack dispatch.'
+status: confirmed
+summary: Loads the AI attack parameters from the AIAttackVars struct (a variant value in r4, the Damage
+  word with its extra damage in r6, TargetObjectPtr in r7) and invokes the shared attack routine sub_80CF058,
+  returning its result.
+interface: (r0 = attacker/caller context, r7 = AIAttackVars struct ptr) -> r0 = result of sub_80CF058;
+  r2 = InitFlag, and DifficultyTier/Damage/TargetObjectPtr passed via r4/r6/r7
+details: 'This is a thin wrapper that reads four fields from the oAIAttackVars struct addressed by r7:
+  InitFlag into r2, AiDifficultyTier into r4, Damage into r6, and TargetObjectPtr into r7, then tail-calls
+  sub_80CF058 without altering r0. The use of callee-saved r4/r6/r7 to carry arguments suggests sub_80CF058
+  is a shared helper that reads its extended parameters from these registers (or the wrapper is a trampoline
+  into an inlined call site), which is unusual but consistent across the whole function. The field names
+  mark this as part of the enemy/battle AI attack machinery: it takes the staged attack data (target,
+  damage, difficulty gating, init flag) and hands it to the common executor. Its only caller sub_8103A20
+  and its appearance in recorded battle routes place it in normal battle AI attack dispatch.
+
+
+  The summary before the check on recorded calls (2026-12-25): Loads the AI attack parameters out of the
+  AIAttackVars struct and invokes the shared attack-execution routine.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r2,[r7,#oAIAttackVars_HitElementFlags] / ldrb r4,[r7,#oAIAttackVars_AttackVariant] load AI attack struct
-    fields (sub_8103B10 lines 2-4); ldr r6,[r7,#oAIAttackVars_Damage] / ldr r7,[r7,#oAIAttackVars_TargetObjectPtr]
-    load damage and target from same struct; bl sub_80CF058 with r0 untouched forwards the attack context to a single
-    shared callee; sole caller is sub_8103A20, and the function runs on recorded battlesweep routes, i.e. during
-    battle AI attack execution; 8-instruction body with no other logic shows it is purely a parameter-marshalling
-    wrapper
+  detail: ldrb r2,[r7,#oAIAttackVars_HitElementFlags] / ldrb r4,[r7,#oAIAttackVars_AttackVariant] load
+    AI attack struct fields (sub_8103B10 lines 2-4); ldr r6,[r7,#oAIAttackVars_Damage] / ldr r7,[r7,#oAIAttackVars_TargetObjectPtr]
+    load damage and target from same struct; bl sub_80CF058 with r0 untouched forwards the attack context
+    to a single shared callee; sole caller is sub_8103A20, and the function runs on recorded battlesweep
+    routes, i.e. during battle AI attack execution; 8-instruction body with no other logic shows it is
+    purely a parameter-marshalling wrapper
   refs:
   - bn6f/asm/asm31.s:161288
   - 0x08103A20 sub_8103A20
   - 0x080CF058 sub_80CF058
   reproduce: python3 tools/asmcat.py 0x08103B10
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
-    investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
+    run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_invokeAttack
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r5 1; beastsp_r6 1 2
+  predictions:
+  - when: '1'
+    then: calls(sub_80CF058) == 1
+    round: 2
+  - when: '1'
+    then: arg(sub_80CF058, 4) == AIAttackVars(r7).AttackVariant
+    round: 2
+  - when: '1'
+    then: arg(sub_80CF058, 6) == u32(r7 + 8)
+    round: 2
+  - when: '1'
+    then: arg(sub_80CF058, 7) == AIAttackVars(r7).TargetObjectPtr
+    round: 2
+  - when: '1'
+    then: out(r0) == result(sub_80CF058, 0)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
-- what sub_80CF058 does with r0 and the r4/r6/r7 parameters (its summary would confirm this is attack execution
-  vs. something else like attack queuing)
+- what sub_80CF058 does with r0 and the r4/r6/r7 parameters (its summary would confirm this is attack
+  execution vs. something else like attack queuing)
 - what value r0 holds on entry — presumably the attacking object or its AI work struct, set by sub_8103A20
 sources:
 - wf investigate investigate-20261018-212108
@@ -50,5 +84,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 9c652f19
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Loads the AI attack parameters out of the AIAttackVars struct and invokes the shared
+    attack-execution routine.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8103B10

@@ -1,9 +1,9 @@
 name: ai_attackStepSubstepHitBranch
 address: '0x080F3518'
 kind: function
-status: probable
-summary: 'AI attack substep timer tick: when the step timer runs out, resets the object''s anim/flags
-  and picks the attack''s hit element based on the substep index.'
+status: confirmed
+summary: 'AI attack step timer tick: counts down the step timer and, when it runs out, resets the object''s
+  animation and flags and sets the attack''s HitElement to 0x10 or 0x18.'
 interface: (r7 = AIAttackVars struct, r5 = battle object) -> void; sets object anim to 0, clears flag
   0x40, sets CURRENTLY_MOVING_1, writes HitElement 0x10 or 0x18
 details: 'Runs as a per-frame step of an enemy AI attack: decrements oAIAttackVars_StepTimer and returns
@@ -12,7 +12,12 @@ details: 'Runs as a per-frame step of an enemy AI attack: decrements oAIAttackVa
   It then writes oAIAttackVars_HitElement = 0x18 when oAIAttackVars_SubStepIndex > 1, or 0x10 when SubStepIndex
   <= 1, so the two variants of the attack (initial vs later substeps) get different hit elements. This
   looks like the tail of one AI attack routine shared by an enemy whose later substeps hit with a different
-  element.'
+  element.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: based on the substep index.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +35,32 @@ evidence:
     run wf investigate investigate-20261018-200615; the run''s proposed name ai_attackStepTick was contested;
     tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3
     agreed)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepSubstepHitBranch
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai1 1 2 5 10 15 20
+  predictions:
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement,
+      BattleObject(r5).CurAnim)
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: any_arg(object_clearFlag, 0, 0x40)
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: calls(object_setFlag1) >= 1
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) in [0x10, 0x18]
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +77,11 @@ changes:
   what: rename sub_80F3518 -> ai_attackStepSubstepHitBranch
   where: bn6f 9b02e011
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack substep timer tick: when the step timer runs out, resets the object''s anim/flags
+    and picks the attack''s hit element based on the substep index.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F3518

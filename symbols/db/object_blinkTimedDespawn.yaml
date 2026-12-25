@@ -1,7 +1,7 @@
 name: object_blinkTimedDespawn
 address: '0x080C59B6'
 kind: function
-status: probable
+status: confirmed
 summary: Battle-object state handler that removes the object from collision, blinks it invisible for its
   final frames, then destroys it when its timer runs out.
 interface: (r5 = battle object pointer, r0 unused on entry) -> writes oBattleObject_CurPhase/Timer, oObjectHeader_Flags;
@@ -27,6 +27,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C59B6
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_blinkTimedDespawn
+  result: 6 predictions held on every call that met their condition (24 different calls from 4 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2 19 20 27; beastsp_r2a 1 2 19 20 27; beastsp_r2b 1 2 19 20 27; beastsp_r6 1 2 3
+    19 20 21 27 28 54
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: calls(object_clearCollisionRegion) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0
+    then: calls(object_clearCollisionRegion) == 0
+    round: 2
+  - when: (after(BattleObject(r5).Flags) & 2) != (BattleObject(r5).Flags & 2)
+    then: BattleObject(r5).Timer <= 60
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).CurState) == BattleObject(r5).CurState
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -44,5 +74,9 @@ changes:
   what: rename sub_80C59B6 -> object_blinkTimedDespawn
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C59B6

@@ -1,7 +1,7 @@
 name: ai_dispatchDelayedAttackStrikeByHitElement
 address: '0x080ED090'
 kind: function
-status: probable
+status: confirmed
 summary: Dispatches the delayed-attack strike AI step to the handler selected by the attack's hit element
 interface: (r7 = AI attack vars struct) -> r0 = HitElement passed through; tail-calls table[HitElement]
   handler
@@ -22,6 +22,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080ED090
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_dispatchDelayedAttackStrikeByHitElement
+  result: 5 predictions held on every call that met their condition (9 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 12; scn_c11_4 1 2 11; scn_w4b_r9_c113 1; scn_w4b_r9_c114 1 11 12
+  predictions:
+  - when: '1'
+    then: calls(ai_stepDelayedAttackStrike) + calls(battle_aiAttackTimedElementSwitch) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_stepDelayedAttackStrike) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement != 0
+    then: calls(battle_aiAttackTimedElementSwitch) == 1
+    round: 2
+  - when: calls(ai_stepDelayedAttackStrike) == 1
+    then: arg(ai_stepDelayedAttackStrike, 0) == AIAttackVars(r7).HitElement
+    round: 2
+  - when: calls(battle_aiAttackTimedElementSwitch) == 1
+    then: arg(battle_aiAttackTimedElementSwitch, 0) == AIAttackVars(r7).HitElement
+    round: 2
 open_questions:
 - what sub_80ED118 does (the second strike variant) and which elements map to entry 0 vs 1
 - no known callers, so when the AI attack path invokes this dispatcher is unknown
@@ -36,5 +62,9 @@ changes:
   what: rename sub_80ED090 -> ai_dispatchDelayedAttackStrikeByHitElement
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80ED090

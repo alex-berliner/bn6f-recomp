@@ -3,9 +3,10 @@ address: '0x081237E0'
 kind: function
 previous_names:
 - sub_81237E0
-status: probable
-summary: Initialize the chip folder screen state, clear VRAM/palette/BG tile blocks, fetch the current
-  Navi palette idx, apply a default palette, and queue a screen fade.
+status: confirmed
+summary: 'Initializes a submenu screen: sets its state flags and LCD control, clears graphics buffers
+  (and VRAM and tile blocks when r0 is nonzero), gets the current PET Navi, applies an overlay palette,
+  and queues a screen fade.'
 interface: '(r0 = firstTimeInitFlag, r1 = ptr stored at submenu+0x4c) -> void ; side effects: writes submenu+0x10..0x3a,
   +0x4c; clears VRAM and IWRAM 0x3001960; zeroes BG tile ID block at 0x30025c0; sets render info 0x1f40;
   calls SetScreenFade(0x8, 0x10).'
@@ -37,6 +38,10 @@ details: '- r0 (saved in `r4`) is used as a "first-time init" flag: only when no
   the FloatShoes navi stat byte (offset 0x1b in struct, but this callee applies a caller-chosen offset,
   so it''s a user-defined slot for navi-specific data).
 
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the screen is the chip
+  folder; the Navi palette idx is what is fetched; the applied palette is a default one.
+
   '
 evidence:
 - method: assembly-reading
@@ -64,11 +69,11 @@ evidence:
     '
 - method: readable-c
   date: '2026-12-06'
-  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form wrappers
-    it calls copied back registers/flags their callee''s contract never returns to any original caller, though no
-    readable code read them: call_toolkit_applyOverlayPalette_80015FC (toolkit_applyOverlayPalette_80015FC: r2).
-    The fields are dropped from the wrappers'' result structs (a field still read would fail to compile). Host object
-    code (gcc -O1, the difftest''s flags) is identical before and after.'
+  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form
+    wrappers it calls copied back registers/flags their callee''s contract never returns to any original
+    caller, though no readable code read them: call_toolkit_applyOverlayPalette_80015FC (toolkit_applyOverlayPalette_80015FC:
+    r2). The fields are dropped from the wrappers'' result structs (a field still read would fail to compile).
+    Host object code (gcc -O1, the difftest''s flags) is identical before and after.'
   refs:
   - cport/src/game/asm33.c
   reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm33.c
@@ -76,17 +81,47 @@ evidence:
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
   reproduce: make -C cport/host BUILD=../build-lo-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest
-    -n 2000 chipFolder_initVramAndState_81237E0 && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S ../build-snapshots/chipFolder_initVramAndState_81237E0
-    chipFolder_initVramAndState_81237E0
-  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (2 snapshots, 2 runs, 0 failures, 0
-    out-of-domain)'
+    -n 2000 chipFolder_initVramAndState_81237E0 && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S
+    ../build-snapshots/chipFolder_initVramAndState_81237E0 chipFolder_initVramAndState_81237E0
+  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (2 snapshots, 2 runs, 0 failures,
+    0 out-of-domain)'
 - method: lockstep
   date: '2026-12-06'
-  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare, sha1 7eaf5194)
-    run against the original on every route in tools/traces/routes.tsv.
+  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare,
+    sha1 7eaf5194) run against the original on every route in tools/traces/routes.tsv.
   reproduce: make -C cport BUILD=build-lo && tools/verify/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
     comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
   result: 0 of 118 routes failed (suite tag leftovers)
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chipFolder_initVramAndState_81237E0
+  result: 6 predictions held on every call that met their condition (10 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1 2; beastsp_r6 1 2; beastsp_r8 1; scn_n_r11_ai3 1; story8 1 2; story9
+    1
+  predictions:
+  - when: '1'
+    then: after(SubMenu.StateFlags) == r1
+    round: 2
+  - when: '1'
+    then: calls(ZeroFillGFX30025c0) >= 1 and after(u32(0x30025c0)) == 0
+    round: 2
+  - when: r0 != 0
+    then: calls(zeroFillVRAM) >= 1 and calls(ZeroFill_byte_3001960) >= 1
+    round: 2
+  - when: '1'
+    then: calls(GetCurPETNavi) >= 1 and calls(toolkit_applyOverlayPalette_80015FC) >= 1
+    round: 2
+  - when: '1'
+    then: after(RenderInfo.LCDControl) == 0x1f40
+    round: 2
+  - when: '1'
+    then: calls(SetScreenFade) == 1 and arg(SetScreenFade, 0) == 8 and arg(SetScreenFade, 1) == 0x10
+    round: 2
 open_questions:
 - Exact role of +0x12 (anim-derived panel/coord). The pack-into-one-byte result of `advanceAnimTableBy0xFF`
   may actually be a sprite-tile selection rather than PanelX.
@@ -105,6 +140,12 @@ changes:
   what: rename sub_81237E0 -> chipFolder_initVramAndState_81237E0
   where: bn6f ceec2432
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initialize the chip folder screen state, clear VRAM/palette/BG tile blocks, fetch the
+    current Navi palette idx, apply a default palette, and queue a screen fade.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:636670b88c89bd6d
   range: 0x081237E0-0x0812386C

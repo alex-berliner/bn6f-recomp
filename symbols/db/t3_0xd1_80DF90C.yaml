@@ -1,28 +1,60 @@
 name: t3_0xd1_80DF90C
 address: '0x080DF90C'
 kind: function
-status: probable
-summary: Per-frame state dispatcher for a second battle object type. It runs a state handler, resolves collision
-  in the active state, destroys the object in the last state, and keeps the sprite stepping through the paused path.
+status: confirmed
+summary: 'Per-frame update for a second battle object type: it resolves collision in both the initial
+  and active states and keeps the sprite stepping through the paused path.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
+  a second battle object type. It runs a state handler, resolves collision in the active state, destroys
+  the object in the last state, and keeps the sprite stepping through the paused path.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: runs a state handler; destroys
+  the object in the last state.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'Same dispatch shape as the 0xD0 handler: CurState indexes a three-entry word table, the chosen handler
-    runs, then a sprite step follows.'
+  detail: 'Same dispatch shape as the 0xD0 handler: CurState indexes a three-entry word table, the chosen
+    handler runs, then a sprite step follows.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The sprite step is object_updateSpritePaused, which the callee description says is the time-stop immune
-    path. This type keeps animating while its logic is frozen.
+  detail: The sprite step is object_updateSpritePaused, which the callee description says is the time-stop
+    immune path. This type keeps animating while its logic is frozen.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The second entry is object_updateCollisionStateBasic, which resolves hits and destroys the object when
-    the battle ends. The third entry is object_genericDestroy, a full teardown.
+  detail: The second entry is object_updateCollisionStateBasic, which resolves hits and destroys the object
+    when the battle ends. The third entry is object_genericDestroy, a full teardown.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The same per-frame scene function calls this dispatcher each frame, so it is part of the regular object
-    update loop.
+  detail: The same per-frame scene function calls this dispatcher each frame, so it is part of the regular
+    object update loop.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xd1_80DF90C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0xd1_80DF90C
+  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 88 156
+  predictions:
+  - when: BattleObject(r5).CurState != 8
+    then: calls(object_genericDestroy) == 0
+    round: 2
+  - when: BattleObject(r5).CurState in [0, 4]
+    then: calls(object_updateCollisionStateBasic) == 1
+    round: 2
+  - when: BattleObject(r5).CurState != 8
+    then: calls(object_freeMemory) == 0
+    round: 2
+  - when: '1'
+    then: calls(object_updateSpritePaused) == 1
+    round: 2
 open_questions:
 - What sub_80DF930 does, and which state value maps to each entry. The 0xD1 tag in the name is unknown.
 sources:
@@ -32,3 +64,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state dispatcher for a second battle object type. It runs a state handler,
+    resolves collision in the active state, destroys the object in the last state, and keeps the sprite
+    stepping through the paused path.'
+  where: recomp
+  tool: tools/func_claims.py promote

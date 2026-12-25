@@ -1,30 +1,65 @@
 name: init_8013B4E
 address: '0x08013B4E'
 kind: function
-status: probable
-summary: Sets up one navi's battle stats block, picking the first or second stats entry from the toolkit by a side
-  selector, then fills it with the shared navi defaults.
+status: confirmed
+summary: Sets up one navi's battle stats block, picking the first or second stats entry from the toolkit
+  by a side selector, then fills it with the shared navi defaults.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A nonzero r0 selects index 1, otherwise index 0. The offset is that index times oNaviStats_Size, and the
-    stats pointer is read from the toolkit at oToolkit_NaviStatsPtr plus that offset. The code then branches to
-    loc_8013B6E, the shared tail, with r4 set to the r1 argument.
+  detail: A nonzero r0 selects index 1, otherwise index 0. The offset is that index times oNaviStats_Size,
+    and the stats pointer is read from the toolkit at oToolkit_NaviStatsPtr plus that offset. The code
+    then branches to loc_8013B6E, the shared tail, with r4 set to the r1 argument.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_initSlotsOrderPhaseB_80133EC calls it for seven battle slots in a fixed order, so it runs once
-    per battle slot. battle_refreshPETNaviStats_8136C24 calls it when it reapplies PET Navi stat initialization,
-    which suggests it is also used for PET Navis.
+  detail: battle_initSlotsOrderPhaseB_80133EC calls it for seven battle slots in a fixed order, so it
+    runs once per battle slot. battle_refreshPETNaviStats_8136C24 calls it when it reapplies PET Navi
+    stat initialization, which suggests it is also used for PET Navis.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'init_8013B4E' bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm32.s, bn6f/asm/asm36.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check init_8013B4E
+  result: 6 predictions held on every call that met their condition (10 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 231; beastsp_r5 14; beastsp_r6 89; beastsp_r8 125; scn_n_r11_ai3 1; scn_vm_1 1; scn_w4b_bxa_dustf3
+    1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 2
+  predictions:
+  - when: '1'
+    then: unchanged(NaviStats(Toolkit.NaviStatsPtr).MaxHP, NaviStats(Toolkit.NaviStatsPtr).Mood, NaviStats(Toolkit.NaviStatsPtr).Speed)
+      or unchanged(NaviStats(Toolkit.NaviStatsPtr + 0x64).MaxHP, NaviStats(Toolkit.NaviStatsPtr + 0x64).Mood,
+      NaviStats(Toolkit.NaviStatsPtr + 0x64).Speed)
+    round: 2
+  - when: '1'
+    then: stores() <= 0x64
+    round: 2
+  - when: '1'
+    then: calls(initNaviStats_WithDefaultStatsMaybe_8013438) == 1
+    round: 2
+  - when: '1'
+    then: after(NaviStats(Toolkit.NaviStatsPtr).CurHP) == after(NaviStats(Toolkit.NaviStatsPtr).MaxHP)
+      or after(NaviStats(Toolkit.NaviStatsPtr + 0x64).CurHP) == after(NaviStats(Toolkit.NaviStatsPtr +
+      0x64).MaxHP)
+    round: 2
+  - when: r0 == 0
+    then: unchanged(NaviStats(Toolkit.NaviStatsPtr + 0x64).MaxHP, NaviStats(Toolkit.NaviStatsPtr + 0x64).CurHP,
+      NaviStats(Toolkit.NaviStatsPtr + 0x64).Mood)
+    round: 2
+  - when: r0 == 1
+    then: unchanged(NaviStats(Toolkit.NaviStatsPtr).MaxHP, NaviStats(Toolkit.NaviStatsPtr).CurHP, NaviStats(Toolkit.NaviStatsPtr).Mood)
+    round: 2
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
-- What the side selector means in game terms (player side versus enemy side, or a slot group) is not shown in the
-  context.
+- What the side selector means in game terms (player side versus enemy side, or a slot group) is not shown
+  in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +67,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,9 +3,9 @@ address: '0x0811E314'
 kind: function
 previous_names:
 - sub_811E314
-status: probable
-summary: Builds a per-battle-object sprite-Unk0x2c bitmask by clearing scenario-effect bits, then stores
-  it on the object's sprite
+status: confirmed
+summary: Checks which scenario effects are active and sets the battle object's sprite Unk0x2c value through
+  sprite_setUnk0x2c.
 interface: '(r5 = object pointer in r5 per caller convention) -> r0 = updated Unk0x2c value, r5 preserved
   ; side effects: writes to r5''s ObjectSprite Unk_2c; clobbers r0,r2,r3,r4,r6,r7'
 details: "Loads the constant mask 0x0FFFFFFF into r7 (note: the source literal `0xFFFFFFF` has 7 hex digits\
@@ -19,7 +19,9 @@ details: "Loads the constant mask 0x0FFFFFFF into r7 (note: the source literal `
   \ / flashing / dust-style animations) tied to active scenario effects.\n  Quirks: the constant stored\
   \ as `0xFFFFFFF` is only 7 hex digits (high nibble 0), so r7 starts as 0x0FFFFFFF; only the low 28 bits\
   \ matter for the four AND-clears (bits 27,20,13,6). The function is `void`-like from the caller's perspective\
-  \ (callee-saved r5 is preserved, and the returned r0 is purely the value handed to `sprite_setUnk0x2c`).\n"
+  \ (callee-saved r5 is preserved, and the returned r0 is purely the value handed to `sprite_setUnk0x2c`).\n\
+  \nRead from the code, not shown by the recorded calls tested on 2026-12-25: builds a bitmask by clearing\
+  \ scenario-effect bits.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +47,32 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(battle_checkScenarioEffectActive_8142190) >= 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setUnk0x2c) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == arg(sprite_setUnk0x2c, 0)
+    round: 2
+  - when: '1'
+    then: stores() <= 5
+    round: 2
+  - when: '1'
+    then: out(r5) == r5
+    round: 2
 open_questions:
 - Which scenario effects indices 0..3 correspond to (no symbols for `battle_checkScenarioEffectActive_8142190`'s
   table).
@@ -61,3 +89,9 @@ changes:
   what: rename sub_811E314 -> battleObject_updateSpriteUnk0x2cFromScenarioFlags_811E314
   where: bn6f 438cfa55
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Builds a per-battle-object sprite-Unk0x2c bitmask by clearing scenario-effect bits, then
+    stores it on the object''s sprite'
+  where: recomp
+  tool: tools/func_claims.py promote

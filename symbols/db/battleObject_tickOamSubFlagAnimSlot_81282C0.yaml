@@ -3,9 +3,10 @@ address: '0x081282C0'
 kind: function
 previous_names:
 - sub_81282C0
-status: probable
-summary: Drives a per-slot OAM/animation entry for battle object sub-flag visuals (decrements a counter,
-  queues an OAM row, advances to the next entry when it elapses).
+status: confirmed
+summary: 'Drives a per-slot OAM animation entry for battle object sub-flag visuals: each call queues an
+  OAM row and counts down the slot''s counter, advancing to the next entry when it elapses. On an advancing
+  call r0 returns the slot''s new anim id, unk_2026870[2*slot].'
 interface: '(r0 = slot index) -> r0 = unk_2026870[2*slot] (current anim id) ; side effects: writes unk_2026870[2*slot]
   and [2*slot+1]; r1/r4 clobbered'
 details: "- r0 = slot index (0..3); r7 = r0<<1 doubles it.\n  - r4 = unk_2026870[2*slot] (the current\
@@ -19,7 +20,9 @@ details: "- r0 = slot index (0..3); r7 = r0<<1 doubles it.\n  - r4 = unk_2026870
   \ writes the new\n    id back to unk_2026870[2*slot] and a fresh duration byte into unk_2026870[2*slot+1].\n\
   \  - On return, r0 holds the newly written anim id; r1 holds the new duration.\n  - Called from battle_checkSubFlags_8128280\
   \ which loops the four slots when their event\n    sub-flag (sub_flag+0x1DA0) is unset; this function\
-  \ is the per-slot tick.\n"
+  \ is the per-slot tick.\n\nThe summary before the check on recorded calls (2026-12-25): Drives a per-slot\
+  \ OAM/animation entry for battle object sub-flag visuals (decrements a counter, queues an OAM row, advances\
+  \ to the next entry when it elapses).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -44,6 +47,30 @@ evidence:
 
     '
   result: beastsp, story1, story8
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickOamSubFlagAnimSlot_81282C0
+  result: 4 predictions held on every call that met their condition (10 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 11; beastsp_r2b 1 21; beastsp_r6 1 21; scn_w4m_mail 1 16; story1 1; story8 1 6
+  predictions:
+  - when: u8(unk_2026870 + 2*r0 + 1) > 1
+    then: after(u8(unk_2026870 + 2*r0 + 1)) == u8(unk_2026870 + 2*r0 + 1) - 1 and unchanged(u8(unk_2026870
+      + 2*r0))
+    round: 2
+  - when: '1'
+    then: calls(battleObject_queueOamFromTableRow_811FAF4) == 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_advanceAnimTableBy0xFF_8120CC8) == (u8(unk_2026870 + 2*r0 + 1) == 1)
+    round: 2
+  - when: u8(unk_2026870 + 2*r0 + 1) == 1
+    then: out(r0) == after(u8(unk_2026870 + 2*r0))
+    round: 2
 open_questions:
 - The exact identity of unk_2026870 (an EWRAM animation/duration array) and byte_8127984 /
 - byte_812798A (the anim and duration tables) is not labeled in the project; what each entry
@@ -61,3 +88,9 @@ changes:
   what: rename sub_81282C0 -> battleObject_tickOamSubFlagAnimSlot_81282C0
   where: bn6f 717c16f5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Drives a per-slot OAM/animation entry for battle object sub-flag visuals (decrements
+    a counter, queues an OAM row, advances to the next entry when it elapses).'
+  where: recomp
+  tool: tools/func_claims.py promote

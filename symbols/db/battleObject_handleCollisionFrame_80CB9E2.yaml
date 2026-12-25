@@ -64,6 +64,9 @@ open_questions:
   hit/recoil frame and the other the "destroyed" / no-effect frame. Inspecting those two sub_ functions
   (or seeing them named elsewhere) would confirm and let this function be renamed without the `_ADDRESS`
   suffix.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
+  not always either dispatch or destroy. If the battle is not over, the damage result is not -1, the masked
+  collision flags are clear and time stop is active, it only calls object_presentCollisionData and returns.'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:

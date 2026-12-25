@@ -53,6 +53,9 @@ open_questions:
 - the r4 assignment is for a different field than the song id played; only r4 is stored,
 - while r2 is the actual song id passed to PlayMusic). Settling it would require seeing
 - the consumer of r5+8.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The counter
+  is not decremented only on later ticks: the first call falls through from setup to loc_8008AF4, so it
+  also decrements the counter and runs the sync and hand-off checks.'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:

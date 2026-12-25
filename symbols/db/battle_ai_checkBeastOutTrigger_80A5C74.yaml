@@ -3,9 +3,9 @@ address: '0x080A5C74'
 kind: function
 previous_names:
 - sub_80A5C74
-status: probable
-summary: Checks if a beast-out / fugit activation condition is met for a given AIData and sets its triggered
-  flag.
+status: confirmed
+summary: Calls reqBBS_81409F4 and, on some paths, checkCoordinateTrigger_8031a7a to test whether a trigger
+  condition is met. If it is, stores 1 at r5+0x24 and returns 1, otherwise returns 0.
 interface: '(r5 = AIDataPtr, r10 = ToolkitPtr) -> r0 = bool (1 if triggered, else 0) ; side effect: stores
   1 to AIDataPtr+0x24 when condition matches.'
 details: "- Prologue: `mov r4, #0` (default return = false).\n  - Calls `reqBBS_81409F4(r10)` and compares\
@@ -19,7 +19,9 @@ details: "- Prologue: `mov r4, #0` (default return = false).\n  - Calls `reqBBS_
   \ the AIData layout, offset 0x24 sits inside the Joypad cluster (JoypadHeld @ 0x22, JoypadPressed @\
   \ 0x24) — i.e. it stamps `JoypadPressed` to 1 as a \"flag the AI was just poked into beast-out\" signal.\n\
   \  - Epilogue: returns r4 (0 or 1) in r0.\n  - The magic constant `0xC0` is the BBS \"request count\"\
-  \ threshold for activating the beast-jaw/zombie form swap animation.\n"
+  \ threshold for activating the beast-jaw/zombie form swap animation.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Checks if a beast-out / fugit activation condition is met for a given\
+  \ AIData and sets its triggered flag.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -45,6 +47,32 @@ evidence:
 
     '
   result: beastsp, maps
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_ai_checkBeastOutTrigger_80A5C74
+  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 4270 4271 4272 8963; beastsp_r2b 1 2 3646 3647 3648 8977
+  predictions:
+  - when: '1'
+    then: out(r0) in [0, 1]
+    round: 2
+  - when: out(r0) == 1
+    then: after(u8(r5 + 0x24)) == 1
+    round: 2
+  - when: out(r0) == 0
+    then: unchanged(u16(r5 + 0x24))
+    round: 2
+  - when: '1'
+    then: calls(reqBBS_81409F4) == 1
+    round: 2
+  - when: out(r0) == 1
+    then: calls(checkCoordinateTrigger_8031a7a) >= 1
+    round: 2
 open_questions:
 - Exact semantic of `AIData.JoypadPressed = 1` here (is it the B-press that swaps into BeastOut, or a
   "trigger seen" flag?). Settling it requires the caller's subsequent use of `r5+0x24`.
@@ -60,3 +88,9 @@ changes:
   what: rename sub_80A5C74 -> battle_ai_checkBeastOutTrigger_80A5C74
   where: bn6f cff941c0
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Checks if a beast-out / fugit activation condition is met for a given AIData and sets
+    its triggered flag.'
+  where: recomp
+  tool: tools/func_claims.py promote

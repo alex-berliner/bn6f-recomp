@@ -3,9 +3,9 @@ address: '0x08080DA0'
 kind: function
 previous_names:
 - sub_8080DA0
-status: probable
-summary: Installs the BG scroll callbacks, BG-anim data and per-puzzle-field GFX anim scripts for the
-  current battle, then conditionally loads the death GFX.
+status: confirmed
+summary: 'Sets up battle background graphics: installs the BG scroll callbacks, loads BG-anim data and
+  GFX anim scripts, sets the LCD control, and loads the death GFX when the battle mode is not 1.'
 interface: '(r10 = toolkit) -> void ; side effects: writes DISPCNT via SetRenderInfoLCDControl, arms IRQ4
   HBlank via SetBGScrollCallbacks, queues GFX anim scripts via LoadGFXAnims, and conditionally loads battle-loadDeathAnims_8035424
   when battle mode != 1.'
@@ -33,6 +33,11 @@ details: 'Computes a "puzzle status" via sub_8081308; the returned byte (r4) is 
 
   from the caller''s view.
 
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: per-puzzle-field GFX anim
+  scripts (that the choice depends on the puzzle field); conditionally loads the death GFX (the skipping
+  case, battle mode 1, never ran).
+
   '
 evidence:
 - method: assembly-reading
@@ -56,6 +61,32 @@ evidence:
   note: 'Proposed name (pending rename): battle_initBGScrollAndAnimForPuzzleField_8080DA0
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initBGScrollAndAnimForPuzzleField_8080DA0
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug
+    1
+  predictions:
+  - when: '1'
+    then: calls(SetBGScrollCallbacks) == 1
+    round: 1
+  - when: '1'
+    then: calls(LoadBGAnimData) >= 1
+    round: 1
+  - when: '1'
+    then: calls(LoadGFXAnims) >= 1
+    round: 1
+  - when: calls(GetBattleMode) >= 1 and result(GetBattleMode, 0) != 1
+    then: calls(battle_loadDeathAnims_8035424) == 1
+    round: 1
+  - when: '1'
+    then: calls(SetRenderInfoLCDControl) >= 1
+    round: 1
 open_questions:
 - Exact meaning of the index returned by sub_8081308 across the four values it can return (7 / raw byte
   / 0x15 / 0x10) and how each maps to entries in the three parallel tables — would be settled by inspecting
@@ -71,6 +102,12 @@ changes:
   what: rename sub_8080DA0 -> battle_initBGScrollAndAnimForPuzzleField_8080DA0
   where: bn6f c4e8f87c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Installs the BG scroll callbacks, BG-anim data and per-puzzle-field GFX anim scripts
+    for the current battle, then conditionally loads the death GFX.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:a1b47708c1fb958d
   range: 0x08080DA0-0x08080DEA

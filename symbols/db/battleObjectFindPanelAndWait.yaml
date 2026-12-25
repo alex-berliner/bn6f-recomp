@@ -27,6 +27,10 @@ open_questions:
 - Which battle-object type and event schedule invoke this function?
 - What semantic distinction exists between current actions 0x0C and 0x10?
 - What does the returned column value represent beyond the stored Param2?
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
+  not always wait on a timer before advancing the action: if battle_findNearestColumnInFront returns 0,
+  CurAction is set to 0x10 at once with no timer. Only a nonzero result starts the 10-tick wait, after
+  which CurAction becomes 0xC.'
 sources:
 - wf investigate investigate-20261021-023934
 changes:

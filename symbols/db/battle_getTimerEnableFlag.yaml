@@ -1,17 +1,23 @@
 name: battle_getTimerEnableFlag
 address: '0x08144D04'
 kind: function
-status: probable
+status: confirmed
 summary: Returns the byte at offset 0x2A + index within the engine timer-enable struct eTimerEnable200F460,
-  used by link-battle state code to gate timer behavior.
+  without changing memory.
 interface: (r0 = index (byte)) -> r0 = byte at eTimerEnable200F460 + 0x2A + index; flags set by final
   LDRB
-details: The routine zero-extends r0 to a byte, then loads eTimerEnable200F460, adds the fixed offset
-  0x2A and the caller's index, and returns the single byte at that address. It is a pure indexed getter
+details: 'The routine zero-extends r0 to a byte, then loads eTimerEnable200F460, adds the fixed offset
+  0x2A and the caller''s index, and returns the single byte at that address. It is a pure indexed getter
   with no side effects; the LDRB sets condition flags which are irrelevant since it returns immediately
   via BX LR. The base symbol is the engine timer-enable/status block, so offset 0x2A is a sub-array of
   per-entity or per-mode flags/counters. All known callers are battle/link-battle state routines, suggesting
   the queried entries gate timer behavior in link battles.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: used by link-battle state
+  code to gate timer behavior.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -33,6 +39,22 @@ evidence:
     a per-byte indexed read into the eTimerEnable200F460 struct at fixed offset 0x2A, not a ''table''
     sub-array.; run wf investigate investigate-20261019-015108; proposed by Hyper glm-5.3-flash, revised
     by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_getTimerEnableFlag
+  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: link_battle.a 0 1 2 3
+  predictions:
+  - when: r0 < 256
+    then: out(r0) == u8(eTimerEnable200F460 + 0x2A + r0)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - what the bytes at offset 0x2A mean (per-player, per-timer or mode flags) — a named caller showing how
   the return value is tested would disambiguate
@@ -52,5 +74,11 @@ changes:
   what: rename sub_8144D04 -> battle_getTimerEnableFlag
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns the byte at offset 0x2A + index within the engine timer-enable struct eTimerEnable200F460,
+    used by link-battle state code to gate timer behavior.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8144D04

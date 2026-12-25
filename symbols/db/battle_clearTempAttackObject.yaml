@@ -1,7 +1,7 @@
 name: battle_clearTempAttackObject
 address: '0x080EE33A'
 kind: function
-status: probable
+status: confirmed
 summary: 'Tears down an AI attack: clears the battle object''s related object and the AI data''s temp
   attack object pointer, then exits the attack state.'
 interface: (r5 = battle object) -> r0 = 0; r5->RelatedObject1Ptr = NULL, r5->AIData->TempAttackObjectPtr
@@ -24,6 +24,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080EE33A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_clearTempAttackObject
+  result: 4 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1 2; scn_bo_r9_1 1; scn_c11_3 1; scn_w4b_r9_c113 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).RelatedObject1Ptr) == 0
+    round: 1
+  - when: '1'
+    then: after(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr) == 0
+    round: 1
+  - when: '1'
+    then: calls(object_exitAttackState) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
 open_questions:
 - 'No callers known: which AI attack routines invoke this and whether it is an end-of-attack or cancellation
   path'
@@ -40,5 +62,9 @@ changes:
   what: rename sub_80EE33A -> battle_clearTempAttackObject
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EE33A

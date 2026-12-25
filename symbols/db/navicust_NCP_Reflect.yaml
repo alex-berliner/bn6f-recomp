@@ -1,38 +1,39 @@
 name: navicust_NCP_Reflect
 address: '0x0813C8C8'
 kind: function
-status: probable
-summary: When its NaviCust program is applied, it writes 0x8B to stat offset 7 on the navi selected in the PET.
+status: confirmed
+summary: When its NaviCust program is applied, it writes 0x8B to stat offset 7 on the navi selected in
+  the PET.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads r0=0, r1=7 and r2=0x8B, then calls SetCurPETNaviStatsByte. It does not clear or test
-    anything, so it only sets a stat byte.
+  detail: The function loads r0=0, r1=7 and r2=0x8B, then calls SetCurPETNaviStatsByte. It does not clear
+    or test anything, so it only sets a stat byte.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 runs this handler through navicust_jt_NCPs for each active NaviCust program,
-    so the write happens whenever the Reflect part is equipped in the active set.
+  detail: applyNavicustPrograms_813C684 runs this handler through navicust_jt_NCPs for each active NaviCust
+    program, so the write happens whenever the Reflect part is equipped in the active set.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Reflect' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The assembly loads r0=0, r1=7 and r2=0x8b, then calls SetCurPETNaviStatsByte. The C enum gives the same
-    values: REFLECT_STAT_FIELD = 7 and REFLECT_STAT_VALUE = 0x8B.'
+  detail: 'The assembly loads r0=0, r1=7 and r2=0x8b, then calls SetCurPETNaviStatsByte. The C enum gives
+    the same values: REFLECT_STAT_FIELD = 7 and REFLECT_STAT_VALUE = 0x8B.'
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Reflect' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The same call pattern appears in Millions and Poem, where the second argument is a field offset and the
-    third is the value. That supports reading offset 7 and value 0x8B this way, though the callee's parameter names
-    are not given.
+  detail: The same call pattern appears in Millions and Poem, where the second argument is a field offset
+    and the third is the value. That supports reading offset 7 and value 0x8B this way, though the callee's
+    parameter names are not given.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The link to the Reflect effect is not shown by this code. It rests on the program name and the comment
-    that 0x8B 'grants Reflect', so the 'probably the reflect effect' part stays a hypothesis.
+  detail: The link to the Reflect effect is not shown by this code. It rests on the program name and the
+    comment that 0x8B 'grants Reflect', so the 'probably the reflect effect' part stays a hypothesis.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
@@ -40,9 +41,25 @@ evidence:
   detail: applyNavicustPrograms_813C684 is the only caller and dispatches to this handler for active programs.
   refs:
   - cport/src/game/asm37_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_NCP_Reflect
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_nc_2 1 2
+  predictions:
+  - when: '1'
+    then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi*0x64 + 7)) == 0x8B
+    round: 1
+  - when: '1'
+    then: stores() == (u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi*0x64 + 7) != 0x8B)
+    round: 1
 open_questions:
-- Offset 7 is a raw number here, not a named constant. It is not yet clear whether 0x8B is a reflect flag, a bitmask
-  or an id, or what the stat is called in the NaviStats record.
+- Offset 7 is a raw number here, not a named constant. It is not yet clear whether 0x8B is a reflect flag,
+  a bitmask or an id, or what the stat is called in the NaviStats record.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -58,3 +75,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

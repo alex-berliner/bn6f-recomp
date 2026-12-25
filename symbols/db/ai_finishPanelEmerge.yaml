@@ -1,7 +1,7 @@
 name: ai_finishPanelEmerge
 address: '0x080153EC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Completes an AI-controlled object''s emergence onto its reserved target panel: commits panel
   coords, updates collision/sprite, clears invulnerability, and advances the AI attack state.'
 interface: (r5 = battle object, r7 = oAIAttackVars of the AI attack state) -> void; r0 = 4 (HitElement)
@@ -30,6 +30,42 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080153EC
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-223614'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_finishPanelEmerge
+  result: 8 predictions held on every call that met their condition (5 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2; beastsp_r4 1 2; beastsp_r6 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
+      == BattleObject(r5).FuturePanelY
+    round: 2
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1 and calls(object_removePanelReserve) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_updateCollisionPanels) >= 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_refreshSpriteAndArm_800F2C6) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_clearInvulnerableTime) >= 1
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).HitElement) == 4
+    round: 2
+  - when: '1'
+    then: out(r0) == 4
+    round: 2
+  - when: '1'
+    then: after(AIAttackVars(r7).HitElement) == AIAttackVars(r7).HitElement + 4
+    round: 2
 open_questions:
 - no caller is known, so the AI script/attack that invokes this step (and what step 6 / element 4 lead
   into) is unconfirmed
@@ -45,5 +81,9 @@ changes:
   what: rename sub_80153EC -> ai_finishPanelEmerge
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80153EC

@@ -1,29 +1,53 @@
 name: t3_0x7_80C5A34
 address: '0x080C5A34'
 kind: function
-status: probable
-summary: Per-frame state dispatcher for a battle object. It runs a spawn handler, a middle handler, or a destroy
-  handler based on the objects current state, then ticks its sprite.
+status: confirmed
+summary: Per-frame state dispatcher for a battle object. It runs a spawn handler, a middle handler, or
+  a destroy handler based on the objects current state, then ticks its sprite.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads a 3-entry pointer table, indexes it with the objects CurState byte, calls the chosen
-    handler, then calls object_updateSprite. The table holds object_spawnPanelEffectInit, sub_80C5AD4 and object_genericDestroy.
+  detail: The function loads a 3-entry pointer table, indexes it with the objects CurState byte, calls
+    the chosen handler, then calls object_updateSprite. The table holds object_spawnPanelEffectInit, sub_80C5AD4
+    and object_genericDestroy.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table is indexed with the raw CurState byte as a byte offset, not scaled by 4. So the valid state
-    codes must be 0, 4 and 8. The first handler sets up the panel and sprite, and the last one frees the object,
-    which matches the spawn and destroy roles of the callees.
+  detail: The table is indexed with the raw CurState byte as a byte offset, not scaled by 4. So the valid
+    state codes must be 0, 4 and 8. The first handler sets up the panel and sprite, and the last one frees
+    the object, which matches the spawn and destroy roles of the callees.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, whose description (recording
-    a palette count) does not match a per-object dispatcher. The link to the caller is weak, so the purpose rests
-    mainly on the callees.
+    a palette count) does not match a per-object dispatcher. The link to the caller is weak, so the purpose
+    rests mainly on the callees.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x7_80C5A34' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t3_0x7_80C5A34
+  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r4 1 2 3 4 17 18; beastsp_r6 1 2 4 5 127 128
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: after(BattleObject(r5).CurState) == 4 and calls(object_genericDestroy) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 4
+    then: calls(object_genericDestroy) == 0 and calls(sprite_load) == 0
+    round: 2
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_genericDestroy) == 1 and calls(object_freeMemory) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_updateSprite) == 1
+    round: 2
 open_questions:
-- What sub_80C5AD4 does, and which battle object family uses this table. The caller description does not explain
-  the real dispatch site.
+- What sub_80C5AD4 does, and which battle object family uses this table. The caller description does not
+  explain the real dispatch site.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -31,3 +55,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

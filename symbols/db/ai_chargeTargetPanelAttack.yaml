@@ -1,9 +1,9 @@
 name: ai_chargeTargetPanelAttack
 address: '0x080FB4FE'
 kind: function
-status: probable
-summary: 'AI attack state handler: enemy aims at a target panel, blinks that panel''s highlight while
-  charging, and signals the hit when the charge timer runs out'
+status: confirmed
+summary: 'AI attack state handler: aims at a target panel, highlights a panel while charging, and signals
+  the hit when the charge timer runs out.'
 interface: (r5 = battle object, r7 = oAIAttackVars) -> void; r0/r1 hold sub_80FB886's target panel X/Y
   on the init path; sets HitElement=0x10 when finished
 details: 'On first entry (AttackElement==0) the attack initializes: element is set to 4, the object plays
@@ -12,7 +12,13 @@ details: 'On first entry (AttackElement==0) the attack initializes: element is s
   8th cycle (lsr r0,#3 carry) it calls object_highlightPanel on the stored target panel, producing a blinking
   aim marker on the panel. StepTimer counts down; when it reaches 0 the routine writes 0x10 to HitElement,
   which presumably triggers the attack''s damage phase elsewhere. This is a per-frame update called from
-  the object''s AI state machine, not a one-shot routine.'
+  the object''s AI state machine, not a one-shot routine.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: enemy; blinks (the periodic
+  pattern of the highlight); that the highlighted panel is the target panel.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -28,6 +34,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FB4FE
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_chargeTargetPanelAttack
+  result: 4 predictions held on every call that met their condition (9 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 3 5 6 19 20 184 197
+  predictions:
+  - when: calls(sub_80FB886) > 0
+    then: after(AIAttackVars(r7).TargetPanelX) == result(sub_80FB886, 0) and after(AIAttackVars(r7).TargetPanelY)
+      == result(sub_80FB886, 1)
+    round: 1
+  - when: calls(object_highlightPanel) > 0
+    then: calls(object_highlightPanel) == 1 and AIAttackVars(r7).StepTimer > 0
+    round: 1
+  - when: changed(AIAttackVars(r7).HitElement)
+    then: after(AIAttackVars(r7).HitElement) == 0x10
+    round: 1
+  - when: changed(AIAttackVars(r7).HitElement)
+    then: AIAttackVars(r7).StepTimer <= 1
+    round: 1
 coverage:
 - battlesweep
 - chips
@@ -45,5 +74,11 @@ changes:
   what: rename sub_80FB4FE -> ai_chargeTargetPanelAttack
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack state handler: enemy aims at a target panel, blinks that panel''s highlight
+    while charging, and signals the hit when the charge timer runs out'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FB4FE

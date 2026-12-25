@@ -1,18 +1,24 @@
 name: ai_protoManInitAttack
 address: '0x080FBEE8'
 kind: function
-status: probable
-summary: 'Initializes one of ProtoMan''s AI attacks: reads difficulty tier, sets up attack timing/panel-choose
-  callback, targets the opposing player, and kicks off attack state 0xC.'
+status: confirmed
+summary: 'Initializes an AI attack: reads the difficulty tier, sets a panel-choose callback, targets the
+  opposing player, and starts attack state 0xC.'
 interface: (r0 = AI attack vars base?, r5 = current BattleObject, r7 = oAIAttackVars struct) -> r0 clobbered;
   no meaningful return
-details: Stores the AI difficulty tier (from battle_getAiDifficultyTier_800FE36) and clears the InitFlag
+details: 'Stores the AI difficulty tier (from battle_getAiDifficultyTier_800FE36) and clears the InitFlag
   in the oAIAttackVars struct at r7. Calls sub_80FBF92 with r0=2, installs sub_80FCDBA+1 as the PanelChooseCallback,
   and stores sub_80FBD68/sub_80FBD7C results as AttackDuration and AttackBoost2. ScratchVar is set to
-  r5+0x64 (object pointer plus 0x64). It looks up the enemy of the current object's alliance via battle_findPlayer(alliance^1)
+  r5+0x64 (object pointer plus 0x64). It looks up the enemy of the current object''s alliance via battle_findPlayer(alliance^1)
   and stores it as TargetObjectPtr, then calls object_setAttack0(0xC) to begin the attack. All four callers
   are ProtoMan AI steps gated by RNG rolls (tier-scaled thresholds 0xC/0xE), consistent with this being
   a shared attack-entry routine.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: ProtoMan''s; sets up attack
+  timing.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -33,6 +39,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FBEE8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_protoManInitAttack
+  result: 5 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_pa_r9_2 1; scn_w4b_r9_c122 1; scn_w4b_r9_tier 1
+  predictions:
+  - when: '1'
+    then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) == 0xC
+    round: 1
+  - when: '1'
+    then: calls(battle_getAiDifficultyTier_800FE36) + calls(sub_800FE28) >= 1
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).PanelChooseCallback) >= 0x08000000 and after(AIAttackVars(r7).PanelChooseCallback)
+      < 0x0A000000
+    round: 1
+  - when: '1'
+    then: any_arg(battle_findPlayer, 0, BattleObject(r5).Alliance ^ 1)
+    round: 1
+  - when: '1'
+    then: after(AIAttackVars(r7).TargetObjectPtr) == result(battle_findPlayer, 0)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -51,5 +83,11 @@ changes:
   what: rename sub_80FBEE8 -> ai_protoManInitAttack
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes one of ProtoMan''s AI attacks: reads difficulty tier, sets up attack timing/panel-choose
+    callback, targets the opposing player, and kicks off attack state 0xC.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FBEE8
