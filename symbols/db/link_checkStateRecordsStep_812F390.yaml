@@ -1,0 +1,101 @@
+name: link_checkStateRecordsStep_812F390
+address: '0x0812F390'
+kind: function
+status: probable
+summary: 'Proposed name: link_checkStateRecordsStep_812F390. Link step: sets r5+0x10 to 0x13 and runs
+  the link mode handler. It may store r5+0x26 and r5+0x2A (bit 15 cleared) in a link record, then checks
+  two 0x10-byte records. If both pass, it acts on e_compareLinkStates: up to 2 runs chatbox script 0x40
+  and sets r5+2 to 0x24, and above 2 (except 0xFF) calls sub_812FFA0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812F390 sits at 0x0812F390 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812F390::?' bn6f/data/dat35.s
+  result: 'definition and lines around it: thumb_func_end sub_812F2D0 /  / thumb_local_start / sub_812F390::
+    / push {r4-r7,lr} / mov r0, #0x13'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812F2C0, locret_812F490.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F390' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r5+0x10 is set to 0x13 first. A mode handler return of 1 exits, 4 calls npc_startDialogScript,
+    and bits 0x10 and 8 gate the publish step and the rest. Each record must match r6+0x1C at +4 and r6+0xA
+    at +2. Its +8 must be 8, or 4 with +0xA at most 3. A +8 of 2 branches to loc_812F48E. For a compare
+    result up to 2, the old r5+2 is saved to r5+0x49, r5+0x16 is cleared and r5+0x10 is set to 4. Unless
+    the result is 2, r5+0x10 then becomes 3 (4 if r5+0x26 is 8) and r5+0x26 becomes 0x10.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: Writes 0x13 to r5+0x10 and calls link_dispatchModeHandler_803EAE4. A result of 4 goes to npc_startDialogScript
+    and a result of 1 returns. If result bit 0x10 is clear, camera_copyLinkStateToEnd returns an address
+    that gets r5+0x26 at +8 and r5+0x2A without bit 15 at +0xA. If bit 8 is set, it returns. The record
+    loop compares record+4 with link state+0x1C, record+2 with link state+0xA, and tests record+8 for
+    8, 2 (leaves the loop) or 4 (with record+0xA not above 3). After e_compareLinkStates, cmp r0,#2 with
+    bgt splits the paths. The low path calls chatbox_runScript with 0x40, stores 0x24 at r5+2 and, unless
+    the result is 2, also rewrites r5+0x10 and r5+0x26.
+  refs:
+  - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Handler result 4 goes to npc_startDialogScript and 1 returns. With bit 0x10 clear, r5+0x26 and
+    r5+0x2A go to +8 and +0xA of the struct from camera_copyLinkStateToEnd. Bit 8 set skips the record
+    checks.
+  refs:
+  - cport/src/game/dat35.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F390' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Each record must match the link state at +4 and +2 and have +8 equal to 8, or equal to 4 with
+    +0xA at most 3. A +8 value of 2 branches away without reaching the compare.
+  refs:
+  - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: For a compare result up to 2, the old r5+2 is saved at r5+0x49 and r5+2 becomes 0x24. When the
+    result is not 2, r5+0x10 becomes 3 or 4 and r5+0x26 becomes 0x10.
+  refs:
+  - cport/src/game/dat35.c
+open_questions:
+- The assembly is cut off, so the code at loc_812F466 and loc_812F48E is not shown. The meaning of the
+  record fields and compare results is also not shown.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812F390 -> link_checkStateRecordsStep_812F390
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Publishes r5+0x26 and r5+0x2A (bit 15 cleared)
+  over the link and, when both 0x10-byte records pass their checks, acts on e_compareLinkStates: up to
+  2 runs chatbox script 0x40 and sets r5+2 to 0x24, other values except 0xFF call sub_812FFA0.'
+previous_names:
+- sub_812F390

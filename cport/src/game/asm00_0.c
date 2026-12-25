@@ -5684,7 +5684,7 @@ Next gfx_copyTwoTilesFlippedVertically_800218C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80021CE ── */
+/* ── gfx_copy16WordsReversedMasked_80021CE ── */
 enum {
     BLOCK_WORDS_sub_80021CE = 16,
     GROUP_WORDS = 8   /* word order is reversed within each group of this size */
@@ -5713,7 +5713,7 @@ void convert_and_store_block(u32 mask_a, u32 mask_b, u32 *src, u32 *dst) {
 }
 
 /* r1 ends as the rotate amount 0x10. */
-Next sub_80021CE(void) {
+Next gfx_copy16WordsReversedMasked_80021CE(void) {
     convert_and_store_block(R2, R3, G(u32, R4), G(u32, R5));
     R1 = 0x10;
     RETURN_TO_CALLER();

@@ -1,0 +1,82 @@
+name: beastLinkGate_splitWord44_812B758
+address: '0x0812B758'
+kind: function
+status: probable
+summary: 'Proposed name: beastLinkGate_splitWord44_812B758. Reads the word at r5+0x44 and returns its
+  low byte in r0 and its upper 24 bits (word >> 8) in r1, without writing the object.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: It loads the word at [r5+0x44], returns its low byte in r0, and returns the next byte shifted
+    down in r1. It has no side effects and no callees.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: Its only caller is e_beastLinkGateFrameHandler, the per-frame driver of the Beast Link gate
+    sequence, so the packed fields are probably gate step or parameter data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B758|beastLink_readPackedGateFields_812B758'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r4,[r5,#0x44], then lsl r0,#0x18 and lsr r0,#0x18 keep the low byte. lsr r1,r4,#8 keeps
+    all of bits 8 to 31, not just one byte. The only referrer is e_beastLinkGateFrameHandler.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldr r4,[r5,#0x44]; lsl and lsr by 0x18 give r0 the low byte; lsr r1,r4,#8 gives r1 the rest.
+    r4 is pushed and popped. e_beastLinkGateFrameHandler is the only referrer.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly loads [r5,#0x44], makes r0 with lsl 24 then lsr 24, and makes r1 with lsr 8. It
+    has no store besides the push of r4 and lr, and the C does the same.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812B758' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The only referrer is e_beastLinkGateFrameHandler, which supports the Beast Link gate context.
+    It does not show what the two returned parts stand for.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+open_questions:
+- The context does not show what the two parts of the word stand for, or how the referrer uses them.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812B758 -> beastLinkGate_splitWord44_812B758
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Reads two byte fields packed into the word
+  at offset 0x44 of the owner struct and returns them in r0 and r1 without changing state
+
+  Earlier reading by a model, judged not quite right: Reads the word at r5+0x44 and returns its low byte
+  in r0 and the word shifted right by 8 (the upper 24 bits) in r1, writing no struct or global memory.'
+previous_names:
+- sub_812B758

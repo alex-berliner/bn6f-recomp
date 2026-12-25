@@ -3730,7 +3730,7 @@ static inline call_sub_803C418_result_rfu_tryStartLinkSession call_sub_803C418_r
 }
 
 void store_value_bytes(u8 *callee_r0, u32 value);
-/* generated wrapper: sub_81469BC calls its typed function store_value_bytes directly (C values, no guest registers) */
+/* generated wrapper: rfu_copy11BytesAndHalfwordTo2010150_81469BC calls its typed function store_value_bytes directly (C values, no guest registers) */
 static inline void call_sub_81469BC_rfu_tryStartLinkSession(u32 callee_r0, u32 value) {
     store_value_bytes((u8 *)(uintptr_t)callee_r0, value);
 }
@@ -5198,11 +5198,11 @@ static inline call_sub_803C418_result_start_wirelessLinkSession call_sub_803C418
 }
 
 typedef struct { u32 r4, r5, r6; } call_sub_81469BC_result_start_wirelessLinkSession;
-/* register form: generated wrapper: sub_81469BC has no typed C interface yet */
+/* register form: generated wrapper: rfu_copy11BytesAndHalfwordTo2010150_81469BC has no typed C interface yet */
 static inline call_sub_81469BC_result_start_wirelessLinkSession call_sub_81469BC_start_wirelessLinkSession(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_81469BC);
+    GUEST_CALL(rfu_copy11BytesAndHalfwordTo2010150_81469BC);
     return (call_sub_81469BC_result_start_wirelessLinkSession){ R4, R5, R6 };
 }
 
@@ -5992,11 +5992,11 @@ static inline call_sub_803C418_result_rfu_startLinkSessionStep_8039FEC call_sub_
 }
 
 typedef struct { u32 r4, r5, r6; } call_sub_81469BC_result;
-/* register form: generated wrapper: sub_81469BC has no typed C interface yet */
+/* register form: generated wrapper: rfu_copy11BytesAndHalfwordTo2010150_81469BC has no typed C interface yet */
 static inline call_sub_81469BC_result call_sub_81469BC(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_81469BC);
+    GUEST_CALL(rfu_copy11BytesAndHalfwordTo2010150_81469BC);
     return (call_sub_81469BC_result){ R4, R5, R6 };
 }
 
@@ -11763,10 +11763,10 @@ void run_script_entry(u32 index, u32 arg1, u32 arg2, u32 arg3, u32 caller_r8) {
 
     if ((s32)index < SCRIPT_FAST_LIMIT) {
         call_sub_8045FC6(A_TextScript87E36F8, flags, word_04, word_0C,
-                         byte1, byte2, A_byte_86ACD60, word_08);
+                         byte1, byte2, A_chatboxFontGlyphTiles_86ACD60, word_08);
     } else {
         call_loc_8045FE4(A_TextScript87E36F8, flags, word_04, word_0C,
-                         byte1, byte2, A_byte_86ACD60, word_08);
+                         byte1, byte2, A_chatboxFontGlyphTiles_86ACD60, word_08);
     }
 }
 
@@ -12741,7 +12741,7 @@ void queue_sprite_frames_and_gfx(u32 table_index) {
 
     while (LD8(sprite + 2) != SPRITE_LIST_END_TYPE) {
         call_sprite_runAnimationScript(sprite, 0, frame_vram + SPRITE_SECOND_BANK, aux,
-                                       1, 1, A_byte_86ACD60, frame_vram);
+                                       1, 1, A_chatboxFontGlyphTiles_86ACD60, frame_vram);
         sprite += SPRITE_ENTRY_STRIDE;
         frame_vram += SPRITE_FRAME_VRAM_STEP;
     }
@@ -15072,10 +15072,10 @@ static inline call_rfu_setStateEnded_result_rfu_maintainLink call_rfu_setStateEn
 }
 
 typedef struct { u32 r0, r1, r2; bool c, v; } call_sub_8146888_result;
-/* register form: generated wrapper: sub_8146888 has no typed C interface yet */
+/* register form: generated wrapper: rfu_trySetByte20103E4_8146888 has no typed C interface yet */
 static inline call_sub_8146888_result call_sub_8146888(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_8146888);
+    GUEST_CALL(rfu_trySetByte20103E4_8146888);
     return (call_sub_8146888_result){ R0, R1, R2, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -15285,10 +15285,10 @@ Next rfu_stepLinkState(void) {
 /* ── rfu_stepLinkSetupState_803C888 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10; bool c, v; } call_sub_8146D40_result;
-/* register form: generated wrapper: sub_8146D40 has no typed C interface yet */
+/* register form: generated wrapper: rfu_setSlotRecvBuffers_8146D40 has no typed C interface yet */
 static inline call_sub_8146D40_result call_sub_8146D40(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_8146D40);
+    GUEST_CALL(rfu_setSlotRecvBuffers_8146D40);
     return (call_sub_8146D40_result){ R0, R2, R3, R4, R5, R6, R7, R8, R9, R10, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 

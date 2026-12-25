@@ -108,7 +108,7 @@ Next clear_eStruct2001010_flagByte0D_81418B6(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81418C2 ── */
+/* ── clearByte0EOfStruct2001010_81418C2 ── */
 /* eStruct2001010 as this function uses it: one byte at 0x0E, which the header struct leaves as padding. */
 typedef struct {
     u8 pad_00[0x0E];
@@ -121,13 +121,13 @@ static u32 clear_struct2001010_byte_e(void) {
     return 0;
 }
 
-/* sub_81418C2(void) -> r0 = 0 */
-Next sub_81418C2(void) {
+/* clearByte0EOfStruct2001010_81418C2(void) -> r0 = 0 */
+Next clearByte0EOfStruct2001010_81418C2(void) {
     R0 = clear_struct2001010_byte_e();
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81418CE ── */
+/* ── struct2001010_setByte0ETo1_81418CE ── */
 /* Layout as this function uses it: the byte at 0x0E of eStruct2001010, a gap in Struct2001010. */
 typedef struct {
     u8 pad_00[0x0E];
@@ -139,8 +139,8 @@ static void set_struct_2001010_flag(void) {
     ((Struct2001010Byte0E *)&eStruct2001010)->unk_0E = 1;
 }
 
-/* sub_81418CE: sets the flag byte and returns 0 */
-Next sub_81418CE(void) {
+/* struct2001010_setByte0ETo1_81418CE: sets the flag byte and returns 0 */
+Next struct2001010_setByte0ETo1_81418CE(void) {
     set_struct_2001010_flag();
     R0 = 0;
     RETURN_TO_CALLER();
@@ -904,15 +904,15 @@ Next beast_spawnObjectsAndSetup_8141F7C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814204C ── */
-/* sub_814204C: push {r4-r7,lr} / pop {r4-r7,pc}.
+/* ── nullsub_814204C ── */
+/* nullsub_814204C: push {r4-r7,lr} / pop {r4-r7,pc}.
  * Saves and restores r4-r7 and returns to the caller through lr.
  * The saved registers are never changed, so the body does nothing. */
 static void return_to_caller_unchanged_sub_814204C(void) {
 }
 
-/* sub_814204C(lr) -> (none). Preserves r4-r7 and returns. */
-Next sub_814204C(void) {
+/* nullsub_814204C(lr) -> (none). Preserves r4-r7 and returns. */
+Next nullsub_814204C(void) {
     return_to_caller_unchanged_sub_814204C();
     RETURN_TO_CALLER();
 }
@@ -6312,15 +6312,15 @@ Next call_8143F3C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8143F48 ── */
+/* ── setByte2001018_8143F48 ── */
 /* Store the low byte of value into the 8-bit game variable byte_2001018
  * (eStruct2001010 + 0x8). */
 static void set_byte_2001018(u8 value) {
     byte_2001018 = value;
 }
 
-/* sub_8143F48(r0 = value): store r0 (low byte) to byte_2001018. Registers are preserved. */
-Next sub_8143F48(void) {
+/* setByte2001018_8143F48(r0 = value): store r0 (low byte) to byte_2001018. Registers are preserved. */
+Next setByte2001018_8143F48(void) {
     set_byte_2001018((u8)R0);
     RETURN_TO_CALLER();
 }

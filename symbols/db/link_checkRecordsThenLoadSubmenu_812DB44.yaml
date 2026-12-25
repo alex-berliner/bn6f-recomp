@@ -1,0 +1,99 @@
+name: link_checkRecordsThenLoadSubmenu_812DB44
+address: '0x0812DB44'
+kind: function
+status: probable
+summary: 'Proposed name: link_checkRecordsThenLoadSubmenu_812DB44. Runs the link mode handler (4: calls
+  sub_812ED58; 1: returns), may reset the link record fields if result bit 0x10 is clear, returns if bit
+  8 is set, and if both link records match the link state and 0xDC and the fade test passes, sets r5+2
+  to 4 and loads the selected submenu entry.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812DB44 sits at 0x0812DB44 in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812DB44::?' bn6f/data/dat34.s
+  result: 'definition and lines around it: thumb_func_end sub_812DAE4 /  / thumb_local_start / sub_812DB44::
+    / push {r4-r7,lr} / mov r0, #0'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812DB10, locret_812DBDC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812DB44' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: It writes 0 to r5+0x1b and 0xC to r5+0x10, then calls link_dispatchModeHandler_803EAE4. Result
+    4 calls sub_812ED58 and returns. Result 1 returns at once. If result bit 0x10 is clear, it calls camera_copyLinkStateToEnd,
+    writes 0 to r5+0x26 and to returned pointer+8, and writes 0xDC to returned pointer+0xA. If result
+    bit 8 is set, it returns. sub_81323B0 returns a pointer or -1. For two records 0x10 apart, word +4
+    must equal link state +0x1C, halfword +2 must equal link state +0xA, and halfword +0xA must equal
+    0xDC. After IsScreenFadeActive, when the zero flag is not set, it writes 4 to r5+2, 0 to r5+0x14 and
+    0xDC to r5+0x2A. It then calls sub_812E9AC and submenu_loadSelectedEntry.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: It first writes 0 to r5+0x1b and 0xC to r5+0x10, then calls link_dispatchModeHandler_803EAE4
+    and compares the result with 4 and 1. If result bit 0x10 is clear, it calls camera_copyLinkStateToEnd,
+    zeroes r5+0x26, and writes 0 and 0xDC to +8 and +0xA of the returned pointer. If bit 8 is set, it
+    returns. The records come from sub_81323B0, and -1 returns early. In both records, +4 must equal link
+    state +0x1C, halfword +2 must equal link state +0xA, and halfword +0xA must equal 0xDC. On success
+    it also writes 0 to r5+0x14 and 0xDC to r5+0x2A, then calls sub_812E9AC before submenu_loadSelectedEntry.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: It writes 0 to r5+0x1B and 0xC to r5+0x10, then branches on the handler result. With bit 0x10
+    clear it writes 0 to r5+0x26 and record+8, and 0xDC to record+0xA.
+  refs:
+  - cport/src/game/dat34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812DB44' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The loop checks two 0x10-byte records from sub_81323B0 (+4, +2, and +0xA equal to 0xDC). If
+    they match and IsScreenFadeActive does not set Z, it sets r5+2=4, r5+0x14=0 and r5+0x2A=0xDC, then
+    calls sub_812E9AC and submenu_loadSelectedEntry.
+  refs:
+  - cport/src/game/dat34.c
+open_questions:
+- The meanings of the mode handler results, the record fields, the value 0xDC and state 4 are not shown.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812DB44 -> link_checkRecordsThenLoadSubmenu_812DB44
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: First handler in off_812DB10: runs the link
+  mode handler and, when its result and two 0x10-byte records pass several checks against the link state
+  and IsScreenFadeActive allows it, sets the state byte at r5+2 to 4 and loads the selected submenu entry.'
+previous_names:
+- sub_812DB44

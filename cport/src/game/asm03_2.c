@@ -6042,7 +6042,7 @@ static inline u32 call_sub_8049D7C_sub_804918A(void) {
 }
 
 void store_value_bytes(u8 *callee_r0, u32 value);
-/* generated wrapper: sub_81469BC calls its typed function store_value_bytes directly (C values, no guest registers) */
+/* generated wrapper: rfu_copy11BytesAndHalfwordTo2010150_81469BC calls its typed function store_value_bytes directly (C values, no guest registers) */
 static inline void call_sub_81469BC_sub_804918A(u32 callee_r0, u32 value) {
     store_value_bytes((u8 *)(uintptr_t)callee_r0, value);
 }
@@ -7375,11 +7375,11 @@ static inline u32 call_sub_8049D7C_sub_804946E(void) {
 }
 
 typedef struct { u32 r4; Rec_link_session_step_sub_804946E_link_state *r5; u32 r6; } call_sub_81469BC_result_sub_804946E;
-/* register form: generated wrapper: sub_81469BC has no typed C interface yet */
+/* register form: generated wrapper: rfu_copy11BytesAndHalfwordTo2010150_81469BC has no typed C interface yet */
 static inline call_sub_81469BC_result_sub_804946E call_sub_81469BC_sub_804946E(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_81469BC);
+    GUEST_CALL(rfu_copy11BytesAndHalfwordTo2010150_81469BC);
     return (call_sub_81469BC_result_sub_804946E){ R4, G(Rec_link_session_step_sub_804946E_link_state, R5), R6 };
 }
 
@@ -7730,7 +7730,7 @@ static inline u32 call_sub_8049D7C_sub_804952C(void) {
 }
 
 void store_value_bytes(u8 *callee_r0, u32 value);
-/* generated wrapper: sub_81469BC calls its typed function store_value_bytes directly (C values, no guest registers) */
+/* generated wrapper: rfu_copy11BytesAndHalfwordTo2010150_81469BC calls its typed function store_value_bytes directly (C values, no guest registers) */
 static inline void call_sub_81469BC_sub_804952C(u32 callee_r0, u32 value) {
     store_value_bytes((u8 *)(uintptr_t)callee_r0, value);
 }

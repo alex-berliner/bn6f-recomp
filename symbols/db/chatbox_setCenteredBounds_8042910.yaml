@@ -1,0 +1,97 @@
+name: chatbox_setCenteredBounds_8042910
+address: '0x08042910'
+kind: function
+status: probable
+summary: 'Proposed name: chatbox_setCenteredBounds_8042910. With w = 11 * byte[r4+2] and h = 14 * byte[r4+3],
+  stores (240-w)/2, that plus w, (160-h)/2 and that plus h as bytes in four chatbox fields at r5, then
+  adds 4 to r4 and returns 1.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_F7_move dispatches to this function as a chatbox state handler, so it belongs to the
+    chatbox update flow.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8042910|chatbox_setCenteredCursorLayout_8042910'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It multiplies stream bytes by 0xB and 0xE, subtracts from 0xF0 and 0xA0 (240 and 160, the GBA
+    screen size), halves the result, and stores the values into the chatbox object fields for text script
+    index, cursor index, cursor X and cursor Y. It then advances r4 by 4.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`(0xF0 - 0xB*[r4,#2]) >> 1` is stored in oChatbox_TextScriptCharIdx. That value plus 0xB*[r4,#2]
+    is stored in oChatbox_IconX. `(0xA0 - 0xE*[r4,#3]) >> 1` is stored in oChatbox_CursorY. That value
+    plus 0xE*[r4,#3] is stored in oChatbox_CursorX. The function ends with `add r4, #4` and `mov r0, #1`.
+    0xF0 and 0xA0 match the GBA screen width and height, 240 and 160.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'mov r0,#0xb; mul r0,r1; 0xF0 minus r0, lsr #1, is stored at oChatbox_TextScriptCharIdx, and
+    that value plus r0 at oChatbox_IconX. mov r0,#0xe; mul r0,r1; 0xA0 minus r0, lsr #1, is stored at
+    oChatbox_CursorY, and that value plus r0 at oChatbox_CursorX. add r4,#4; mov r0,#1; mov pc,lr. The
+    only referrer shown is chatbox_F7_move.'
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly multiplies byte +2 by 11 and byte +3 by 14, subtracts from 0xF0 and 0xA0, and halves
+    each result. It stores each start and start plus size, in order, to TextScriptCharIdx, CursorIdx,
+    CursorY and CursorX.
+  refs:
+  - cport/src/game/chatbox.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8042910' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/chatbox.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: 'It then does add r4, #4 and mov r0, #1. The 240 by 160 values match the GBA screen, which supports
+    the centred bounds reading.'
+  refs:
+  - cport/src/game/chatbox.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: chatbox_F7_move, a confirmed chatbox state dispatcher, refers to it. This places it in the chatbox
+    code but does not show how the four values are used.
+  refs:
+  - cport/src/game/chatbox.c
+open_questions:
+- The context does not show what the centred area is used for. The field names at these offsets may not
+  describe this use.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-030446, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8042910 -> chatbox_setCenteredBounds_8042910
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Reads two stream bytes and lays out the
+  chatbox text script index, cursor index, and cursor X and Y so the cursor sits centred on screen.
+
+  Earlier reading by a model, judged not quite right: Centres an area 11*byte[r4+2] wide and 14*byte[r4+3]
+  high within 240x160, stores its left, right, top and bottom values as bytes in the chatbox struct at
+  r5, then adds 4 to r4 and returns 1.'
+previous_names:
+- sub_8042910

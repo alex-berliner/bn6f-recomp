@@ -58,7 +58,7 @@ Next sub_812EFE4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812F000 ── */
+/* ── chatbox_runScript41AndSetState30_812F000 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4; Rec_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F000_r5 *r5; u32 r6, r7; bool c, v; } call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812F000;
 /* register form: generated wrapper: chatbox_runScript_803FD9C_on_eTextScript201BA20 has no typed C interface yet */
@@ -82,7 +82,7 @@ u32 start_dialogue_wait(u8 value, u32 context, u32 object) {
     return 0xF0;
 }
 
-Next sub_812F000(void) {
+Next chatbox_runScript41AndSetState30_812F000(void) {
     R0 = start_dialogue_wait((u8)R0, R4, R5);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -271,7 +271,7 @@ Next commMenu_dispatchStateAndUpdateObjects_812F094(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812F0F8 ── */
+/* ── link_waitBothSendDcThenSceneInit_812F0F8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F0F8;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -457,8 +457,8 @@ static void update_link_wait_sub_812F0F8(SubMenu *object, u32 r3, u32 r4, u32 r6
     call_t4_sceneInit(record, (uintptr_t)object, (u32)(uintptr_t)link_state);
 }
 
-/* sub_812F0F8(r5 = object) */
-Next sub_812F0F8(void) {
+/* link_waitBothSendDcThenSceneInit_812F0F8(r5 = object) */
+Next link_waitBothSendDcThenSceneInit_812F0F8(void) {
     u32 saved_r4 = R4;
     u32 saved_r6 = R6;
     update_link_wait_sub_812F0F8(G(SubMenu, R5), R3, R4, R6, R8, R9, R11, R12);
@@ -467,7 +467,7 @@ Next sub_812F0F8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812F190 ── */
+/* ── link_exchangeAndCompareStates_812F190 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: t4_getWorkByte0CWithBit15_813040C has no typed C interface yet */
 static inline u32 call_sub_813040C(void) {
@@ -708,7 +708,7 @@ static void update_link_menu_sub_812F190(u32 r3, u32 r4, SubMenu *menu, u32 r6, 
     call_t4_drawPlayerBox_sub_812F190();
 }
 
-Next sub_812F190(void) {
+Next link_exchangeAndCompareStates_812F190(void) {
     u32 r4 = R4, r5 = R5, r6 = R6, r7 = R7;
     update_link_menu_sub_812F190(R3, r4, G(SubMenu, r5), r6, R8, R9, R11, R12);
     R4 = r4;
@@ -972,7 +972,7 @@ Next sub_812F2D0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812F390 ── */
+/* ── link_checkStateRecordsStep_812F390 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -1036,11 +1036,11 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result call_c
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_812FFA0_result;
-/* register form: generated wrapper: sub_812FFA0 has no typed C interface yet */
+/* register form: generated wrapper: storeHalfwordPairAndSetState_812FFA0 has no typed C interface yet */
 static inline call_sub_812FFA0_result call_sub_812FFA0(u32 r4, u32 r5) {
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_812FFA0);
+    GUEST_CALL(storeHalfwordPairAndSetState_812FFA0);
     return (call_sub_812FFA0_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -1229,7 +1229,7 @@ LinkUpdateResult_sub_812F390 update_link_dialog_sub_812F390(u32 dispatchArg, u32
     return check_link_cancel(G(Rec_check_link_cancel_state, state), 0x49, message.r3, selection, 8);
 }
 
-Next sub_812F390(void) {
+Next link_checkStateRecordsStep_812F390(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     LinkUpdateResult_sub_812F390 result = update_link_dialog_sub_812F390(
         R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
@@ -1241,7 +1241,7 @@ Next sub_812F390(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812F494 ── */
+/* ── link_checkBothRecordsSetStep8_812F494 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4; SubMenu *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F494;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -1295,7 +1295,7 @@ static inline call_npc_startDialogScript_result_sub_812F494 call_npc_startDialog
     return (call_npc_startDialogScript_result_sub_812F494){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_812F494 (0812F494-0812F530).
+/* link_checkBothRecordsSetStep8_812F494 (0812F494-0812F530).
  * Sets the object's mode to 0x13 and dispatches the link mode. Result 4 starts a
  * dialog script. Result 1 ends the routine. Otherwise, if bit 4 is clear, the link
  * state is first copied to the camera record. Then, unless bit 3 is set, the link
@@ -1450,7 +1450,7 @@ LinkExit dispatch_link_mode(SubMenu *obj, u32 in_r3, u32 in_r4, u32 in_r6,
     return search_link_entries(obj);
 }
 
-Next sub_812F494(void) {
+Next link_checkBothRecordsSetStep8_812F494(void) {
     LinkExit ex = dispatch_link_mode(G(SubMenu, R5), R3, R4, R6, R8, R9, R11, R12);
     R0 = ex.r0;
     R1 = ex.r1;
@@ -2374,7 +2374,7 @@ Next sub_812F7C8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812F858 ── */
+/* ── link_waitBothRecordsThenAdvancePuzzle_812F858 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812F858;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -2607,7 +2607,7 @@ static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object, u
     return puzzle_result(verify.r0, verify.r1, verify.r2, verify.r3, flags);
 }
 
-Next sub_812F858(void) {
+Next link_waitBothRecordsThenAdvancePuzzle_812F858(void) {
     PuzzleStepResult result = step_link_code_puzzle(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = result.r0;
     R1 = result.r1;
@@ -2617,7 +2617,7 @@ Next sub_812F858(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812F904 ── */
+/* ── dispatchByByte3Offset_812F904 ── */
 /* Calls one entry of the battle sub-state handler table at off_812F918.
  * The entry is selected by the byte at offset 3 of the object in r5.
  * The table base is A_off_812F918 and each entry is a 32-bit code address. */
@@ -2634,8 +2634,8 @@ static void dispatch_battle_substate(Rec_dispatch_battle_substate_object *object
     call_substate_handler(handler_addr, index);
 }
 
-/* sub_812F904: r5 = battle object. The handler's results and flags are left in place. */
-Next sub_812F904(void) {
+/* dispatchByByte3Offset_812F904: r5 = battle object. The handler's results and flags are left in place. */
+Next dispatchByByte3Offset_812F904(void) {
     dispatch_battle_substate(G(Rec_dispatch_battle_substate_object, R5));
     RETURN_TO_CALLER();
 }
@@ -3189,7 +3189,7 @@ Next subMenu_dispatchSubState_812FC2C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812FC50 ── */
+/* ── subMenu_fillFolderSlot26_812FC50 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; } call_isFolderSlotInUse_81377EC_result;
 /* register form: generated wrapper: isFolderSlotInUse_81377EC has no typed C interface yet */
@@ -3289,7 +3289,7 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_81
     return (call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FC50){ R1, R2, R3, G(Rec_chatbox_runScript_803FD9C_on_eTextScript201BA20_result_sub_812FC50_r5, R5), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Constants for sub_812FC50 (folder slot lists, the chip request, and the state byte). */
+/* Constants for subMenu_fillFolderSlot26_812FC50 (folder slot lists, the chip request, and the state byte). */
 #define OBJ_CHIP_REQUEST       0x2C   /* halfword on the request object; only the low 15 bits matter */
 #define OBJ_STATE_BYTE         0x0C   /* state byte, set to OBJ_STATE_DONE when the update finishes */
 #define OBJ_STATE_DONE         8
@@ -3384,9 +3384,9 @@ static u32 update_chip_folder(SubMenu *obj, u32 entry_r2, u32 entry_r3, u32 entr
                               entry_r8, entry_r9, entry_r11, entry_r12);
 }
 
-/* sub_812FC50(r2..r12 = entry registers, r5 = request object) -> r0.
+/* subMenu_fillFolderSlot26_812FC50(r2..r12 = entry registers, r5 = request object) -> r0.
  * The original pushes and pops r4-r7, so they are restored to their entry values. */
-Next sub_812FC50(void) {
+Next subMenu_fillFolderSlot26_812FC50(void) {
     u32 entryR4 = R4, entryR5 = R5, entryR6 = R6, entryR7 = R7;
     R0 = update_chip_folder(G(SubMenu, entryR5), R2, R3, entryR4, entryR6, entryR7, R8, R9, R11, R12);
     R4 = entryR4;
@@ -3799,8 +3799,8 @@ Next battle_initSceneAfterFadeCheck_812FDC0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812FE0C ── */
-/* sub_812FE0C: 0812FE0C-0812FE10 THUMB
+/* ── t4_noOp_812FE0C ── */
+/* t4_noOp_812FE0C: 0812FE0C-0812FE10 THUMB
  * Empty routine: push {lr} / pop {pc} saves the return address and restores it
  * straight back into PC, so the net effect is a plain return with no other
  * memory writes and no register or flag changes. */
@@ -3808,8 +3808,8 @@ static void return_immediately(void) {
     /* Nothing to do: the caller's return is handled by the adapter. */
 }
 
-/* sub_812FE0C(lr) -> nothing */
-Next sub_812FE0C(void) {
+/* t4_noOp_812FE0C(lr) -> nothing */
+Next t4_noOp_812FE0C(void) {
     return_immediately();
     RETURN_TO_CALLER();
 }
@@ -4258,7 +4258,7 @@ Next sub_812FEF0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812FFA0 ── */
+/* ── storeHalfwordPairAndSetState_812FFA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ModeCheckResult check_mode_or_link_state(void);
 /* generated wrapper: link_checkModeByteOrStateBits_803DD60 calls its typed function check_mode_or_link_state directly (C values, no guest registers) */
@@ -4354,8 +4354,8 @@ SpriteSyncResult sync_sprite_offsets(Rec_sync_sprite_offsets_entry *entry, SubMe
     return (SpriteSyncResult){ camB, SPRITE_OFFSET_A, 0, 0 };
 }
 
-/* sub_812FFA0(r4 = entry, r5 = sprite) -> r0, r1; flags from the final compare */
-Next sub_812FFA0(void) {
+/* storeHalfwordPairAndSetState_812FFA0(r4 = entry, r5 = sprite) -> r0, r1; flags from the final compare */
+Next storeHalfwordPairAndSetState_812FFA0(void) {
     SpriteSyncResult res = sync_sprite_offsets(G(Rec_sync_sprite_offsets_entry, R4), G(SubMenu, R5));
     R0 = res.r0;
     R1 = res.r1;

@@ -1,0 +1,89 @@
+name: sound_continueSongIfCurrent_814EA24
+address: '0x0814EA24'
+kind: function
+status: probable
+summary: 'Proposed name: sound_continueSongIfCurrent_814EA24. Takes a song number (low 16 bits of r0),
+  finds its sound_MusicTable entry and that entry''s music player, and calls sound_m4aMPlayContinue on
+  the player only if the player''s first word (its current song header) equals the entry''s song header
+  pointer.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It indexes sound_MusicTable with the high bits of r0 and then finds the matching MPlay entry
+    in gMPlayTable. It compares the first word of the player data with the first word of the table entry,
+    and calls sound_m4aMPlayContinue only when they are equal.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its callee sound_m4aMPlayContinue resumes a stopped music player by clearing its stop flag.
+    That fits a function that resumes music only when the expected track is the one playing.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814EA24|sound_resumeMusicIfTrackMatches_814EA24'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'lsl #0x10 then lsr #0xd gives (r0 & 0xFFFF) * 8 as the offset into sound_MusicTable. The halfword
+    at entry+4, times 12, indexes gMPlayTable. The first word there is the player pointer. It compares
+    the player''s first word with the entry''s first word and calls sound_m4aMPlayContinue only if they
+    are equal.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'lsl #16 then lsr #13 gives an 8-byte index into sound_MusicTable. The halfword at entry+4,
+    times 12, indexes gMPlayTable. The first word at the player pointer is compared with the first word
+    of the song entry. bl sound_m4aMPlayContinue runs only when they are equal.'
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The entry is sound_MusicTable plus song number times 8. The halfword at entry+4 indexes gMPlayTable
+    with a 12-byte stride, and the first word there is the player pointer.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814EA24' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The player's first word is compared with the entry's first word. Only on a match is the player
+    passed to sound_m4aMPlayContinue, which clears the player's stop flag.
+  refs:
+  - cport/src/game/libs.c
+open_questions:
+- No callers or referrers were found, so when it is used is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_814EA24 -> sound_continueSongIfCurrent_814EA24
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Resumes the music player for a music table
+  entry, but only if the player''s current track matches that entry.
+
+  Earlier reading by a model, judged not quite right: Takes a song number in r0 and, if the music player
+  listed for it in sound_MusicTable currently holds that song''s header pointer, calls sound_m4aMPlayContinue
+  on that player.'
+previous_names:
+- sub_814EA24

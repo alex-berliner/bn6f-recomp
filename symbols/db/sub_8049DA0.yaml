@@ -65,6 +65,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 459ec84d
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Prepares two link buffers in work RAM by calling the
   same helper twice with different sizes (8 and 10).
 

@@ -39,5 +39,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 459ec84d
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Runs a two-step name conversion over the pair of fields
   at offsets 0x24 and 0x26, delegating each step to sub_803C1BC.'

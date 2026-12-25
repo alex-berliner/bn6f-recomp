@@ -1,0 +1,90 @@
+name: menu_queueSlotIconThenSetState4_813278C
+address: '0x0813278C'
+kind: function
+status: probable
+summary: 'Proposed name: menu_queueSlotIconThenSetState4_813278C. State 0 handler of sub_8132764: calls
+  sub_811AE7C(0, 1), then sets the state byte at r5+0x48 to 4. That this call queues a submenu slot icon
+  rests on the callee''s unconfirmed reading.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller sub_8132764 is a sibling in the same state chain as sub_81327A0 and sub_81327B0,
+    which both write the same state byte at offset 0x48 of r5.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813278C|battle_customScreen_enterStateFour_813278C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls sub_811AE7C with (0, 1), then stores 4 into the byte at [r5+0x48]. The routine only
+    changes state and does not draw or wait.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0,#0 and mov r1,#1, then bl sub_811AE7C, which is described as queuing graphics and palette
+    uploads for a submenu slot icon. mov r1,#4 and strb r1,[r5,#0x48]. It is the first entry of jt_8132778,
+    so the next dispatch with 4 runs sub_81327A0.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'mov r0, #0; mov r1, #1; bl sub_811AE7C; then strb of 4 to [r5, #0x48]. sub_8132764 uses the
+    byte at r5+0x48 as a byte offset into jt_8132778, and sub_813278C is the first function it calls through
+    that table.'
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly sets r0 = 0 and r1 = 1, calls sub_811AE7C, then stores 4 at r5+0x48 with no branch.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813278C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: sub_8132764 dispatches on the byte at r5+0x48 and entry 0 is this function, so the store moves
+    on to entry 4, sub_81327A0.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The slot icon wording comes only from sub_811AE7C, whose status is hypothesis.
+  refs:
+  - cport/src/game/asm36.c
+open_questions:
+- The context does not show which screen or object r5 is, or what the second argument 1 to sub_811AE7C
+  means.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_813278C -> menu_queueSlotIconThenSetState4_813278C
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Sets the custom screen object''s state byte
+  to 4 after a setup call to sub_811AE7C with arguments 0 and 1.
+
+  Earlier reading by a model, judged not quite right: Handler for state 0 of sub_8132764: calls sub_811AE7C
+  with r0=0 and r1=1, then sets the state byte at r5+0x48 to 4.'
+previous_names:
+- sub_813278C

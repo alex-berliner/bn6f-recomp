@@ -2527,7 +2527,7 @@ Next battle_crossNetIntroStep(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8008894 ── */
+/* ── battle_introWait30CallsThenSetStep8_8008894 ── */
 
 enum {
     PHASE_START = 0,        /* countdown not started yet */
@@ -2555,7 +2555,7 @@ void countdown_state(Rec_countdown_state_obj *obj) {
     }
 }
 
-Next sub_8008894(void) {
+Next battle_introWait30CallsThenSetStep8_8008894(void) {
     countdown_state(G(Rec_countdown_state_obj, R5));
     RETURN_TO_CALLER();
 }
@@ -4360,7 +4360,7 @@ Next battle_stepDefeatSequence(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8008F10 ── */
+/* ── battle_wait30FramesThenSetState8_8008F10 ── */
 /* Frame countdown for a timer record: the first call arms the timer, each call
  * counts it down by one, and once it runs out the record is switched to the
  * next state. */
@@ -4397,8 +4397,8 @@ TimerStepResult_sub_8008F10 timer_step_sub_8008F10(Rec_timer_step_record *record
     return (TimerStepResult_sub_8008F10){ TIMER_EXPIRED_STATE, 0, -1 };      /* 0 - (-1): C clear */
 }
 
-/* sub_8008F10(r5 = record) -> r0; flags nz c v */
-Next sub_8008F10(void) {
+/* battle_wait30FramesThenSetState8_8008F10(r5 = record) -> r0; flags nz c v */
+Next battle_wait30FramesThenSetState8_8008F10(void) {
     TimerStepResult_sub_8008F10 res = timer_step_sub_8008F10(G(Rec_timer_step_record, R5));
     R0 = res.r0;
     SET_FLAGS_CMP(res.cmp_a, res.cmp_b);

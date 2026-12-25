@@ -2,10 +2,10 @@ name: sys_setByte20081B0To80_8006910
 address: '0x08006910'
 kind: function
 status: confirmed
-summary: 'Proposed name: sys_setByte20081B0To80_8006910. Sets the byte at byte_20081B0 to 0x80, leaving
-  0x80 in r0 and the byte''s address in r1. What the byte controls is not shown.'
-interface: void sub_8006910(void); // effectively; callers observe r0=0x80, r1=&byte_20081B0, and NZ flags
-  (set, positive)
+summary: 'Proposed name: sys_setByte20081B0To80_8006910. Sets the byte at byte_20081B0 to 0x80, leaving 0x80 in
+  r0 and the byte''s address in r1. What the byte controls is not shown.'
+interface: void sub_8006910(void); // effectively; callers observe r0=0x80, r1=&byte_20081B0, and NZ flags (set,
+  positive)
 details: 'Trivial setter: loads the address of the byte at EWRAM 0x20081B0 into r1, sets
 
   r0 = 0x80, and stores that byte. The 0x80 pattern strongly suggests a bitflag
@@ -22,11 +22,11 @@ details: 'Trivial setter: loads the address of the byte at EWRAM 0x20081B0 into 
 
   effects are apparently relied upon by at least some callers.
 
-  Earlier reading by a model, judged not quite right: Sets the single-byte flag at 20081B0 to 0x80, marking
-  some subsystem (likely input/menu state) as busy or locked.
+  Earlier reading by a model, judged not quite right: Sets the single-byte flag at 20081B0 to 0x80, marking some
+  subsystem (likely input/menu state) as busy or locked.
 
-  Earlier reading by a model, judged not quite right: Writes 0x80 to the byte at byte_20081B0 and returns
-  with r0 = 0x80 and r1 = that byte''s address.'
+  Earlier reading by a model, judged not quite right: Writes 0x80 to the byte at byte_20081B0 and returns with r0
+  = 0x80 and r1 = that byte''s address.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -34,16 +34,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
-    sub_8006910
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_8006910
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8006910
 
     ./wf verify --function sub_8006910 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261008-231241-verify-11)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261008-231241-verify-11)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -60,40 +59,36 @@ evidence:
   result: 8/8 routes identical (verify run convert-20261008-231241-verify-11)
 - method: coverage
   date: '2026-10-08'
-  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3,
-    wander.'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3, wander.'
   reproduce: grep -l '^08006910 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function stores the single byte 0x80 at byte_20081B0 and does nothing else, so it is a pure
-    flag setter.
+  detail: The function stores the single byte 0x80 at byte_20081B0 and does nothing else, so it is a pure flag setter.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are the warp arrival setup, the start screen reset, and the main init routine, which
-    are all points where the game is changing state and may need to block input or other work.
+  detail: Its callers are the warp arrival setup, the start screen reset, and the main init routine, which are all
+    points where the game is changing state and may need to block input or other work.
   refs:
   - cport/src/game/asm00_1_8005C04.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006910|sys_setBusyFlagByte20081B0_8006910'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006910|sys_setBusyFlagByte20081B0_8006910' bn6f
+    | grep -v '// symdb:'
   result: '8 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus (first executed at game frame 12868; null deterministic):
-    return:0: display_io@12869 x804, sound_io@12869 x134; return:1: display_io@12869 x804, sound_io@12869
-    x134; skip: display_io@12869 x1116, sound_io@12869 x186. Screenshots: no screenshots Verdict hypothesis:
-    Only display_io and sound_io register anchors differ, with no screen change, so the proposed busy-flag
-    meaning is not visible in the packet.'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 12868; null deterministic): return:0:
+    display_io@12869 x804, sound_io@12869 x134; return:1: display_io@12869 x804, sound_io@12869 x134; skip: display_io@12869
+    x1116, sound_io@12869 x186. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register
+    anchors differ, with no screen change, so the proposed busy-flag meaning is not visible in the packet.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-134748 (spare)
-  reproduce: ./wf intervene --function sub_8006910 --intervention skip --route scn_battles1_virus --frames
-    120
+  reproduce: ./wf intervene --function sub_8006910 --intervention skip --route scn_battles1_virus --frames 120
   result: 'skip: display_io@12869 x1116, sound_io@12869 x186'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldr r1, =byte_20081B0; mov r0, #0x80; strb r0, [r1]`, then `pop {pc}`. Listed callers include
-    map_setupEnterMapAfterWarp_803423C, maybeResetStartScreen_803FBC2 and main_initToolkitAndOtherSubsystems.'
+  detail: '`ldr r1, =byte_20081B0; mov r0, #0x80; strb r0, [r1]`, then `pop {pc}`. Listed callers include map_setupEnterMapAfterWarp_803423C,
+    maybeResetStartScreen_803FBC2 and main_initToolkitAndOtherSubsystems.'
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: assembly-reading
@@ -103,26 +98,26 @@ evidence:
   - cport/src/game/asm00_1_8005C04.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The assembly loads the address of byte_20081B0 into r1, moves 0x80 into r0, stores that byte
-    and returns. It does nothing else.
+  detail: The assembly loads the address of byte_20081B0 into r1, moves 0x80 into r0, stores that byte and returns.
+    It does nothing else.
   refs:
   - cport/src/game/asm00_1_8005C04.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8006910' bn6f | grep -v '// symdb:'
   result: '8 lines in 4 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_0.s, bn6f/asm/asm03_1_1.s, bn6f/asm/main.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The busy flag reading in the old details and in the readable C names is a guess. No code shown
-    reads the byte or tests bit 7.
+  detail: The busy flag reading in the old details and in the readable C names is a guess. No code shown reads the
+    byte or tests bit 7.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8006910
-  result: 5 predictions held on every call that met their condition (3 different calls from 3 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (3 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r6 1; scn_w4m_cs_ug 1; story8 1
   predictions:
   - when: '1'
@@ -150,8 +145,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_8005C04.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -190,6 +185,10 @@ changes:
   what: rename sub_8006910 -> sys_setByte20081B0To80_8006910
   where: bn6f 0d4a41e3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 459ec84d
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_8005C04.c
 coverage:
 - battle
@@ -220,8 +219,8 @@ signature:
   - 'contract (lifter, refined): may read nothing; result r0:r1'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
   - 'result: captures at exit: r0 int 0x80'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:d3ecbd47e09041c5

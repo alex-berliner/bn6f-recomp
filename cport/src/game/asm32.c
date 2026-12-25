@@ -7426,10 +7426,10 @@ static inline call_object_reservePanel_result_object_planPanelMove call_object_r
 }
 
 typedef struct { u32 panelX, panelY, spare2, spare3, spare4; BattleObject *object; u32 spare6, spare7; } call_sub_810FF9C_result;
-/* register form: generated wrapper: sub_810FF9C has no typed C interface yet */
+/* register form: generated wrapper: battle_pickRandomPanelForClosestEnemy_810FF9C has no typed C interface yet */
 static inline call_sub_810FF9C_result call_sub_810FF9C(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_810FF9C);
+    GUEST_CALL(battle_pickRandomPanelForClosestEnemy_810FF9C);
     return (call_sub_810FF9C_result){ R0, R1, R2, R3, R4, G(BattleObject, R5), R6, R7 };
 }
 
@@ -7522,7 +7522,7 @@ Next object_planPanelMove(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810FF9C ── */
+/* ── battle_pickRandomPanelForClosestEnemy_810FF9C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool c, v; } call_battleObject_findClosestEnemyBattleObject_80103F8_result_sub_810FF9C;
 /* register form: generated wrapper: battleObject_findClosestEnemyBattleObject_80103F8 has no typed C interface yet */
@@ -7556,7 +7556,7 @@ static inline call_battle_pickRandomPanelFromOffsetListByIndex_result call_battl
     return (call_battle_pickRandomPanelFromOffsetListByIndex_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_810FF9C: 0810FF9C-0810FFC4 THUMB, bn6f asm32.s:4791
+/* battle_pickRandomPanelForClosestEnemy_810FF9C: 0810FF9C-0810FFC4 THUMB, bn6f asm32.s:4791
  *
  * Find the nearest enemy of this battle object. If there is one, pick a random
  * panel for it from the alliance-dependent offset list. Returns the pick's result,
@@ -7619,8 +7619,8 @@ PanelPickResult_sub_810FF9C pick_random_panel_near_enemy_sub_810FF9C(BattleObjec
     return res;
 }
 
-/* sub_810FF9C(r5 = battle object) -> r0; flags as the original leaves them */
-Next sub_810FF9C(void) {
+/* battle_pickRandomPanelForClosestEnemy_810FF9C(r5 = battle object) -> r0; flags as the original leaves them */
+Next battle_pickRandomPanelForClosestEnemy_810FF9C(void) {
     PanelPickResult_sub_810FF9C res = pick_random_panel_near_enemy_sub_810FF9C(G(BattleObject, R5), R4, R6, R7);
     R0 = res.r0;
     R4 = res.r4;
@@ -9035,14 +9035,14 @@ Next battle_aiSnakeArmAttack_tick_8110574(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811060A ── */
+/* ── battle_setObjectExtraVarsWordTo1_811060A ── */
 /* Set the object's ExtraVars word to 1. Used as a per-object flag by the battle code. */
 void set_battle_object_extra_flag(Rec_set_battle_object_extra_flag_battle_object *battle_object) {
     battle_object->ExtraVars = 1;
 }
 
-/* sub_811060A(r5 = battle object) -> nothing; clobbers r0 */
-Next sub_811060A(void) {
+/* battle_setObjectExtraVarsWordTo1_811060A(r5 = battle object) -> nothing; clobbers r0 */
+Next battle_setObjectExtraVarsWordTo1_811060A(void) {
     set_battle_object_extra_flag(G(Rec_set_battle_object_extra_flag_battle_object, R5));
     RETURN_TO_CALLER();
 }
@@ -23501,11 +23501,11 @@ Next snakearmAI_update_0x4_8114856(void) {
 /* ── snakearmAI_update_0x8_8114910 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; AIData *r4; u32 r5; AIState *r6; AIAttackVars *r7; } call_sub_8114AF0_result;
-/* register form: generated wrapper: sub_8114AF0 has no typed C interface yet */
+/* register form: generated wrapper: snakearmAI_moveToAttackPanel_8114AF0 has no typed C interface yet */
 static inline call_sub_8114AF0_result call_sub_8114AF0(u32 r5, u32 r7) {
     R5 = r5;
     R7 = r7;
-    GUEST_CALL(sub_8114AF0);
+    GUEST_CALL(snakearmAI_moveToAttackPanel_8114AF0);
     return (call_sub_8114AF0_result){ R0, G(AIData, R4), R5, G(AIState, R6), G(AIAttackVars, R7) };
 }
 
@@ -23984,7 +23984,7 @@ Next snakearm_pickAdjacentPanel(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8114AF0 ── */
+/* ── snakearmAI_moveToAttackPanel_8114AF0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 object_read_flags(BattleObject *object_addr);
 /* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
@@ -24135,7 +24135,7 @@ u32 snakearm_choose_attack_panels(BattleObject *object, AIAttackVars *attackVars
     return panel.r0;
 }
 
-Next sub_8114AF0(void) {
+Next snakearmAI_moveToAttackPanel_8114AF0(void) {
     R0 = snakearm_choose_attack_panels(G(BattleObject, R5), G(AIAttackVars, R7));
     RETURN_TO_CALLER();
 }
@@ -33210,7 +33210,7 @@ Next folder_CountChipsOfCodeOrSkipEntry_8117AA0(void) {
 /* ── gfx_buildFourEntryColoursAndTiles_8117AB4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_entry_pair(Rec_init_entry_pair_entries *entries);
-/* generated wrapper: sub_8117B5C calls its typed function init_entry_pair directly (C values, no guest registers) */
+/* generated wrapper: gfx_writeHalfwordPairTwice_8117B5C calls its typed function init_entry_pair directly (C values, no guest registers) */
 static inline void call_sub_8117B5C(Rec_init_entry_pair_entries *entries) {
     init_entry_pair(entries);
 }
@@ -33341,7 +33341,7 @@ Next palette_appendColourByIndex_8117B4A(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8117B5C ── */
+/* ── gfx_writeHalfwordPairTwice_8117B5C ── */
 /* Initialize two consecutive entries with the same pair of 16-bit values. */
 void init_entry_pair(Rec_init_entry_pair_entries *entries) {
     u16 first = LD16(off_8117B8C);
@@ -33353,7 +33353,7 @@ void init_entry_pair(Rec_init_entry_pair_entries *entries) {
     entries->unk_06 = second;
 }
 
-Next sub_8117B5C(void) {
+Next gfx_writeHalfwordPairTwice_8117B5C(void) {
     init_entry_pair(G(Rec_init_entry_pair_entries, R6));
     RETURN_TO_CALLER();
 }

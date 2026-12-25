@@ -37,5 +37,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 459ec84d
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Runs state event 0x54 for a battle object after bumping
   the paired capped counters.'

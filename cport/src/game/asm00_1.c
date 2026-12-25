@@ -5700,7 +5700,7 @@ static void init_new_game_data(u32 entry_r4, u32 entry_r7, u32 entry_r9, u32 ent
     call_zero_fill_word(chip_mem, CHIP_RECORD_BYTES);
 
     call_zero_fill_e2002230();
-    call_schip_load_record(A_byte_80213AC, 0);
+    call_schip_load_record(A_newGameDefaultFolder_80213AC, 0);
     call_clear_record_fields();
     call_timer_no_timeout();
     call_clear_chip_gift();

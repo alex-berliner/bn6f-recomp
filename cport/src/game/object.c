@@ -5287,7 +5287,7 @@ Next battle_collectAdjacentPanelsByFlags(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800D4AC ── */
+/* ── object_getLinkedOrOwnBytes12And13_800D4AC ── */
 /* The two bytes this function returns, in r0 and r1. */
 typedef struct {
     u8 first;   /* r0 */
@@ -5316,8 +5316,8 @@ static BytePair read_pair_for_object(Rec_read_pair_for_object_object *object) {
     return pair;
 }
 
-/* sub_800D4AC(r5 = object) -> r0, r1 */
-Next sub_800D4AC(void) {
+/* object_getLinkedOrOwnBytes12And13_800D4AC(r5 = object) -> r0, r1 */
+Next object_getLinkedOrOwnBytes12And13_800D4AC(void) {
     BytePair pair = read_pair_for_object(G(Rec_read_pair_for_object_object, R5));
     R0 = pair.first;
     R1 = pair.second;
@@ -8430,7 +8430,7 @@ Next object_getEnemyByNameRange(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800EC08 ── */
+/* ── battle_collectSlotPtrsByHalf28Range_800EC08 ── */
 enum {
     SLOTS_PER_GROUP = 4
 };
@@ -8464,8 +8464,8 @@ static u32 collect_matching_objects(Rec_collect_matching_objects_object **outLis
     return matchCount;
 }
 
-/* sub_800EC08(r0 = out list, r1 = min, r2 = max, r3 = slot group) -> r0 = match count */
-Next sub_800EC08(void) {
+/* battle_collectSlotPtrsByHalf28Range_800EC08(r0 = out list, r1 = min, r2 = max, r3 = slot group) -> r0 = match count */
+Next battle_collectSlotPtrsByHalf28Range_800EC08(void) {
     R0 = collect_matching_objects(G(Rec_collect_matching_objects_object *, R0), (s32)R1, (s32)R2, R3);
     RETURN_TO_CALLER();
 }

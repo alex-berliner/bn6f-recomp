@@ -1,0 +1,110 @@
+name: submenu_handleLinkResult_812E898
+address: '0x0812E898'
+kind: function
+status: probable
+summary: 'Proposed name: submenu_handleLinkResult_812E898. Runs the link mode handler (result 4 calls
+  sub_812ED58, result 1 skips ahead). Other results copy r5+0x26 and r5+0x2A to the link record +8 and
+  +0xA if bit 0x10 is clear. Then, if bit 8 is clear, it counts down r5+0x28, or at zero with link state
+  not 0xC copies r5+0x1F to the state byte r5+2 and hides the chatbox. On every path, r5+0x1F equal to
+  4 calls submenu_loadSelectedEntry and sub_812EFD4.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812E898 sits at 0x0812E898 in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812E898::?' bn6f/data/dat34.s
+  result: 'definition and lines around it: thumb_func_end sub_812E7F4 /  / thumb_local_start / sub_812E898::
+    / push {lr} / bl link_dispatchModeHandler_803EAE4'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812DB10, byte_812E908.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E898' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: cmp r0,#4 branches to bl sub_812ED58 and cmp r0,#1 branches to loc_812E8F4. Otherwise r4 = r0
+    is tested with 0x10 and then with 8. When r5+0x28 is nonzero it is decremented. Otherwise getLinkState
+    is compared with 0xC, then strb r0,[r5,#2] and bl chatbox_8040818 run. loc_812E8F4 compares byte r5+0x1F
+    with 4 before calling submenu_loadSelectedEntry and sub_812EFD4.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'cmp r0,#4 branches to bl sub_812ED58 and cmp r0,#1 branches straight to loc_812E8F4. Otherwise
+    tst with #0x10 guards the two strh writes to +8 and +0xA of the camera_copyLinkStateToEnd pointer.
+    With bit 8 clear, a nonzero halfword at r5+0x28 is decremented. At zero, getLinkState != 0xC leads
+    to strb r0,[r5,#2] with r0 = byte r5+0x1F, then bl chatbox_8040818. If that byte is 0x10, r5+0x28
+    is also written with 0. loc_812E8F4 reloads byte r5+0x1F, compares it with 4, and on a match calls
+    submenu_loadSelectedEntry then sub_812EFD4.'
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly compares the handler result with 4 and 1, then tests bits 0x10 and 8 of it. Each
+    set bit skips the matching block.
+  refs:
+  - cport/src/game/dat34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E898' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: At loc_812E8C6 a nonzero r5+0x28 is decremented. At zero, unless getLinkState returns 0xC, r5+0x1F
+    is stored to r5+2 and chatbox_8040818 is called, which the C shows hides the chatbox.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: All branches reach loc_812E8F4, which checks r5+0x1F against 4 before the two calls. When r5+0x1F
+    is 0x10, r5+0x28 is also cleared, but it is already zero there.
+  refs:
+  - cport/src/game/dat34.c
+open_questions:
+- The context does not show what the result values of the link handler mean, or what the fields at r5
+  hold.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812E898 -> submenu_handleLinkResult_812E898
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Calls link_dispatchModeHandler_803EAE4.
+  On 4 it calls sub_812ED58. On results other than 4 and 1: if bit 0x10 is clear, it copies r5+0x26 and
+  +0x2A to +8 and +0xA of the camera_copyLinkStateToEnd pointer. Then, if bit 8 is clear, it counts down
+  r5+0x28, or at zero and with link state not 0xC, copies byte r5+0x1F to r5+2 (clearing r5+0x28 if it
+  is 0x10) and hides the chatbox. On all paths, if r5+0x1F is 4, it calls submenu_loadSelectedEntry and
+  sub_812EFD4.'
+previous_names:
+- sub_812E898

@@ -1,0 +1,88 @@
+name: mplay_readCmdByteToTrack27_814FE60
+address: '0x0814FE60'
+kind: function
+status: probable
+summary: 'Proposed name: mplay_readCmdByteToTrack27_814FE60. Music track command handler: copies the byte
+  at the script pointer (r1+0x40) into the byte at r1+0x27, advances the pointer by 1, and leaves the
+  new pointer in r0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The function loads a pointer from offset 0x40 of the state struct, reads one byte through it
+    into offset 0x27, then adds 1 to the pointer and stores it back. That is a fetch-and-advance of a
+    byte stream.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: The only listed referrer is mplayCommandHandlerTable_81C06C0, the jump table of track command
+    handlers indexed by a command byte from a tracks script. A helper that reads the operand bytes of
+    those commands fits this role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FE60|mplayTrack_readNextScriptByte_814FE60'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r0,[r1,#0x40]; ldrb r0,[r0]; strb to r1+0x27. Then the word at r1+0x40 is reloaded, incremented
+    by 1 and stored back. It is referred to by mplayCommandHandlerTable_81C06C0, the table of track script
+    command handlers.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldr r0,[r1,#0x40]; ldrb r0,[r0]; strb r0 to r1+0x27. Then the word at r1+0x40 is reloaded, has
+    1 added and is stored back, so r0 ends as the advanced pointer. The only referrer is mplayCommandHandlerTable_81C06C0,
+    a table of track command handlers.
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly stores the byte read through r1+0x40 at r1+0x27. It then writes the pointer plus
+    1 back to r1+0x40, and r0 holds that new value at return.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814FE60' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/libs.s, bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The only referrer is the music player command handler table (status probable). The context does
+    not show what the field at 0x27 means. The C comment on the helper says it returns the old cursor,
+    and the wrapper then adds 1 for r0.
+  refs:
+  - cport/src/game/libs.c
+open_questions:
+- The context does not show what the byte at r1+0x27 controls or which command byte selects this handler.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_814FE60 -> mplay_readCmdByteToTrack27_814FE60
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Reads the next byte from a music track script,
+  stores it in the track state, and advances the script pointer.
+
+  Earlier reading by a model, judged not quite right: Music track command handler: copies the byte at
+  the script pointer (r1+0x40) into the byte at r1+0x27, then advances the pointer by 1.'
+previous_names:
+- sub_814FE60

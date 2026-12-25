@@ -3564,26 +3564,26 @@ Next battle_checkLinkPacketsStep_8130DD0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8130ED4 ── */
-/* sub_8130ED4: a bare return. The original pushes LR and pops it straight
+/* ── battle_noop_8130ED4 ── */
+/* battle_noop_8130ED4: a bare return. The original pushes LR and pops it straight
  * into PC, so the function does nothing but return to its caller. */
 static void return_to_caller_unchanged(void) {
     /* Nothing to do: the saved LR is returned to unchanged. */
 }
 
-/* sub_8130ED4 has no arguments and no results. */
-Next sub_8130ED4(void) {
+/* battle_noop_8130ED4 has no arguments and no results. */
+Next battle_noop_8130ED4(void) {
     return_to_caller_unchanged();
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8130ED8 ── */
+/* ── battle_noop_8130ED8 ── */
 /* Empty stub in the original game: returns immediately with no effect. */
 static void sub_8130ED8_stub(void) {
 }
 
-/* sub_8130ED8() */
-Next sub_8130ED8(void) {
+/* battle_noop_8130ED8() */
+Next battle_noop_8130ED8(void) {
     sub_8130ED8_stub();
     RETURN_TO_CALLER();
 }
@@ -3951,13 +3951,13 @@ Next battle_initScenarioScene(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8130FC4 ── */
+/* ── battleObject_noop_8130FC4 ── */
 /* Empty hook: does nothing and returns to the caller. */
 static void sub_8130FC4_noop(void) {
 }
 
-/* sub_8130FC4() */
-Next sub_8130FC4(void) {
+/* battleObject_noop_8130FC4() */
+Next battleObject_noop_8130FC4(void) {
     sub_8130FC4_noop();
     RETURN_TO_CALLER();
 }
@@ -8464,7 +8464,7 @@ Next sub_8132764(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813278C ── */
+/* ── menu_queueSlotIconThenSetState4_813278C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r6, r7; bool c, v; } call_sub_811AE7C_result;
 /* register form: generated wrapper: sub_811AE7C has no typed C interface yet */
@@ -8483,16 +8483,16 @@ u32 set_state_byte_after_call(SubMenu *base) {
     return 0x48;
 }
 
-/* sub_813278C(r5 = base) -> r0 = 0x48, r1 = 4; flags as set by the final MOVS r0, #0x48.
+/* menu_queueSlotIconThenSetState4_813278C(r5 = base) -> r0 = 0x48, r1 = 4; flags as set by the final MOVS r0, #0x48.
  * C and V are left by sub_811AE7C, since MOVS (immediate) doesn't change them. */
-Next sub_813278C(void) {
+Next menu_queueSlotIconThenSetState4_813278C(void) {
     R0 = set_state_byte_after_call(G(SubMenu, R5));
     R1 = 4;
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81327A0 ── */
+/* ── object_setByte48To8IfFadeFlagNot1_81327A0 ── */
 u32 screen_fade_active_flag(void);
 
 enum {
@@ -8531,8 +8531,8 @@ FadeMarkOutcome mark_fade_pending_if_idle(SubMenu *submenu) {
     return outcome;
 }
 
-/* sub_81327A0(r5 = submenu) -> r0, r1, r3, flags */
-Next sub_81327A0(void) {
+/* object_setByte48To8IfFadeFlagNot1_81327A0(r5 = submenu) -> r0, r1, r3, flags */
+Next object_setByte48To8IfFadeFlagNot1_81327A0(void) {
     FadeMarkOutcome outcome = mark_fade_pending_if_idle(G(SubMenu, R5));
     R0 = outcome.value;
     R1 = outcome.operand;
@@ -8677,7 +8677,7 @@ Next battle_customScreenSlideSpriteStep_81327E8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8132810 ── */
+/* ── custom_callChipCursorWithDa2_8132810 ── */
 CustomCursorRegs update_custom_chip_cursor(u32 x, u32 y);
 
 enum {
@@ -8691,8 +8691,8 @@ CustomCursorRegs setup_custom_chip_cursor(void) {
     return update_custom_chip_cursor(CHIP_CURSOR_X, CHIP_CURSOR_Y);
 }
 
-/* sub_8132810: no arguments; returns to the caller with the cursor update's results. */
-Next sub_8132810(void) {
+/* custom_callChipCursorWithDa2_8132810: no arguments; returns to the caller with the cursor update's results. */
+Next custom_callChipCursorWithDa2_8132810(void) {
     CustomCursorRegs regs = setup_custom_chip_cursor();
     R0 = regs.r0;
     R1 = regs.r1;
@@ -8754,7 +8754,7 @@ AnimSetupRegs setup_sprite_animation_slots(u32 entry_r4, u32 entry_r5, u32 entry
             byte_813287C[slot / sizeof(*byte_813287C)],
             byte_8132888[slot / sizeof(*byte_8132888)],
             byte_8132894[slot / sizeof(*byte_8132894)],
-            A_byte_86ACD60,
+            A_chatboxFontGlyphTiles_86ACD60,
             off_81328AC[slot / sizeof(*off_81328AC)]);
     }
 
@@ -9698,7 +9698,7 @@ Next sub_8132F78(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8132FB8 ── */
+/* ── setUnk200a220Word8FromHalfword_8132FB8 ── */
 /* Copies the halfword at a byte offset into the submenu data, zero-extended,
  * to the word Unk_08 of the block that the toolkit's Unk200a220 pointer refers to. */
 void store_table_halfword_sub_8132FB8(u32 index, SubMenu *base) {
@@ -9707,9 +9707,9 @@ void store_table_halfword_sub_8132FB8(u32 index, SubMenu *base) {
     block->Unk_08 = *(const u16 *)&submenu_bytes[index];
 }
 
-/* sub_8132FB8(r0 = index, r1 = table base, r10 = toolkit) -> nothing.
+/* setUnk200a220Word8FromHalfword_8132FB8(r0 = index, r1 = table base, r10 = toolkit) -> nothing.
  * r0 and r2 are clobbers, so the loaded value is not returned in r0. */
-Next sub_8132FB8(void) {
+Next setUnk200a220Word8FromHalfword_8132FB8(void) {
     store_table_halfword_sub_8132FB8(R0, G(SubMenu, R1));
     RETURN_TO_CALLER();
 }
@@ -26374,7 +26374,7 @@ static inline call_sub_813802C_result call_sub_813802C(u32 r0) {
 }
 
 void write_packed_index_tables(u32 base, u16 *tableA, u16 *tableB, u32 packed);
-/* generated wrapper: sub_8137FDC calls its typed function write_packed_index_tables directly (C values, no guest registers) */
+/* generated wrapper: sprite_writeDigitHalfwordPairs_8137FDC calls its typed function write_packed_index_tables directly (C values, no guest registers) */
 static inline void call_sub_8137FDC(u32 base, u32 tableA, u32 tableB, u32 packed) {
     write_packed_index_tables(base, (u16 *)(uintptr_t)tableA, (u16 *)(uintptr_t)tableB, packed);
 }
@@ -26411,7 +26411,7 @@ Next sprite_renderGlyphStack7(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8137FDC ── */
+/* ── sprite_writeDigitHalfwordPairs_8137FDC ── */
 /* Layout of the number being drawn: three BCD digits, one hex nibble each. Each digit's
  * glyph uses a pair of consecutive tiles. */
 enum {
@@ -26443,9 +26443,9 @@ void write_packed_index_tables(u32 baseTile, u16 *firstTiles, u16 *secondTiles, 
     }
 }
 
-/* sub_8137FDC(r0 = base tile, r1 = first tile array, r2 = second tile array, r3 = BCD digits)
+/* sprite_writeDigitHalfwordPairs_8137FDC(r0 = base tile, r1 = first tile array, r2 = second tile array, r3 = BCD digits)
  * No register outputs. */
-Next sub_8137FDC(void) {
+Next sprite_writeDigitHalfwordPairs_8137FDC(void) {
     write_packed_index_tables(R0, G(u16, R1), G(u16, R2), R3);
     RETURN_TO_CALLER();
 }
@@ -27529,7 +27529,7 @@ u32 sprite_advance_anim_frame(u32 r0, u32 r1, u32 r2, Rec_sprite_advance_anim_fr
                      A_eDecompBuffer2014A00,
                      0xC,
                      1,
-                     A_byte_86ACD60,
+                     A_chatboxFontGlyphTiles_86ACD60,
                      A_unk_2014000);
 
     /* The original pops r0-r7 here, restoring the entry values. */
@@ -27825,8 +27825,8 @@ Next sprite_copyHalfwordAndAdvanceAnim_8138570(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8138580 ── */
-/* sub_8138580 (08138580): a bare return stub. The original pushes LR and pops it
+/* ── game_sequenceOpNop_8138580 ── */
+/* game_sequenceOpNop_8138580 (08138580): a bare return stub. The original pushes LR and pops it
  * straight back into PC, so the net effect is returning to the caller. The
  * push/pop of the saved LR is not reproduced, since it only round-trips LR
  * through the stack. */
@@ -27834,8 +27834,8 @@ void stub_return_to_caller_sub_8138580(void) {
     /* Nothing to do: the caller's return address is already in LR. */
 }
 
-/* sub_8138580(lr = return address) -> (no outputs) */
-Next sub_8138580(void) {
+/* game_sequenceOpNop_8138580(lr = return address) -> (no outputs) */
+Next game_sequenceOpNop_8138580(void) {
     stub_return_to_caller_sub_8138580();
     RETURN_TO_CALLER();
 }
@@ -28164,14 +28164,14 @@ Next ow_scriptOpStop_81386E4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81386EC ── */
+/* ── game_emptyHandler_81386EC ── */
 /* Nothing to compute: the original only saves LR and restores it into PC, so the
  * function simply returns to whoever called it. */
 static void return_to_caller_stub(void) {
 }
 
-/* sub_81386EC: returns straight to its caller. */
-Next sub_81386EC(void) {
+/* game_emptyHandler_81386EC: returns straight to its caller. */
+Next game_emptyHandler_81386EC(void) {
     return_to_caller_stub();
     RETURN_TO_CALLER();
 }

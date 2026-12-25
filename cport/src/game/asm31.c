@@ -13956,8 +13956,8 @@ Next battleObject_stepValueTowardTarget_80BB4F8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80BB514 ── */
-/* sub_80BB514: advances the battle object's phase counter (ExtraVars+0x18). While the counter is below
+/* ── battleObject_stepCounterUpTo3_80BB514 ── */
+/* battleObject_stepCounterUpTo3_80BB514: advances the battle object's phase counter (ExtraVars+0x18). While the counter is below
  * the limit it counts up. Once it reaches the limit it drops back to the restart value, copies
  * ExtraVars+0x10 to +0x14, and clears PhaseInitialized. */
 
@@ -13981,7 +13981,7 @@ void advance_phase_counter(BattleObject *obj) {
     }
 }
 
-Next sub_80BB514(void) {
+Next battleObject_stepCounterUpTo3_80BB514(void) {
     advance_phase_counter(G(BattleObject, R5));
     RETURN_TO_CALLER();
 }

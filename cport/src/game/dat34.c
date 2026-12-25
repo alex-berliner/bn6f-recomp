@@ -75,7 +75,7 @@ Next commMenu_runStateAndUpdateSprites_812DAE4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812DB44 ── */
+/* ── link_checkRecordsThenLoadSubmenu_812DB44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812DB44;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -293,9 +293,9 @@ static LinkWaitResult update_link_wait(SubMenu *menu, u32 r3, u32 r4, u32 r6, u3
                             link_wait_nz_value(loaded.n, loaded.z), loaded.c, loaded.v);
 }
 
-/* sub_812DB44(r5 = menu; r3 r4 r6 r8 r9 r11 r12 passed on to the mode handler) -> r0-r3, nzcv
+/* link_checkRecordsThenLoadSubmenu_812DB44(r5 = menu; r3 r4 r6 r8 r9 r11 r12 passed on to the mode handler) -> r0-r3, nzcv
  * r4 and r6 are restored because the calls made along the way overwrite them. */
-Next sub_812DB44(void) {
+Next link_checkRecordsThenLoadSubmenu_812DB44(void) {
     u32 savedR4 = R4, savedR6 = R6;
     LinkWaitResult result = update_link_wait(G(SubMenu, R5), R3, savedR4, savedR6, R8, R9, R11, R12);
     R4 = savedR4, R6 = savedR6;
@@ -432,12 +432,12 @@ static inline call_sub_812ECAC_result call_sub_812ECAC(u32 r2, SubMenu *r5) {
 }
 
 typedef struct { u32 r1, r2, r3; } call_sub_812F000_result_sub_812DBE0;
-/* register form: generated wrapper: sub_812F000 has no typed C interface yet */
+/* register form: generated wrapper: chatbox_runScript41AndSetState30_812F000 has no typed C interface yet */
 static inline call_sub_812F000_result_sub_812DBE0 call_sub_812F000_sub_812DBE0(u32 r0, u32 r4, SubMenu *r5) {
     R0 = r0;
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_812F000);
+    GUEST_CALL(chatbox_runScript41AndSetState30_812F000);
     return (call_sub_812F000_result_sub_812DBE0){ R1, R2, R3 };
 }
 
@@ -724,12 +724,12 @@ static inline call_SetScreenFade_result_sub_812DD2C call_SetScreenFade_sub_812DD
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_812F000_result;
-/* register form: generated wrapper: sub_812F000 has no typed C interface yet */
+/* register form: generated wrapper: chatbox_runScript41AndSetState30_812F000 has no typed C interface yet */
 static inline call_sub_812F000_result call_sub_812F000(u32 r0, u32 r4, SubMenu *r5) {
     R0 = r0;
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_812F000);
+    GUEST_CALL(chatbox_runScript41AndSetState30_812F000);
     return (call_sub_812F000_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -960,11 +960,11 @@ static inline call_chatbox_runScript_803FD9C_on_eTextScript201BA20_result call_c
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_812E910_result;
-/* register form: generated wrapper: sub_812E910 has no typed C interface yet */
+/* register form: generated wrapper: link_storeValuePairAndShowWindow_812E910 has no typed C interface yet */
 static inline call_sub_812E910_result call_sub_812E910(u32 r4, u32 r5) {
     R4 = r4;
     R5 = r5;
-    GUEST_CALL(sub_812E910);
+    GUEST_CALL(link_storeValuePairAndShowWindow_812E910);
     return (call_sub_812E910_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -1004,12 +1004,12 @@ static inline call_SetScreenFade_result call_SetScreenFade(u32 r0, u32 r1) {
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_812F000_result_sub_812DDE8;
-/* register form: generated wrapper: sub_812F000 has no typed C interface yet */
+/* register form: generated wrapper: chatbox_runScript41AndSetState30_812F000 has no typed C interface yet */
 static inline call_sub_812F000_result_sub_812DDE8 call_sub_812F000_sub_812DDE8(u32 r0, u32 r4, SubMenu *r5) {
     R0 = r0;
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_812F000);
+    GUEST_CALL(chatbox_runScript41AndSetState30_812F000);
     return (call_sub_812F000_result_sub_812DDE8){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -1172,7 +1172,7 @@ Next sub_812DDE8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812DF00 ── */
+/* ── link_checkTwoRecordsForState8_812DF00 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812DF00;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -1231,12 +1231,12 @@ static inline call_sub_812ED58_result_sub_812DF00 call_sub_812ED58_sub_812DF00(u
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_812F000_result_sub_812DF00;
-/* register form: generated wrapper: sub_812F000 has no typed C interface yet */
+/* register form: generated wrapper: chatbox_runScript41AndSetState30_812F000 has no typed C interface yet */
 static inline call_sub_812F000_result_sub_812DF00 call_sub_812F000_sub_812DF00(u32 r0, u32 r4, SubMenu *r5) {
     R0 = r0;
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_812F000);
+    GUEST_CALL(chatbox_runScript41AndSetState30_812F000);
     return (call_sub_812F000_result_sub_812DF00){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -1402,7 +1402,7 @@ static LinkWaitResult_sub_812DF00 update_link_wait_sub_812DF00(SubMenu *state, u
     return result;
 }
 
-Next sub_812DF00(void) {
+Next link_checkTwoRecordsForState8_812DF00(void) {
     LinkWaitResult_sub_812DF00 result = update_link_wait_sub_812DF00(G(SubMenu, R5), R3, R4, R6, R8, R9, R11, R12);
     R0 = result.r0;
     R1 = result.r1;
@@ -1564,12 +1564,12 @@ static inline call_sub_812ED58_result_sub_812DFAC call_sub_812ED58_sub_812DFAC(u
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_812F000_result_sub_812DFAC;
-/* register form: generated wrapper: sub_812F000 has no typed C interface yet */
+/* register form: generated wrapper: chatbox_runScript41AndSetState30_812F000 has no typed C interface yet */
 static inline call_sub_812F000_result_sub_812DFAC call_sub_812F000_sub_812DFAC(u32 r0, u32 r4, SubMenu *r5) {
     R0 = r0;
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_812F000);
+    GUEST_CALL(chatbox_runScript41AndSetState30_812F000);
     return (call_sub_812F000_result_sub_812DFAC){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -1886,12 +1886,12 @@ static inline call_sub_812ED58_result_sub_812E08C call_sub_812ED58_sub_812E08C(u
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_812F000_result_sub_812E08C;
-/* register form: generated wrapper: sub_812F000 has no typed C interface yet */
+/* register form: generated wrapper: chatbox_runScript41AndSetState30_812F000 has no typed C interface yet */
 static inline call_sub_812F000_result_sub_812E08C call_sub_812F000_sub_812E08C(u32 r0, u32 r4, SubMenu *r5) {
     R0 = r0;
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_812F000);
+    GUEST_CALL(chatbox_runScript41AndSetState30_812F000);
     return (call_sub_812F000_result_sub_812E08C){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -2479,7 +2479,7 @@ Next sub_812E280(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812E370 ── */
+/* ── link_checkTwoRecordsAndSetState_812E370 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4; SubMenu *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812E370;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -2746,7 +2746,7 @@ static LinkWaitExit update_link_wait_state(u32 r3, u32 r4, SubMenu *obj, u32 r6,
     return e;
 }
 
-Next sub_812E370(void) {
+Next link_checkTwoRecordsAndSetState_812E370(void) {
     LinkWaitExit result = update_link_wait_state(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = result.r0;
     R1 = result.r1;
@@ -2757,7 +2757,7 @@ Next sub_812E370(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812E440 ── */
+/* ── link_countdownAndCrossSlideSprites_812E440 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812E440;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -3020,7 +3020,7 @@ static LinkWaitResult_sub_812E440 update_link_wait_sub_812E440(u32 r3, u32 r4, S
     return check_partner_ready(obj);
 }
 
-Next sub_812E440(void) {
+Next link_countdownAndCrossSlideSprites_812E440(void) {
     LinkWaitResult_sub_812E440 res = update_link_wait_sub_812E440(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = res.r0;
     R1 = res.r1;
@@ -3293,7 +3293,7 @@ Next clearStruct200BC30AndFadeOnFlag8_812E61C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812E650 ── */
+/* ── dispatchByte0CThenCall812EFE4_812E650 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r4, r5, r6, r7; bool z, n, c, v; } call_sub_812EFE4_result;
 /* register form: generated wrapper: sub_812EFE4 has no typed C interface yet */
@@ -3317,7 +3317,7 @@ static void update_alt_state(Rec_update_alt_state_state *state) {
     call_sub_812EFE4();
 }
 
-Next sub_812E650(void) {
+Next dispatchByte0CThenCall812EFE4_812E650(void) {
     update_alt_state(G(Rec_update_alt_state_state, R5));
     RETURN_TO_CALLER();
 }
@@ -3564,12 +3564,12 @@ Next battle_stateInitSceneAfterFade_812E6CC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812E714 ── */
+/* ── noop_812E714 ── */
 /* This stub returns without doing anything. */
 static void sub_812E714_impl(void) {
 }
 
-Next sub_812E714(void) {
+Next noop_812E714(void) {
     sub_812E714_impl();
     RETURN_TO_CALLER();
 }
@@ -3774,7 +3774,7 @@ Next sub_812E718(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812E7F4 ── */
+/* ── link_checkRecordsThenStartFade_812E7F4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812E7F4;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -4005,7 +4005,7 @@ static LinkWaitResult_sub_812E7F4 update_link_wait_sub_812E7F4(u32 r3, u32 r4, S
     return out;
 }
 
-Next sub_812E7F4(void) {
+Next link_checkRecordsThenStartFade_812E7F4(void) {
     LinkWaitResult_sub_812E7F4 out = update_link_wait_sub_812E7F4(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = out.r0;
     R1 = out.r1;
@@ -4016,7 +4016,7 @@ Next sub_812E7F4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812E898 ── */
+/* ── submenu_handleLinkResult_812E898 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4; Rec_update_link_menu_sub_812E898_menu *r5; u32 r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812E898;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -4164,7 +4164,7 @@ static LinkMenuResult_sub_812E898 update_link_menu_sub_812E898(u32 r3, u32 r4, u
     return result;
 }
 
-Next sub_812E898(void) {
+Next submenu_handleLinkResult_812E898(void) {
     LinkMenuResult_sub_812E898 result = update_link_menu_sub_812E898(R3, R4, R6, R8, R9, R11, R12);
     R0 = result.r0;
     R1 = result.r1;
@@ -4174,7 +4174,7 @@ Next sub_812E898(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812E910 ── */
+/* ── link_storeValuePairAndShowWindow_812E910 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r7; } call_sub_803DD60_result_sub_812E910;
 /* register form: generated wrapper: link_checkModeByteOrStateBits_803DD60 has no typed C interface yet */
@@ -4317,8 +4317,8 @@ static sub_812E910_result setup_window_selection(Rec_setup_window_selection_sour
     return result;
 }
 
-/* sub_812E910(r4 = source, r5 = state) -> r0, r1, flags */
-Next sub_812E910(void) {
+/* link_storeValuePairAndShowWindow_812E910(r4 = source, r5 = state) -> r0, r1, flags */
+Next link_storeValuePairAndShowWindow_812E910(void) {
     sub_812E910_result result = setup_window_selection(G(Rec_setup_window_selection_source, R4), G(SubMenu, R5));
     R0 = result.r0;
     R1 = result.r1;

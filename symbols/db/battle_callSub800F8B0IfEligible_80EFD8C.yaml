@@ -2,32 +2,32 @@ name: battle_callSub800F8B0IfEligible_80EFD8C
 address: '0x080EFD8C'
 kind: function
 status: probable
-summary: 'Proposed name: battle_callSub800F8B0IfEligible_80EFD8C. Per-object callback: reads an object
-  pointer from [r0] and calls sub_800F8B0 on it, unless the pointer is null, its halfword at +0x28 is
-  0xDA, its word at +0x54 is 0, or the word at +0x40 of that linked data has any bit of 0x348000.'
+summary: 'Proposed name: battle_callSub800F8B0IfEligible_80EFD8C. Per-object callback: reads an object pointer from
+  [r0] and calls sub_800F8B0 on it, unless the pointer is null, its halfword at +0x28 is 0xDA, its word at +0x54
+  is 0, or the word at +0x40 of that linked data has any bit of 0x348000.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called by battle_forEachBattleObject, which loops over the battle object list, so it runs
-    once per object.
+  detail: It is called by battle_forEachBattleObject, which loops over the battle object list, so it runs once per
+    object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFD8C|battle_sweepEligibleObjectCallback_80EFD8C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It returns early for a null pointer, for object ID 0xDA, for a null link at offset 0x54, and
-    when the flag word at link+0x40 has the bits 0x348000 set. Otherwise it calls sub_800F8B0 on the object.
+  detail: It returns early for a null pointer, for object ID 0xDA, for a null link at offset 0x54, and when the
+    flag word at link+0x40 has the bits 0x348000 set. Otherwise it calls sub_800F8B0 on the object.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldr r0,[r0] followed by the tests on NULL, #0xda, [r0,#0x54] and [r1,#0x40] tst 0x348000, each
-    branching to the exit. bl sub_800F8B0 is reached only when all tests pass. r0 and r3 are restored
-    by pop {r0,r3,pc}. battle_forEachBattleObject is the only listed caller.'
+  detail: 'ldr r0,[r0] followed by the tests on NULL, #0xda, [r0,#0x54] and [r1,#0x40] tst 0x348000, each branching
+    to the exit. bl sub_800F8B0 is reached only when all tests pass. r0 and r3 are restored by pop {r0,r3,pc}. battle_forEachBattleObject
+    is the only listed caller.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly makes the four tests in this order, each branching to the exit, and only then calls
-    sub_800F8B0 with the object in r0.
+  detail: The assembly makes the four tests in this order, each branching to the exit, and only then calls sub_800F8B0
+    with the object in r0.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFD8C' bn6f | grep -v '// symdb:'
@@ -38,8 +38,8 @@ evidence:
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- The meaning of the value 0xDA at +0x28, of the flag mask 0x348000 and of the effect of sub_800F8B0 in
-  game terms is not shown.
+- The meaning of the value 0xDA at +0x28, of the flag mask 0x348000 and of the effect of sub_800F8B0 in game terms
+  is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -63,8 +63,11 @@ changes:
   what: rename sub_80EFD8C -> battle_callSub800F8B0IfEligible_80EFD8C
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Per-object callback for the sweep: skips
-  null objects, a specific object type, unlinked objects and objects with certain flags, and acts on the
-  rest.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 459ec84d
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Per-object callback for the sweep: skips null objects,
+  a specific object type, unlinked objects and objects with certain flags, and acts on the rest.'
 previous_names:
 - sub_80EFD8C

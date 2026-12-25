@@ -1,0 +1,97 @@
+name: link_runModeThenAdvanceStateAndDraw_812D164
+address: '0x0812D164'
+kind: function
+status: probable
+summary: 'Proposed name: link_runModeThenAdvanceStateAndDraw_812D164. Runs the link mode handler (4: go
+  to text state 0x1C). For results other than 1 and 4, it writes r5+0x26 and r5+0x2A to the camera if
+  bit 0x10 is clear. If bit 8 is clear, it counts down r5+0x28, or at 0 with link state not 0xC it copies
+  r5+0x1F to state r5+2 (clearing r5+0x28 when the value is 0x10) and calls chatbox_8040818. All paths
+  then draw or restore screen elements according to r5+0x1F (nothing for 0x10).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812D164 sits at 0x0812D164 in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812D164::?' bn6f/data/dat33.s
+  result: 'definition and lines around it: thumb_func_end sub_812D0C0 /  / thumb_local_start / sub_812D164::
+    / push {lr} / bl link_dispatchModeHandler_803EAE4'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812C2EC, byte_812D1FC.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D164' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Result 4 calls t4_transitionToTextState1C and result 1 does nothing extra; both skip to the
+    drawing part. Otherwise, with bit 0x10 clear, r5+0x26 and r5+0x2A are copied to +8 and +0xA of the
+    camera_copyLinkStateToEnd pointer, and bit 8 set also skips to drawing. A nonzero halfword at r5+0x28
+    is decremented. At zero, the byte at r5+0x1F is stored to r5+2, and r5+0x28 is cleared again if that
+    byte is 0x10. For r5+0x1F = 0x20 it calls copyBgTilesToBlock0, battle_renderChipPackScreenTilemap
+    and submenu_drawScreenElement. For 8 it calls t4_restoreBgTilemapAfterBattle while r5+3 < 8. For 0x10
+    it does nothing. For other values it calls submenu_clearSelectedFieldElements, then the same render
+    and draw pair.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'After link_dispatchModeHandler_803EAE4, cmp #4 goes to t4_transitionToTextState1C and then
+    the draw part; cmp #1 goes straight to the draw part. tst with 0x10 guards camera_copyLinkStateToEnd
+    and the strh writes to [r0,#8] and [r0,#0xa]. tst with 8 skips the countdown. ldrh [r5,#0x28] is decremented
+    if nonzero. Otherwise getLinkState is compared with 0xC, then strb of [r5,#0x1f] to [r5,#2] and bl
+    chatbox_8040818. At loc_812D1C0: 0x20 copies BG tiles, renders and draws; 8 calls t4_restoreBgTilemapAfterBattle
+    only if byte r5+3 is below 8; 0x10 does nothing; other values clear field elements, render and draw.'
+  refs:
+  - cport/src/game/dat33.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: Results 4 and 1 skip to loc_812D1C0. Otherwise the code does the camera write, the countdown
+    on r5+0x28 and the state copy from r5+0x1F to r5+2.
+  refs:
+  - cport/src/game/dat33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D164' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: At loc_812D1C0 the value 0x20 draws the chip pack screen, 8 restores the BG tilemap while r5+3
+    is below 8, 0x10 does nothing, and other values clear field elements and redraw.
+  refs:
+  - cport/src/game/dat33.c
+open_questions:
+- The context does not show what the handler's result values and the r5+0x1F values stand for.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812D164 -> link_runModeThenAdvanceStateAndDraw_812D164
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Runs the link mode handler; unless its result
+  blocks this step, counts down r5+0x28 and, once it is 0 and getLinkState is not 0xC, copies r5+0x1F
+  into the state byte r5+2 and calls chatbox_8040818; it then draws or restores screen elements according
+  to r5+0x1F.'
+previous_names:
+- sub_812D164

@@ -4577,8 +4577,8 @@ Next reqBBS_renderRequestNames(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_813FF30 ── */
-/* sub_813FF30: 0813FF30-0813FF32 THUMB. A bare push {r4-r7,lr} / pop {r4-r7,pc} pair.
+/* ── reqBBS_nullsub_813FF30 ── */
+/* reqBBS_nullsub_813FF30: 0813FF30-0813FF32 THUMB. A bare push {r4-r7,lr} / pop {r4-r7,pc} pair.
  * The callee-saved registers are restored to their entry values and control returns
  * to the caller, so there is no game-state effect. The byte tables that follow
  * (byte_813FF48, byte_813FFC8) are data, not code, and are not part of this routine. */
@@ -4586,8 +4586,8 @@ static void return_to_caller_unchanged_sub_813FF30(void) {
     /* Nothing to do: the saved registers are restored unchanged on the way out. */
 }
 
-/* sub_813FF30(lr) -> returns to lr, r4-r7 preserved */
-Next sub_813FF30(void) {
+/* reqBBS_nullsub_813FF30(lr) -> returns to lr, r4-r7 preserved */
+Next reqBBS_nullsub_813FF30(void) {
     return_to_caller_unchanged_sub_813FF30();
     RETURN_TO_CALLER();
 }
@@ -5212,7 +5212,7 @@ Next reqBBS_drawSelectChatbox(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81404D0 ── */
+/* ── reqbbs_callSub3005EBAWithFixedArgs_81404D0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 /* generated wrapper: call_sub_3005EBA calls its typed function fill_background_rect directly (C values, no guest registers) */
@@ -5236,8 +5236,8 @@ static void clear_fixed_background_rect(void) {
                                       CLEAR_RECT_TILE, CLEAR_RECT_WIDTH, CLEAR_RECT_HEIGHT);
 }
 
-/* sub_81404D0: no inputs or outputs. */
-Next sub_81404D0(void) {
+/* reqbbs_callSub3005EBAWithFixedArgs_81404D0: no inputs or outputs. */
+Next reqbbs_callSub3005EBAWithFixedArgs_81404D0(void) {
     clear_fixed_background_rect();
     RETURN_TO_CALLER();
 }
@@ -5358,7 +5358,7 @@ static void redraw_chatbox_header(void) {
                      CHATBOX_HEADER_VRAM_DEST,
                      CHATBOX_HEADER_ARG_R4,
                      CHATBOX_HEADER_ARG_R5,
-                     A_byte_86ACD60,
+                     A_chatboxFontGlyphTiles_86ACD60,
                      A_unk_201C200);
 }
 

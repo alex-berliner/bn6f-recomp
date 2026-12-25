@@ -1,0 +1,127 @@
+name: subMenu_fillFolderSlot26_812FC50
+address: '0x0812FC50'
+kind: function
+status: probable
+summary: 'Proposed name: subMenu_fillFolderSlot26_812FC50. If the low 15 bits of r5+0x2C are nonzero,
+  marks a folder slot entry 0x26 (reusing the 0x22 entry after taking its 30 chips, else adding a new
+  one), copies 30 chips from a RAM buffer (+0x20) into it, copies the buffer''s first 0x20 bytes to the
+  text script 2 pointer and gives the chips; it always then calls sub_803F798, plays sound 0x73, runs
+  script 0x3D and sets r5+0x0C to 8.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812FC50 sits at 0x0812FC50 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812FC50::?' bn6f/data/dat35.s
+  result: 'definition and lines around it: thumb_func_end sub_812FC2C /  / thumb_local_start / sub_812FC50::
+    / push {r4-r7,lr} / ldrh r0, [r5,#0x2c]'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812FC40, off_812FD0C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812FC50' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The slot index picks a 0x3C-byte block at the toolkit Chip_2002178 pointer, and unk_20018EC[index]
+    is set to 0x26. A result of 3 takes the index from byte +5 of the S2001c04 struct, increments that
+    byte and skips the TakeChips loop. The source is unk_202714C, or unk_20270EC if sub_803DD60 returns
+    nonzero. CopyWords moves 0x3C bytes from source+0x20 into the block, and 0x20 bytes from the source
+    to the pointer returned by chatbox_getTextScriptPointerByIndex_804A24C(2). Both loops pass each of
+    the 30 halfwords through split9BitsFromBitfield_8021AE0 to TakeChips or GiveChips with r2=1. loc_812FCEC
+    calls sub_803F798, PlaySoundEffect(SOUND_UNK_73), runs script 0x3D and stores 8 at r5+0x0C.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: isFolderSlotInUse_81377EC(0x22) returning other than 3 stores 0x26 at unk_20018EC[r0] and runs
+    TakeChips (r2=1) over 30 halfwords at chip pointer + r0*0x3C. A return of 3 instead uses the byte
+    at S2001c04+5 as the index, increments it, and skips the take loop. r6 is 0x202714C, or 0x20270EC
+    if sub_803DD60 is nonzero. CopyWords copies 0x3C bytes from r6+0x20 into the list, then 0x20 bytes
+    from r6 to the pointer returned by chatbox_getTextScriptPointerByIndex_804A24C(2). GiveChips (r2=1)
+    then runs over the 30 halfwords.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: isFolderSlotInUse_81377EC(0x22) returns 3 if not found. In that case loc_812FCCC takes the index
+    from byte +5 of the S2001c04 struct, increments that byte and skips the TakeChips loop. In both paths
+    0x26 is stored into unk_20018EC[index], and r7 is the S_Chip_2002178 pointer plus index*0x3C. The
+    buffer is 0x202714C, or 0x20270EC if sub_803DD60 returns nonzero. CopyWords moves 0x3C bytes from
+    buffer+0x20 to r7, then 0x20 bytes from the buffer to the result of chatbox_getTextScriptPointerByIndex_804A24C(2).
+    The loops step through 0x3C bytes by 2, passing each halfword through split9BitsFromBitfield_8021AE0
+    to TakeChips or GiveChips with r2=1. The code at loc_812FCEC runs on every path.
+  refs:
+  - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: isFolderSlotInUse_81377EC(0x22) returning under 3 stores 0x26 at unk_20018EC[index] and runs
+    TakeChips on 30 halfwords. A return of 3 uses the count byte at +5 as a new index, increments it and
+    skips the take loop.
+  refs:
+  - cport/src/game/dat35.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812FC50' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: CopyWords moves 0x3C bytes from buffer+0x20 into the 0x3C-byte entry and 0x20 bytes from the
+    buffer to the script 2 pointer. A GiveChips loop over the 30 halfwords follows. The buffer is unk_202714C,
+    or unk_20270EC if sub_803DD60 returns nonzero.
+  refs:
+  - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The zero test on r5+0x2C branches straight to loc_812FCEC, so the sound, script and state write
+    happen on every path.
+  refs:
+  - cport/src/game/dat35.c
+open_questions:
+- The context does not show what slot values 0x22 and 0x26 stand for, who fills the RAM buffer, or what
+  the first 0x20 bytes of it hold.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-053914, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-025454)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812FC50 -> subMenu_fillFolderSlot26_812FC50
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: If the low 15 bits of r5+0x2C are nonzero,
+  replaces a 30-entry chip list: takes the old chips if isFolderSlotInUse_81377EC(0x22) finds a slot (else
+  uses a new one), copies in 0x3C bytes from a RAM buffer and gives those chips. In all cases it then
+  plays a sound, runs script 0x3D and sets r5+0x0C to 8.
+
+  Earlier reading by a model, judged not quite right: If the low 15 bits of r5+0x2C are nonzero, it marks
+  a 3-entry table slot with 0x26, fills that slot''s 30-halfword chip list from a RAM buffer and gives
+  those chips (first taking the old ones if a slot already held 0x22); it always then calls sub_803F798,
+  plays sound 0x73, runs script 0x3D and sets r5+0x0C to 8.'
+previous_names:
+- sub_812FC50

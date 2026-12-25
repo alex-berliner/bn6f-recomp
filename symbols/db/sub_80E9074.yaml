@@ -71,6 +71,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 371889eb
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 459ec84d
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Runs one of three setup routines picked by the object''s
   Param1 byte, only on the first tick, then moves the object to its next phase once Param2 is clear.
 

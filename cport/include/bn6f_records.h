@@ -4359,7 +4359,7 @@ typedef struct Rec_camera_doShakeEffect_cam {
 } Rec_camera_doShakeEffect_cam;
 _Static_assert(sizeof(Rec_camera_doShakeEffect_cam) == 76, "Rec_camera_doShakeEffect_cam");
 
-/* 0x00000000 Rec_link_players_ready_records: a table of records, stride 16, 16 bytes, what these parameters point to: camera_checkLinkEndSync:call_camera_readLinkConnectionType(r0), camera_linkTypesMatch(entries), link_players_ready(records), read_link_connection_type(base), link_commMenuStepMatchPeerRecords_812AD04:call_camera_readLinkConnectionType(base), sub_812CC44:call_camera_readLinkConnectionType(r0); field names are offsets, not meanings (python3 tools/param_types.py show call_camera_readLinkConnectionType_sub_812CFD4) */
+/* 0x00000000 Rec_link_players_ready_records: a table of records, stride 16, 16 bytes, what these parameters point to: camera_checkLinkEndSync:call_camera_readLinkConnectionType(r0), camera_linkTypesMatch(entries), link_players_ready(records), read_link_connection_type(base), link_commMenuStepMatchPeerRecords_812AD04:call_camera_readLinkConnectionType(base), link_updateState19SlideSprites_812CC44:call_camera_readLinkConnectionType(r0); field names are offsets, not meanings (python3 tools/param_types.py show call_camera_readLinkConnectionType_sub_812CFD4) */
 typedef struct Rec_link_players_ready_records {
     u8 pad_00[2];   /* 0x00 */
     u16 unk_02;   /* 0x02 */
@@ -9999,7 +9999,7 @@ typedef struct Rec_tick_state_timer_obj {
 } Rec_tick_state_timer_obj;
 _Static_assert(sizeof(Rec_tick_state_timer_obj) == 10, "Rec_tick_state_timer_obj");
 
-/* 0x00000000 Rec_timer_step_record: one record, 10 bytes, what these parameters point to: sub_8008F10:timer_step(record); field names are offsets, not meanings (python3 tools/param_types.py show sub_8008F10) */
+/* 0x00000000 Rec_timer_step_record: one record, 10 bytes, what these parameters point to: battle_wait30FramesThenSetState8_8008F10:timer_step(record); field names are offsets, not meanings (python3 tools/param_types.py show battle_wait30FramesThenSetState8_8008F10) */
 typedef struct Rec_timer_step_record {
     u8 pad_00[2];   /* 0x00 */
     union {
@@ -10417,7 +10417,7 @@ typedef struct Rec_update_battle_object_graphics_state {
 } Rec_update_battle_object_graphics_state;
 _Static_assert(sizeof(Rec_update_battle_object_graphics_state) == 4, "Rec_update_battle_object_graphics_state");
 
-/* 0x00000000 Rec_countdown_tick_obj: one record, 13 bytes, what these parameters point to: sub_811CF44:countdown_tick(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_811CF44) */
+/* 0x00000000 Rec_countdown_tick_obj: one record, 13 bytes, what these parameters point to: object_tickByteCThenSetByte8To8_811CF44:countdown_tick(obj); field names are offsets, not meanings (python3 tools/param_types.py show object_tickByteCThenSetByte8To8_811CF44) */
 typedef struct Rec_countdown_tick_obj {
     u8 pad_00[8];   /* 0x00 */
     u8 unk_08;   /* 0x08 */
@@ -10454,7 +10454,7 @@ typedef struct Rec_run_current_action_object {
 } Rec_run_current_action_object;
 _Static_assert(sizeof(Rec_run_current_action_object) == 10, "Rec_run_current_action_object");
 
-/* 0x00000000 Rec_reset_object_state_obj: one record, 14 bytes, what these parameters point to: sub_811D148:reset_object_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_811D148) */
+/* 0x00000000 Rec_reset_object_state_obj: one record, 14 bytes, what these parameters point to: object_set0CToCFAndState4_811D148:reset_object_state(obj); field names are offsets, not meanings (python3 tools/param_types.py show object_set0CToCFAndState4_811D148) */
 typedef struct Rec_reset_object_state_obj {
     u8 pad_00[9];   /* 0x00 */
     u8 unk_09;   /* 0x09 */
@@ -10464,7 +10464,7 @@ typedef struct Rec_reset_object_state_obj {
 } Rec_reset_object_state_obj;
 _Static_assert(sizeof(Rec_reset_object_state_obj) == 14, "Rec_reset_object_state_obj");
 
-/* 0x00000000 Rec_tick_countdown_timer_obj_2: one record, 14 bytes, what these parameters point to: sub_811D19C:tick_countdown_timer(obj); field names are offsets, not meanings (python3 tools/param_types.py show sub_811D19C) */
+/* 0x00000000 Rec_tick_countdown_timer_obj_2: one record, 14 bytes, what these parameters point to: object_tickTimerThenSetState0C_811D19C:tick_countdown_timer(obj); field names are offsets, not meanings (python3 tools/param_types.py show object_tickTimerThenSetState0C_811D19C) */
 typedef struct Rec_tick_countdown_timer_obj_2 {
     u8 pad_00[9];   /* 0x00 */
     u8 unk_09;   /* 0x09 */
@@ -10490,7 +10490,7 @@ typedef struct Rec_update_screen_fade_state_object {
 } Rec_update_screen_fade_state_object;
 _Static_assert(sizeof(Rec_update_screen_fade_state_object) == 28, "Rec_update_screen_fade_state_object");
 
-/* 0x00000000 Rec_unpack_object_field_object: one record, 72 bytes, what these parameters point to: unpack_object_field(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_812B758) */
+/* 0x00000000 Rec_unpack_object_field_object: one record, 72 bytes, what these parameters point to: unpack_object_field(object); field names are offsets, not meanings (python3 tools/param_types.py show beastLinkGate_splitWord44_812B758) */
 typedef struct Rec_unpack_object_field_object {
     u8 pad_00[68];   /* 0x00 */
     u32 unk_44;   /* 0x44 */
@@ -10504,7 +10504,7 @@ typedef struct Rec_dispatch_state_handler_object_2 {
 } Rec_dispatch_state_handler_object_2;
 _Static_assert(sizeof(Rec_dispatch_state_handler_object_2) == 4, "Rec_dispatch_state_handler_object_2");
 
-/* 0x00000000 Rec_dispatch_object_state_object_5: one record, 4 bytes, what these parameters point to: sub_812CA68:dispatch_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_812CA68) */
+/* 0x00000000 Rec_dispatch_object_state_object_5: one record, 4 bytes, what these parameters point to: dispatchByR5Byte3_812CA68:dispatch_object_state(object); field names are offsets, not meanings (python3 tools/param_types.py show dispatchByR5Byte3_812CA68) */
 typedef struct Rec_dispatch_object_state_object_5 {
     u8 pad_00[3];   /* 0x00 */
     u8 unk_03;   /* 0x03 */
@@ -10532,14 +10532,14 @@ typedef struct Rec_dispatch_object_state_object_6 {
 } Rec_dispatch_object_state_object_6;
 _Static_assert(sizeof(Rec_dispatch_object_state_object_6) == 13, "Rec_dispatch_object_state_object_6");
 
-/* 0x00000000 Rec_update_alt_state_state: one record, 13 bytes, what these parameters point to: update_alt_state(state); field names are offsets, not meanings (python3 tools/param_types.py show sub_812E650) */
+/* 0x00000000 Rec_update_alt_state_state: one record, 13 bytes, what these parameters point to: update_alt_state(state); field names are offsets, not meanings (python3 tools/param_types.py show dispatchByte0CThenCall812EFE4_812E650) */
 typedef struct Rec_update_alt_state_state {
     u8 pad_00[12];   /* 0x00 */
     u8 unk_0C;   /* 0x0C */
 } Rec_update_alt_state_state;
 _Static_assert(sizeof(Rec_update_alt_state_state) == 13, "Rec_update_alt_state_state");
 
-/* 0x00000000 Rec_check_link_cancel_state: one record, 44 bytes, what these parameters point to: sub_812F390:check_link_cancel(state); field names are offsets, not meanings (python3 tools/param_types.py show sub_812F390:check_link_cancel) */
+/* 0x00000000 Rec_check_link_cancel_state: one record, 44 bytes, what these parameters point to: link_checkStateRecordsStep_812F390:check_link_cancel(state); field names are offsets, not meanings (python3 tools/param_types.py show link_checkStateRecordsStep_812F390:check_link_cancel) */
 typedef struct Rec_check_link_cancel_state {
     u8 pad_00[2];   /* 0x00 */
     u8 unk_02;   /* 0x02 */
@@ -10600,7 +10600,7 @@ typedef struct Rec_sub_81388EE_request_object {
 } Rec_sub_81388EE_request_object;
 _Static_assert(sizeof(Rec_sub_81388EE_request_object) == 13, "Rec_sub_81388EE_request_object");
 
-/* 0x00000000 Rec_update_flagged_entries_table: one record, 56 bytes, what these parameters point to: update_flagged_entries(table); field names are offsets, not meanings (python3 tools/param_types.py show sub_814FB14) */
+/* 0x00000000 Rec_update_flagged_entries_table: one record, 56 bytes, what these parameters point to: update_flagged_entries(table); field names are offsets, not meanings (python3 tools/param_types.py show sound_setTrackByte17ByMask_814FB14) */
 typedef struct Rec_update_flagged_entries_table {
     u8 pad_00[8];   /* 0x00 */
     u8 unk_08;   /* 0x08 */
@@ -10611,7 +10611,7 @@ typedef struct Rec_update_flagged_entries_table {
 } Rec_update_flagged_entries_table;
 _Static_assert(sizeof(Rec_update_flagged_entries_table) == 56, "Rec_update_flagged_entries_table");
 
-/* 0x00000000 Rec_update_flagged_entries_sub_814FB88_object: one record, 56 bytes, what these parameters point to: update_flagged_entries_sub_814FB88(object); field names are offsets, not meanings (python3 tools/param_types.py show sub_814FB88) */
+/* 0x00000000 Rec_update_flagged_entries_sub_814FB88_object: one record, 56 bytes, what these parameters point to: update_flagged_entries_sub_814FB88(object); field names are offsets, not meanings (python3 tools/param_types.py show sound_setTrackByte19ByMask_814FB88) */
 typedef struct Rec_update_flagged_entries_sub_814FB88_object {
     u8 pad_00[8];   /* 0x00 */
     u8 unk_08;   /* 0x08 */
@@ -13073,7 +13073,7 @@ typedef struct Rec_read_pair_for_object_sub_object {
 } Rec_read_pair_for_object_sub_object;
 _Static_assert(sizeof(Rec_read_pair_for_object_sub_object) == 124, "Rec_read_pair_for_object_sub_object");
 
-/* 0x00000000 Rec_read_stream_word_stream: one record, 4 bytes, what these values point to: Rec_read_stream_word_object.unk_40, read_stream_word(), read_stream_word(stream), sub_814FD88(old_stream); field names are offsets, not meanings (python3 tools/value_types.py show) */
+/* 0x00000000 Rec_read_stream_word_stream: one record, 4 bytes, what these values point to: Rec_read_stream_word_object.unk_40, read_stream_word(), read_stream_word(stream), sound_trackCmdReadWordTo28_814FD88(old_stream); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_read_stream_word_stream {
     u8 unk_00;   /* 0x00 */
     u8 unk_01;   /* 0x01 */
@@ -23894,7 +23894,7 @@ _Static_assert(sizeof(Rec_sound_MusicTable) == 8, "Rec_sound_MusicTable");
 _Static_assert(offsetof(Rec_sound_MusicTable, MusicTable_Tup_Ptr_00) == 0x0, "Rec_sound_MusicTable.MusicTable_Tup_Ptr_00");
 _Static_assert(offsetof(Rec_sound_MusicTable, MusicTable_Tup_Unk_04) == 0x4, "Rec_sound_MusicTable.MusicTable_Tup_Unk_04");
 
-/* 0x086ACD60 byte_86ACD60: a table of records, stride 8, 8 bytes; field names are offsets, not meanings (python3 tools/data_types.py show byte_86ACD60) */
+/* 0x086ACD60 chatboxFontGlyphTiles_86ACD60: a table of records, stride 8, 8 bytes; field names are offsets, not meanings (python3 tools/data_types.py show chatboxFontGlyphTiles_86ACD60) */
 typedef struct Rec_byte_86ACD60 {
     u32 unk_00;   /* 0x00 */
     u32 unk_04;   /* 0x04 */

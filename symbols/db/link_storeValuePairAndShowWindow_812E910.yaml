@@ -1,0 +1,109 @@
+name: link_storeValuePairAndShowWindow_812E910
+address: '0x0812E910'
+kind: function
+status: probable
+summary: 'Proposed name: link_storeValuePairAndShowWindow_812E910. Stores the halfwords at r4+0xA and
+  r4+0x1A into r5+0x2A and r5+0x2C (swapped if sub_803DD60 returns nonzero), resets the link record and
+  state fields, sets state r5+2 to 0x10 and renders window text chosen by r5+0x2C. If both values are
+  0x90, it then sets state 0x28, runs script 0x3C, calls sub_8046696(6) and sets r5+0x2A and record +0xA
+  to 0xFEDC. Otherwise it calls loc_812EDEA and applies an object OAM attribute.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812E910 sits at 0x0812E910 in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812E910::?' bn6f/data/dat34.s
+  result: 'definition and lines around it: thumb_func_end sub_812E898 /  / thumb_local_start / sub_812E910::
+    / push {r4-r7,lr} / mov r0, r4'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from loc_812DEB2, dword_812E9A8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E910' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r6 = [r4+0xA] and r7 = [r4+0x1A]. A nonzero result from sub_803DD60 gives +0x2A = r7 and +0x2C
+    = r6, and zero gives the reverse. It writes 0x10 to byte r5+2, calls battleSetSelectedWindow with
+    r0 = [r5+0x2C], stores the t3_renderTextByWindowId result at r5+0x30, and calls loc_812EE38 with r0
+    = 1. When both values are 0x90 it sets byte r5+2 to 0x28, runs the script call with 0x3C, calls sub_8046696(6)
+    and writes 0xFEDC to r5+0x2A. Otherwise it calls loc_812EDEA and battle_applyObjOamAttrByIndex(0,
+    6).
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: ldrh r6,[r0,#0xa], then add r0,#0x10 and ldrh r7,[r0,#0xa]. After sub_803DD60, a nonzero result
+    stores r7 at r5+0x2A and r6 at r5+0x2C, and zero stores them the other way round. On the object returned
+    by camera_copyLinkStateToEnd it writes 0xFEDB at +0xA and 0 at +8. It writes 0x10 to r5+2 and clears
+    r5+3, r5+0x15, r5+0x26 and r5+0x28. battleSetSelectedWindow(r5+0x2C, 1, 4) is followed by t3_renderTextByWindowId,
+    whose result goes to r5+0x30. Then loc_812EE38(1) is called. When r5+0x2A equals r5+0x2C and is 0x90,
+    it sets r5+2=0x28, r5+3=0 and r5+0x14=0, runs script 0x3C, calls sub_8046696(6), and writes 0xFEDC
+    to r5+0x2A and to +0xA of the camera_copyLinkStateToEnd result.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: r6 and r7 are read from r4+0xA and r4+0x1A. The branch on sub_803DD60 decides which one goes
+    to r5+0x2A and which to r5+0x2C.
+  refs:
+  - cport/src/game/dat34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E910' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The record from camera_copyLinkStateToEnd gets 0xFEDB at +0xA and 0 at +8. Then battleSetSelectedWindow
+    and t3_renderTextByWindowId run, and the result is stored at r5+0x30.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The state 0x28 path runs only when the two values are equal and equal to 0x90. All other cases
+    go to loc_812E994.
+  refs:
+  - cport/src/game/dat34.c
+open_questions:
+- The context does not show what the two halfwords represent, or what 0x90, 0xFEDB and 0xFEDC mean.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-025122, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9ce59652
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812E910 -> link_storeValuePairAndShowWindow_812E910
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Stores the halfwords at r4+0xA and r4+0x1A
+  into r5+0x2A and r5+0x2C (swapped if sub_803DD60 returns nonzero), sets up state and renders window
+  text using r5+0x2C, then switches to state 0x28 and runs a text script if both values are 0x90.'
+previous_names:
+- sub_812E910

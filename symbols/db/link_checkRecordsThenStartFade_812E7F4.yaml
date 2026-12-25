@@ -1,0 +1,105 @@
+name: link_checkRecordsThenStartFade_812E7F4
+address: '0x0812E7F4'
+kind: function
+status: probable
+summary: 'Proposed name: link_checkRecordsThenStartFade_812E7F4. Link step: sets r5+0x10 to 0x13 and calls
+  link_dispatchModeHandler. Result 4 calls sub_812ED58 and result 1 returns. Otherwise, if bit 4 is clear,
+  it writes r5+0x26 and 0x800 to +8 and +0xA of the camera_copyLinkStateToEnd result, and then bit 3 set
+  returns. If two 0x10-byte records from sub_81323B0 match the link state and the flag test for 8 is nonzero,
+  it calls chatbox_8040818, starts a screen fade, sets r5+2 to 0x14, clears r5+3, r5+0x14, r5+0x26 and
+  +8 of the camera result, and writes 0xDC to r5+0x2A and +0xA of that result.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812E7F4 sits at 0x0812E7F4 in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812E7F4::?' bn6f/data/dat34.s
+  result: 'definition and lines around it: thumb_func_end sub_812E718 /  / thumb_local_start / sub_812E7F4::
+    / push {r4-r7,lr} / mov r0, #0x13'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812DB10, locret_812E896.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E7F4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Stores 0x13 at r5+0x10, then calls link_dispatchModeHandler_803EAE4. Result 4 calls sub_812ED58
+    and returns, and result 1 returns. With bit 0x10 clear, writes r5+0x26 to +8 and 0x800 to +0xA of
+    the pointer from camera_copyLinkStateToEnd. With bit 8 set, it returns. Both records from sub_81323B0
+    must match link state +0x1C and +0xA, then chatbox_mask_eFlags2009F38(8) must be nonzero. It then
+    calls SetScreenFade(0xC, 0x10), writes the r5 fields, and stores 0 and 0xDC at +8 and +0xA of the
+    camera_copyLinkStateToEnd pointer.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'cmp r0, #4 goes to bl sub_812ED58 and cmp r0, #1 returns. tst with 0x10 selects the camera
+    writes at loc_812E810, and tst with 8 returns. The loop compares each record''s word at +4 with link
+    state +0x1C and its halfword at +2 with link state +0xA, for two records. A result of -1 from sub_81323B0
+    or any mismatch returns. After chatbox_mask_eFlags2009F38(8) returns nonzero, the code calls chatbox_8040818
+    and SetScreenFade(0xC, 0x10), then does the stores to r5 and to the camera_copyLinkStateToEnd result.'
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly stores 0x13 at r5+0x10, branches on results 4 and 1, then tests masks 0x10 and
+    8 of the result. The 0x10 test only decides whether the two halfwords are written first.
+  refs:
+  - cport/src/game/dat34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E7F4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The loop compares word +4 with link state +0x1C and halfword +2 with link state +0xA for two
+    records 0x10 apart. A return of 0xFFFFFFFF or any mismatch exits.
+  refs:
+  - cport/src/game/dat34.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: After chatbox_mask_eFlags2009F38(8) returns nonzero, it calls chatbox_8040818 and SetScreenFade(0xC,
+    0x10) and does the listed stores.
+  refs:
+  - cport/src/game/dat34.c
+open_questions:
+- The context does not show what the two records hold, what the link handler result bits mean, or what
+  r5 state 0x14 does.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 364f9d25
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812E7F4 -> link_checkRecordsThenStartFade_812E7F4
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Link step: sets r5+0x10 to 0x13 and, if
+  two 0x10-byte records match the link state and the flag test for 8 passes, calls chatbox_8040818, starts
+  a screen fade, sets r5+2 to 0x14, clears r5+3, r5+0x14 and r5+0x26, and sets r5+0x2A to 0xDC.'
+previous_names:
+- sub_812E7F4

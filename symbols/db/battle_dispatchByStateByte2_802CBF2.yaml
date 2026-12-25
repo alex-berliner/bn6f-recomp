@@ -2,45 +2,44 @@ name: battle_dispatchByStateByte2_802CBF2
 address: '0x0802CBF2'
 kind: function
 status: probable
-summary: 'Proposed name: battle_dispatchByStateByte2_802CBF2. Uses the byte at r5+2 as a byte offset into
-  the table at off_802CC04 and calls that handler with no range check: 0 calls sub_802CC10, 4 calls sub_802CC1A,
-  8 calls sub_802CC50.'
+summary: 'Proposed name: battle_dispatchByStateByte2_802CBF2. Uses the byte at r5+2 as a byte offset into the table
+  at off_802CC04 and calls that handler with no range check: 0 calls sub_802CC10, 4 calls sub_802CC1A, 8 calls sub_802CC50.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the byte at [r5,#2], uses it as an index into a table of three handler pointers, and branches
-    to the selected handler with a return address set by mov lr, pc.
+  detail: Reads the byte at [r5,#2], uses it as an index into a table of three handler pointers, and branches to
+    the selected handler with a return address set by mov lr, pc.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_802CBAC, and it refers to the three handlers sub_802CC10, sub_802CC1A
-    and sub_802CC50 as its state targets.
+  detail: Its only listed caller is sub_802CBAC, and it refers to the three handlers sub_802CC10, sub_802CC1A and
+    sub_802CC50 as its state targets.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CBF2|battleObject_dispatchSubStateHandler_802CBF2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#2] then ldr r1, [r1,r0] uses the byte directly as a byte offset into the table
-    off_802CC04. sub_802CBAC refers to this function as the second entry of its table, so this is a nested
-    dispatch under the byte at r5+1.
+  detail: ldrb r0, [r5,#2] then ldr r1, [r1,r0] uses the byte directly as a byte offset into the table off_802CC04.
+    sub_802CBAC refers to this function as the second entry of its table, so this is a nested dispatch under the
+    byte at r5+1.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: ldrb r0, [r5,#2]; ldr r1, [r1,r0] with r1 = off_802CC04, then mov lr, pc and bx r1. The table
-    holds sub_802CC10+1, sub_802CC1A+1 and sub_802CC50+1 in that order. The only referrer listed is sub_802CBAC,
-    which dispatches on the byte at r5+1 and has sub_802CBF2 as one of its handlers.
+  detail: ldrb r0, [r5,#2]; ldr r1, [r1,r0] with r1 = off_802CC04, then mov lr, pc and bx r1. The table holds sub_802CC10+1,
+    sub_802CC1A+1 and sub_802CC50+1 in that order. The only referrer listed is sub_802CBAC, which dispatches on
+    the byte at r5+1 and has sub_802CBF2 as one of its handlers.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The code loads the byte at r5+2, reads a word at off_802CC04 plus that byte, and calls it through
-    bx. The table holds the three handlers in the stated order, and there is no bounds check.
+  detail: The code loads the byte at r5+2, reads a word at off_802CC04 plus that byte, and calls it through bx.
+    The table holds the three handlers in the stated order, and there is no bounds check.
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802CBF2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: sub_802CC10 writes 4 to r5+2, which matches this byte selecting the next handler. sub_802CBAC
-    refers to this function as one of its own dispatch targets.
+  detail: sub_802CC10 writes 4 to r5+2, which matches this byte selecting the next handler. sub_802CBAC refers to
+    this function as one of its own dispatch targets.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 open_questions:
@@ -80,10 +79,14 @@ changes:
   what: rename sub_802CBF2 -> battle_dispatchByStateByte2_802CBF2
   where: bn6f 0d4a41e3
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Calls one of three handler routines picked
-  by the state byte at offset 2 of the object record.
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 459ec84d
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Calls one of three handler routines picked by the
+  state byte at offset 2 of the object record.
 
-  Earlier reading by a model, judged not quite right: Calls a handler chosen by the byte at r5+2 (0, 4
-  or 8): sub_802CC10, sub_802CC1A or sub_802CC50.'
+  Earlier reading by a model, judged not quite right: Calls a handler chosen by the byte at r5+2 (0, 4 or 8): sub_802CC10,
+  sub_802CC1A or sub_802CC50.'
 previous_names:
 - sub_802CBF2

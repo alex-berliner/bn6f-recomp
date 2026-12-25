@@ -2,46 +2,45 @@ name: link_checkSlotWordsForA6C0_803F644
 address: '0x0803F644'
 kind: function
 status: probable
-summary: 'Proposed name: link_checkSlotWordsForA6C0_803F644. Calls sub_803F664 and compares its r0 to
-  r3 results with 0xA6C0. Returns them unchanged, with the Z flag set if any of them equals 0xA6C0 and
-  clear if none does.'
+summary: 'Proposed name: link_checkSlotWordsForA6C0_803F644. Calls sub_803F664 and compares its r0 to r3 results
+  with 0xA6C0. Returns them unchanged, with the Z flag set if any of them equals 0xA6C0 and clear if none does.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_803F664 to get four values, then compares r0 to r3 each against the constant
-    0xA6C0 and branches to the return on any equal match.
+  detail: The function calls sub_803F664 to get four values, then compares r0 to r3 each against the constant 0xA6C0
+    and branches to the return on any equal match.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_checkLinkPartnerCamera is described as checking the link battle state and partner slot,
-    and it calls this function, which fits a test for a special link slot marker.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F644|link_checkSlotWordsForSentinel_803F644'
-    bn6f | grep -v '// symdb:'
+  detail: battle_checkLinkPartnerCamera is described as checking the link battle state and partner slot, and it
+    calls this function, which fits a test for a special link slot marker.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F644|link_checkSlotWordsForSentinel_803F644' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm28_0.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`bl sub_803F664`, then `ldr r4, =0xa6c0` and four `cmp`/`beq` pairs against r0, r1, r2 and
-    r3. Every `beq` targets locret_803F65C, which is also the fall-through path. No register differs between
-    match and no match. Only the flags from the last executed `cmp` differ, and `pop` keeps them.'
+  detail: '`bl sub_803F664`, then `ldr r4, =0xa6c0` and four `cmp`/`beq` pairs against r0, r1, r2 and r3. Every
+    `beq` targets locret_803F65C, which is also the fall-through path. No register differs between match and no
+    match. Only the flags from the last executed `cmp` differ, and `pop` keeps them.'
 - method: assembly-reading
   date: '2026-12-23'
-  detail: After bl sub_803F664, r4 is loaded with 0xA6C0 and each of r0, r1, r2 and r3 is compared with
-    it, with beq on a match. All branches and the fall-through reach the same pop {r4,pc}, so only the
-    flags differ. r0-r3 are not written after the call. The callee's known meaning is that it returns
-    the four halfwords at 0x2009940 in r0-r3.
+  detail: After bl sub_803F664, r4 is loaded with 0xA6C0 and each of r0, r1, r2 and r3 is compared with it, with
+    beq on a match. All branches and the fall-through reach the same pop {r4,pc}, so only the flags differ. r0-r3
+    are not written after the call. The callee's known meaning is that it returns the four halfwords at 0x2009940
+    in r0-r3.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: Each compare against r4 = 0xA6C0 branches to the exit on a match. With no match the last compare
-    of r3 leaves Z clear, and the pop does not change the flags.
+  detail: Each compare against r4 = 0xA6C0 branches to the exit on a match. With no match the last compare of r3
+    leaves Z clear, and the pop does not change the flags.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803F644' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm28_0.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: sub_803F664 (hypothesis) returns the four halfwords at 0x02009940 to 0x02009946. The caller
-    battle_checkLinkPartnerCamera (probable) is link battle code, which supports the link context.
+  detail: sub_803F664 (hypothesis) returns the four halfwords at 0x02009940 to 0x02009946. The caller battle_checkLinkPartnerCamera
+    (probable) is link battle code, which supports the link context.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
@@ -83,11 +82,15 @@ changes:
   what: rename sub_803F644 -> link_checkSlotWordsForA6C0_803F644
   where: bn6f 0d4a41e3
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Fetches four link slot words and returns
-  early with the matching value if any of them equals the sentinel 0xA6C0.
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 459ec84d
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Fetches four link slot words and returns early with
+  the matching value if any of them equals the sentinel 0xA6C0.
 
-  Earlier reading by a model, judged not quite right: Loads the four halfwords at 0x2009940 into r0-r3
-  through sub_803F664 and compares each with 0xA6C0; returns all four unchanged, with the Z flag set if
-  any of them matched and clear if none did.'
+  Earlier reading by a model, judged not quite right: Loads the four halfwords at 0x2009940 into r0-r3 through sub_803F664
+  and compares each with 0xA6C0; returns all four unchanged, with the Z flag set if any of them matched and clear
+  if none did.'
 previous_names:
 - sub_803F644

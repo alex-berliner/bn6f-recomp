@@ -125207,10 +125207,10 @@ static inline call_battle_recoverFromHit_result call_battle_recoverFromHit(u32 r
     return (call_battle_recoverFromHit_result){ R3 };
 }
 
-/* register form: generated wrapper: sub_811060A has no typed C interface yet */
+/* register form: generated wrapper: battle_setObjectExtraVarsWordTo1_811060A has no typed C interface yet */
 static inline void call_sub_811060A(u32 r5) {
     R5 = r5;
-    GUEST_CALL(sub_811060A);
+    GUEST_CALL(battle_setObjectExtraVarsWordTo1_811060A);
 }
 
 void clear_battle_object_byte67(BattleObject *obj);

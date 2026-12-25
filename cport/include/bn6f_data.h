@@ -1245,7 +1245,7 @@
 #define off_8089A40 ((const u32 *)(uintptr_t)A_off_8089A40)   /* 0x08089A40 array, 8 entries */
 #define cutsceneControllerStateHandlers_8089EB0 ((const u32 *)(uintptr_t)A_cutsceneControllerStateHandlers_8089EB0)   /* 0x08089EB0 jump table, 3 entries */
 #define bbsEncounterParamsTable_8089F10 ((const Rec_bbsEncounterParamsTable_8089F10 *)(uintptr_t)A_bbsEncounterParamsTable_8089F10)   /* 0x08089F10 record array, 3 entries, stride 16 */
-#define off_808A048 ((const u32 *)(uintptr_t)A_off_808A048)   /* 0x0808A048 jump table, 3 entries */
+#define cutsceneObjectStateHandlerTable_808A048 ((const u32 *)(uintptr_t)A_cutsceneObjectStateHandlerTable_808A048)   /* 0x0808A048 jump table, 3 entries */
 #define byte_808A1D0 ((const u16 *)(uintptr_t)A_byte_808A1D0)   /* 0x0808A1D0 array, 4 entries */
 #define byte_808C684 ((Rec_byte_808C684 *)(uintptr_t)A_byte_808C684)   /* 0x0808C684 record array, unsized, stride 16 */
 #define byte_808CA18 ((const u8 *)(uintptr_t)A_byte_808CA18)   /* 0x0808CA18 array, 8 entries */
@@ -3774,7 +3774,7 @@
 #define mplayNoteSimpleVolumeTable_81C0640 ((const u8 *)(uintptr_t)A_mplayNoteSimpleVolumeTable_81C0640)   /* 0x081C0640 array, 59 entries */
 #define mplayGateTimeTable ((const u8 *)(uintptr_t)A_mplayGateTimeTable)   /* 0x081C068C array, 52 entries */
 #define mplayCommandHandlerTable_81C06C0 ((const u32 *)(uintptr_t)A_mplayCommandHandlerTable_81C06C0)   /* 0x081C06C0 jump table, 12 entries */
-#define byte_86ACD60 ((const Rec_byte_86ACD60 *)(uintptr_t)A_byte_86ACD60)   /* 0x086ACD60 record array, unsized, stride 8 */
+#define chatboxFontGlyphTiles_86ACD60 ((const Rec_byte_86ACD60 *)(uintptr_t)A_chatboxFontGlyphTiles_86ACD60)   /* 0x086ACD60 record array, unsized, stride 8 */
 #define TextScriptLottery86C67E4 ((u16 *)(uintptr_t)A_TextScriptLottery86C67E4)   /* 0x086C67E4 array, unsized */
 #define TextScriptMapNames ((u16 *)(uintptr_t)A_TextScriptMapNames)   /* 0x086CB360 array, unsized */
 #define TextScriptFolderNames ((const u16 *)(uintptr_t)A_TextScriptFolderNames)   /* 0x086CF4AC array, 11 entries */

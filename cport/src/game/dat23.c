@@ -324,9 +324,9 @@ static u32 dispatch_object_state(Rec_dispatch_object_state_object_3 *object) {
     u32 object_data     = object->unk_04;
     u32 game_state_data = (uintptr_t)eToolkit.GameStatePtr->OverworldPlayerObjectPtr;
     u8  state           = object->unk_00;
-    u32 handler         = off_808A048[state];
+    u32 handler         = cutsceneObjectStateHandlerTable_808A048[state];
 
-    return run_state_handler(handler, A_off_808A048, (u32)(uintptr_t)object,
+    return run_state_handler(handler, A_cutsceneObjectStateHandlerTable_808A048, (u32)(uintptr_t)object,
                              game_state_data, object_data);
 }
 

@@ -325,7 +325,7 @@ Next sprite_setField0x3Bit5(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8003018 ── */
+/* ── sprite_clearSlotFlag20_8003018 ── */
 enum {
     SPRITE_FLAG_CLEARED_HERE = 0x20 /* bit of the sprite's flags byte that this function turns off */
 };
@@ -339,8 +339,8 @@ static void clear_subrecord_flag_20(Rec_clear_subrecord_flag_20_object *object) 
     object[sprite_slot].unk_03 &= ~SPRITE_FLAG_CLEARED_HERE;
 }
 
-/* sub_8003018(r5 = object) -> no results */
-Next sub_8003018(void) {
+/* sprite_clearSlotFlag20_8003018(r5 = object) -> no results */
+Next sprite_clearSlotFlag20_8003018(void) {
     clear_subrecord_flag_20(G(Rec_clear_subrecord_flag_20_object, R5));
     RETURN_TO_CALLER();
 }

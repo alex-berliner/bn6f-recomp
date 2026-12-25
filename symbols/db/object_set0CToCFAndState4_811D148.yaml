@@ -1,0 +1,82 @@
+name: object_set0CToCFAndState4_811D148
+address: '0x0811D148'
+kind: function
+status: probable
+summary: 'Proposed name: object_set0CToCFAndState4_811D148. Writes 0xCF to the halfword at r5+0xC, 4 to
+  the byte at r5+9 and 0 to the byte at r5+0xA, then returns 0 in r0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller is sub_811D124, which refers to it alongside the two sibling state handlers
+    sub_811D15C and sub_811D19C, so the three form one timed sequence on the same object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D148|battleObject_initAnimTimerState_811D148'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It writes a 16-bit timer at [r5,#0xc], a state byte 4 at [r5,#9], and clears the byte at [r5,#0xa].
+    It is a one-time initializer with no branches, which fits a state setup function.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldr r0, =0xcf; strh r0, [r5,#0xc]. mov r0, #4; strb r0, [r5,#9]; mov r0, #0; strb r0, [r5,#0xa].'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: The literal 0xCF is stored with strh at [r5,#0xc]. strb stores 4 at [r5,#9], then 0 at [r5,#0xa].
+    r0 is still 0 at pop {pc}. The caller sub_811D124 picks one of four handlers, including this one,
+    using the state byte at r5+9.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: strh of 0xCF to [r5,#0xc], strb of 4 to [r5,#9] and strb of 0 to [r5,#0xa]. r0 is left at 0,
+    and the C matches.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D148' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: sub_811D124 dispatches on the byte at r5+9 and lists this as one of its handlers, so writing
+    4 there changes the state.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+open_questions:
+- The context does not show what the values at +0xC and +0xA are used for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_811D148 -> object_set0CToCFAndState4_811D148
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Sets an object''s animation timer to 0xCF
+  frames, moves it to state 4, and resets its animation index to 0.
+
+  Earlier reading by a model, judged not quite right: Sets the object''s halfword timer at +0xC to 0xCF
+  (207), sets the byte at +9 to 4, and clears the byte at +0xA.'
+previous_names:
+- sub_811D148

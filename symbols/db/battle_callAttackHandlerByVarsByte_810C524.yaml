@@ -2,16 +2,16 @@ name: battle_callAttackHandlerByVarsByte_810C524
 address: '0x0810C524'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_callAttackHandlerByVarsByte_810C524. Reads the attack vars byte labelled
-  HitElement, uses it unscaled as a byte offset into the pointer table off_810C538 and calls the loaded
-  entry: 0 calls sub_810C544, 4 calls sub_810C604, 8 calls sub_810C686.'
-details: 'Earlier reading by a model, judged not quite right: Attack step dispatcher: uses the attack
-  vars byte labelled HitElement as a byte offset (0, 4, 8) into a three-entry table and calls sub_810C544,
-  sub_810C604 or sub_810C686.
+summary: 'Proposed name: battle_callAttackHandlerByVarsByte_810C524. Reads the attack vars byte labelled HitElement,
+  uses it unscaled as a byte offset into the pointer table off_810C538 and calls the loaded entry: 0 calls sub_810C544,
+  4 calls sub_810C604, 8 calls sub_810C686.'
+details: 'Earlier reading by a model, judged not quite right: Attack step dispatcher: uses the attack vars byte
+  labelled HitElement as a byte offset (0, 4, 8) into a three-entry table and calls sub_810C544, sub_810C604 or
+  sub_810C686.
 
-  Earlier reading by a model, judged not quite right: Attack step dispatcher: reads the attack vars byte
-  at the HitElement offset, uses it unscaled as a byte offset into the table at off_810C538, and calls
-  that entry (sub_810C544, sub_810C604 or sub_810C686).
+  Earlier reading by a model, judged not quite right: Attack step dispatcher: reads the attack vars byte at the
+  HitElement offset, uses it unscaled as a byte offset into the table at off_810C538, and calls that entry (sub_810C544,
+  sub_810C604 or sub_810C686).
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: with no bounds check.
@@ -20,13 +20,12 @@ details: 'Earlier reading by a model, judged not quite right: Attack step dispat
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C524 sits at 0x0810C524 in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810C524 sits at 0x0810C524 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C524::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C508 /  / thumb_local_start / sub_810C524::
-    / push {lr} / ldr r1, off_810C534 // =off_810C538'
+  result: 'definition and lines around it: thumb_func_end sub_810C508 /  / thumb_local_start / sub_810C524:: / push
+    {lr} / ldr r1, off_810C534 // =off_810C538'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C538, off_810C6F0.
@@ -34,54 +33,53 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; bx r1, with r1 = off_810C538 holding
-    sub_810C544, sub_810C604 and sub_810C686. sub_810C544 writes 4 or 8 to oAIAttackVars_HitElement, so
-    here the field selects the next step and is not shown to be an element.
+  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; bx r1, with r1 = off_810C538 holding sub_810C544,
+    sub_810C604 and sub_810C686. sub_810C544 writes 4 or 8 to oAIAttackVars_HitElement, so here the field selects
+    the next step and is not shown to be an element.
   refs:
   - cport/src/game/dat31.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; mov lr, pc; bx r1. The table holds
-    three code pointers. sub_810C544 stores 4 or 8 to the same field, so here it selects the next step.
-    It is referred to from the handler table off_810C6F0.
+  detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; mov lr, pc; bx r1. The table holds three code
+    pointers. sub_810C544 stores 4 or 8 to the same field, so here it selects the next step. It is referred to from
+    the handler table off_810C6F0.
   refs:
   - cport/src/game/dat31.c
 - method: assembly-reading
   date: '2026-12-23'
-  detail: 'ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0] with r1 = off_810C538, and no shift
-    or compare in between. mov lr, pc; bx r1 calls the loaded pointer, then pop {pc} returns. The byte
-    is still in r0 at the call. off_810C538 is followed by three words: sub_810C544+1, sub_810C604+1,
-    sub_810C686+1. off_810C6F0 refers to this function.'
+  detail: 'ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0] with r1 = off_810C538, and no shift or compare
+    in between. mov lr, pc; bx r1 calls the loaded pointer, then pop {pc} returns. The byte is still in r0 at the
+    call. off_810C538 is followed by three words: sub_810C544+1, sub_810C604+1, sub_810C686+1. off_810C6F0 refers
+    to this function.'
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: ldrb reads the byte at r7, then ldr r1, [r1,r0] indexes the table with no shift, followed by
-    mov lr, pc and bx r1. There is no compare before the load.
+  detail: ldrb reads the byte at r7, then ldr r1, [r1,r0] indexes the table with no shift, followed by mov lr, pc
+    and bx r1. There is no compare before the load.
   refs:
   - cport/src/game/dat31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C524' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The table has three words, so the in range offsets are 0, 4 and 8. That the byte is really a
-    hit element, as the C comment says, is not shown; it acts here as a handler selector.
+  detail: The table has three words, so the in range offsets are 0, 4 and 8. That the byte is really a hit element,
+    as the C comment says, is not shown; it acts here as a handler selector.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: off_810C6F0, described as a table of battle object state and update routines, refers to this
-    function.
+  detail: off_810C6F0, described as a table of battle object state and update routines, refers to this function.
   refs:
   - cport/src/game/dat31.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_810C524
-  result: 3 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2 3 4 191 192
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -94,8 +92,8 @@ evidence:
     then: calls(sub_810C686) >= 1
     round: 1
 open_questions:
-- The code does not show what the byte means beyond selecting the handler, despite its HitElement label.
-  It also does not show what the three handlers do.
+- The code does not show what the byte means beyond selecting the handler, despite its HitElement label. It also
+  does not show what the three handlers do.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -128,10 +126,10 @@ changes:
   where: bn6f 371889eb
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_callAttackHandlerByVarsByte_810C524. Reads the attack vars byte
-    labelled HitElement, uses it unscaled as a byte offset into the pointer table off_810C538 (sub_810C544,
-    sub_810C604, sub_810C686), and calls the loaded entry with no bounds check.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_callAttackHandlerByVarsByte_810C524. Reads the attack vars byte labelled HitElement,
+    uses it unscaled as a byte offset into the pointer table off_810C538 (sub_810C544, sub_810C604, sub_810C686),
+    and calls the loaded entry with no bounds check.'
   where: recomp
   tool: tools/func_claims.py promote
 - date: '2026-12-24'
@@ -142,5 +140,9 @@ changes:
   what: rename sub_810C524 -> battle_callAttackHandlerByVarsByte_810C524
   where: bn6f 0d4a41e3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 459ec84d
+  tool: tools/symdoc.py
 previous_names:
 - sub_810C524

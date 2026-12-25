@@ -3855,7 +3855,7 @@ Next chatbox_printPendingChars_8127718(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8127760 ── */
+/* ── chatbox_storeTableValueForKey_8127760 ── */
 /* Copy the value for this ID, using the first entry as a fallback. */
 void store_value_for_id(u32 id, SubMenu *dest) {
     u32 entry = A_unk_2024394;
@@ -3872,7 +3872,7 @@ void store_value_for_id(u32 id, SubMenu *dest) {
     ST16((u32)(uintptr_t)dest + 0x50 + (id - 0x40) * 2, value);
 }
 
-Next sub_8127760(void) {
+Next chatbox_storeTableValueForKey_8127760(void) {
     store_value_for_id(R0, G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
@@ -10272,7 +10272,7 @@ Next battleObj_setCanceledPose_81298D4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81298F8 ── */
+/* ── battle_setStateBytesIf812B318Zero_81298F8 ── */
 Result_812B318 process_dealloc_slots(u32 slot_count, BattleObject *entity_base, u32 r3_in);
 
 enum {
@@ -10299,8 +10299,8 @@ void finish_chip_anim_and_reset_state(SubMenu *battleObject) {
     battleObject->RowIndexPrev = 0;
 }
 
-/* sub_81298F8(r5 = submenu) -> no results; r5 is preserved. */
-Next sub_81298F8(void) {
+/* battle_setStateBytesIf812B318Zero_81298F8(r5 = submenu) -> no results; r5 is preserved. */
+Next battle_setStateBytesIf812B318Zero_81298F8(void) {
     finish_chip_anim_and_reset_state(G(SubMenu, R5));
     RETURN_TO_CALLER();
 }
@@ -10612,7 +10612,7 @@ Next battleObject_handleSubMenuInput_81299B0(void) {
 }
 
 /* ── battle_callSub81298F8_8129A20 ── */
-/* Typed function for sub_81298F8 (battleObject_resetPoseAfterChipAnim_81298F8). */
+/* Typed function for battle_setStateBytesIf812B318Zero_81298F8 (battleObject_resetPoseAfterChipAnim_81298F8). */
 void finish_chip_anim_and_reset_state(SubMenu *battleObject);
 
 /* Forwards the battle object to the pose reset after its chip animation.
@@ -14605,12 +14605,12 @@ Next chatbox_checkMaskPollInputs_812AEFC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812AF14 ── */
+/* ── commMenu_nullsub_812AF14 ── */
 /* This stub does nothing. */
 static void noop_812AF14(void) {
 }
 
-Next sub_812AF14(void) {
+Next commMenu_nullsub_812AF14(void) {
     noop_812AF14();
     RETURN_TO_CALLER();
 }
@@ -16320,7 +16320,7 @@ Next beastLinkGate_reinitScene_812B708(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812B758 ── */
+/* ── beastLinkGate_splitWord44_812B758 ── */
 
 /* Split the packed field into its low byte and upper 24 bits. */
 PackedValueParts unpack_object_field(Rec_unpack_object_field_object *object) {
@@ -16328,7 +16328,7 @@ PackedValueParts unpack_object_field(Rec_unpack_object_field_object *object) {
     return (PackedValueParts){ packed, packed >> 8 };
 }
 
-Next sub_812B758(void) {
+Next beastLinkGate_splitWord44_812B758(void) {
     PackedValueParts parts = unpack_object_field(G(Rec_unpack_object_field_object, R5));
     RETURN_TO_CALLER();
 }

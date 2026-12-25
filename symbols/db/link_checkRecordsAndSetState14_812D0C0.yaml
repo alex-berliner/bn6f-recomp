@@ -1,0 +1,97 @@
+name: link_checkRecordsAndSetState14_812D0C0
+address: '0x0812D0C0'
+kind: function
+status: probable
+summary: 'Proposed name: link_checkRecordsAndSetState14_812D0C0. Sets r5+0x10 to 0x13 and runs the link
+  mode handler (4: go to text state 0x1C; 1: return). Otherwise, if result bit 0x10 is clear, writes r5+0x26
+  and 0x800 to the camera fields +8 and +0xA. If bit 8 is clear, two 0x10-byte records both match eLinkState
+  and the chatbox flag 8 test is nonzero, it calls chatbox_8040818, starts a screen fade, sets state r5+2
+  to 0x14, clears r5+3 and r5+0x14, and sets the camera pair to 0 and 0xDC.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812D0C0 sits at 0x0812D0C0 in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812D0C0::?' bn6f/data/dat33.s
+  result: 'definition and lines around it: thumb_func_end sub_812CFD4 /  / thumb_local_start / sub_812D0C0::
+    / push {r4-r7,lr} / mov r0, #0x13'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812C2EC, locret_812D162.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D0C0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: With bit 0x10 clear, the halfword at r5+0x26 goes to +8 and 0x800 to +0xA of the pointer from
+    camera_copyLinkStateToEnd. The pointer from sub_81323B0 (0xFFFFFFFF returns early) is looped over
+    twice in steps of 0x10. Word +4 must equal eLinkState+0x1C and halfword +2 must equal eLinkState+0xA.
+    After chatbox_mask_eFlags2009F38(8) returns nonzero, 0 goes to r5+0x26 and camera +8, and 0xDC goes
+    to r5+0x2A and camera +0xA.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: mov r0,#0x13; strb r0,[r5,#0x10]; bl link_dispatchModeHandler_803EAE4; then cmp r0,#4 and cmp
+    r0,#1 branch out. With bit 0x10 clear, the pointer from camera_copyLinkStateToEnd gets the halfword
+    r5+0x26 at +8 and 0x800 at +0xA. The loop compares word +4 with eLinkState+0x1C and halfword +2 with
+    eLinkState+0xA for the records at r4 and r4+0x10, where r4 comes from sub_81323B0. A return of 0xFFFFFFFF
+    or any mismatch exits. On success it calls SetScreenFade(0xC, 0x10), writes 0x14 to r5+2 and 0 to
+    r5+3 and r5+0x14, writes 0 to r5+0x26 and camera +8, and writes 0xDC to r5+0x2A and camera +0xA.
+  refs:
+  - cport/src/game/dat33.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The code stores 0x13 at r5+0x10, calls the handler and branches on 4 and 1. It then tests bits
+    0x10 and 8 of the result.
+  refs:
+  - cport/src/game/dat33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D0C0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The loop compares word +4 with eLinkState+0x1C and halfword +2 with eLinkState+0xA for two records,
+    and any mismatch exits. On a match and a nonzero flag test it calls SetScreenFade(0xC, 0x10) and stores
+    0x14 at r5+2.
+  refs:
+  - cport/src/game/dat33.c
+open_questions:
+- The context does not show what the compared record fields hold, what the handler result bits mean, or
+  what state 0x14 does.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812D0C0 -> link_checkRecordsAndSetState14_812D0C0
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Writes 0x13 to r5+0x10 and runs the link
+  mode handler (result 4 calls t4_transitionToTextState1C, 1 just returns). Otherwise it updates the camera
+  fields if bit 0x10 is clear, and, if bit 8 is clear, checks two 0x10-byte records against eLinkState;
+  when both match and chatbox flag 8 test is nonzero, it calls chatbox_8040818 and SetScreenFade(0xC,
+  0x10), sets r5+2 to 0x14, clears r5+3 and r5+0x14, and sets the camera pair to 0 and 0xDC.'
+previous_names:
+- sub_812D0C0

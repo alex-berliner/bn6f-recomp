@@ -1,0 +1,85 @@
+name: chatbox_runScript41AndSetState30_812F000
+address: '0x0812F000'
+kind: function
+status: probable
+summary: 'Proposed name: chatbox_runScript41AndSetState30_812F000. Stores r0 in r5+0x1F, sets the state
+  byte r5+2 to 0x30, runs script 0x41 of eTextScript201BA20, then sets the halfword r5+0x28 to 0xF0.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812F000 sits at 0x0812F000 in bn6f/data/dat35.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat35.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812F000::?' bn6f/data/dat35.s
+  result: 'definition and lines around it: thumb_func_end sub_812EFE4 /  / thumb_func_start sub_812F000
+    / sub_812F000:: / push {lr} / strb r0, [r5,#0x1f]'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 7 reference lines name it, from loc_812DCE8, loc_812DDDE, loc_812DEF8, loc_812DF8E, loc_812E082,
+    loc_812E250.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F000' bn6f | grep -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/data/dat34.s, bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'strb r0, [r5,#0x1f]; mov r0, #0x30; strb r0, [r5,#2]; mov r0, #0x41; bl chatbox_runScript_803FD9C_on_eTextScript201BA20;
+    mov r0, #0xf0; strh r0, [r5,#0x28]. sub_812F094 uses the byte at r5+2 as a byte offset into off_812F0C0,
+    where offset 0x30 is sub_812F7C8. sub_812F094 is referred to by the comm-menu dispatcher HandleCommMenu81291E8.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: strb r0,[r5,#0x1f], then mov r0,#0x30 and strb r0,[r5,#2]. mov r0,#0x41 and bl chatbox_runScript_803FD9C_on_eTextScript201BA20,
+    then mov r0,#0xf0 and strh r0,[r5,#0x28].
+  refs:
+  - cport/src/game/dat35.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly does exactly these four steps in this order, with no branches. The C matches it.
+  refs:
+  - cport/src/game/dat35.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812F000' bn6f | grep -v '// symdb:'
+  result: '9 lines in 2 files: bn6f/data/dat34.s, bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: sub_812E898 counts down r5+0x28 and then copies r5+0x1F to r5+2. If it works on the same r5
+    struct, r0 is the state to enter after the wait.
+  refs:
+  - cport/src/game/dat35.c
+open_questions:
+- The context does not show which menu or screen owns the r5 struct, what script 0x41 says, or how the
+  value at +0x28 is used.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812F000 -> chatbox_runScript41AndSetState30_812F000
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Stores the incoming r0 at r5+0x1F, sets
+  the state byte at r5+2 to 0x30, runs script 0x41 of text archive eTextScript201BA20, and sets the halfword
+  at r5+0x28 to 0xF0.'
+previous_names:
+- sub_812F000

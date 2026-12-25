@@ -936,11 +936,11 @@ static inline call_e_compareLinkStates_result_sub_812C5D0 call_e_compareLinkStat
 }
 
 typedef struct { u32 r0, r1, r2, r3; bool z, n, c, v; } call_sub_812D204_result;
-/* register form: generated wrapper: sub_812D204 has no typed C interface yet */
+/* register form: generated wrapper: link_initState10FromTwoHalfwords_812D204 has no typed C interface yet */
 static inline call_sub_812D204_result call_sub_812D204(u32 r4, SubMenu *r5) {
     R4 = r4;
     R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sub_812D204);
+    GUEST_CALL(link_initState10FromTwoHalfwords_812D204);
     return (call_sub_812D204_result){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -1188,7 +1188,7 @@ Next sub_812C5D0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812C708 ── */
+/* ── link_stepCheckTwoRecords812C708 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812C708;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -1374,7 +1374,7 @@ static LinkStepResult run_link_step(u32 r3, u32 r4, SubMenu *object, u32 r6,
     return result;
 }
 
-Next sub_812C708(void) {
+Next link_stepCheckTwoRecords812C708(void) {
     u32 savedR4 = R4;   /* callees are given their own r4; the caller's is restored */
     LinkStepResult result = run_link_step(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = result.r0, R1 = result.r1;
@@ -1385,7 +1385,7 @@ Next sub_812C708(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812C7B4 ── */
+/* ── link_waitRecordThenShowChipPack_812C7B4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r10; } call_menu_moveCursorUpDown_811FA22_result;
 /* register form: generated wrapper: menu_moveCursorUpDown_811FA22 has no typed C interface yet */
@@ -1653,7 +1653,7 @@ static LinkMenuResult_sub_812C7B4 update_link_chip_pack_menu(
                            4, scroll.c, scroll.v);
 }
 
-Next sub_812C7B4(void) {
+Next link_waitRecordThenShowChipPack_812C7B4(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     LinkMenuResult_sub_812C7B4 result = update_link_chip_pack_menu(
         G(SubMenu, R5), R6, R7, R8, R9, R11, R12);
@@ -2127,7 +2127,7 @@ Next link_updateChoiceInput_812C884(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812CA68 ── */
+/* ── dispatchByR5Byte3_812CA68 ── */
 typedef struct { u32 value, field, expected, matchMask; u32 compareLeft, compareRight; u32 flagValue; } SubMenuHandlerResult;
 
 ChipPackLinkResult update_chip_pack_link(u32 dispatchArg, u32 context, SubMenu *screen, u32 linkArg, u32 arg8, u32 arg9, u32 arg11, u32 arg12);
@@ -2175,7 +2175,7 @@ static SubMenuHandlerResult dispatch_object_state(u32 dispatchArg, u32 context, 
     return result;
 }
 
-Next sub_812CA68(void) {
+Next dispatchByR5Byte3_812CA68(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     SubMenuHandlerResult result = dispatch_object_state(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = result.value, R1 = result.field, R2 = result.expected, R3 = result.matchMask;
@@ -2477,7 +2477,7 @@ Next sub_812CA84(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812CB74 ── */
+/* ── link_updateState13CheckRecords_812CB74 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812CB74;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -2700,7 +2700,7 @@ LinkUpdateResult_sub_812CB74 update_link_exchange_sub_812CB74(u32 modeArg, u32 c
                              0, copy.c, copy.v);
 }
 
-Next sub_812CB74(void) {
+Next link_updateState13CheckRecords_812CB74(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     LinkUpdateResult_sub_812CB74 result =
         update_link_exchange_sub_812CB74(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
@@ -2712,7 +2712,7 @@ Next sub_812CB74(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812CC44 ── */
+/* ── link_updateState19SlideSprites_812CC44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812CC44;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -2813,7 +2813,7 @@ static inline call_t4_transitionToTextState1C_result_sub_812CC44 call_t4_transit
     return (call_t4_transitionToTextState1C_result_sub_812CC44){ R0, R1, R2, R3, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* Values sub_812CC44 leaves in r0-r3 and the flags. N/Z come from nzValue, C/V from CMP cmpA, cmpB. */
+/* Values link_updateState19SlideSprites_812CC44 leaves in r0-r3 and the flags. N/Z come from nzValue, C/V from CMP cmpA, cmpB. */
 typedef struct {
     u32 r0, r1, r2, r3;
     u32 cmpA, cmpB;
@@ -2993,8 +2993,8 @@ static LinkWaitResult update_link_wait(u32 r3, u32 r4, SubMenu *object, u32 r6,
     return check_both_players_ready(object);
 }
 
-/* sub_812CC44(r5 = object) -> r0-r3, flags */
-Next sub_812CC44(void) {
+/* link_updateState19SlideSprites_812CC44(r5 = object) -> r0-r3, flags */
+Next link_updateState19SlideSprites_812CC44(void) {
     LinkWaitResult result = update_link_wait(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = result.r0;
     R1 = result.r1;
@@ -3032,7 +3032,7 @@ Next submenu_dispatchSubState_812CD88(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812CDAC ── */
+/* ── chip_takeAndGivePackedChips_812CDAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r3, r4, r7; } call_TakeChips_result;
 /* register form: generated wrapper: TakeChips has no typed C interface yet */
@@ -3136,8 +3136,8 @@ static u32 apply_chip_slots_and_notify(Rec_apply_chip_slots_and_notify_obj *obj,
     return CHIP_STATE_DONE;
 }
 
-/* sub_812CDAC: r5 = battle object; r8, r9, r11, r12 pass through unchanged. Returns r0 = 8. */
-Next sub_812CDAC(void) {
+/* chip_takeAndGivePackedChips_812CDAC: r5 = battle object; r8, r9, r11, r12 pass through unchanged. Returns r0 = 8. */
+Next chip_takeAndGivePackedChips_812CDAC(void) {
     R0 = apply_chip_slots_and_notify(G(Rec_apply_chip_slots_and_notify_obj, R5), R8, R9, R11, R12);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -3540,16 +3540,16 @@ Next battle_initSceneAfterFade_812CEA4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812CEEC ── */
+/* ── nullsub_812CEEC ── */
 static void do_nothing(void) {
 }
 
-Next sub_812CEEC(void) {
+Next nullsub_812CEEC(void) {
     do_nothing();
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812CEF0 ── */
+/* ── link_compareRecordsStep_812CEF0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812CEF0;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -3765,7 +3765,7 @@ static void update_chip_pack_screen(u32 dispatchArg, u32 context, SubMenu *menu,
     call_submenu_drawScreenElement_sub_812CEF0();
 }
 
-Next sub_812CEF0(void) {
+Next link_compareRecordsStep_812CEF0(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7, savedLR = LR;
     update_chip_pack_screen(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R4 = saved4;
@@ -3776,7 +3776,7 @@ Next sub_812CEF0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812CFD4 ── */
+/* ── link_checkRecordsSetState1C_812CFD4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812CFD4;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -4025,12 +4025,12 @@ static void update_link_menu(u32 modeArg, u32 context, u32 menu,
     }
 }
 
-Next sub_812CFD4(void) {
+Next link_checkRecordsSetState1C_812CFD4(void) {
     update_link_menu(R3, R4, R5, R6, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812D0C0 ── */
+/* ── link_checkRecordsAndSetState14_812D0C0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812D0C0;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -4256,7 +4256,7 @@ static LinkCheckResult update_link_check(u32 arg3, u32 context, SubMenu *state,
     return result;
 }
 
-Next sub_812D0C0(void) {
+Next link_checkRecordsAndSetState14_812D0C0(void) {
     LinkCheckResult result = update_link_check(R3, R4, G(SubMenu, R5), R6, R8, R9, R11, R12);
     R0 = result.value;
     R1 = result.field;
@@ -4267,7 +4267,7 @@ Next sub_812D0C0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812D164 ── */
+/* ── link_runModeThenAdvanceStateAndDraw_812D164 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_link_dispatchModeHandler_803EAE4_result_sub_812D164;
 /* register form: generated wrapper: link_dispatchModeHandler_803EAE4 has no typed C interface yet */
@@ -4449,7 +4449,7 @@ static TextUpdateResult update_link_battle_text(u32 r3, u32 r4, u32 r6, u32 r8, 
     return result;
 }
 
-Next sub_812D164(void) {
+Next link_runModeThenAdvanceStateAndDraw_812D164(void) {
     TextUpdateResult result = update_link_battle_text(R3, R4, R6, R8, R9, R11, R12);
     R0 = result.r0;
     R1 = result.r1;
@@ -4457,7 +4457,7 @@ Next sub_812D164(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812D204 ── */
+/* ── link_initState10FromTwoHalfwords_812D204 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r7; } call_sub_803DD60_result;
 /* register form: generated wrapper: link_checkModeByteOrStateBits_803DD60 has no typed C interface yet */
@@ -4595,8 +4595,8 @@ static SetupResult setup_camera_move(Rec_setup_camera_move_records *records, Sub
     return result;
 }
 
-/* sub_812D204(r4 = records, r5 = object) -> r0, r1, nz (r2, r3, c, v, lr are left by the callees) */
-Next sub_812D204(void) {
+/* link_initState10FromTwoHalfwords_812D204(r4 = records, r5 = object) -> r0, r1, nz (r2, r3, c, v, lr are left by the callees) */
+Next link_initState10FromTwoHalfwords_812D204(void) {
     SetupResult result = setup_camera_move(G(Rec_setup_camera_move_records, R4), G(SubMenu, R5));
     R0 = result.r0;
     R1 = result.r1;

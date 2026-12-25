@@ -1,0 +1,86 @@
+name: rfu_mergeBitsAndCheckRequiredMask_8148B80
+address: '0x08148B80'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_mergeBitsAndCheckRequiredMask_8148B80. ORs (byte_200FE03 << 1) into byte_20101D0.
+  If the result has every bit that is set in byte_2010292, writes 0 to byte_2010270 and eRfuLinkFlags;
+  otherwise writes 1 to byte_2010270.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only listed caller is sub_8148738, which is unnamed, so the calling context is thin. The
+    rfu_ prefix follows the wireless link functions it touches.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148B80|rfu_updateLinkReadyFlag_8148B80'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It shifts a byte from eStruct200FE00 left by one and ORs it into byte_20101D0. It then masks
+    that result against byte_2010290[2] and compares. When every masked bit matches, it clears byte_2010270
+    and eRfuLinkFlags. Otherwise it sets byte_2010270 to 1.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb from eStruct200FE00+3, lsl #1, orr with byte_20101D0, then strb back to byte_20101D0.
+    When (merged & byte_2010292) == byte_2010292 it stores 0 to byte_2010270 and eRfuLinkFlags. Otherwise
+    it stores 1 to byte_2010270 and leaves eRfuLinkFlags unchanged.'
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: 'ldrb from eStruct200FE00+3, lsl #1, orr with byte_20101D0, then strb back to byte_20101D0.
+    and r0,r1 / cmp r0,r1 tests the result against byte_2010292. The equal path stores 0 to byte_2010270
+    and eRfuLinkFlags, and loc_8148BBC stores 1 to byte_2010270. Its one listed caller is rfu_handleLinkEventCode_8148738.'
+  refs:
+  - cport/src/game/libs.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: It loads byte_200FE03, shifts it left by 1, ORs it with byte_20101D0 and stores the result back.
+  refs:
+  - cport/src/game/libs.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8148B80' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: It compares (result AND byte_2010292) with byte_2010292. On a match it zeroes byte_2010270 and
+    eRfuLinkFlags, and otherwise it stores 1 in byte_2010270.
+  refs:
+  - cport/src/game/libs.c
+open_questions:
+- What the individual bits stand for and what byte_2010270 signals are not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8148B80 -> rfu_mergeBitsAndCheckRequiredMask_8148B80
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Merges a link status bit into a shared byte,
+  then sets or clears the link-ready flag depending on whether all required bits are set.
+
+  Earlier reading by a model, judged not quite right: ORs byte_200FE03 shifted left by 1 into byte_20101D0;
+  if the result has every bit of byte_2010292, clears byte_2010270 and eRfuLinkFlags, otherwise sets byte_2010270
+  to 1.'
+previous_names:
+- sub_8148B80

@@ -1221,27 +1221,27 @@ Next timer_IsEnabled_8144CE0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8144CEC ── */
+/* ── getByte200F489_8144CEC ── */
 /* Read the timer-enable byte at eTimerEnable200F460 + 0x29.
  * Returns the byte; the original leaves it in r0. */
 static u32 read_timer_enable_flag_sub_8144CEC(void) {
     return eTimerEnable200F460.unk_29;
 }
 
-/* sub_8144CEC(void) -> r0 = timer enable flag byte */
-Next sub_8144CEC(void) {
+/* getByte200F489_8144CEC(void) -> r0 = timer enable flag byte */
+Next getByte200F489_8144CEC(void) {
     R0 = read_timer_enable_flag_sub_8144CEC();
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8144CF8 ── */
+/* ── setByte200F454_8144CF8 ── */
 /* Store the low byte of the argument at byte_200F454 (the original's strb r0, [r1]). */
 static void store_byte_200F454(u8 value) {
     byte_200F454 = value;
 }
 
-/* sub_8144CF8(r0 = value) -> no results; r1 is scratch and left as the address. */
-Next sub_8144CF8(void) {
+/* setByte200F454_8144CF8(r0 = value) -> no results; r1 is scratch and left as the address. */
+Next setByte200F454_8144CF8(void) {
     store_byte_200F454((u8)R0);
     RETURN_TO_CALLER();
 }
@@ -5356,7 +5356,7 @@ Next get_lookupEntryField15Ptr(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81466E4 ── */
+/* ── ow_getEntryPtr2009750_81466E4 ── */
 /* Size in bytes of one entry of the table at unk_2009750. */
 enum { TABLE_2009750_ENTRY_SIZE = 8 };
 
@@ -5367,8 +5367,8 @@ u32 table_entry_address_sub_81466E4(u32 index) {
     return A_unk_2009750 + byte_index * TABLE_2009750_ENTRY_SIZE;
 }
 
-/* sub_81466E4(r0 = index) -> r0 = table entry address */
-Next sub_81466E4(void) {
+/* ow_getEntryPtr2009750_81466E4(r0 = index) -> r0 = table entry address */
+Next ow_getEntryPtr2009750_81466E4(void) {
     R0 = table_entry_address_sub_81466E4(R0);
     RETURN_TO_CALLER();
 }
@@ -5674,7 +5674,7 @@ Next clearDualTables(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8146888 ── */
+/* ── rfu_trySetByte20103E4_8146888 ── */
 enum {
     RFU_FIRST_ACCEPTING_MODE = 9,     /* first of the three modes that take a request */
     RFU_LAST_ACCEPTING_MODE_INDEX = 2,
@@ -5709,7 +5709,7 @@ RfuModeRequestResult latch_mode_request(u8 request) {
     return result;
 }
 
-Next sub_8146888(void) {
+Next rfu_trySetByte20103E4_8146888(void) {
     RfuModeRequestResult result = latch_mode_request(R0);
     R0 = result.status;
     R2 = result.request;
@@ -5717,14 +5717,14 @@ Next sub_8146888(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81468BC ── */
+/* ── link_getByte2010293_81468BC ── */
 /* Reads the byte at 0x02010293, which is offset 3 into the block at 0x02010290. Returns it zero-extended. */
 static u8 read_byte_2010293(void) {
     return byte_2010290.unk_03;
 }
 
-/* sub_81468BC(void) -> r0 = byte at 0x02010293 */
-Next sub_81468BC(void) {
+/* link_getByte2010293_81468BC(void) -> r0 = byte at 0x02010293 */
+Next link_getByte2010293_81468BC(void) {
     R0 = read_byte_2010293();
     RETURN_TO_CALLER();
 }
@@ -5745,7 +5745,7 @@ Next chatbox_getTextStateEntryPtr(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81468E0 ── */
+/* ── get13ByteEntryPtr_20102E0_81468E0 ── */
 enum {
     RECORD_SIZE = 13 /* bytes per record in the table at unk_20102E0 */
 };
@@ -5757,8 +5757,8 @@ static u32 record_address(u32 index) {
     return A_unk_20102E0 + slot * RECORD_SIZE;
 }
 
-/* sub_81468E0(r0 = index) -> r0 = record address */
-Next sub_81468E0(void) {
+/* get13ByteEntryPtr_20102E0_81468E0(r0 = index) -> r0 = record address */
+Next get13ByteEntryPtr_20102E0_81468E0(void) {
     R0 = record_address(R0);
     RETURN_TO_CALLER();
 }
@@ -5928,10 +5928,10 @@ Next getRfuGlobalStatePtr(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81469A8 ── */
+/* ── mem_copy11BytesToUnk2010150_81469A8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void copy_bytes_sub_8146A48(u8 *src, u8 *dst, u8 count);
-/* generated wrapper: sub_8146A48 calls its typed function copy_bytes_sub_8146A48 directly (C values, no guest registers) */
+/* generated wrapper: mem_copyBytesU8Count_8146A48 calls its typed function copy_bytes_sub_8146A48 directly (C values, no guest registers) */
 static inline void call_sub_8146A48(u8 *src, u8 *dst, u32 count) {
     copy_bytes_sub_8146A48(src, dst, (u8)count);
 }
@@ -5948,17 +5948,17 @@ static u32 forward_to_sub_8146A48(u8 *src, u8 *dst, u32 return_addr) {
     return return_addr;
 }
 
-/* sub_81469A8(r0 = source buffer, lr = return address) -> returns to the saved lr */
-Next sub_81469A8(void) {
+/* mem_copy11BytesToUnk2010150_81469A8(r0 = source buffer, lr = return address) -> returns to the saved lr */
+Next mem_copy11BytesToUnk2010150_81469A8(void) {
     R0 = forward_to_sub_8146A48(G(u8, R0), G(u8, A_unk_2010150), LR);
     LR = R0;
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81469BC ── */
+/* ── rfu_copy11BytesAndHalfwordTo2010150_81469BC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void copy_bytes_sub_8146A48(u8 *src, u8 *dst, u8 count);
-/* generated wrapper: sub_8146A48 calls its typed function copy_bytes_sub_8146A48 directly (C values, no guest registers) */
+/* generated wrapper: mem_copyBytesU8Count_8146A48 calls its typed function copy_bytes_sub_8146A48 directly (C values, no guest registers) */
 static inline void call_sub_8146A48_sub_81469BC(u8 *src, u8 *dst, u32 count) {
     copy_bytes_sub_8146A48(src, dst, (u8)count);
 }
@@ -5976,8 +5976,8 @@ void store_value_bytes(u8 *src, u32 value) {
     byte_201015C = (value >> 8) & 0xFF;
 }
 
-/* sub_81469BC(r0 = source buffer, r1 = value) */
-Next sub_81469BC(void) {
+/* rfu_copy11BytesAndHalfwordTo2010150_81469BC(r0 = source buffer, r1 = value) */
+Next rfu_copy11BytesAndHalfwordTo2010150_81469BC(void) {
     store_value_bytes(G(u8, R0), R1);
     RETURN_TO_CALLER();
 }
@@ -6066,7 +6066,7 @@ Next t3_compareBytes(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8146A48 ── */
+/* ── mem_copyBytesU8Count_8146A48 ── */
 /* Copy `count` bytes from `src` to `dst`, one byte at a time, front to back.
  * A count of 0 copies nothing. The original pops r4 back off the stack,
  * so the caller's r4 is preserved. */
@@ -6075,8 +6075,8 @@ void copy_bytes_sub_8146A48(u8 *src, u8 *dst, u8 count) {
         dst[i] = src[i];
 }
 
-/* sub_8146A48(r0 = src, r1 = dst, r2 = count); r4 preserved, flags clobbered */
-Next sub_8146A48(void) {
+/* mem_copyBytesU8Count_8146A48(r0 = src, r1 = dst, r2 = count); r4 preserved, flags clobbered */
+Next mem_copyBytesU8Count_8146A48(void) {
     copy_bytes_sub_8146A48(G(u8, R0), G(u8, R1), (u8)R2);
     RETURN_TO_CALLER();
 }
@@ -6110,15 +6110,15 @@ Next rfu_clearSlotBuffer(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8146B64 ── */
+/* ── getByte2010480_8146B64 ── */
 /* Returns the byte at EWRAM 0x02010480 (zero-extended, as ldrb does).
  * The game-state meaning of this byte is not known yet, so it is named by address. */
 static u8 read_byte_2010480(void) {
     return byte_2010480;
 }
 
-/* sub_8146B64(lr) -> r0 = byte at 0x02010480 */
-Next sub_8146B64(void) {
+/* getByte2010480_8146B64(lr) -> r0 = byte at 0x02010480 */
+Next getByte2010480_8146B64(void) {
     R0 = read_byte_2010480();
     RETURN_TO_CALLER();
 }
@@ -6510,7 +6510,7 @@ Next rfu_testAndSetByte200AF82_8146D20(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8146D40 ── */
+/* ── rfu_setSlotRecvBuffers_8146D40 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10; } call_rfu_clearSlot_result_sub_8146D40;
 /* register form: generated wrapper: rfu_clearSlot has no typed C interface yet */
@@ -6563,9 +6563,9 @@ u32 arm_recv_buffers(Rec_arm_recv_buffers_ctx *ctx) {
     return 0;
 }
 
-/* sub_8146D40(r0 = rfu context) -> r0 = 1 on a failed arm, else 0.
+/* rfu_setSlotRecvBuffers_8146D40(r0 = rfu context) -> r0 = 1 on a failed arm, else 0.
  * Flags: C set and V clear on every path, as in the original's final compare. */
-Next sub_8146D40(void) {
+Next rfu_setSlotRecvBuffers_8146D40(void) {
     u32 result = arm_recv_buffers(G(Rec_arm_recv_buffers_ctx, R0));
     R0 = result;
     SET_FLAGS_CMP(result, 0);
@@ -9451,7 +9451,7 @@ void init_link_hardware(void) {
     ST16(A_unk_2010350 + 2, 0);
 
     call_zeroFill_813D960_sub_8147F98();
-    call_rfu_initREQ_sub_8147F98(A_rfu_handleLinkCommand + 1, A_sub_8148208 + 1);
+    call_rfu_initREQ_sub_8147F98(A_rfu_handleLinkCommand + 1, A_rfu_callRecvData_8148208 + 1);
 
     /* Timer2: clear the counter, then start it with control value 0x83. */
     ST16(A_Timer2Counter_Reload, 0);
@@ -9741,7 +9741,7 @@ Next rfu_handleLinkCommand(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8148208 ── */
+/* ── rfu_callRecvData_8148208 ── */
 AddOperands_rfu_REQ_recvData request_recv_data(u32 r7, u32 r8, u32 r9, u32 r11, u32 r12);
 
 /* Ask the wireless adapter for the data it has received (librfu REQ_recvData).
@@ -9753,8 +9753,8 @@ static AddOperands_rfu_REQ_recvData request_received_data(u32 held_first, u32 he
     return request_recv_data(held_first, held_second, held_third, held_fourth, held_fifth);
 }
 
-/* sub_8148208() -> r0 = caller's return address */
-Next sub_8148208(void) {
+/* rfu_callRecvData_8148208() -> r0 = caller's return address */
+Next rfu_callRecvData_8148208(void) {
     u32 return_address = LR;
     AddOperands_rfu_REQ_recvData flag_operands_sub_8148208 = request_received_data(R7, R8, R9, R11, R12);
     SET_FLAGS_ADD(flag_operands_sub_8148208.a, flag_operands_sub_8148208.b);
@@ -10051,7 +10051,7 @@ Next rfu_startLinkTransfer(void) {
 /* ── rfu_handleLinkEventCode_8148738 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void update_rfu_link_state(void);
-/* generated wrapper: sub_8148B80 calls its typed function update_rfu_link_state directly (C values, no guest registers) */
+/* generated wrapper: rfu_mergeBitsAndCheckRequiredMask_8148B80 calls its typed function update_rfu_link_state directly (C values, no guest registers) */
 static inline void call_sub_8148B80(void) {
     update_rfu_link_state();
 }
@@ -10644,7 +10644,7 @@ Next rfu_buildAndQueueSlotBlock_8148A80(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8148B80 ── */
+/* ── rfu_mergeBitsAndCheckRequiredMask_8148B80 ── */
 /* Fold the link-state bits from byte_200FE03 into the pending byte at byte_20101D0.
  * If every bit in byte_2010292 is now set, clear the link flags; otherwise mark the link as pending. */
 void update_rfu_link_state(void) {
@@ -10661,8 +10661,8 @@ void update_rfu_link_state(void) {
     }
 }
 
-/* sub_8148B80(lr) -> no outputs */
-Next sub_8148B80(void) {
+/* rfu_mergeBitsAndCheckRequiredMask_8148B80(lr) -> no outputs */
+Next rfu_mergeBitsAndCheckRequiredMask_8148B80(void) {
     update_rfu_link_state();
     RETURN_TO_CALLER();
 }
@@ -23253,7 +23253,7 @@ Next sub_814E9F0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814EA24 ── */
+/* ── sound_continueSongIfCurrent_814EA24 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void mplay_continue(Rec_mplay_continue_player *player);
 /* generated wrapper: sound_m4aMPlayContinue calls its typed function mplay_continue directly (C values, no guest registers) */
@@ -23274,8 +23274,8 @@ static void resume_music_track(u16 trackId) {
         call_sound_m4aMPlayContinue_sub_814EA24(G(Rec_mplay_continue_player, player));
 }
 
-/* sub_814EA24(r0 = track id) -> - */
-Next sub_814EA24(void) {
+/* sound_continueSongIfCurrent_814EA24(r0 = track id) -> - */
+Next sound_continueSongIfCurrent_814EA24(void) {
     resume_music_track((u16)R0);
     RETURN_TO_CALLER();
 }
@@ -25828,7 +25828,7 @@ Next setEntryStateFromFlag(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814FB14 ── */
+/* ── sound_setTrackByte17ByMask_814FB14 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_entry_state_from_flag(Rec_set_entry_state_from_flag_entry *entry);
 /* generated wrapper: setEntryStateFromFlag calls its typed function set_entry_state_from_flag directly (C values, no guest registers) */
@@ -25836,7 +25836,7 @@ static inline void call_setEntryStateFromFlag(Rec_set_entry_state_from_flag_entr
     set_entry_state_from_flag(entry);
 }
 
-/* Table layout used by sub_814FB14 (offsets from the table header pointer). */
+/* Table layout used by sound_setTrackByte17ByMask_814FB14 (offsets from the table header pointer). */
 #define TABLE_SENTINEL_OFF  0x34   /* lock word: SENTINEL when idle, SENTINEL+1 while walking */
 #define TABLE_COUNT_OFF     0x08   /* u8: number of entries */
 #define TABLE_ENTRIES_OFF   0x2C   /* u32: pointer to the first entry */
@@ -25877,13 +25877,13 @@ static void update_flagged_entries(Rec_update_flagged_entries_table *table, u16 
     table->unk_34 = TABLE_SENTINEL;
 }
 
-/* sub_814FB14(r0 = table, r1 = slot mask (16-bit), r2 = value (8-bit)) */
-Next sub_814FB14(void) {
+/* sound_setTrackByte17ByMask_814FB14(r0 = table, r1 = slot mask (16-bit), r2 = value (8-bit)) */
+Next sound_setTrackByte17ByMask_814FB14(void) {
     update_flagged_entries(G(Rec_update_flagged_entries_table, R0), (u16)R1, (u8)R2);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814FB88 ── */
+/* ── sound_setTrackByte19ByMask_814FB88 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void set_entry_state_from_flag(Rec_set_entry_state_from_flag_entry *entry);
 /* generated wrapper: setEntryStateFromFlag calls its typed function set_entry_state_from_flag directly (C values, no guest registers) */
@@ -25943,8 +25943,8 @@ static void update_flagged_entries_sub_814FB88(Sub814FB88Player *player, u16 tra
     player->Ident = MUSIC_PLAYER_IDENT_sub_814FB88;       /* release the player */
 }
 
-/* sub_814FB88(r0 = music player, r1 = track mask (16-bit), r2 = LFO speed (8-bit)) */
-Next sub_814FB88(void) {
+/* sound_setTrackByte19ByMask_814FB88(r0 = music player, r1 = track mask (16-bit), r2 = LFO speed (8-bit)) */
+Next sound_setTrackByte19ByMask_814FB88(void) {
     update_flagged_entries_sub_814FB88(G(Sub814FB88Player, R0), (u16)R1, (u8)R2);
     RETURN_TO_CALLER();
 }
@@ -26021,7 +26021,7 @@ Next sound_callDriverTableEntry0_814FD74(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814FD88 ── */
+/* ── sound_trackCmdReadWordTo28_814FD88 ── */
 /* Music track command: reads the next four stream bytes as one little-endian
  * word, stores it in the track object and moves the stream pointer past them.
  * Returns the stream pointer as it was before advancing. */
@@ -26036,9 +26036,9 @@ static Rec_read_stream_word_stream *read_stream_word(Rec_read_stream_word_object
     return stream;
 }
 
-/* sub_814FD88(r1 = object) -> r0 = return address (LR), r2 = 0xFFFFFF,
+/* sound_trackCmdReadWordTo28_814FD88(r1 = object) -> r0 = return address (LR), r2 = 0xFFFFFF,
  * r3 = advanced stream pointer, flags from ADDS r3, #4. r4 is preserved. */
-Next sub_814FD88(void) {
+Next sound_trackCmdReadWordTo28_814FD88(void) {
     u32 old_stream = (u32)(uintptr_t)read_stream_word(G(Rec_read_stream_word_object, R1));
     SET_FLAGS_ADD(old_stream, 4);
     R0 = LR;
@@ -26047,7 +26047,7 @@ Next sub_814FD88(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814FDD0 ── */
+/* ── sound_copyCommandByteToOffset24_814FDD0 ── */
 /* Reads the byte at the object's stream cursor (+0x40), saves it to +0x24,
  * and advances the cursor by one byte. */
 typedef struct {
@@ -26070,9 +26070,9 @@ static CursorStep read_and_advance_cursor(Rec_read_and_advance_cursor_obj *obj) 
     return step;
 }
 
-/* sub_814FDD0(r1 = object) -> r0 = advanced cursor, r2 = byte read.
+/* sound_copyCommandByteToOffset24_814FDD0(r1 = object) -> r0 = advanced cursor, r2 = byte read.
  * Flags are those of the cursor + 1 addition. */
-Next sub_814FDD0(void) {
+Next sound_copyCommandByteToOffset24_814FDD0(void) {
     CursorStep step = read_and_advance_cursor(G(Rec_read_and_advance_cursor_obj, R1));
     R0 = step.cursor_before + 1;
     R2 = step.value;
@@ -26080,7 +26080,7 @@ Next sub_814FDD0(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814FDE4 ── */
+/* ── sound_trackCmdReadByteTo2C_814FDE4 ── */
 /* Result of stepping a byte cursor: the byte read, and the cursor before and after the increment. */
 typedef struct {
     u8 byte_value;
@@ -26103,7 +26103,7 @@ static CursorStep_sub_814FDE4 read_byte_and_advance(Rec_read_byte_and_advance_ob
 }
 
 /* r1 = object. Returns r0 = advanced cursor, r2 = byte read; flags as from ADDS cursor, #1. */
-Next sub_814FDE4(void) {
+Next sound_trackCmdReadByteTo2C_814FDE4(void) {
     CursorStep_sub_814FDE4 step = read_byte_and_advance(G(Rec_read_byte_and_advance_obj, R1));
     R0 = (u32)(uintptr_t)step.cursor_after;
     R2 = step.byte_value;
@@ -26111,7 +26111,7 @@ Next sub_814FDE4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814FDF8 ── */
+/* ── sound_trackCmdSetByte2D_814FDF8 ── */
 /* Music track of the sound driver: layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x2D];
@@ -26138,8 +26138,8 @@ static SetDecayResult track_cmd_set_decay(MusicTrack_sub_814FDF8 *track) {
     return result;
 }
 
-/* sub_814FDF8(r1 = track) -> r0 = advanced script pointer, r2 = decay field address */
-Next sub_814FDF8(void) {
+/* sound_trackCmdSetByte2D_814FDF8(r1 = track) -> r0 = advanced script pointer, r2 = decay field address */
+Next sound_trackCmdSetByte2D_814FDF8(void) {
     SetDecayResult result = track_cmd_set_decay(G(MusicTrack_sub_814FDF8, R1));
     SET_FLAGS_ADD((u32)(uintptr_t)result.arg, 1);
     R0 = (u32)(uintptr_t)result.arg + 1;
@@ -26147,7 +26147,7 @@ Next sub_814FDF8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814FE0C ── */
+/* ── sound_trackCmdSetByte2E_814FE0C ── */
 /* Music track command: copy the byte at the track's script cursor into the track's
  * byte at +0x2E, then advance the cursor by one byte. */
 
@@ -26167,9 +26167,9 @@ static u8 *copy_cursor_byte_and_advance(Sub814FE0CTrack *track) {
     return cursor;
 }
 
-/* sub_814FE0C(r1 = track) -> r0 = advanced cursor, r2 = &track->unk_2E.
+/* sound_trackCmdSetByte2E_814FE0C(r1 = track) -> r0 = advanced cursor, r2 = &track->unk_2E.
  * Flags are those of ADDS r0, #1 (cursor + 1). */
-Next sub_814FE0C(void) {
+Next sound_trackCmdSetByte2E_814FE0C(void) {
     Sub814FE0CTrack *track = G(Sub814FE0CTrack, R1);
     u8 *cursor = copy_cursor_byte_and_advance(track);
     R0 = (u32)(uintptr_t)(cursor + 1);
@@ -26178,7 +26178,7 @@ Next sub_814FE0C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814FE20 ── */
+/* ── sound_cmdReadByteTo2F_814FE20 ── */
 /* Offset of the track byte that the command sets; the entry point also leaves its address behind. */
 enum { TRACK_BYTE_2F_OFFSET = 0x2F };
 
@@ -26199,8 +26199,8 @@ static u8 *read_cursor_byte(SoundTrack *track) {
     return cursor;
 }
 
-/* sub_814FE20(r1 = track) -> r0 = new script pointer, r2 = byte slot address, flags from pointer + 1 */
-Next sub_814FE20(void) {
+/* sound_cmdReadByteTo2F_814FE20(r1 = track) -> r0 = new script pointer, r2 = byte slot address, flags from pointer + 1 */
+Next sound_cmdReadByteTo2F_814FE20(void) {
     u32 old_cursor = (u32)(uintptr_t)read_cursor_byte(G(SoundTrack, R1));
     R0 = old_cursor + 1;
     R2 = R1 + TRACK_BYTE_2F_OFFSET;
@@ -26248,7 +26248,7 @@ Next readNextStreamByte_814FE40(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814FE4C ── */
+/* ── sound_mplayCmdReadByteToTrack26_814FE4C ── */
 /* Music track, layout as this function uses it. */
 typedef struct {
     u8 pad_00[0x26];
@@ -26278,8 +26278,8 @@ static StreamLatch latch_stream_byte(Sub814FE4CTrack *track) {
     return result;
 }
 
-/* sub_814FE4C(r1 = track) -> r0 = new stream pointer, r2 = latch address; flags from ADDS old_ptr, 1 */
-Next sub_814FE4C(void) {
+/* sound_mplayCmdReadByteToTrack26_814FE4C(r1 = track) -> r0 = new stream pointer, r2 = latch address; flags from ADDS old_ptr, 1 */
+Next sound_mplayCmdReadByteToTrack26_814FE4C(void) {
     StreamLatch latch = latch_stream_byte(G(Sub814FE4CTrack, R1));
     R0 = (u32)(uintptr_t)latch.new_ptr;
     R2 = (u32)(uintptr_t)latch.latch_addr;
@@ -26287,7 +26287,7 @@ Next sub_814FE4C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814FE60 ── */
+/* ── mplay_readCmdByteToTrack27_814FE60 ── */
 /* Read the byte at the object's cursor pointer (obj+0x40), store it to obj+0x27,
  * then advance the cursor by one byte. Returns the cursor value before the advance. */
 #define OBJ_LAST_BYTE_OFS 0x27
@@ -26301,8 +26301,8 @@ static u32 read_byte_and_advance_cursor(Rec_read_byte_and_advance_cursor_obj *ob
     return (uintptr_t)cursor;
 }
 
-/* sub_814FE60(r1 = obj) -> r0 = advanced cursor, r2 = &obj->last_byte; flags from r0 = cursor + 1 */
-Next sub_814FE60(void) {
+/* mplay_readCmdByteToTrack27_814FE60(r1 = obj) -> r0 = advanced cursor, r2 = &obj->last_byte; flags from r0 = cursor + 1 */
+Next mplay_readCmdByteToTrack27_814FE60(void) {
     u32 old_cursor = read_byte_and_advance_cursor(G(Rec_read_byte_and_advance_cursor_obj, R1));
     R2 = R1 + OBJ_LAST_BYTE_OFS;
     R0 = old_cursor + 1;

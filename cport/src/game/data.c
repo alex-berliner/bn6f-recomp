@@ -790,7 +790,7 @@ Next sub_8072BA4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8073EE4 ── */
+/* ── toolkit_setPtr10Words74And78_8073EE4 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0; bool z, n; } call_sub_809F904_result_sub_8073EE4;
 /* register form: generated wrapper: sub_809F904 has no typed C interface yet */
@@ -809,9 +809,9 @@ static u32 set_state_masks_and_call(u32 r5) {
     return call_sub_809F904_sub_8073EE4(r5).r0;        /* N and Z are left by the callee */
 }
 
-/* sub_8073EE4(r5 = value) -> r0; nz come from the callee, C is cleared by the
+/* toolkit_setPtr10Words74And78_8073EE4(r5 = value) -> r0; nz come from the callee, C is cleared by the
  * original's lsl (the bits shifted out are 0), and V is never written. */
-Next sub_8073EE4(void) {
+Next toolkit_setPtr10Words74And78_8073EE4(void) {
     cpu.c = 0;                             /* carry as the lsl leaves it, before the call */
     R0 = set_state_masks_and_call(R5);
     RETURN_TO_CALLER();

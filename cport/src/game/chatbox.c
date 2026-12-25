@@ -9656,7 +9656,7 @@ Next chatbox_copyRecordPairAndAdvance_80428FC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8042910 ── */
+/* ── chatbox_setCenteredBounds_8042910 ── */
 enum {
     BOUNDS_SCREEN_WIDTH = 240,
     BOUNDS_SCREEN_HEIGHT = 160,
@@ -9691,8 +9691,8 @@ ChatboxBounds place_chatbox_cursors(Rec_place_chatbox_cursors_entry *entry, Chat
     return out;
 }
 
-/* sub_8042910(r4 = entry, r5 = chatbox) -> r0 = 1, r1, r2, r4 advanced; flags as the original leaves them */
-Next sub_8042910(void) {
+/* chatbox_setCenteredBounds_8042910(r4 = entry, r5 = chatbox) -> r0 = 1, r1, r2, r4 advanced; flags as the original leaves them */
+Next chatbox_setCenteredBounds_8042910(void) {
     ChatboxBounds out = place_chatbox_cursors(G(Rec_place_chatbox_cursors_entry, R4), G(Chatbox, R5));
     SET_FLAGS_ADD(R4, 4);   /* the ADDS r4, #4 sets C and V; MOVS r0, #1 then sets N and Z */
     SET_FLAGS_NZ(1);

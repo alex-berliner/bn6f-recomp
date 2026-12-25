@@ -2645,7 +2645,7 @@ static u32 shift_right(u32 value, u32 amount) {
 static void blit_glyph(u32 character, Chatbox *chatbox, u32 position) {
     u32 *dest = &unk_200BEA0[(position >> 5)];
     u32 shift = position & 31;
-    u32 glyph = A_byte_86ACD60 + GLYPH_BYTES * character;
+    u32 glyph = A_chatboxFontGlyphTiles_86ACD60 + GLYPH_BYTES * character;
     u32 width = byte_8043CA4[character];
     u32 right_trim, color, row;
 
@@ -2724,7 +2724,7 @@ static void pack_subtitle_line(u32 line_index, u32 x_pixel) {
     u32 *dst = &unk_200BEA0[x_pixel >> 5];             /* word-aligned destination */
     u32 bit_offset = x_pixel & (WORD_BITS - 1);        /* bit position inside that word */
     u32 out_shift = WORD_BITS - bit_offset;            /* bits carried into the next word */
-    const u32 *src = (const u32 *)byte_86ACD60 + SUBTITLE_SRC_LINE_WORDS * line_index;
+    const u32 *src = (const u32 *)chatboxFontGlyphTiles_86ACD60 + SUBTITLE_SRC_LINE_WORDS * line_index;
     u32 width_shift = GLYPH_ROW_BITS - (byte_8043CA4[line_index] << BITS_PER_PIXEL_SHIFT);
 
     for (u32 row = 0; row < SUBTITLE_ROWS; row++) {

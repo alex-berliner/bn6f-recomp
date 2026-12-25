@@ -1,0 +1,79 @@
+name: nullsub_812CEEC
+address: '0x0812CEEC'
+kind: function
+status: probable
+summary: 'Proposed name: nullsub_812CEEC. Empty routine that returns at once, with no reads, writes or
+  calls.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812CEEC sits at 0x0812CEEC in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812CEEC::?' bn6f/data/dat33.s
+  result: 'definition and lines around it: thumb_func_end sub_812CEA4 /  / thumb_local_start / sub_812CEEC::
+    / push {lr} / pop {pc}'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812CE40.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CEEC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {lr} then pop {pc}. The data block off_812CE40 refers to it.
+- method: assembly-reading
+  date: '2026-12-23'
+  detail: The body is only push {lr} and pop {pc}. The only listed referrer is the data block off_812CE40.
+  refs:
+  - cport/src/game/dat33.c
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The assembly is only push {lr} and pop {pc}. The C calls an empty do_nothing and returns.
+  refs:
+  - cport/src/game/dat33.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CEEC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-23'
+  detail: The only referrer shown is the data block off_812CE40. It does not show what role this empty
+    entry plays.
+  refs:
+  - cport/src/game/dat33.c
+open_questions:
+- The context does not show how or when this pointer is called.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261223-024036, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-23'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261223-024640)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-23'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 371889eb
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812CEEC -> nullsub_812CEEC
+  where: bn6f 1d30bfa7
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Empty routine: pushes lr and returns at
+  once, with no reads, writes or calls.'
+previous_names:
+- sub_812CEEC

@@ -8534,7 +8534,7 @@ Next battleObject_selectStateAndLoadAnimation_811BAC4(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811BAEC ── */
+/* ── sprite_callClearScaleAndMakeUnscalable_811BAEC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_scale_counter_and_make_unscalable(u32 scale_counter_addr);
 /* generated wrapper: sprite_clearScaleCounterAndMakeUnscalable_804668A calls its typed function clear_scale_counter_and_make_unscalable directly (C values, no guest registers) */
@@ -8548,8 +8548,8 @@ void tail_clear_scale_counter_and_make_unscalable(u32 sprite_addr) {
     call_sprite_clearScaleCounterAndMakeUnscalable_804668A_sub_811BAEC(sprite_addr);
 }
 
-/* sub_811BAEC(r5) -> r0-r7, nz, c, v (all left by the callee); lr = caller's return address */
-Next sub_811BAEC(void) {
+/* sprite_callClearScaleAndMakeUnscalable_811BAEC(r5) -> r0-r7, nz, c, v (all left by the callee); lr = caller's return address */
+Next sprite_callClearScaleAndMakeUnscalable_811BAEC(void) {
     u32 return_lr = LR;                    /* caller's return address (push {lr}) */
     tail_clear_scale_counter_and_make_unscalable(R5);
     LR = return_lr;                        /* the callee's bl overwrote LR (pop {pc}) */

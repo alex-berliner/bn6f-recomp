@@ -1046,7 +1046,7 @@ Next object_tickAnimSound(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811CF44 ── */
+/* ── object_tickByteCThenSetByte8To8_811CF44 ── */
 /* Battle object countdown: decrement the byte at +0xC. When it reaches zero, reload the byte at +8
  * with 8. */
 #define OBJ_COUNTDOWN       0xC
@@ -1064,7 +1064,7 @@ void countdown_tick_sub_811CF44(Rec_countdown_tick_obj *obj) {
     }
 }
 
-Next sub_811CF44(void) {
+Next object_tickByteCThenSetByte8To8_811CF44(void) {
     countdown_tick_sub_811CF44(G(Rec_countdown_tick_obj, R5));
     RETURN_TO_CALLER();
 }
@@ -1498,7 +1498,7 @@ static void call_action_handler(u32 handler, u32 actionOffset) { /* register for
 
 /* Run the handler for the object's current action. CurAction is already a byte
  * offset into the pointer table (0, 4, 8):
- * object_centerAndArmTimer, object_delayThenInitGuiSprite_811D0EC, sub_811D120. */
+ * object_centerAndArmTimer, object_delayThenInitGuiSprite_811D0EC, object_emptyHandler_811D120. */
 static void run_current_action(Rec_run_current_action_object *object) {
     u32 actionOffset = object->CurAction;
     u32 handler = off_811D0C0[actionOffset / sizeof(*off_811D0C0)];
@@ -1637,16 +1637,16 @@ Next object_delayThenInitGuiSprite_811D0EC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811D120 ── */
-/* sub_811D120: 0811D120-0811D124 THUMB. The original pushes LR and pops it into PC,
+/* ── object_emptyHandler_811D120 ── */
+/* object_emptyHandler_811D120: 0811D120-0811D124 THUMB. The original pushes LR and pops it into PC,
  * so it does nothing except return to its caller. The saved-register push/pop is
  * not reproduced; RETURN_TO_CALLER() performs the return. */
 void return_to_caller(void) {
     /* Nothing to do: the function is an empty return stub. */
 }
 
-/* sub_811D120(lr = return address): no inputs used, no outputs. */
-Next sub_811D120(void) {
+/* object_emptyHandler_811D120(lr = return address): no inputs used, no outputs. */
+Next object_emptyHandler_811D120(void) {
     return_to_caller();
     RETURN_TO_CALLER();
 }
@@ -1696,7 +1696,7 @@ Next object_dispatchByState_811D124(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811D148 ── */
+/* ── object_set0CToCFAndState4_811D148 ── */
 /* Values written when the object's display state is reset. */
 enum {
     RESET_STATE_09 = 4,        /* state byte (offset of CurAction) */
@@ -1711,7 +1711,7 @@ u32 reset_object_state_sub_811D148(Rec_reset_object_state_obj *obj) {
     return 0;
 }
 
-Next sub_811D148(void) {
+Next object_set0CToCFAndState4_811D148(void) {
     reset_object_state_sub_811D148(G(Rec_reset_object_state_obj, R5));
     RETURN_TO_CALLER();
 }
@@ -1809,7 +1809,7 @@ Next object_startTableAnimOnTimerExpiry_811D15C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811D19C ── */
+/* ── object_tickTimerThenSetState0C_811D19C ── */
 /* Tick the object's countdown timer. While it is still running, only the decremented value is stored.
  * When it runs out, the timer is left at 1 and the object moves on to its next state. */
 
@@ -1833,20 +1833,20 @@ TimerTickResult_sub_811D19C tick_countdown_timer_sub_811D19C(Rec_tick_countdown_
     return (TimerTickResult_sub_811D19C){ 1, STATE_AFTER_COUNTDOWN, STATE_AFTER_COUNTDOWN, 0 };
 }
 
-Next sub_811D19C(void) {
+Next object_tickTimerThenSetState0C_811D19C(void) {
     TimerTickResult_sub_811D19C res = tick_countdown_timer_sub_811D19C(G(Rec_tick_countdown_timer_obj_2, R5), R1);
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811D1B4 ── */
-/* sub_811D1B4: does nothing. The original pushes lr and pops it straight back into pc,
+/* ── object_stateNoop_811D1B4 ── */
+/* object_stateNoop_811D1B4: does nothing. The original pushes lr and pops it straight back into pc,
  * so control returns to the caller with every register and the stack unchanged.
  * The push/pop scratch write is not reproduced, as the conventions allow. */
 void return_without_effect_sub_811D1B4(void) {
 }
 
-/* sub_811D1B4(): no inputs, no outputs, no flags. */
-Next sub_811D1B4(void) {
+/* object_stateNoop_811D1B4(): no inputs, no outputs, no flags. */
+Next object_stateNoop_811D1B4(void) {
     return_without_effect_sub_811D1B4();
     RETURN_TO_CALLER();
 }
@@ -1896,7 +1896,7 @@ Next objectDispatch(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811D1DC ── */
+/* ── object_setHalfwordCByByte5AndSetState4_811D1DC ── */
 enum {
     STATE_TIMER_SET = 4, /* dispatch state entered once the value is stored */
 };
@@ -1913,7 +1913,7 @@ u32 set_timer_from_table(Rec_set_timer_from_table_obj *obj) {
 }
 
 /* V is never written, so only N, Z and C are set here. */
-Next sub_811D1DC(void) {
+Next object_setHalfwordCByByte5AndSetState4_811D1DC(void) {
     set_timer_from_table(G(Rec_set_timer_from_table_obj, R5));
     cpu.c = 0;
     RETURN_TO_CALLER();
@@ -2067,28 +2067,28 @@ Next object_countdownFinishVariantAnim(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811D2C0 ── */
-/* sub_811D2C0: push {lr} / pop {pc}. Saves LR and returns straight to it, so there is no
+/* ── object_noOpHandler_811D2C0 ── */
+/* object_noOpHandler_811D2C0: push {lr} / pop {pc}. Saves LR and returns straight to it, so there is no
  * work to do beyond returning to the caller. The saved-register push and pop are not
  * reproduced. */
 void return_to_saved_lr(void) {
 }
 
-/* sub_811D2C0(lr = return address): returns to the caller with no other effect. */
-Next sub_811D2C0(void) {
+/* object_noOpHandler_811D2C0(lr = return address): returns to the caller with no other effect. */
+Next object_noOpHandler_811D2C0(void) {
     return_to_saved_lr();
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811D2C4 ── */
-/* sub_811D2C4: an empty leaf routine. The original pushes LR and pops it straight
+/* ── object_emptyStateHandler_811D2C4 ── */
+/* object_emptyStateHandler_811D2C4: an empty leaf routine. The original pushes LR and pops it straight
  * into PC, which is a plain return to the caller. It changes no registers, flags,
  * or game state. */
 static void empty_leaf_routine(void) {
     /* Nothing to do: the return itself is made by the adapter. */
 }
 
-Next sub_811D2C4(void) {
+Next object_emptyStateHandler_811D2C4(void) {
     empty_leaf_routine();
     RETURN_TO_CALLER();
 }
@@ -4911,14 +4911,14 @@ static inline void call_sprite_setPalette_battle_beastOutInitSprite_811E048(u32 
 }
 
 void update_sprite_flag_and_place(ObjectHeader *sprite, BattleObject *owner);
-/* generated wrapper: sub_811E090 calls its typed function update_sprite_flag_and_place directly (C values, no guest registers) */
+/* generated wrapper: battle_beastOutUpdateSprite_811E090 calls its typed function update_sprite_flag_and_place directly (C values, no guest registers) */
 static inline void call_sub_811E090(ObjectHeader *sprite, BattleObject *owner) {
     update_sprite_flag_and_place(sprite, owner);
 }
 
 /* Sets up the beast-out sprite on a battle object. Writes the object state
  * (0x23) and the shadow-related byte at +8, runs the sprite setup calls, and
- * finishes with sub_811E090. The object pointer changes after initGuiSprite and
+ * finishes with battle_beastOutUpdateSprite_811E090. The object pointer changes after initGuiSprite and
  * sprite_loadAnimationData, so the current value is tracked in a local. The
  * final r2/r3/r5 come from the last callee and are left in place by its wrapper. */
 void beast_out_init_sprite(u32 gui_arg, u32 obj, Struct2001010 *aux) {
@@ -4959,7 +4959,7 @@ Next battle_beastOutInitSprite_811E048(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_811E090 ── */
+/* ── battle_beastOutUpdateSprite_811E090 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 /* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
 static inline void call_sprite_setCoordinates_sub_811E090(u32 r0, u32 r1, u32 r5) {
@@ -4997,9 +4997,9 @@ void update_sprite_flag_and_place(ObjectHeader *sprite, BattleObject *owner) {
     call_sprite_update_sub_811E090(G(ObjectHeader, sprite_addr));
 }
 
-/* sub_811E090: the object in the sprite slot and its owner are passed in; the result
+/* battle_beastOutUpdateSprite_811E090: the object in the sprite slot and its owner are passed in; the result
  * is whatever sprite_update leaves behind. */
-Next sub_811E090(void) {
+Next battle_beastOutUpdateSprite_811E090(void) {
     update_sprite_flag_and_place(G(ObjectHeader, R5), G(BattleObject, R6));
     RETURN_TO_CALLER();
 }
