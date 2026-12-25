@@ -864,23 +864,28 @@ aiAttack_dispatchStepByHitElement_810075C
 aiAttack_dispatchStepByHitElement_8100DD6
 aiAttack_dispatchStepByHitElement_81030A0
 aiAttack_dispatchStepByHitElement_8113840
+aiAttack_dispatchStep_80F070E
 aiAttack_dispatchStrikeOrCleanupStep_80EC02A
 aiAttack_dispatchStrikeOrTimeout_80ED810
 aiAttack_dispatchSubStateHandler_8109CE6
+aiAttack_dispatchVolleyState_81082FE
 aiAttack_diveLandAfterDelayTick_810F660
 aiAttack_elementChargeStepA_80F3E48
 aiAttack_elementSetupTick_80F7BBE
 aiAttack_elementStepWaitForFrame_80F2290
 aiAttack_elementTimerTickThenExit_80ECDD6
 aiAttack_endCurrentAttack_80F9932
+aiAttack_endStepAndSetMovingAfterTimer_80F5E9C
 aiAttack_findFirstFrontPanel_8102FF4
 aiAttack_finishAndBumpAlliance_80EC844
 aiAttack_fireAtPanelAndSetTimer_80EE66E
 aiAttack_fireAttackOnOwnPanel_80C3EBC
 aiAttack_fireNextShot_810EE04
 aiAttack_frontPanelCheckTick_8101E70
+aiAttack_frontPanelStrikeStep_8107518
 aiAttack_genericSpawnAndCountdown_80EBF30
 aiAttack_getPackedDamageForVersion_8106D18
+aiAttack_getVersionedParamPair_80FA01A
 aiAttack_glideToChosenPanel_80FE130
 aiAttack_handleMoveDirectionTimerAndStartNewAttack_80EB502
 aiAttack_highlightFrontPanelsWhileCharging_80F6A5C
@@ -931,6 +936,7 @@ aiAttack_loadTableParamsTier1AndStart_8101FE4
 aiAttack_lookupTargetPanelByMode_8106718
 aiAttack_lookupTierAttackValue_80EBB34
 aiAttack_mettaurTurnAttackStepTick_810A004
+aiAttack_moveToFuturePanelAfterTimer_80EEF70
 aiAttack_moveToFuturePanelStep_8100BC6
 aiAttack_moveToFuturePanelThenArmHit_80F4CB4
 aiAttack_moveToFuturePanelThenExit_80F4FA8
@@ -976,6 +982,7 @@ aiAttack_releaseDollThunderStrike_8110416
 aiAttack_repeatPanelHitTick_81044AA
 aiAttack_reserveAdjacentPanelAndStartMove_80F42F6
 aiAttack_reservePanelAndWindupStep_81059C0
+aiAttack_reservePanelThenWaitStep_80FB5E0
 aiAttack_reserveTargetPanelStep_80F9716
 aiAttack_resetAttackVarsDefault_80121BC
 aiAttack_resetAttackVarsTier3_801216E
@@ -1018,6 +1025,7 @@ aiAttack_runStepTwice_80FF680
 aiAttack_runTierHandlerStep_80EC39C
 aiAttack_runTimedHitStep_80F8014
 aiAttack_runWindupTimerThenHitStep_8105994
+aiAttack_runWoodAttackStep_80EE840
 aiAttack_selectPanelAndStartMove_81127E8
 aiAttack_selectPanelAndStartSlide_80FD748
 aiAttack_selectPanelScriptAndStart_8115A2C
@@ -1073,6 +1081,7 @@ aiAttack_spawnSlideCollisionRegion_81067D0
 aiAttack_spawnTempObjectThenCountdown_80ED9CC
 aiAttack_spawnTetheredAuxObject_810E81E
 aiAttack_spawnTrackedPanelChild_80F14BC
+aiAttack_spawnType195RowAhead_80F1148
 aiAttack_startAndTickTimer_80FE240
 aiAttack_startAttack
 aiAttack_startAttack9WithWaitTimer_8109BC0
@@ -1093,10 +1102,12 @@ aiAttack_stepAnimWaitForHitFrame_811389E
 aiAttack_stepAttackAnimation_810EE64
 aiAttack_stepElementTimer
 aiAttack_stepSpawnFrontPanelStrike_80ECB28
+aiAttack_stepSpawnLinkedAndWait_80FD9CE
 aiAttack_stepSpawnPairThenAdvance_8102510
 aiAttack_stepStateMachine_80EB04C
 aiAttack_stepTargetReady_80FEFA4
 aiAttack_stepTickAndMoveToFuturePanel_80F7B70
+aiAttack_stepTimedFrontHit_80F0FF8
 aiAttack_stepTimerEndStep_80F7D1C
 aiAttack_stepTimerTickOrEndAttack_8106E94
 aiAttack_storeDamageFromTables_80FD3CC
@@ -1147,6 +1158,7 @@ aiAttack_waitDurationThenExit_8100A08
 aiAttack_waitDurationThenExit_8100DB2
 aiAttack_waitDurationThenExit_8105FC2
 aiAttack_waitTimerThenExit_80ECAA4
+aiAttack_waitTimerThenSetStep24_8108986
 aiAttack_walkForwardThenAttack_80ED7A2
 aiAttack_windUpAndFlashTick_8014B98
 aiAttack_windUpAndStrikeFrontPanel_80EF29C
@@ -1669,6 +1681,7 @@ ai_chipAttackDispatch
 ai_chipAttackTick
 ai_chipAttackWaitStep
 ai_chipLockoutWaitState
+ai_chooseAttackByTurnCounters_8106964
 ai_chooseAttackPanel
 ai_chooseSpecialOrAttack9
 ai_circusManAttackInit
@@ -1853,6 +1866,7 @@ ai_getPanelAttackDurationByTier_8101484
 ai_getPanelAttackTurnBoost
 ai_getPanelAttackTurnDuration
 ai_getPanelRegionFromAllianceParam
+ai_getProtoManAttack0aTableByte_80FBD18
 ai_getSpoutManAttackParams
 ai_getStrikeColumnDepth
 ai_getSweepTargetCol
@@ -1864,6 +1878,7 @@ ai_getTierValueWithFlagBonus_80F49D4
 ai_getTierValueWithFlagBonus_80F9F00
 ai_getVersionSlotIndex_810F1E6
 ai_getVersionedParamPair
+ai_gregarGetPackedVersionedParams_81040AC
 ai_gregarInitAttackVars
 ai_gregarRollPanelAttackParams
 ai_gregarStartPanelAttack
@@ -2279,6 +2294,7 @@ ai_timerAttackSelect
 ai_tryActionElsePickAdjacentPanel_8110F8C
 ai_tryEnterAttackFinishState
 ai_tryJumpToTargetPanel
+ai_tryPickPanelsAtColumnStep_80F71E0
 ai_tryPickRowObject
 ai_tryStartPanelReserveAttack
 ai_tryStepTowardTargetRow
@@ -2506,6 +2522,7 @@ battleObject_clearAlphaAndAdvanceStep_80A6DDC
 battleObject_clearBeastOutSubmenuFlag_8117FF8
 battleObject_clearChipSelectionOnAirShoe_801A2CC
 battleObject_clearCollisionIfHitAction_801BADE
+battleObject_clearFlag2Bits301FE_800EABA
 battleObject_clearFlagsAndFree_80E8E92
 battleObject_clearHitFlags_801A29A
 battleObject_clearLinkFlagAndFree_80B843C
@@ -2638,6 +2655,7 @@ battleObject_dispatchPhaseStep_80C0C04
 battleObject_dispatchPhaseTableEntry_80BDD88
 battleObject_dispatchPhaseTick_80C0B76
 battleObject_dispatchPhaseUnlessTimeStop_80D41FC
+battleObject_dispatchPhase_80E4450
 battleObject_dispatchRunActionByState_80A6A16
 battleObject_dispatchSinkLeavePhase_80C06BC
 battleObject_dispatchSpriteInitByMode_811E61C
@@ -2769,6 +2787,7 @@ battleObject_initChipSpriteSlotBuffer_8126818
 battleObject_initCloneSpriteState_80E4CDC
 battleObject_initCollisionAndStatusSlot_80F6560
 battleObject_initCollisionAndStatusSlot_80F9088
+battleObject_initCollisionAndUpdate_80DB590
 battleObject_initCutsceneSprite_811E384
 battleObject_initDmgNumberCounter_8117D4C
 battleObject_initDriftSpawn
@@ -2905,6 +2924,7 @@ battleObject_mirrorRelatedSpriteState_80C01D8
 battleObject_mirrorRelatedSpriteTick_80C4766
 battleObject_moveAlongThrow_80FF0DC
 battleObject_moveByVelocityDestroyOffPanel_80D907C
+battleObject_moveToPanelAndAttack_80C23F0
 battleObject_moveXByVelocityUntilOffscreen_80DFAA8
 battleObject_movingObjectHitStep_80C9074
 battleObject_navigationArrowInit_8116B00
@@ -3124,6 +3144,7 @@ battleObject_setCustomGaugeBarAnimate_801DC06
 battleObject_setElement_8019F8C
 battleObject_setExtraElementDamage_80C518C
 battleObject_setExtraFlagIfPresent_80C4090
+battleObject_setExtraVar10_80C407C
 battleObject_setField60IfNonNull_80C0136
 battleObject_setFlag40AndDispatchUpdate
 battleObject_setFlags6Bit_81171F4
@@ -3158,6 +3179,7 @@ battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C
 battleObject_setupSpriteAndPanelPos_80DF520
 battleObject_setupSprite_80C4368
 battleObject_setupTimedSpriteState_80E78E0
+battleObject_shakeWithEffectsThenRestore_80DF7D6
 battleObject_shootAtFrontPanel_80C0A90
 battleObject_sineEaseMoveStep
 battleObject_slashBeastWaveUpdate_80EAE28
@@ -3218,6 +3240,7 @@ battleObject_spawnFrontDimmingRegion_80C2000
 battleObject_spawnFrontEffect0x57_80C3CA0
 battleObject_spawnFrontPanelEffect_80C2082
 battleObject_spawnGroundEffectIfEnabled_80C1514
+battleObject_spawnGuardObject_80D1BF4
 battleObject_spawnHitAndEffectsOnPanels_80D644E
 battleObject_spawnHitEffectAtPanel_801A100
 battleObject_spawnHitEffectLinked_80E8912
@@ -3272,6 +3295,7 @@ battleObject_spawnType3ChildAtPanel_80DC0C0
 battleObject_spawnType3Child_80C67D8
 battleObject_spawnType3Child_80CC73C
 battleObject_spawnType3OnPanel_80C7F20
+battleObject_spawnType4Obj79AtPanel_80E90FE
 battleObject_spawnType52CopyParams_80E862E
 battleObject_spawnType6Copy_80C59F6
 battleObject_spawnTypeAndCopyAlliance_80E43F6
@@ -3320,6 +3344,7 @@ battleObject_syncSpriteFromOwner_80B8DA6
 battleObject_syncSpriteFromRelatedObject_80B8932
 battleObject_syncSpriteWithRelatedObject_80C43C4
 battleObject_syncVisualStateFromRelatedObject_80B863A
+battleObject_t3_0x35_init_80CA95C
 battleObject_throwAndLandAction_80C58E0
 battleObject_throwArcingMoveUpdate_80FEEB8
 battleObject_throwProjectile_80CAFC8
@@ -3598,6 +3623,7 @@ battle_aiAttackPanelMove_80F89C0
 battle_aiAttackPhaseDispatch_80FE21E
 battle_aiAttackQuakeState
 battle_aiAttackSetBeastPwrDamage
+battle_aiAttackStartDurationStep_81158DC
 battle_aiAttackStateDispatch_80EC884
 battle_aiAttackStepDispatch_80FEE14
 battle_aiAttackStepDispatch_81128B2
@@ -3742,6 +3768,7 @@ battle_applyAIVersionBarrier
 battle_applyBackRowOffset
 battle_applyBlindStatus
 battle_applyCollectedPanelEntry
+battle_applyCollisionHitDamage_3007692
 battle_applyCounterHealAndSpawnEffect_801A324
 battle_applyDimmerShaderTo_801728E
 battle_applyElementAttackModIfEnabled_80CAD14
@@ -4011,6 +4038,7 @@ battle_chipUseStep
 battle_claimTypedPanelForAlliance
 battle_clampCameraToBounds_80300AC
 battle_clampEnemyCountByBattleStartProgress_8117768
+battle_cleanUpSubmenuAfterFade_8137A7C
 battle_cleanupAndUpdateObject
 battle_clearAIDataAndBarrier_801A7F4
 battle_clearAIDataField4c_8014424
@@ -4026,6 +4054,7 @@ battle_clearCollisionQueue
 battle_clearDropEntryById
 battle_clearEnemyFadeinList
 battle_clearEnemyFlagRange_8142102
+battle_clearEntryByteByMode_802D1EC
 battle_clearEntryFlagAndMakeUnscalable_80468EC
 battle_clearExtraSelfRef
 battle_clearExtraVarsOwnerRef
@@ -4074,6 +4103,7 @@ battle_collectRewardRarityMask
 battle_collectShuffledMatchingPanels
 battle_collectStandardObjectIds
 battle_collectUnassignedKeyPresses
+battle_collisionElement2ConvertType7Panel_3007460
 battle_collisionSetPackedParam
 battle_collisionStateUpdate
 battle_colorShaderFadePhase
@@ -4121,6 +4151,7 @@ battle_countOpponentActorsWithNameIdInRange_800A7A6
 battle_countPanelsForAlliance
 battle_countPanelsForAllianceSide
 battle_countPanelsInColumnForAlliance
+battle_countRecordUsedEntries_802E8DE
 battle_countTargetsInRow
 battle_countValidChipSlots_8021CA8
 battle_countdownNotifySourceAndDestroy
@@ -4145,6 +4176,7 @@ battle_customScreenChipUseAnimStep
 battle_customScreenConfirmSelectedChip
 battle_customScreenExitRotateChips_8027796
 battle_customScreenReloadFromChipEntries_8028250
+battle_customScreenSlideSpriteStep_81327E8
 battle_customScreen_clearSelection_80279C8
 battle_customScreen_initScene_812C034
 battle_customScreen_playOpenAnimStep_8027834
@@ -4605,6 +4637,7 @@ battle_initAIChipQueueSlot3
 battle_initAIChipQueueSlots_8093212
 battle_initActiveChipEntries
 battle_initAiAttack
+battle_initAiAttackDamage10Ret0C_801230C
 battle_initAiAttackVars
 battle_initAiDifficulty
 battle_initAllianceEntryDefaults
@@ -4797,6 +4830,7 @@ battle_killObjectWithDependents
 battle_landingPhase
 battle_latchAnimFlagAndHitInterrupt
 battle_launchObjectAtPanel
+battle_layerRegionHandler16x16_8031A2E
 battle_leapForwardPhaseHandler
 battle_linkBattleIntroWaitUpdate
 battle_linkBigEnemySubobject
@@ -4836,6 +4870,7 @@ battle_lobbedBombStep
 battle_lobbedBombUpdate
 battle_lobbedProjectileLandPhase
 battle_lobbedProjectileUpdate
+battle_lookupAiTierBytePair_80F49F8
 battle_lookupAllianceTableEntry_8010368
 battle_lookupRankedChipValue_8010AE4
 battle_lookupRecordByIndex_802E490
@@ -5437,6 +5472,7 @@ battle_runBattlePhase_8009158
 battle_runBattleStep_8009B20
 battle_runBeastOutIntro_801498E
 battle_runBeastTransformationAction_8014A38
+battle_runBlinkOrCollisionAction_80CFD64
 battle_runBossAttackPhase
 battle_runColumnAttackPhase
 battle_runControllerStep_801483C
@@ -5471,6 +5507,7 @@ battle_runObjectStateHandler_811B1EC
 battle_runObjectTeardownByNameID
 battle_runObjects_80C8368
 battle_runPerFrameStoryStep_8008064
+battle_runPhaseHandlerAndDraw_8007F4E
 battle_runPhasePanelAttackIfFoeAdjacent
 battle_runPhaseStep
 battle_runPwrAtkRelated_8012EA0
@@ -5488,6 +5525,7 @@ battle_runStateHandler
 battle_runStateHandlerReadFlag_802A87C
 battle_runStatePhaseHandler_8009734
 battle_runStatePhaseHandler_8009D78
+battle_runStepHandler203CA70_80084F0
 battle_runSubsystemSlice_81297C0
 battle_runTextboxUpdateAndSetStateBit1_8030F04
 battle_runTextboxUpdateAndSetStateBit1_80313D4
@@ -5609,6 +5647,7 @@ battle_setStateOnFrameAttr
 battle_setStateUpdatePhase
 battle_setStatusEffectTimer_8013EE6
 battle_setStraightShotMotion
+battle_setStruct2008450ByteCIfInUse_811DBF0
 battle_setSweepSectorTowardEnemy
 battle_setUnk20349A5Flag_802A210
 battle_setUnkFlagBit0_eStruct2035280_801DB60
@@ -5866,6 +5905,7 @@ battle_spawnObjectBDFromTemplate
 battle_spawnObjectC1
 battle_spawnObjectCfAtPanel
 battle_spawnObjectCollisionRegion
+battle_spawnObjectCollisionRegions_80D6D3E
 battle_spawnObjectCopy
 battle_spawnObjectElementRegion
 battle_spawnObjectFromPanelList
@@ -5956,6 +5996,7 @@ battle_spawnType46LinkedObject
 battle_spawnType4Init
 battle_spawnType4LinkedCopy_80E7008
 battle_spawnType4Obj71
+battle_spawnType4Object1COnPanel_80E24B8
 battle_spawnType4Object38
 battle_spawnType4ObjectWithActiveFlag_80E06F8
 battle_spawnType4WithExtraVars
@@ -6059,6 +6100,7 @@ battle_stepForwardAnimWait_8116DEC
 battle_stepForwardUntilOffEdge_80D73AC
 battle_stepFrame
 battle_stepInFrontHitbox
+battle_stepInitAndCheckCrossNet_8008528
 battle_stepIntroPhase
 battle_stepKindEffectWaitCrossNetReady
 battle_stepLoseSequence
@@ -6183,6 +6225,7 @@ battle_transitionToStart
 battle_tryConfirmAction
 battle_tryEncounter_80AA4C0
 battle_tryJackIn
+battle_tryMoveObjectForwardX_80CBE82
 battle_tryStartChipAttack_810BDC4
 battle_tryUpdateObjectSprite
 battle_tryUseChipAction_810BC44
@@ -6191,6 +6234,7 @@ battle_tutFullSynchroTextStep
 battle_tutorialCheckEmotionMsg
 battle_tutorialRunScriptStep
 battle_tutorialStepCheckChipSelection
+battle_unpackSetupEntryForSub80D8D5A_80074DE
 battle_updateActiveChipSlotB_state_8028F48
 battle_updateActiveChipSlotId_8027F84
 battle_updateAllPanelParams_800C918
@@ -6386,6 +6430,7 @@ bg_drawArenaTiles_8125E78
 bg_drawTileRegion2x14_8126484
 bg_drawTileStrip3Wide
 bg_drawTileStripTileBlock2_8126404
+bg_fillTilemapRect_3005EBA
 bg_getParam0
 bg_getParam1
 bg_redrawScrollingLayers_8133E88
@@ -6421,6 +6466,7 @@ calcFinalDamageAsPanelDamage1to5SumReturnFinalDamage_r0_PanelDamage6_r1_800E3BE
 calc_hypotFixed12
 calc_stepHalfwayToTarget_8118320
 callPossiblyGetBattleEmotion_8015B54
+callSub3005EBAWithFixedArgs_8130850
 call_3007904
 call_8002676
 call_803D1AC
@@ -6763,6 +6809,7 @@ chatbox_setFlag0x1000AndAdvanceStep_80426E0
 chatbox_setMessage
 chatbox_setState4IfFlag80Clear_8027320
 chatbox_setState50IfFlag80Clear_813725C
+chatbox_setTextParamsFromBcdByte_809FE5E
 chatbox_setTextParams_8045EFC
 chatbox_setVar4CFromTable
 chatbox_set_eFlags2009F38
@@ -6789,6 +6836,7 @@ chatbox_stepUpdateAndContinue_8042820
 chatbox_store40IfFlag80Clear_81371A0
 chatbox_store74IfFlag80Clear_81374C4
 chatbox_storeWord_8045EDC
+chatbox_takePendingValueOrPadRows_3006C3C
 chatbox_textScriptAction_openShop_80424BC
 chatbox_textShowNextPage
 chatbox_threeChoiceMenuUpdate
@@ -6976,6 +7024,7 @@ copyPalletesToIWRAM_8001808
 copyPalletesToIWRAM_8002650
 copyStringToFontTiles
 copyStruct_64bytes_8002000
+copyTableBlockToNextSlot_3006DC8
 copyTileData_803FC64
 copyTilemapLayerRowsToWindow_8030892
 copyToVRAMAndClear_iBGTileIdBlocks_Ptr
@@ -7064,6 +7113,7 @@ cutscene_addPhaseTableStepToXY_809B9EC
 cutscene_checkOriginalCutsceneScriptPos_8036F40
 cutscene_checkOriginalCutsceneScriptPos_8036F58
 cutscene_checkOriginalCutsceneScriptPos_8036F70
+cutscene_checkStateBytes5And7_8086D9C
 cutscene_clearEntryEventFlags_809C940
 cutscene_dispatchEventFlags_8142618
 cutscene_endScenarioEffect_808FCE4
@@ -7254,6 +7304,7 @@ e_getFlagTotal
 e_getJumpOffset05
 e_getStruct200BC30Byte2
 e_giveChipStep
+e_incS2001c04CounterAIfState1_812B7E0
 e_initMinigameEffectSlot2
 e_initSidewaysMover
 e_initSpawnSprite
@@ -7380,6 +7431,7 @@ event_mergeFlagRegions
 event_playPetEffectAndReloadGfx
 event_raiseFlag8000AndDispatch_801CEFA
 event_runArmedCallback_80024AE
+event_setFlagsByByte200AD04_80963C4
 event_switchFlag8EToFlag8F_806DCB6
 eventflags_ClearTwoHalfwordsAt2DE_802F0D8
 expireBattleFlag_802A646
@@ -7489,12 +7541,14 @@ getMysteryDataRewards
 getNextEntryAddress_800AAAE
 getOWObjectGridCellIndex_80316F8
 getOWPlayerSpriteFrameParameters_809E434
+getOffsetTableEntryOrInlinePtr_3006F24
 getOffsetToQuantityOfChipCodeMaybe_8021c7c
 getOwnedChipCountOfLibraryCategory
 getPalleteAndTransition_80023E0
 getPermutedRecord32_8028172
 getPetNaviStatus_80101F8
 getPointInCircle
+getPointerFromTable802E260_802E252
 getPrimaryElementWeaknessMultipler_3007432
 getRandomChipBonusOfKindFromTable
 getRandomFadeLevel
@@ -7701,6 +7755,7 @@ internet_redrawOverworldUi
 internet_tickAlertSoundTimer
 internet_updateOverworldHud
 irq_enableBits
+irq_initCallbackTableAndEnable_3005DA0
 isEventFlag212Set_80AA764
 isEventFlag213Set_80AA778
 isEventFlag216Set
@@ -7728,9 +7783,11 @@ linkScene_dispatchStateHandler_8131F20
 link_RequestDisconnect_813D8C4
 link_beastGateStepTick_812A8EC
 link_compareStateBytes
+link_copyFieldsToRecord60_803E154
 link_dispatchModeHandlerByByte_803EA78
 link_dispatchModeHandler_803EAE4
 link_dispatchSubStateHandler_812BC14
+link_findOtherEnabledSlotHalfwordAddr_803E8B4
 link_getELinkStateAddress_803E8F8
 link_getModeSelector_803DD30
 link_getSlotHalfwordByMode
@@ -7914,6 +7971,7 @@ main_awaitFrame
 main_drainPendingRequestQueueAndForwardSoundReq_80007BE
 main_initToolkitAndOtherSubsystems
 main_pollGeneralLCDStatus_STAT_LYC_
+main_processDmaRequestAndIncFrameCounter_3005CF0
 main_static_8000570
 main_static_screen_fade_8000454
 main_updateJoypad_80003E4
@@ -7937,6 +7995,7 @@ map_setupEnterMapAfterWarp_803423C
 map_triggerEnterMapOnWarp_8005C04
 markBattleObjCurDone_803ABDC
 matchHalfwordPatternEntry_802961A
+math_calcStepToPointAndArcTerms_80012C6
 math_directionToVector
 math_getPolarVector
 math_getThrowSpeeds
@@ -8062,6 +8121,7 @@ navicust_NCP_Tango
 navicust_NCP_UnderSht
 navicust_advanceBeastEventDialog
 navicust_boardCursorUp
+navicust_boardHandleInput_8135FDC
 navicust_boardInputCancelExit
 navicust_checkEquipDialogs
 navicust_checkPartPlacement
@@ -8073,6 +8133,7 @@ navicust_clampPlacementCursorToGrid_8136384
 navicust_clearPartIdFromGrid_813B9C4
 navicust_clearPartListEntry_813BA48
 navicust_confirmPartPlacement
+navicust_copyBuffersToToolkit_813BA80
 navicust_countBeastOutUses
 navicust_counterThenShowDialog
 navicust_delayedDialogTimer
@@ -8086,6 +8147,7 @@ navicust_exitScreen
 navicust_finalizePieceDrop
 navicust_findSlotIndexByKey_8135DF8
 navicust_getCellProgramId
+navicust_getGridMarginBounds_813633C
 navicust_getMoveDir
 navicust_getPlacementCursorStep
 navicust_getPlacementGridOffset_8136318
@@ -8840,6 +8902,7 @@ object_runCollisionState_80D1D14
 object_runCollisionUpdate_80C876C
 object_runCurActionUpdate
 object_runCurPhase
+object_runCurStateHandler_811C25C
 object_runFrame
 object_runFrameUpdate
 object_runFrameUpdate_8026A6C
@@ -8994,9 +9057,11 @@ object_spawnType28LinkedToParent
 object_spawnType29FromTemplate
 object_spawnType3
 object_spawnType30WithSourceLink
+object_spawnType3Index5A_80CFCD6
 object_spawnType3PanelHit
 object_spawnType3WithFields
 object_spawnType4
+object_spawnType4Index67_80E7E42
 object_spawnType4WithOwnerLink
 object_spawnType50Init
 object_spawnType55Linked
@@ -9210,6 +9275,7 @@ owMapObject_mrWeatherInit_80A9458
 owMapObject_mrWeatherReadEventFlag_80A9628
 owMapObject_queueSprites_8004934
 owMapObject_renderAll_8003BF4
+owMapObject_storyExplosionDispatch_80A9824
 owMapObject_updateBeastSpEncounter_80A7CEA
 owMapObject_updateLayerPriorityForPlayerZ_80A95EC
 owMapObject_weatherOrb_checkRingClosed_80A979C
@@ -9496,6 +9562,7 @@ ow_spawnObjectFromConfig_80A9B9C
 ow_spriteObjectUpdate
 ow_stampMapTileTemplate
 ow_startBeastOutHit
+ow_startCutsceneOnTriggerC0toCF_809B130
 ow_startJackOutMapEnterCutscene
 ow_startLogoutEffect
 ow_startWarpTransition
@@ -9541,11 +9608,14 @@ palette_QueueObjectPalettePair_801CDEC
 palette_addOrSubtractColor
 palette_appendColourByIndex_8117B4A
 palette_clearEPalette20097a0_80023A8
+palette_combineColorsCarryMask_3005F34
 palette_copyTableRow_80AA104
 palette_fadeTowardWhiteOrBlack
 palette_fillBufferWithFadeByte_8128260
 palette_fillSoftwareSlot_8002378
 palette_loadTableRow2_80958CC
+palette_subtractColorsWithCarryMask_3005F56
+palette_subtractScaledColor_3005FFA
 panelFlagCheck_8015D80
 panelObject_update_800C380
 panel_800BFC4
@@ -9949,6 +10019,7 @@ rfu_clearSlot
 rfu_clearSlotBuffer
 rfu_collectActivePeerSlots_814665C
 rfu_connectionStateUpdate
+rfu_copy8BytesAndStoreLength_814695C
 rfu_copyPeerBufferBytes_81469F0
 rfu_copyRecvSlotData
 rfu_countPlayersByStatus
@@ -9988,6 +10059,7 @@ rfu_handleConnTimeout
 rfu_handleConnectionEvent
 rfu_handleDisconnectMsg
 rfu_handleDisconnectPacket
+rfu_handleLinkCallbackCode_8148E74
 rfu_handleLinkCommand
 rfu_handleLinkEventCode_8148738
 rfu_handleVBlank_81453D4
@@ -10066,6 +10138,7 @@ rfu_stepLinkState
 rfu_stepLinkStateAndCheckDone_804964C
 rfu_stepSampleSlotLinkState_803C84A
 rfu_stepShowNaviCommError
+rfu_stopAdapterOrResetAndFadeState_812E678
 rfu_stopOrFadeScene
 rfu_syncVBlank
 rfu_syncWirelessState
@@ -10190,6 +10263,7 @@ selectSoulWeaponCursorDir
 selectVirusOrNaviNamesAndWhich_800EC56
 setBGTileIdsBlocks1And2_8030628
 setBattleStateUnk11Flag_800A9CA
+setByte11ToFFIfNonNull_80C04A2
 setByteFieldCapped99_801E828
 setByte_200AD04_803F4EC
 setChipsForPlayerObject_800FDEA
@@ -10240,6 +10314,7 @@ shop_stateStepWaitText
 shuffleFolder_800A570
 sio_linkStateUpdate
 sio_processMultiPayloads
+sio_sendNextWord_8144AFC
 sio_timer3EnableUpdate
 slashcrossBPwrAtk_init_8011CD6
 slotList_storeHalfwordAndClearField_800306C
@@ -10499,6 +10574,7 @@ sprite_ensureGfxResident
 sprite_fadeColorStep
 sprite_fallingObjectStepDown_8116BC0
 sprite_finalizeBattleSpriteGroupQueue_8004298
+sprite_findTableValueByKey_30061A8
 sprite_finishGroup_8004590
 sprite_finishLoad
 sprite_forceWhitePalette
@@ -10527,6 +10603,7 @@ sprite_initPlacementSettings
 sprite_initSequentialIndices
 sprite_initToCenter
 sprite_initialize
+sprite_isAtOrAboveByte20098A8_3006428
 sprite_isPaletteActive
 sprite_isWithinScreenBounds
 sprite_load
@@ -10560,6 +10637,7 @@ sprite_positionSubmenuEntries_8116FDC
 sprite_projectAndCull
 sprite_projectAndCullLongcall
 sprite_projectFromCamera
+sprite_projectWorldToScreen_300631C
 sprite_pushGfxRequest
 sprite_pushStrip_80289E4
 sprite_queueAnimData
@@ -10821,30 +10899,15 @@ stub_noop_80FFA1A
 stub_returnZero_8000E30
 style_getChipOverrideCode_8120B54
 sub_3005B00
-sub_3005CF0
-sub_3005DA0
 sub_3005E18
-sub_3005EBA
-sub_3005F34
-sub_3005F56
-sub_3005FFA
-sub_30061A8
-sub_300631C
-sub_3006428
 sub_3006C38
-sub_3006C3C
 sub_3006CA8
-sub_3006DC8
-sub_3006F24
-sub_3007460
-sub_3007692
 sub_80007A0
 sub_8000E28
 sub_8001002
 sub_8001040
 sub_800110A
 sub_8001154
-sub_80012C6
 sub_8001B0C
 sub_8001D86
 sub_8001EAE
@@ -10869,7 +10932,7 @@ sub_800397A
 sub_8003C7A
 sub_80042A6
 sub_8004864
-sub_80049F8
+sub_80049F8_emptyStub_80049F8
 sub_8004B72
 sub_8004BC8
 sub_8004BFC
@@ -10879,18 +10942,12 @@ sub_8005F78
 sub_80062D0
 sub_80062D6
 sub_80063C0
-sub_80068E8
 sub_8006910
-sub_8006A5C
 sub_8006A6C
 sub_800718C
 sub_80074C8
-sub_80074DE
 sub_8007C50
 sub_8007F14
-sub_8007F4E
-sub_80084F0
-sub_8008528
 sub_80086F8
 sub_8008894
 sub_8008B10
@@ -10929,7 +10986,6 @@ sub_800E45E
 sub_800E4C0
 sub_800E9FA
 sub_800EA4E
-sub_800EABA
 sub_800EAF6
 sub_800EB18
 sub_800EB4E
@@ -10972,7 +11028,6 @@ sub_80120CC
 sub_80120D6
 sub_80120FE
 sub_8012194
-sub_801230C
 sub_8012346
 sub_8012350
 sub_8012364
@@ -11114,7 +11169,6 @@ sub_802D158
 sub_802D176
 sub_802D184
 sub_802D1C8
-sub_802D1EC
 sub_802D4F0
 sub_802D658
 sub_802D8F0
@@ -11126,7 +11180,6 @@ sub_802DD70
 sub_802DF34
 sub_802DF8C
 sub_802E1B4
-sub_802E252
 sub_802E284
 sub_802E45E
 sub_802E558
@@ -11136,7 +11189,6 @@ sub_802E790
 sub_802E82A
 sub_802E860
 sub_802E896
-sub_802E8DE
 sub_802E95C
 sub_802EB5C
 sub_802EB60
@@ -11170,7 +11222,6 @@ sub_8031998
 sub_80319B6
 sub_80319CE
 sub_8031A16
-sub_8031A2E
 sub_8031B94
 sub_8031C12
 sub_8031C5A
@@ -11293,7 +11344,6 @@ sub_803DDEC
 sub_803DE68
 sub_803DEAC
 sub_803E018
-sub_803E154
 sub_803E16C
 sub_803E198
 sub_803E1AC
@@ -11318,7 +11368,6 @@ sub_803E6A2
 sub_803E6F8
 sub_803E740
 sub_803E80C
-sub_803E8B4
 sub_803E8F0
 sub_803EABC
 sub_803EAD0
@@ -11444,7 +11493,6 @@ sub_8083DC4
 sub_8084080
 sub_80841B0
 sub_8086854
-sub_8086D9C
 sub_8086DBC
 sub_8086DE8
 sub_8086DF8
@@ -11494,7 +11542,6 @@ sub_80950C8
 sub_80958BC
 sub_8095B0C
 sub_8095C58
-sub_80963C4
 sub_8097654
 sub_8097660
 sub_8098024
@@ -11511,7 +11558,6 @@ sub_809A4B8
 sub_809A520
 sub_809A6EC
 sub_809A9CC
-sub_809B130
 sub_809C870
 sub_809CA40
 sub_809CD60
@@ -11524,7 +11570,6 @@ sub_809E30C
 sub_809E520
 sub_809F66C
 sub_809F904
-sub_809FE5E
 sub_809FE7A
 sub_80A5350
 sub_80A5448
@@ -11549,7 +11594,6 @@ sub_80A86AC
 sub_80A8BBC
 sub_80A9360
 sub_80A937C
-sub_80A9824
 sub_80A9858
 sub_80A98CC
 sub_80A9908
@@ -11603,7 +11647,6 @@ sub_80C03AE
 sub_80C0404
 sub_80C047A
 sub_80C0498
-sub_80C04A2
 sub_80C0790
 sub_80C0DD8
 sub_80C1078
@@ -11615,7 +11658,6 @@ sub_80C1698
 sub_80C1734
 sub_80C18B0
 sub_80C1B2E
-sub_80C23F0
 sub_80C2F96
 sub_80C2FBC
 sub_80C314E
@@ -11628,7 +11670,6 @@ sub_80C3700
 sub_80C3852
 sub_80C38A0
 sub_80C3946
-sub_80C407C
 sub_80C44E4
 sub_80C44FA
 sub_80C4510
@@ -11656,7 +11697,6 @@ sub_80C9774
 sub_80C9A58
 sub_80CA234
 sub_80CA69C
-sub_80CA95C
 sub_80CA9CA
 sub_80CAB28
 sub_80CAB44
@@ -11664,7 +11704,6 @@ sub_80CB7BC
 sub_80CBC38
 sub_80CBCF4
 sub_80CBD32
-sub_80CBE82
 sub_80CC668
 sub_80CCAF4
 sub_80CCBD0
@@ -11689,8 +11728,6 @@ sub_80CFA18
 sub_80CFB28
 sub_80CFB2C
 sub_80CFCA8
-sub_80CFCD6
-sub_80CFD64
 sub_80CFE08
 sub_80D0044
 sub_80D008C
@@ -11705,7 +11742,6 @@ sub_80D15A4
 sub_80D16D6
 sub_80D1860
 sub_80D1A00
-sub_80D1BF4
 sub_80D1EE8
 sub_80D214C
 sub_80D2176
@@ -11749,7 +11785,6 @@ sub_80D69E2
 sub_80D6A02
 sub_80D6BB0
 sub_80D6BC2
-sub_80D6D3E
 sub_80D71FE
 sub_80D7878
 sub_80D787C
@@ -11771,7 +11806,6 @@ sub_80D8D7E
 sub_80D8E34
 sub_80D8F20
 sub_80D8FB8
-sub_80D9024
 sub_80D90AE
 sub_80D9298
 sub_80D967C
@@ -11794,7 +11828,6 @@ sub_80DAE48
 sub_80DB03E
 sub_80DB108
 sub_80DB4B4
-sub_80DB590
 sub_80DB5E8
 sub_80DB666
 sub_80DB970
@@ -11832,7 +11865,6 @@ sub_80DF288
 sub_80DF574
 sub_80DF5A0
 sub_80DF5A4
-sub_80DF7D6
 sub_80DF876
 sub_80DF880
 sub_80DF88C
@@ -11864,7 +11896,6 @@ sub_80E1D7A
 sub_80E1EC6
 sub_80E2068
 sub_80E21AC
-sub_80E24B8
 sub_80E2504
 sub_80E2566
 sub_80E28C8
@@ -11899,7 +11930,6 @@ sub_80E41CC
 sub_80E4220
 sub_80E4288
 sub_80E43A8
-sub_80E4450
 sub_80E4470
 sub_80E44E0
 sub_80E4510
@@ -11947,7 +11977,6 @@ sub_80E79CE
 sub_80E7BD8
 sub_80E7CEC
 sub_80E7D80
-sub_80E7E42
 sub_80E7F80
 sub_80E7FFC
 sub_80E8158
@@ -11969,7 +11998,6 @@ sub_80E8E10
 sub_80E8E18
 sub_80E8E34
 sub_80E9074
-sub_80E90FE
 sub_80E9140
 sub_80E9164
 sub_80E91B8
@@ -12004,14 +12032,12 @@ sub_80EDE98
 sub_80EE406
 sub_80EE50C
 sub_80EE7D0
-sub_80EE840
 sub_80EE89C
 sub_80EE996
 sub_80EED56
 sub_80EEDDE
 sub_80EEE60
 sub_80EEED4
-sub_80EEF70
 sub_80EF14A
 sub_80EF1AE
 sub_80EF3F4
@@ -12023,7 +12049,6 @@ sub_80F00B0
 sub_80F00F2
 sub_80F020E
 sub_80F0700
-sub_80F070E
 sub_80F0728
 sub_80F0754
 sub_80F09DC
@@ -12031,13 +12056,11 @@ sub_80F0A7A
 sub_80F0C64
 sub_80F0CD4
 sub_80F0FD4
-sub_80F0FF8
 sub_80F1032
 sub_80F1056
 sub_80F1074
 sub_80F10A0
 sub_80F10F2
-sub_80F1148
 sub_80F1198
 sub_80F1284
 sub_80F13B4
@@ -12072,7 +12095,6 @@ sub_80F45B8
 sub_80F4728
 sub_80F48E8
 sub_80F495C
-sub_80F49F8
 sub_80F4AFE
 sub_80F4ECC
 sub_80F5168
@@ -12087,7 +12109,6 @@ sub_80F59FE
 sub_80F5A8C
 sub_80F5E18
 sub_80F5E70
-sub_80F5E9C
 sub_80F5EDE
 sub_80F5F26
 sub_80F6154
@@ -12098,7 +12119,6 @@ sub_80F6DE4
 sub_80F6FD0
 sub_80F716E
 sub_80F71A8
-sub_80F71E0
 sub_80F7500
 sub_80F7670
 sub_80F7732
@@ -12130,7 +12150,6 @@ sub_80F9EC8
 sub_80F9F44
 sub_80F9FA6
 sub_80F9FEC
-sub_80FA01A
 sub_80FA0B0
 sub_80FA1D8
 sub_80FA37C
@@ -12145,14 +12164,12 @@ sub_80FB134
 sub_80FB230
 sub_80FB3F8
 sub_80FB424
-sub_80FB5E0
 sub_80FB76A
 sub_80FB81E
 sub_80FB886
 sub_80FBBCA
 sub_80FBCF2
 sub_80FBD04
-sub_80FBD18
 sub_80FBD68
 sub_80FBD7C
 sub_80FBD90
@@ -12171,7 +12188,6 @@ sub_80FD29C
 sub_80FD2C0
 sub_80FD2E4
 sub_80FD9AA
-sub_80FD9CE
 sub_80FDDE4
 sub_80FDF4C
 sub_80FDF84
@@ -12244,7 +12260,6 @@ sub_8103DBC
 sub_8103EAC
 sub_8103EE4
 sub_8103EF8
-sub_81040AC
 sub_8104188
 sub_8104238
 sub_8104258
@@ -12276,7 +12291,6 @@ sub_810649E
 sub_81064C4
 sub_81064DC
 sub_81066EA
-sub_8106964
 sub_81069B4
 sub_8106A22
 sub_8106A84
@@ -12290,7 +12304,6 @@ sub_8106BA4
 sub_8106CEA
 sub_8107030
 sub_8107050
-sub_8107518
 sub_810777C
 sub_8107914
 sub_8107A00
@@ -12304,10 +12317,8 @@ sub_8107FCC
 sub_8108046
 sub_81080E6
 sub_810821C
-sub_81082FE
 sub_8108408
 sub_8108964
-sub_8108986
 sub_81089A6
 sub_8108A3A
 sub_8108B38
@@ -12415,7 +12426,6 @@ sub_8114AF0
 sub_8114DF2
 sub_8115098
 sub_81158A4
-sub_81158DC
 sub_8115EDC
 sub_8115F74
 sub_81162AA
@@ -12484,7 +12494,6 @@ sub_811BDEC
 sub_811C07C
 sub_811C084
 sub_811C10E
-sub_811C25C
 sub_811C27C
 sub_811C2A0
 sub_811C2A8
@@ -12524,7 +12533,6 @@ sub_811D410
 sub_811D66C
 sub_811D6F4
 sub_811DB7C
-sub_811DBF0
 sub_811DC00
 sub_811DC34
 sub_811DC54
@@ -12600,7 +12608,6 @@ sub_812B430
 sub_812B708
 sub_812B758
 sub_812B7C4
-sub_812B7E0
 sub_812B80C
 sub_812B8DC
 sub_812BD60
@@ -12623,7 +12630,6 @@ sub_812CA68
 sub_812CA84
 sub_812CB74
 sub_812CC44
-sub_812CD88
 sub_812CDAC
 sub_812CDF4
 sub_812CE50
@@ -12661,7 +12667,6 @@ sub_812E584
 sub_812E5A8
 sub_812E61C
 sub_812E650
-sub_812E678
 sub_812E6CC
 sub_812E714
 sub_812E718
@@ -12707,7 +12712,6 @@ sub_813040C
 sub_813061C
 sub_81306F0
 sub_81307BC
-sub_8130850
 sub_8130B30
 sub_8130BC8
 sub_8130DD0
@@ -12743,7 +12747,6 @@ sub_8132764
 sub_813278C
 sub_81327A0
 sub_81327B0
-sub_81327E8
 sub_8132810
 sub_813281C
 sub_81328C0
@@ -12764,10 +12767,8 @@ sub_813581C
 sub_8135918
 sub_8135A24
 sub_8135F5C
-sub_8135FDC
 sub_8136100
 sub_81362B8
-sub_813633C
 sub_81365F0
 sub_81366F4
 sub_8136AE8
@@ -12780,7 +12781,6 @@ sub_8137334
 sub_8137538
 sub_81375CC
 sub_81375F4
-sub_8137A7C
 sub_8137DE4
 sub_8137F08
 sub_8137FDC
@@ -12799,7 +12799,6 @@ sub_8138768
 sub_81388EE
 sub_813B7FC
 sub_813B830
-sub_813BA80
 sub_813BAA8
 sub_813CCE8
 sub_813CCFC
@@ -12866,7 +12865,6 @@ sub_8144010
 sub_81443AC
 sub_81443FC
 sub_81444E4
-sub_8144AFC
 sub_8144C24
 sub_8144CEC
 sub_8144CF8
@@ -12886,7 +12884,6 @@ sub_8146738
 sub_8146888
 sub_81468BC
 sub_81468E0
-sub_814695C
 sub_81469A8
 sub_81469BC
 sub_81469E8
@@ -12913,7 +12910,6 @@ sub_8147F98
 sub_8148208
 sub_8148A80
 sub_8148B80
-sub_8148E74
 sub_8148FC0
 sub_814D8F0
 sub_814E09C
@@ -12973,6 +12969,7 @@ submenu_dispatchPendingSelection
 submenu_dispatchState
 submenu_dispatchStateDraw
 submenu_dispatchStateHandler
+submenu_dispatchSubState_812CD88
 submenu_drawAnimatedCursorFrame_803BC02
 submenu_drawChipNameTiles
 submenu_drawCounterPanel_802C5E6
@@ -13098,6 +13095,8 @@ subsystem_launchShop
 subsystem_triggerTransition_800630A
 sunMoonObject_80E8A60
 syncCurrentFieldsAndNotify_801C9A4
+sys_pushRegsBranchToLoc80068F2_80068E8
+sys_setByte20081B0To80SavingRegs_8006A5C
 t1_0x0_80B81EC
 t1_0x10_80BAA8C
 t1_0x13_80BAF50
@@ -13308,6 +13307,7 @@ t3_0x9_80C5DDC
 t3_0x9a_80D879C
 t3_0x9c_80D8C5C
 t3_0x9e_80D8FC4
+t3_0x9e_updateCollisionObject_80D9024
 t3_0x9f_80D9154
 t3_0xa0_80D9350
 t3_0xa1_80D96A4

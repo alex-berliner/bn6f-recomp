@@ -2,11 +2,11 @@
 0x03005B00	arm	sub_3005B00
 0x03005CD8	thumb	nullsub_38
 0x03005CDA	thumb	t1_dispatchJumpTable
-0x03005CF0	thumb	sub_3005CF0
+0x03005CF0	thumb	main_processDmaRequestAndIncFrameCounter_3005CF0
 0x03005D24	thumb	dma0_processPendingRequest
 0x03005D78	thumb	sound_vcountCallback
 0x03005D98	thumb	nullsub_24
-0x03005DA0	thumb	sub_3005DA0
+0x03005DA0	thumb	irq_initCallbackTableAndEnable_3005DA0
 0x03005DD4	thumb	_SetInterruptCallback
 0x03005DEC	thumb	irq_enableBits
 0x03005E02	thumb	start_clearIrqEnableBits
@@ -15,22 +15,22 @@
 0x03005E60	thumb	start_enableInterrupts
 0x03005E6A	thumb	disableInterrupts
 0x03005E80	thumb	iCopyBackgroundTiles
-0x03005EBA	thumb	sub_3005EBA
+0x03005EBA	thumb	bg_fillTilemapRect_3005EBA
 0x03005EF0	thumb	palette_addOrSubtractColor
-0x03005F34	thumb	sub_3005F34
-0x03005F56	thumb	sub_3005F56
+0x03005F34	thumb	palette_combineColorsCarryMask_3005F34
+0x03005F56	thumb	palette_subtractColorsWithCarryMask_3005F56
 0x03005F78	thumb	palette_fadeTowardWhiteOrBlack
 0x03005FC0	thumb	color_lerpTowardWhite
-0x03005FFA	thumb	sub_3005FFA
+0x03005FFA	thumb	palette_subtractScaledColor_3005FFA
 0x03006028	thumb	sprite_ensureGfxResident
 0x03006108	thumb	sprite_acquireObjPaletteSlot
-0x030061A8	thumb	sub_30061A8
+0x030061A8	thumb	sprite_findTableValueByKey_30061A8
 0x030061C8	thumb	sprite_pushGfxRequest
 0x030061E8	thumb	sprite_projectAndCull
-0x0300631C	thumb	sub_300631C
+0x0300631C	thumb	sprite_projectWorldToScreen_300631C
 0x0300638C	thumb	sprite_projectFromCamera
 0x03006404	thumb	sprite_checkTileIndexInRange
-0x03006428	thumb	sub_3006428
+0x03006428	thumb	sprite_isAtOrAboveByte20098A8_3006428
 0x03006440	thumb	sprite_queueFramePieces
 0x03006594	thumb	sprite_transformPieceOffsets
 0x03006730	thumb	_sprite_loadAnimationData
@@ -43,18 +43,18 @@
 0x03006B94	thumb	textGfx_renderScriptToBuffer_3006B94
 0x03006C18	thumb	chatbox_addOffsetToRow
 0x03006C38	thumb	sub_3006C38
-0x03006C3C	thumb	sub_3006C3C
+0x03006C3C	thumb	chatbox_takePendingValueOrPadRows_3006C3C
 0x03006C72	thumb	chatbox_skipRows
 0x03006C8E	thumb	sub_3006C8E
 0x03006CA8	thumb	sub_3006CA8
 0x03006CD0	thumb	chatbox_printNumber
-0x03006DA4	thumb	sub_3006DA4
-0x03006DC8	thumb	sub_3006DC8
+0x03006DA4	thumb	chatbox_dispatchByEntryByte1_3006DA4
+0x03006DC8	thumb	copyTableBlockToNextSlot_3006DC8
 0x03006E1C	thumb	chatbox_applyRowOffsets
 0x03006E7C	thumb	sprite_dispatchAnimHandler
 0x03006E98	thumb	sprite_queueAnimData
 0x03006F20	thumb	sprite_skipDescriptorHeader_3006F20
-0x03006F24	thumb	sub_3006F24
+0x03006F24	thumb	getOffsetTableEntryOrInlinePtr_3006F24
 0x03006F42	thumb	sprite_skipTileDescriptor2_3006F42
 0x03006F48	thumb	get_variantOffsetPtr
 0x03006F5C	thumb	sprite_skipTileDescriptorByType_3006F5C
@@ -65,7 +65,7 @@
 0x030070B4	thumb	chatbox_drawCustomBoxTiles_30070B4
 0x03007218	thumb	battle_processCollisionHit
 0x03007432	thumb	getPrimaryElementWeaknessMultipler_3007432
-0x03007460	thumb	sub_3007460
+0x03007460	thumb	battle_collisionElement2ConvertType7Panel_3007460
 0x030074A2	thumb	applyElecOnBubbleMultipler_30074a2
 0x030074BA	thumb	battleObject_endHitStateAndClearParent
 0x030074E2	thumb	getSecondaryElementWeaknessMultipler_30074e2
@@ -73,7 +73,7 @@
 0x030075FC	thumb	object_linkCollisionData
 0x03007650	thumb	object_checkCollisionFlagsAndLinkPair
 0x0300766C	thumb	applyHeatOnGrassDamage_300766c
-0x03007692	thumb	sub_3007692
+0x03007692	thumb	battle_applyCollisionHitDamage_3007692
 0x03007708	thumb	object_applyElementPanelRules_3007708
 0x0300777C	thumb	object_updateCollisionPanels_300777C
 0x03007828	thumb	battle_clearObjectCollisionArea
@@ -190,7 +190,7 @@
 0x080011F0	thumb	getPointInCircle
 0x0800120E	thumb	battle_calcTargetApproach
 0x08001288	thumb	object_calcStepDeltas
-0x080012C6	thumb	sub_80012C6
+0x080012C6	thumb	math_calcStepToPointAndArcTerms_80012C6
 0x08001330	thumb	math_getThrowSpeeds
 0x08001382	thumb	battle_orStateFlags5c_8001382
 0x0800138E	thumb	battle_clearAlliancePermissionFlags
@@ -449,7 +449,7 @@
 0x080049B0	thumb	battleObject_finishQueuedSpriteGroup_80049B0
 0x080049BA	thumb	ow_clearMapObjectsField64
 0x080049E0	thumb	init_zeroWorkBuffer
-0x080049F8	thumb	sub_80049F8
+0x080049F8	thumb	sub_80049F8_emptyStub_80049F8
 0x080049FC	thumb	text_formatStringToTileStream_80049FC
 0x08004B28	thumb	bgmap_drawTilesFromStream
 0x08004B72	thumb	sub_8004B72
@@ -536,12 +536,12 @@
 0x08006518	thumb	e_stepColorCycle
 0x08006580	thumb	effectTransformTeardown_8006580
 0x080068E0	thumb	copyWordsWrapper
-0x080068E8	thumb	sub_80068E8
+0x080068E8	thumb	sys_pushRegsBranchToLoc80068F2_80068E8
 0x080068EC	thumb	req_enqueueTask
 0x08006910	thumb	sub_8006910
 0x08006920	thumb	chatbox_initWindowReqAndEnqueue
 0x08006990	thumb	ow_updateMarkerProj
-0x08006A5C	thumb	sub_8006A5C
+0x08006A5C	thumb	sys_setByte20081B0To80SavingRegs_8006A5C
 0x08006A6C	thumb	sub_8006A6C
 0x08006B3A	thumb	ow_computeCircleWindowSpan_8006B3A
 0x08006B94	thumb	win_buildDiagonalEdgeTable
@@ -591,7 +591,7 @@
 0x080074C4	thumb	nullsub_40
 0x080074C6	thumb	nullsub_41
 0x080074C8	thumb	sub_80074C8
-0x080074DE	thumb	sub_80074DE
+0x080074DE	thumb	battle_unpackSetupEntryForSub80D8D5A_80074DE
 0x080074FA	thumb	spawnRockCube_80074FA
 0x0800751C	thumb	spawnGuardian_800751C
 0x0800753C	thumb	battle_spawnNaviOnPanel_800753C
@@ -624,7 +624,7 @@
 0x08007EB8	thumb	battle_showCommError
 0x08007F14	thumb	sub_8007F14
 0x08007F2C	thumb	battle_initNextState
-0x08007F4E	thumb	sub_8007F4E
+0x08007F4E	thumb	battle_runPhaseHandlerAndDraw_8007F4E
 0x08007FA4	thumb	battle_pauseAndFadeOut
 0x08007FD2	thumb	battle_requestStateTransition
 0x08007FEA	thumb	removed_8007FEA
@@ -642,8 +642,8 @@
 0x08008452	thumb	battle_stepIntroPhase
 0x08008492	thumb	battle_objAdvanceStateTimer_8008492
 0x080084C0	thumb	clearDword_203CA70Record_80084C0
-0x080084F0	thumb	sub_80084F0
-0x08008528	thumb	sub_8008528
+0x080084F0	thumb	battle_runStepHandler203CA70_80084F0
+0x08008528	thumb	battle_stepInitAndCheckCrossNet_8008528
 0x0800855E	thumb	battle_dispatchNextPhase
 0x080085FE	thumb	battle_forEachAliveActor
 0x08008622	thumb	object_syncField24ToMinOrReset
@@ -1048,7 +1048,7 @@
 0x0800EA22	thumb	battle_clearCollisionQueue
 0x0800EA4E	thumb	sub_800EA4E
 0x0800EA90	thumb	battle_slowTickTimers
-0x0800EABA	thumb	sub_800EABA
+0x0800EABA	thumb	battleObject_clearFlag2Bits301FE_800EABA
 0x0800EAC4	thumb	battle_settleCollisionCounters
 0x0800EADA	thumb	battle_recoverFromHit
 0x0800EAF6	thumb	sub_800EAF6
@@ -1354,7 +1354,7 @@
 0x080122C2	thumb	aiAttack_setupBeastPowerVars_80122C2
 0x080122DA	thumb	battle_aiAttackSetBeastPwrDamage
 0x080122F2	thumb	aiAttack_initTenDamageVars_80122F2
-0x0801230C	thumb	sub_801230C
+0x0801230C	thumb	battle_initAiAttackDamage10Ret0C_801230C
 0x08012326	thumb	ai_setBoostAttackVars
 0x0801233C	thumb	writeChipParams3
 0x08012346	thumb	sub_8012346
@@ -2480,7 +2480,7 @@
 0x0802D1B4	thumb	battle_getSideCounterValue_802D1B4
 0x0802D1BE	thumb	getBattleSideCounter
 0x0802D1C8	thumb	sub_802D1C8
-0x0802D1EC	thumb	sub_802D1EC
+0x0802D1EC	thumb	battle_clearEntryByteByMode_802D1EC
 0x0802D234	thumb	GetBattleMode
 0x0802D242	thumb	GetBattleModeFromBattleSettings
 0x0802D246	thumb	GetBattleEffects
@@ -2561,7 +2561,7 @@
 0x0802E1D8	thumb	battle_DecrementAllianceTimer_802E1D8
 0x0802E1EC	thumb	ai_clearAllianceState
 0x0802E240	thumb	loadIndexedPaletteToBuffer_802E240
-0x0802E252	thumb	sub_802E252
+0x0802E252	thumb	getPointerFromTable802E260_802E252
 0x0802E284	thumb	sub_802E284
 0x0802E2C4	thumb	battle_processSelectedChip
 0x0802E440	thumb	bg_getParam0
@@ -2587,7 +2587,7 @@
 0x0802E86C	thumb	battle_checkBgParamsUnset_802E86C
 0x0802E896	thumb	sub_802E896
 0x0802E8A4	thumb	pickHighestWeightRandomTiebreak
-0x0802E8DE	thumb	sub_802E8DE
+0x0802E8DE	thumb	battle_countRecordUsedEntries_802E8DE
 0x0802E8FE	thumb	object_scanRowForPanelMask
 0x0802E95C	thumb	sub_802E95C
 0x0802EB5C	thumb	sub_802EB5C
@@ -2795,7 +2795,7 @@
 0x080319E6	thumb	battle_aiActorCountByTargetSide
 0x080319FE	thumb	battle_aiTargetInRangeActorCount
 0x08031A16	thumb	sub_8031A16
-0x08031A2E	thumb	sub_8031A2E
+0x08031A2E	thumb	battle_layerRegionHandler16x16_8031A2E
 0x08031A46	thumb	battle_aiActorCountByFieldSide
 0x08031A5E	thumb	battleObject_getChipLockColourOne_8031A5E
 0x08031A68	thumb	overworldObject55_ReadStreamEntry_8031A68
@@ -3475,7 +3475,7 @@
 0x0803DFAC	thumb	rfu_getLinkSlotMask
 0x0803E018	thumb	sub_803E018
 0x0803E114	thumb	ho_803E114
-0x0803E154	thumb	sub_803E154
+0x0803E154	thumb	link_copyFieldsToRecord60_803E154
 0x0803E16C	thumb	sub_803E16C
 0x0803E198	thumb	sub_803E198
 0x0803E1AC	thumb	sub_803E1AC
@@ -3509,7 +3509,7 @@
 0x0803E880	thumb	link_initState
 0x0803E88C	thumb	link_compareStateBytes
 0x0803E89C	thumb	link_resetStateAndInit_803E89C
-0x0803E8B4	thumb	sub_803E8B4
+0x0803E8B4	thumb	link_findOtherEnabledSlotHalfwordAddr_803E8B4
 0x0803E8DC	thumb	get_eLinkStateUnk24
 0x0803E8E4	thumb	getLinkState
 0x0803E8F0	thumb	sub_803E8F0
@@ -4327,7 +4327,7 @@
 0x08086C18	thumb	dead_8086C18
 0x08086CE4	thumb	battleEffect_clearBbsRequestFlag_8086CE4
 0x08086CF4	thumb	dead_8086CF4
-0x08086D9C	thumb	sub_8086D9C
+0x08086D9C	thumb	cutscene_checkStateBytes5And7_8086D9C
 0x08086DBC	thumb	sub_8086DBC
 0x08086DE8	thumb	sub_8086DE8
 0x08086DF8	thumb	sub_8086DF8
@@ -4535,7 +4535,7 @@
 0x080958CC	thumb	palette_loadTableRow2_80958CC
 0x08095B0C	thumb	sub_8095B0C
 0x08095C58	thumb	sub_8095C58
-0x080963C4	thumb	sub_80963C4
+0x080963C4	thumb	event_setFlagsByByte200AD04_80963C4
 0x080968B0	thumb	cutscene_loadObjectTableEntry1D_80968B0
 0x08096B00	thumb	get_areAllKeyIconsEarned
 0x08097580	thumb	cutscene_resetGameStateForScene_8097580
@@ -4611,7 +4611,7 @@
 0x0809B00C	thumb	ow_setupCoordTriggerRequest
 0x0809B054	thumb	ow_beastTransformStep
 0x0809B0D8	thumb	ow_periodicObjectSpawner
-0x0809B130	thumb	sub_809B130
+0x0809B130	thumb	ow_startCutsceneOnTriggerC0toCF_809B130
 0x0809B7A4	thumb	owPlayer_applyStepAnimTable
 0x0809B7EC	thumb	ow_storeFacingDir4to7
 0x0809B800	thumb	ow_mapObject_initFromTableEntry_809B800
@@ -4895,7 +4895,7 @@
 0x0809FDE0	thumb	rollInternetMysteryData_809FDE0
 0x0809FE36	thumb	bumpCounterIfMatchesWord2000210_6_809FE36
 0x0809FE44	thumb	goldMysteryData_GetEntryDataIfIdMatches_809FE44
-0x0809FE5E	thumb	sub_809FE5E
+0x0809FE5E	thumb	chatbox_setTextParamsFromBcdByte_809FE5E
 0x0809FE7A	thumb	sub_809FE7A
 0x080A4984	thumb	ho_80A4984
 0x080A49B0	thumb	battleObject_initFromParams_80A49B0
@@ -5186,7 +5186,7 @@
 0x080A974C	thumb	object_fadeWhiteUpdate
 0x080A979C	thumb	owMapObject_weatherOrb_checkRingClosed_80A979C
 0x080A97F4	thumb	owMapObject_weatherOrb_recordPlace_80A97F4
-0x080A9824	thumb	sub_80A9824
+0x080A9824	thumb	owMapObject_storyExplosionDispatch_80A9824
 0x080A9844	thumb	object_storyExplosionBeginPhase4
 0x080A9858	thumb	sub_80A9858
 0x080A98CC	thumb	sub_80A98CC
@@ -5839,7 +5839,7 @@
 0x080C0448	thumb	object_spawnType29FromTemplate
 0x080C047A	thumb	sub_80C047A
 0x080C0498	thumb	sub_80C0498
-0x080C04A2	thumb	sub_80C04A2
+0x080C04A2	thumb	setByte11ToFFIfNonNull_80C04A2
 0x080C04AC	thumb	t1_0x2a_80C04AC
 0x080C04CC	thumb	battle_initSpriteAndSpawnEffect
 0x080C0526	thumb	battle_dispatchAction
@@ -5965,7 +5965,7 @@
 0x080C2300	thumb	object_wait30FramesThenRestartPhase
 0x080C2324	thumb	battle_slideToPanelAction
 0x080C23CC	thumb	battle_objPhaseWait30FramesThenAction18
-0x080C23F0	thumb	sub_80C23F0
+0x080C23F0	thumb	battleObject_moveToPanelAndAttack_80C23F0
 0x080C2498	thumb	object_stateDisappear
 0x080C24D2	thumb	battleObject_spawnCollisionChild_80C24D2
 0x080C24F4	thumb	battle_countPanelsForAlliance
@@ -6090,7 +6090,7 @@
 0x080C3F52	thumb	t1_0x54_updateFromRelatedObject_80C3F52
 0x080C4038	thumb	battle_spawnOwnedObject54
 0x080C4072	thumb	battle_ResetObjectTimerTo8_80C4072
-0x080C407C	thumb	sub_80C407C
+0x080C407C	thumb	battleObject_setExtraVar10_80C407C
 0x080C4086	thumb	battle_SetObjectExtraFlag14_80C4086
 0x080C4090	thumb	battleObject_setExtraFlagIfPresent_80C4090
 0x080C409C	thumb	battle_applyBackRowOffset
@@ -6481,7 +6481,7 @@
 0x080CA8E2	thumb	battle_applyVelocityAndCullOffField
 0x080CA90E	thumb	battleObject_spawnType3AndInit_80CA90E
 0x080CA938	thumb	t3_0x35_80CA938
-0x080CA95C	thumb	sub_80CA95C
+0x080CA95C	thumb	battleObject_t3_0x35_init_80CA95C
 0x080CA9CA	thumb	sub_80CA9CA
 0x080CAA2C	thumb	battle_bombArcFlightState
 0x080CAB14	thumb	object_despawn
@@ -6559,7 +6559,7 @@
 0x080CBD32	thumb	sub_80CBD32
 0x080CBDE6	thumb	battle_bombExplode
 0x080CBE4A	thumb	battle_spawnObject3E
-0x080CBE82	thumb	sub_80CBE82
+0x080CBE82	thumb	battle_tryMoveObjectForwardX_80CBE82
 0x080CBF04	thumb	object_checkMovePanel
 0x080CBF54	thumb	object_releaseLinkAndMove
 0x080CBF8C	thumb	object_enterPhase4Moving
@@ -6794,10 +6794,10 @@
 0x080CFC5E	thumb	battle_objectTimedDestroyHandler
 0x080CFC96	thumb	object_release
 0x080CFCA8	thumb	sub_80CFCA8
-0x080CFCD6	thumb	sub_80CFCD6
+0x080CFCD6	thumb	object_spawnType3Index5A_80CFCD6
 0x080CFCF8	thumb	t3_0x5b_80CFCF8
 0x080CFD1C	thumb	battle_initSpriteObjectState
-0x080CFD64	thumb	sub_80CFD64
+0x080CFD64	thumb	battle_runBlinkOrCollisionAction_80CFD64
 0x080CFD80	thumb	object_phaseHighlightPanelBlink
 0x080CFDB0	thumb	battle_spawnCollisionRegionAndExpire
 0x080CFDF2	thumb	battle_spawnObject5b
@@ -6923,7 +6923,7 @@
 0x080D1B48	thumb	t3_0x6b_80D1B48
 0x080D1B68	thumb	battle_spawnInitCollision
 0x080D1B9A	thumb	battle_waitHitOrTimeoutUpdate
-0x080D1BF4	thumb	sub_80D1BF4
+0x080D1BF4	thumb	battleObject_spawnGuardObject_80D1BF4
 0x080D1C20	thumb	t3_0x6c_80D1C20
 0x080D1C44	thumb	object_releaseRelatedAndDestroy_80D1C44
 0x080D1C5A	thumb	battleObject_stateInitHp50Enemy
@@ -7248,7 +7248,7 @@
 0x080D6C88	thumb	battle_slidingObjectStateUpdate
 0x080D6D10	thumb	battleObject_destroyViaGenericDestructor_80D6D10
 0x080D6D18	thumb	battle_spawnObject8dAtPanelWithDamage
-0x080D6D3E	thumb	sub_80D6D3E
+0x080D6D3E	thumb	battle_spawnObjectCollisionRegions_80D6D3E
 0x080D6D80	thumb	t3_0x8e_80D6D80
 0x080D6DB0	thumb	object_initSpawnedBattleObject
 0x080D6E1E	thumb	object_processCollisionFrame
@@ -7378,7 +7378,7 @@
 0x080D8FB8	thumb	sub_80D8FB8
 0x080D8FC4	thumb	t3_0x9e_80D8FC4
 0x080D8FE4	thumb	battle_initStatusEffect
-0x080D9024	thumb	sub_80D9024
+0x080D9024	thumb	t3_0x9e_updateCollisionObject_80D9024
 0x080D907C	thumb	battleObject_moveByVelocityDestroyOffPanel_80D907C
 0x080D90AE	thumb	sub_80D90AE
 0x080D90C8	thumb	battle_panelAuraPhase
@@ -7526,7 +7526,7 @@
 0x080DB4B4	thumb	sub_80DB4B4
 0x080DB4CE	thumb	battle_bombSpawnBlastArea_80DB4CE
 0x080DB570	thumb	t3_0xaf_80DB570
-0x080DB590	thumb	sub_80DB590
+0x080DB590	thumb	battleObject_initCollisionAndUpdate_80DB590
 0x080DB5E8	thumb	sub_80DB5E8
 0x080DB666	thumb	sub_80DB666
 0x080DB684	thumb	battleObject_placeRelativeToParent_80DB684
@@ -7782,7 +7782,7 @@
 0x080DF66A	thumb	battle_hiddenShakePhaseUpdate
 0x080DF6CE	thumb	battle_busterSpreadPhase
 0x080DF742	thumb	battle_chargeStateUpdate
-0x080DF7D6	thumb	sub_80DF7D6
+0x080DF7D6	thumb	battleObject_shakeWithEffectsThenRestore_80DF7D6
 0x080DF848	thumb	object_spawnTypeD0
 0x080DF876	thumb	sub_80DF876
 0x080DF880	thumb	sub_80DF880
@@ -7977,7 +7977,7 @@
 0x080E23A4	thumb	t4_0x1c_80E23A4
 0x080E23C4	thumb	battleObject_dispatchTimeFreezeState_80E23C4
 0x080E23E8	thumb	object_setHazeCoverGfx
-0x080E24B8	thumb	sub_80E24B8
+0x080E24B8	thumb	battle_spawnType4Object1COnPanel_80E24B8
 0x080E24E4	thumb	t4_0x1d_80E24E4
 0x080E2504	thumb	sub_80E2504
 0x080E2528	thumb	battleObject_reserveAndReleasePanel_80E2528
@@ -8133,7 +8133,7 @@
 0x080E43F6	thumb	battleObject_spawnTypeAndCopyAlliance_80E43F6
 0x080E440C	thumb	t4_0x36_80E440C
 0x080E442C	thumb	battleObject_dispatchFreezeActionStep_80E442C
-0x080E4450	thumb	sub_80E4450
+0x080E4450	thumb	battleObject_dispatchPhase_80E4450
 0x080E4470	thumb	sub_80E4470
 0x080E44BC	thumb	battle_updateTimeredWaitAndPoll
 0x080E44E0	thumb	sub_80E44E0
@@ -8371,7 +8371,7 @@
 0x080E723E	thumb	battle_spawnObj5bWithChipFields
 0x080E7260	thumb	t4_0x5c_80E7260
 0x080E7280	thumb	battleObject_dispatchFreezeStateVariant_80E7280
-0x080E72A4	thumb	sub_80E72A4
+0x080E72A4	thumb	battleObject_dispatchPhase_80E72A4
 0x080E72C8	thumb	sub_80E72C8
 0x080E7394	thumb	battleObject_waitTimerThenAdvancePhase_80E7394
 0x080E73A2	thumb	battle_updateTrackedHpGauges
@@ -8429,7 +8429,7 @@
 0x080E7DC4	thumb	t4_0x67_80E7DC4
 0x080E7DE4	thumb	battleObject_dispatchTimeFreezeState_80E7DE4
 0x080E7E08	thumb	battle_objCheckFrontPanelSpawnObj3E
-0x080E7E42	thumb	sub_80E7E42
+0x080E7E42	thumb	object_spawnType4Index67_80E7E42
 0x080E7E64	thumb	object_checkFrontPanelFlag
 0x080E7E9C	thumb	cornfiestaObject_80E7E9C
 0x080E7EBC	thumb	cornfiestaObject_dispatchActionPhase_80E7EBC
@@ -8537,7 +8537,7 @@
 0x080E9074	thumb	sub_80E9074
 0x080E90B0	thumb	battle_objectWait30FramesThenPhase12
 0x080E90CE	thumb	battle_phaseWait30ThenAdvanceAction
-0x080E90FE	thumb	sub_80E90FE
+0x080E90FE	thumb	battleObject_spawnType4Obj79AtPanel_80E90FE
 0x080E9120	thumb	t4_0x7c_80E9120
 0x080E9140	thumb	sub_80E9140
 0x080E9164	thumb	sub_80E9164
@@ -8828,7 +8828,7 @@
 0x080EE7A0	thumb	aiAttack_tickRecoverAndExitState_80EE7A0
 0x080EE7D0	thumb	sub_80EE7D0
 0x080EE7EC	thumb	ai_beginTelegraphedAttack
-0x080EE840	thumb	sub_80EE840
+0x080EE840	thumb	aiAttack_runWoodAttackStep_80EE840
 0x080EE860	thumb	ai_stepWoodAttackAnim
 0x080EE89C	thumb	sub_80EE89C
 0x080EE90C	thumb	ai_chipAttackDispatch
@@ -8855,7 +8855,7 @@
 0x080EEE88	thumb	aiAttack_beastJumpMoveToTargetPanel_80EEE88
 0x080EEED4	thumb	sub_80EEED4
 0x080EEF02	thumb	aiAttack_spawnFrontHitboxTick_80EEF02
-0x080EEF70	thumb	sub_80EEF70
+0x080EEF70	thumb	aiAttack_moveToFuturePanelAfterTimer_80EEF70
 0x080EEFA4	thumb	ai_attackTimeout
 0x080EEFBC	thumb	battle_beastJumpPickLockOnParams
 0x080EEFDC	thumb	aiAttack_dispatchHitElementStep_80EEFDC
@@ -8924,7 +8924,7 @@
 0x080F0608	thumb	battleObject_aiHandleChipsAndFlinchZ_80F0608
 0x080F06CE	thumb	battle_EndRelatedObject2Anim_80F06CE
 0x080F0700	thumb	sub_80F0700
-0x080F070E	thumb	sub_80F070E
+0x080F070E	thumb	aiAttack_dispatchStep_80F070E
 0x080F0728	thumb	sub_80F0728
 0x080F0754	thumb	sub_80F0754
 0x080F0778	thumb	ai_attackDispatchByElement
@@ -8958,7 +8958,7 @@
 0x080F0F78	thumb	battle_countPanelsInColumnForAlliance
 0x080F0FB4	thumb	battle_dispatchHitElement
 0x080F0FD4	thumb	sub_80F0FD4
-0x080F0FF8	thumb	sub_80F0FF8
+0x080F0FF8	thumb	aiAttack_stepTimedFrontHit_80F0FF8
 0x080F1032	thumb	sub_80F1032
 0x080F1056	thumb	sub_80F1056
 0x080F1074	thumb	sub_80F1074
@@ -8966,7 +8966,7 @@
 0x080F10CE	thumb	ai_attackRecoverState
 0x080F10F2	thumb	sub_80F10F2
 0x080F111C	thumb	battleObject_spawnEffectTwoPanelsAhead_80F111C
-0x080F1148	thumb	sub_80F1148
+0x080F1148	thumb	aiAttack_spawnType195RowAhead_80F1148
 0x080F1198	thumb	sub_80F1198
 0x080F11BC	thumb	ai_attackDashAdvanceStep
 0x080F1284	thumb	sub_80F1284
@@ -9160,7 +9160,7 @@
 0x080F4964	thumb	object_resetCollisionState
 0x080F49A2	thumb	ai_getBusterHoldDuration
 0x080F49D4	thumb	ai_getTierValueWithFlagBonus_80F49D4
-0x080F49F8	thumb	sub_80F49F8
+0x080F49F8	thumb	battle_lookupAiTierBytePair_80F49F8
 0x080F4A1C	thumb	ai_getDifficultyTierByteA_80F4A1C
 0x080F4A30	thumb	ai_getDifficultyTierByteBonusFlag_80F4A30
 0x080F4A54	thumb	battle_aiAttackGetParam
@@ -9229,7 +9229,7 @@
 0x080F5DD2	thumb	aiAttack_dispatchElementStep_80F5DD2
 0x080F5E18	thumb	sub_80F5E18
 0x080F5E70	thumb	sub_80F5E70
-0x080F5E9C	thumb	sub_80F5E9C
+0x080F5E9C	thumb	aiAttack_endStepAndSetMovingAfterTimer_80F5E9C
 0x080F5EBE	thumb	aiAttack_woodElementStep
 0x080F5EDE	thumb	sub_80F5EDE
 0x080F5F26	thumb	sub_80F5F26
@@ -9299,7 +9299,7 @@
 0x080F7154	thumb	battle_initGroundedCollider
 0x080F716E	thumb	sub_80F716E
 0x080F71A8	thumb	sub_80F71A8
-0x080F71E0	thumb	sub_80F71E0
+0x080F71E0	thumb	ai_tryPickPanelsAtColumnStep_80F71E0
 0x080F7238	thumb	ai_pickRandomMatchingPanels
 0x080F73BC	thumb	ai_performPanelEffect
 0x080F73CA	thumb	ai_attackQueueSpreadStrikes
@@ -9464,7 +9464,7 @@
 0x080F9F76	thumb	ai_initPanelAttackTurn
 0x080F9FA6	thumb	sub_80F9FA6
 0x080F9FEC	thumb	sub_80F9FEC
-0x080FA01A	thumb	sub_80FA01A
+0x080FA01A	thumb	aiAttack_getVersionedParamPair_80FA01A
 0x080FA0B0	thumb	sub_80FA0B0
 0x080FA0D0	thumb	ai_lungeAttackStep
 0x080FA144	thumb	ai_attackStepAdvance
@@ -9537,7 +9537,7 @@
 0x080FB540	thumb	ai_attackInitWait
 0x080FB594	thumb	ai_attackWaitState
 0x080FB5B8	thumb	ai_dispatchStateStep
-0x080FB5E0	thumb	sub_80FB5E0
+0x080FB5E0	thumb	aiAttack_reservePanelThenWaitStep_80FB5E0
 0x080FB650	thumb	ai_moveObjectToTargetPanel
 0x080FB696	thumb	battle_stepPreActionWait
 0x080FB6C0	thumb	battleSweepTick
@@ -9559,7 +9559,7 @@
 0x080FBCA2	thumb	battle_finishAttack
 0x080FBCF2	thumb	sub_80FBCF2
 0x080FBD04	thumb	sub_80FBD04
-0x080FBD18	thumb	sub_80FBD18
+0x080FBD18	thumb	ai_getProtoManAttack0aTableByte_80FBD18
 0x080FBD2C	thumb	sound_playCue
 0x080FBD40	thumb	ai_protoManReadDifficultyParamA_80FBD40
 0x080FBD54	thumb	battle_rollAiAttackRandomDuration
@@ -9672,7 +9672,7 @@
 0x080FD960	thumb	aiAttack_commitFuturePanelMove_80FD960
 0x080FD98C	thumb	ai_attackTimerExpired
 0x080FD9AA	thumb	sub_80FD9AA
-0x080FD9CE	thumb	sub_80FD9CE
+0x080FD9CE	thumb	aiAttack_stepSpawnLinkedAndWait_80FD9CE
 0x080FDA0E	thumb	ai_attackStepElement4
 0x080FDA3E	thumb	ai_attackWaitUpdate
 0x080FDA62	thumb	aiAttack_pickRandomPanelTarget_80FDA62
@@ -10066,7 +10066,7 @@
 0x0810401C	thumb	aiAttack_setupTargetedAttackScratch_810401C
 0x08104050	thumb	ai_initGregarAttack
 0x0810407E	thumb	ai_loadAttackParamPair
-0x081040AC	thumb	sub_81040AC
+0x081040AC	thumb	ai_gregarGetPackedVersionedParams_81040AC
 0x08104188	thumb	sub_8104188
 0x081041B0	thumb	ai_beginSlideAttack
 0x081041D6	thumb	ai_attackArriveAtChosenPanel
@@ -10213,7 +10213,7 @@
 0x081067D0	thumb	aiAttack_spawnSlideCollisionRegion_81067D0
 0x08106924	thumb	ai_dispatchScriptStep
 0x0810694C	thumb	ai_loadScriptIdByDifficulty_810694C
-0x08106964	thumb	sub_8106964
+0x08106964	thumb	ai_chooseAttackByTurnCounters_8106964
 0x081069B4	thumb	sub_81069B4
 0x08106A22	thumb	sub_8106A22
 0x08106A60	thumb	battle_checkOpponentPlayerFlagSet_8106A60
@@ -10269,7 +10269,7 @@
 0x0810749C	thumb	ai_attackTeleportToTarget
 0x081074C4	thumb	ai_attackStepTimerClearHitElement
 0x081074D8	thumb	ai_attackChargeFront
-0x08107518	thumb	sub_8107518
+0x08107518	thumb	aiAttack_frontPanelStrikeStep_8107518
 0x08107568	thumb	ai_stepMoveBehindTarget
 0x081075E8	thumb	aiAttack_moveToTargetPanelStep_81075E8
 0x08107610	thumb	aiAttack_idleTimerEndStep_8107610
@@ -10327,7 +10327,7 @@
 0x0810823C	thumb	ai_attackChooseTargetPanel
 0x08108298	thumb	ai_attackStepForward
 0x081082C4	thumb	aiAttack_tickTimerAdvanceOrExit_81082C4
-0x081082FE	thumb	sub_81082FE
+0x081082FE	thumb	aiAttack_dispatchVolleyState_81082FE
 0x0810831C	thumb	aiAttack_pickTargetsAndWarnPanelsTick_810831C
 0x08108352	thumb	ai_stepVolleyAttack
 0x081083A2	thumb	ai_attackStateWaitUpdate
@@ -10356,7 +10356,7 @@
 0x081088CA	thumb	ai_attackStepApproachTarget
 0x0810893C	thumb	aiAttack_snapToTargetPanelAndArmHit_810893C
 0x08108964	thumb	sub_8108964
-0x08108986	thumb	sub_8108986
+0x08108986	thumb	aiAttack_waitTimerThenSetStep24_8108986
 0x081089A6	thumb	sub_81089A6
 0x08108A3A	thumb	sub_8108A3A
 0x08108A5A	thumb	ai_attackHopToTargetPanel
@@ -11028,7 +11028,7 @@
 0x08115876	thumb	ai_sweepAttackTick
 0x081158A4	thumb	sub_81158A4
 0x081158C2	thumb	ai_attackWaitActionFrame
-0x081158DC	thumb	sub_81158DC
+0x081158DC	thumb	battle_aiAttackStartDurationStep_81158DC
 0x0811590A	thumb	ai_sweepHighlightTargetPanel
 0x0811592A	thumb	battle_pickRandomOtherPanel
 0x081159B0	thumb	battle_aiDispatchByVersion_81159B0
@@ -11498,7 +11498,7 @@
 0x0811C22C	thumb	sprite_updateAnimPassthrough_811C22C
 0x0811C234	thumb	battle_objectClearSpriteScale_811C234
 0x0811C23C	thumb	sprite_setPositionById_811C23C
-0x0811C25C	thumb	sub_811C25C
+0x0811C25C	thumb	object_runCurStateHandler_811C25C
 0x0811C27C	thumb	sub_811C27C
 0x0811C298	thumb	sprite_updateCurrentObject_811C298
 0x0811C2A0	thumb	sub_811C2A0
@@ -11588,7 +11588,7 @@
 0x0811DAF0	thumb	object_setupGuiSpriteVariantA_811DAF0
 0x0811DB7C	thumb	sub_811DB7C
 0x0811DBD0	thumb	battle_recordEmotionChange
-0x0811DBF0	thumb	sub_811DBF0
+0x0811DBF0	thumb	battle_setStruct2008450ByteCIfInUse_811DBF0
 0x0811DC00	thumb	sub_811DC00
 0x0811DC34	thumb	sub_811DC34
 0x0811DC54	thumb	sub_811DC54
@@ -12159,7 +12159,7 @@
 0x0812B758	thumb	sub_812B758
 0x0812B768	thumb	battle_startBattle
 0x0812B7C4	thumb	sub_812B7C4
-0x0812B7E0	thumb	sub_812B7E0
+0x0812B7E0	thumb	e_incS2001c04CounterAIfState1_812B7E0
 0x0812B80C	thumb	sub_812B80C
 0x0812B874	thumb	battle_runCustomScreenFrame
 0x0812B8DC	thumb	sub_812B8DC
@@ -12203,7 +12203,7 @@
 0x0812CA84	thumb	sub_812CA84
 0x0812CB74	thumb	sub_812CB74
 0x0812CC44	thumb	sub_812CC44
-0x0812CD88	thumb	sub_812CD88
+0x0812CD88	thumb	submenu_dispatchSubState_812CD88
 0x0812CDAC	thumb	sub_812CDAC
 0x0812CDF4	thumb	sub_812CDF4
 0x0812CE28	thumb	submenu_dispatchById
@@ -12269,7 +12269,7 @@
 0x0812E5A8	thumb	sub_812E5A8
 0x0812E61C	thumb	sub_812E61C
 0x0812E650	thumb	sub_812E650
-0x0812E678	thumb	sub_812E678
+0x0812E678	thumb	rfu_stopAdapterOrResetAndFadeState_812E678
 0x0812E6CC	thumb	sub_812E6CC
 0x0812E714	thumb	sub_812E714
 0x0812E718	thumb	sub_812E718
@@ -12359,7 +12359,7 @@
 0x081307BC	thumb	sub_81307BC
 0x081307F4	thumb	t4_updateChoiceOamAndPlayerBox
 0x08130810	thumb	t4_drawPlayerBox
-0x08130850	thumb	sub_8130850
+0x08130850	thumb	callSub3005EBAWithFixedArgs_8130850
 0x08130864	thumb	link_resetOrStartWaitTimer_8130864
 0x08130904	thumb	battle_updateFrame
 0x0813096C	thumb	rfu_waitLinkRecordsForCutscene
@@ -12464,7 +12464,7 @@
 0x0813278C	thumb	sub_813278C
 0x081327A0	thumb	sub_81327A0
 0x081327B0	thumb	sub_81327B0
-0x081327E8	thumb	sub_81327E8
+0x081327E8	thumb	battle_customScreenSlideSpriteStep_81327E8
 0x08132810	thumb	sub_8132810
 0x0813281C	thumb	sub_813281C
 0x081328C0	thumb	sub_81328C0
@@ -12614,7 +12614,7 @@
 0x08135F5C	thumb	sub_8135F5C
 0x08135F88	thumb	chatbox_runScript_803FD9C_on_eTextScript201D280
 0x08135FA4	thumb	navicust_loadSelectedCellParams
-0x08135FDC	thumb	sub_8135FDC
+0x08135FDC	thumb	navicust_boardHandleInput_8135FDC
 0x081360B4	thumb	navicust_exitScreen
 0x081360DC	thumb	navicust_exitBoardScreen
 0x08136100	thumb	sub_8136100
@@ -12626,7 +12626,7 @@
 0x081362B8	thumb	sub_81362B8
 0x081362F8	thumb	navicust_setObjPoseFromTable_81362F8
 0x08136318	thumb	navicust_getPlacementGridOffset_8136318
-0x0813633C	thumb	sub_813633C
+0x0813633C	thumb	navicust_getGridMarginBounds_813633C
 0x08136364	thumb	battleObject_hasKeyItem
 0x08136384	thumb	navicust_clampPlacementCursorToGrid_8136384
 0x0813640C	thumb	navicust_handlePlacementCancelInput
@@ -12727,7 +12727,7 @@
 0x08137990	thumb	submenu_advanceStateWhenFadeEnds_8137990
 0x081379A0	thumb	submenu_handleConfirmCancelCursorInput
 0x08137A1C	thumb	chatbox_runSceneStepAndCopy
-0x08137A7C	thumb	sub_8137A7C
+0x08137A7C	thumb	battle_cleanUpSubmenuAfterFade_8137A7C
 0x08137ACC	thumb	battle_loadNaviBackground
 0x08137BF0	thumb	battle_gatherFlaggedTextIds
 0x08137D20	thumb	t4_renderNaviChipNameTiles
@@ -12812,7 +12812,7 @@
 0x0813BA08	thumb	req_queueAddEntry
 0x0813BA48	thumb	navicust_clearPartListEntry_813BA48
 0x0813BA64	thumb	textScript_resetBuffers
-0x0813BA80	thumb	sub_813BA80
+0x0813BA80	thumb	navicust_copyBuffersToToolkit_813BA80
 0x0813BAA8	thumb	sub_813BAA8
 0x0813BAC4	thumb	t4_loadToolkitSceneBuffers
 0x0813BAEC	thumb	navicust_validatePartPlacement
@@ -13281,7 +13281,7 @@
 0x0814474C	thumb	libSIOControlStart
 0x0814475C	thumb	rfu_multiStartProbe
 0x08144920	thumb	sio_processMultiPayloads
-0x08144AFC	thumb	sub_8144AFC
+0x08144AFC	thumb	sio_sendNextWord_8144AFC
 0x08144BBC	thumb	libStopAndReloadTimer3If_eTimerEnable200F460
 0x08144BF0	thumb	sio_timer3EnableUpdate
 0x08144C24	thumb	sub_8144C24
@@ -13353,7 +13353,7 @@
 0x08146918	thumb	rfu_getSlotPlayerCount
 0x0814692C	thumb	rfu_vblankTrampoline_814692C
 0x08146938	thumb	rfu_checkStateChanged
-0x0814695C	thumb	sub_814695C
+0x0814695C	thumb	rfu_copy8BytesAndStoreLength_814695C
 0x081469A0	thumb	getRfuGlobalStatePtr
 0x081469A8	thumb	sub_81469A8
 0x081469BC	thumb	sub_81469BC
@@ -13416,7 +13416,7 @@
 0x08148B80	thumb	sub_8148B80
 0x08148BCC	thumb	rfu_uniPollPeerValueChanges
 0x08148D24	thumb	rfu_initWirelessSession
-0x08148E74	thumb	sub_8148E74
+0x08148E74	thumb	rfu_handleLinkCallbackCode_8148E74
 0x08148FB4	thumb	rfu_recvData
 0x08148FC0	thumb	sub_8148FC0
 0x0814912C	thumb	rfu_readyUniSendIfFlagged
