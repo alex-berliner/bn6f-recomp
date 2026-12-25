@@ -1,0 +1,61 @@
+name: musicSong02Track4Loop_818EED4
+address: '0x0818EED4'
+kind: data
+status: probable
+summary: 'Proposed name: musicSong02Track4Loop_818EED4. The point where the track loops: track 4 of song
+  0x02 (SONG_WWW_THEME), inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: Short music sub-sequence that is reused inside a longer
+  song track.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_818EEFB holds a .word pointer to byte_818EED4 inside its own byte stream, so it is reached
+    as a sub-sequence of the longer track.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818EED4|soundSongSubTrack_818EED4' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_818EEFB; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are note and rest-like commands (0xD5, 0xD2, 0xB0 and similar), which fits a music
+    track fragment.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_818EED4|soundSongSubTrack_818EED4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_818EED4:: / .byte 0xD5, 0x26, 0x64, 0xE7, 0x31, 0x50, 0x98,
+    0xD5, 0x26 / .byte 0x64, 0xD2, 0x2A, 0x48, 0x8C, 0xD5, 0x2E, 0x5C, 0x8C / .byte 0xD2, 0x2A, 0x50,
+    0xD5, 0x32, 0x48, 0x8C, 0xD2, 0x2A / .byte 0x3C, 0xD5, 0x37, 0x64, 0x8C, 0xD2, 0x2A, 0x50, 0xD5'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x0818EFA0 in songTrackStreamTiny_818EEC6. It is the only pointer to
+    it in the ROM. The 39 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_818EED4
+  result: explained by the music walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_818EED4 -> musicSong02Track4Loop_818EED4
+  where: bn6f a6201389
+  tool: tools/rename_symbol.py
+open_questions:
+- The exact song and the role of this fragment are not known from the context.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_818EED4

@@ -1,0 +1,67 @@
+name: musicUnusedSong16Track1_81C2794
+address: '0x081C2794'
+kind: data
+status: probable
+summary: 'Proposed name: musicUnusedSong16Track1_81C2794. Track 1 of 1 of unused song 22 left in the ROM
+  (header at 0x081C27A8, nothing points at it): an m4a command stream (waits, notes, voice, volume, pan).'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81C2794 sits at 0x081C2794 in bn6f/data/dat37.s, 32 bytes up to byte_81C27B4; 3 x .byte,
+    2 x .word; names byte_815FB34, byte_81C2794. Neighbours: byte_81C2778 before, byte_81C27B4 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81C2794::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81C2794:: / .byte 0xBC, 0x0, 0xBB, 0x4B, 0xBD, 0x0, 0xBF,
+    0x40, 0xBE, 0x / .byte 0xD2, 0x41, 0x70, 0x83, 0xE1, 0x41, 0x7F, 0x92, 0xB1,  / .byte 0x1, 0x0, 0x80,
+    0x0 / .word byte_815FB34'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81C2794.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81C2794' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The block has the same leading command run, then a 0xD2 record and a 0xE1 record, then a 0xB1
+    field, and ends with .word pointers to byte_815FB34 and to itself. It is 4 bytes longer than the two
+    blocks before it.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Its only reference is the 0xBC run that starts byte_81C27B4, the following block in the file.
+    No calling function is named in the context.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'No code reads it. Role: track. The walk of the leftovers format gets here from the pointer
+    at 0x081C27B0 in byte_81C2794. It is the only pointer to it in the ROM. The 13 bytes after it, up
+    to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81C2794
+  result: explained by the leftovers walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_81C2794 -> musicUnusedSong16Track1_81C2794
+  where: bn6f a6201389
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_81C2794

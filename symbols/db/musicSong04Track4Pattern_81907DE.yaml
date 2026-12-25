@@ -1,0 +1,87 @@
+name: musicSong04Track4Pattern_81907DE
+address: '0x081907DE'
+kind: data
+status: confirmed
+summary: 'Proposed name: musicSong04Track4Pattern_81907DE. A pattern that the track plays with PATT, ended
+  by PEND: track 4 of song 0x04, inside its m4a command stream.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_81907DE sits at 0x081907DE in bn6f/data/dat37.s, 230 bytes up to byte_81908C4; 24 x .byte,
+    1 x .word; names byte_81907DE. Neighbours: byte_819079A before, byte_81908C4 after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_81907DE::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81907DE:: / .byte 0x84, 0xD7, 0x23, 0x5C, 0xD2, 0x2A, 0x34,
+    0x88, 0xD7 / .byte 0x23, 0x5C, 0xD7, 0x2E, 0x48, 0x88, 0xD2, 0x2A, 0x3C / .byte 0x88, 0x2A, 0x34,
+    0x88, 0x2A, 0x48, 0xD7, 0x2D, 0x64 / .byte 0x88, 0x29, 0x34, 0xD2, 0x2A, 0x3C, 0x88, 0xD7, 0x23'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from byte_81907DE.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81907DE' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The only reference is a .word byte_81907DE inside the block itself, which points to its own
+    start. The bytes are note values mixed with 0xB3 commands, the kind of stream a sound driver reads
+    as a track.
+  refs:
+  - bn6f/data/dat37.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: musicSongTrackPointerTable_81909A8 lists byte_81906B6, byte_819079A, byte_81908C4 and byte_8190929,
+    but not byte_81907DE, so the table does not show what this block is for.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x08190825 in bgmSongTrackPart_819079A. 5 pointers lead to it; every
+    one is followed and gives it this role. The 230 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81907DE
+  result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story1 replayed with every value traced back to the ROM byte it came
+    from: while song 0x4 plays, MPlayMain reads its commands here (the player reads the jump at 0x08190825
+    and goes on here).'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story1 && python3 tools/confirm_data.py check --route story1
+    byte_81907DE
+  result: 'confirmed by the rule for: track'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_81907DE -> musicSong04Track4Pattern_81907DE
+  where: bn6f a6201389
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_81907DE

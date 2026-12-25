@@ -1,0 +1,67 @@
+name: musicWave_8188D80
+address: '0x08188D80'
+kind: data
+status: probable
+summary: 'Proposed name: musicWave_8188D80. m4a wave data (DirectSound sample) of voice 0 of dword_8157E88
+  and 3 more voices: 1464 samples, 10512 Hz, not looped.'
+details: 'Earlier reading by a model, not checked: Table of irregular signed values, possibly random jitter
+  or noise offsets for an effect.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Three effect entries use the same 0x3C00 header and 0xFF00FF mask with this block, so it is
+    a shared effect table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8188D80|effectJitterTable_8188D80' bn6f
+    | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8157E88, dword_8157F60, dword_8157F6C;
+    line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The values change erratically with no smooth curve, unlike the sine-shaped tables nearby, which
+    fits noise or jitter data but does not prove it.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8188D80|effectJitterTable_8188D80)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8188D80:: / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x40, 0xA4, 0x0,
+    0x0, 0x0, 0x / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, / .byte 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xFE, 0xFE, 0x0, 0x8, 0x11, 0 / .byte 0xFB, 0x8, 0x0, 0xF2, 0xE1, 0xEB, 0xF4, 0x5, 0x25,
+    0x3'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: wave data. The walk of the music format gets here from the
+    pointer at 0x08157E8C in dword_8157E88. 3 pointers lead to it; every one is followed and gives it
+    this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8188D80
+  result: explained by the music walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f d6ec44a5
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_8188D80 -> musicWave_8188D80
+  where: bn6f a6201389
+  tool: tools/rename_symbol.py
+open_questions:
+- Whether the values are raw offsets, compressed data or a random seed table.
+sources:
+- tools/name_data.py run 20261209-215639 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8188D80

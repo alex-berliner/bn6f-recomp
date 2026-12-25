@@ -1,0 +1,62 @@
+name: musicSong02Track3Loop_818EE41
+address: '0x0818EE40'
+kind: data
+status: probable
+summary: 'Proposed name: musicSong02Track3Loop_818EE41. The point where the track loops: track 3 of song
+  0x02 (SONG_WWW_THEME), inside its m4a command stream.'
+details: 'Earlier reading by a model, not checked: Short shared phrase of notes that another track stream
+  jumps into through a pointer.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Referenced inside byte_818EE4C as a .word pointer between other byte runs, so a track stream
+    calls it like a subroutine.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_818EE41|songPhraseSubroutine_818EE41'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from byte_818EE4C; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: About 11 bytes of note and control values followed by a short end-like pattern, consistent with
+    a reusable phrase.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_818EE41|songPhraseSubroutine_818EE41)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_818EE41:: / .byte 0xEF, 0x31, 0x78, 0xA0, 0xD5, 0x31, 0x14,
+    0x8C, 0x31 / .byte 0x78, 0x98 / byte_818EE4C:: / .byte 0xD5, 0x31, 0x78, 0x8C, 0x31, 0x3C, 0xA8, 0x34,
+    0x78'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note, ply_goto, ply_patt read it. Role: track. The walk of the music format
+    gets here from the pointer at 0x0818EE90 in songTrackStreamShort_818EE20. It is the only pointer to
+    it in the ROM. The 11 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_818EE41
+  result: explained by the music walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_818EE41 -> musicSong02Track3Loop_818EE41
+  where: bn6f a6201389
+  tool: tools/rename_symbol.py
+open_questions:
+- Whether this is a true subroutine or just a shared pointer target, and what the bytes encode, is not
+  shown.
+sources:
+- tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_818EE41

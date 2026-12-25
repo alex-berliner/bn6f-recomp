@@ -10,7 +10,7 @@ loc_803083E   # 0x08051D60, 0x0805FA60, 0x080686F8, 0x0806B638: bytes 3f 08 03 0
 # no other unit branches to it, no jump table or literal pool holds the value, and either the function has part of
 # its own frame on the stack at the label (an entry from outside would return through the caller's data) or every
 # match is in graphics or compressed data.
-loc_8000604   # the value is inside byte_81746AC+0x4a8; 32 bytes of music_80005F2's frame are on the stack here, so nothing outside can enter it
+loc_8000604   # the value is inside musicWave_81746AC+0x4a8; 32 bytes of music_80005F2's frame are on the stack here, so nothing outside can enter it
 locret_8000800   # the value is inside byte_80191C8+0x44; 20 bytes of main_drainPendingRequestQueueAndForwardSoundReq_80007BE's frame are on the stack here, so nothing outside can enter it
 loc_8000A00   # the value is inside battleMysteryDataTable_80210DD+0xb, battleMysteryDataTable_80210DD+0x1b, battleMysteryDataTable_80210DD+0x2b and 8 more; 8 bytes of memory_80009FC's frame are on the stack here, so nothing outside can enter it
 object_attachToEUnkBattleObjectLinkedList_8003400.done   # the value is inside comp_84CA74C+0x198; 4 bytes of object_attachToEUnkBattleObjectLinkedList_8003400's frame are on the stack here, so nothing outside can enter it
@@ -50,7 +50,7 @@ locret_80C0C02   # the value is inside sprite_82B0690+0x151c, sprite_82B0690+0x1
 locret_80C10AA   # the value is inside comp_84C3F54+0x60; 4 bytes of sub_80C1094's frame are on the stack here, so nothing outside can enter it
 loc_80D0064   # the value is inside CompText87D093C+0x454; 4 bytes of sub_80D0044's frame are on the stack here, so nothing outside can enter it
 loc_80D090A   # the value is inside musicWave_817D37C+0x234; 4 bytes of battle_countdownPhaseHandler's frame are on the stack here, so nothing outside can enter it
-loc_80E111E   # the value is inside byte_81705C0+0x190; 4 bytes of battle_flashPaletteObjectUpdate's frame are on the stack here, so nothing outside can enter it
+loc_80E111E   # the value is inside musicWave_81705C0+0x190; 4 bytes of battle_flashPaletteObjectUpdate's frame are on the stack here, so nothing outside can enter it
 loc_80F083E   # the value is inside byte_80562FD+0xf, byte_8056411+0xf, byte_805646D+0xf; 12 bytes of battle_attackAdjacentPanels's frame are on the stack here, so nothing outside can enter it
 loc_8100010   # the value is inside byte_80E98C0+0x8; 60 bytes of sub_80FFFBC's frame are on the stack here, so nothing outside can enter it
 loc_8100314   # the value is inside byte_8050E00+0x2c, npcscript_805D8AB+0x29, npcscript_805D91C+0x14 and 1 more; 12 bytes of ai_bossTurnThink's frame are on the stack here, so nothing outside can enter it

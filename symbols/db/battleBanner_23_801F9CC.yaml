@@ -1,0 +1,66 @@
+name: battleBanner_23_801F9CC
+address: '0x0801F9CC'
+kind: data
+status: probable
+summary: 'Proposed name: battleBanner_23_801F9CC. Battle banner record of kind 0x23: halfword 0x4030 for
+  the banner''s state, handler 0, then 18 pointers to 8x16 tile columns, ended by byte_801FDC0.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_801F9CC sits at 0x0801F9CC in bn6f/data/dat00.s, 80 bytes up to dword_801FA1C; 20 x .word;
+    names dword_86F1A40, dword_86F1700, dword_86F1780, byte_86F16C0, dword_86F1800. Neighbours: dword_801F978
+    before, dword_801FA1C after.'
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -n -A8 -E '^dword_801F9CC::' bn6f/data/dat00.s
+  result: 'definition and first lines: dword_801F9CC:: / .word 0x4030 / .word dword_86F1A40 / .word dword_86F1700
+    / .word dword_86F1780'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from pt_801EFD4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_801F9CC' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat00.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: pt_801EFD4 references this record as its fourth entry, so it belongs to the same table as its
+    neighbours.
+  refs:
+  - bn6f/data/dat00.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The header word 0x4030 is one step above the 0x402C of the previous record, and the rest of
+    the record is pointers to 0x86F1xxx data, the same pattern as its neighbours.
+  refs:
+  - bn6f/data/dat00.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
+    record. The walk of the banners format gets here from the pointer at 0x0801F010 in pt_801EFD4. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat00.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_801F9CC
+  result: explained by the banners walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename dword_801F9CC -> battleBanner_23_801F9CC
+  where: bn6f a6201389
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- dword_801F9CC
