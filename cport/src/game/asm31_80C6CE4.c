@@ -30280,16 +30280,16 @@ static inline call_object_genericDestroy_result_sub_80CD50C call_object_genericD
 void init_object_sub_80CD50C(BattleObject *obj, u32 r8, u32 r9, u32 r11, u32 r12) {
     u32 r1, r2, r4;
 
-    ((ObjectHeader *)obj)->Flags = ((ObjectHeader *)obj)->Flags | OBJECT_FLAG_VISIBLE;
+    (obj)->Flags = (obj)->Flags | OBJECT_FLAG_VISIBLE;
 
     call_sprite_load_result_sub_80CD50C load =
-        call_sprite_load_sub_80CD50C(SPRITE_LOAD_ARG0, SPRITE_LOAD_ARG1, SPRITE_LOAD_ARG2, (u32)(uintptr_t)obj);
+        call_sprite_load_sub_80CD50C(SPRITE_LOAD_ARG0, SPRITE_LOAD_ARG1, SPRITE_LOAD_ARG2, (uintptr_t)obj);
     obj = G(BattleObject, load.r5);
 
     obj->CurAnimAndCurAnimCopy = 0;
-    call_sprite_setAnimation_sub_80CD50C(0, (u32)(uintptr_t)obj);
-    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80CD50C((u32)(uintptr_t)obj).r5);
-    call_sprite_hasShadow_sub_80CD50C((u32)(uintptr_t)obj);
+    call_sprite_setAnimation_sub_80CD50C(0, (uintptr_t)obj);
+    obj = G(BattleObject, call_sprite_loadAnimationData_sub_80CD50C((uintptr_t)obj).r5);
+    call_sprite_hasShadow_sub_80CD50C((uintptr_t)obj);
 
     obj->NameID = NAME_ID_THIS_OBJECT;
 
@@ -30302,7 +30302,7 @@ void init_object_sub_80CD50C(BattleObject *obj, u32 r8, u32 r9, u32 r11, u32 r12
         call_object_getCoordinatesForPanels_result_sub_80CD50C target =
             call_object_getCoordinatesForPanels_sub_80CD50C(panelX, panelY);
 
-        Rec_calc_target_approach_position *posAddr = G(Rec_calc_target_approach_position, (u32)(uintptr_t)obj + OBJ_POSITION_OFFSET_sub_80CD50C);
+        Rec_calc_target_approach_position *posAddr = G(Rec_calc_target_approach_position, (uintptr_t)obj + OBJ_POSITION_OFFSET_sub_80CD50C);
         u32 curX = posAddr->unk_00;
         u32 curY = posAddr->unk_04;
         u32 dx = target.x - curX;
@@ -30317,7 +30317,7 @@ void init_object_sub_80CD50C(BattleObject *obj, u32 r8, u32 r9, u32 r11, u32 r12
         obj->YVelocity = vel.negSinOut;
 
         call_battle_calcTargetApproach_result_sub_80CD50C approach =
-            call_battle_calcTargetApproach_sub_80CD50C((u32)(uintptr_t)posAddr, target.x, target.y, 0,
+            call_battle_calcTargetApproach_sub_80CD50C((uintptr_t)posAddr, target.x, target.y, 0,
                                            APPROACH_SPEED, APPROACH_Z_PARAM);
         obj->ZVelocity = approach.r0;
         obj->Timer = approach.r1;
@@ -30331,9 +30331,9 @@ void init_object_sub_80CD50C(BattleObject *obj, u32 r8, u32 r9, u32 r11, u32 r12
             obj->YCoord = dest.y;
             obj->ZCoord = 0;
 
-            obj = G(BattleObject, call_battle_dispatchDestroyEvents_802EF5C_sub_80CD50C((u32)(uintptr_t)obj).r5);
-            call_clearEntryOfBattleStateBattleObjectList_800F656_sub_80CD50C((u32)(uintptr_t)obj);
-            call_object_genericDestroy_sub_80CD50C((u32)(uintptr_t)obj);
+            obj = G(BattleObject, call_battle_dispatchDestroyEvents_802EF5C_sub_80CD50C((uintptr_t)obj).r5);
+            call_clearEntryOfBattleStateBattleObjectList_800F656_sub_80CD50C((uintptr_t)obj);
+            call_object_genericDestroy_sub_80CD50C((uintptr_t)obj);
             return;
         }
     }
@@ -30342,24 +30342,24 @@ void init_object_sub_80CD50C(BattleObject *obj, u32 r8, u32 r9, u32 r11, u32 r12
     obj->MaxHP = OBJECT_HP;
     obj->Timer = OBJECT_LIFETIME;
 
-    call_object_createCollisionData_result_sub_80CD50C created = call_object_createCollisionData_sub_80CD50C((u32)(uintptr_t)obj);
+    call_object_createCollisionData_result_sub_80CD50C created = call_object_createCollisionData_sub_80CD50C((uintptr_t)obj);
     if (created.r0 == 0) {
         /* Out of collision slots: destroy and free the object. */
-        obj = G(BattleObject, call_battle_dispatchDestroyEvents_802EF5C_sub_80CD50C((u32)(uintptr_t)obj).r5);
-        call_clearEntryOfBattleStateBattleObjectList_800F656_sub_80CD50C((u32)(uintptr_t)obj);
-        call_object_freeMemory_sub_80CD50C((u32)(uintptr_t)obj);
+        obj = G(BattleObject, call_battle_dispatchDestroyEvents_802EF5C_sub_80CD50C((uintptr_t)obj).r5);
+        call_clearEntryOfBattleStateBattleObjectList_800F656_sub_80CD50C((uintptr_t)obj);
+        call_object_freeMemory_sub_80CD50C((uintptr_t)obj);
         return;
     }
 
-    call_object_setupCollisionData_sub_80CD50C(created.r0, 0x4F, 0x0F, 3, (u32)(uintptr_t)obj);
+    call_object_setupCollisionData_sub_80CD50C(created.r0, 0x4F, 0x0F, 3, (uintptr_t)obj);
     CollisionData *collision = G(CollisionData, G(BattleObject, obj)->CollisionDataPtr);
     collision->SelfDamage = COLLISION_SELF_DAMAGE;
     collision->StaminaDamageCounterDisabler = COLLISION_STAMINA_DISABLER;
 
-    r1 = call_object_clearCollisionRegion_sub_80CD50C((u32)(uintptr_t)obj).r1;
-    call_object_setCollisionHitEffect_sub_80CD50C(COLLISION_HIT_EFFECT_sub_80CD50C, (u32)(uintptr_t)obj);
+    r1 = call_object_clearCollisionRegion_sub_80CD50C((uintptr_t)obj).r1;
+    call_object_setCollisionHitEffect_sub_80CD50C(COLLISION_HIT_EFFECT_sub_80CD50C, (uintptr_t)obj);
 
-    call_object_presentCollisionData_result_sub_80CD50C pres = call_object_presentCollisionData_sub_80CD50C(r1, (u32)(uintptr_t)obj, r8);
+    call_object_presentCollisionData_result_sub_80CD50C pres = call_object_presentCollisionData_sub_80CD50C(r1, (uintptr_t)obj, r8);
     obj = G(BattleObject, pres.r5);
     r2 = pres.r2;
     r4 = pres.r4;

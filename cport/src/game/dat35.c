@@ -2561,12 +2561,12 @@ static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object, u
     call_sub_81323B0_result_sub_812F858 lookup = call_sub_81323B0_sub_812F858(puzzle_id, (uintptr_t)object);
 
     Rec_npc_verify_code_entry_entry *first_entry = lookup.r0;
-    if ((u32)(uintptr_t)first_entry == NO_PUZZLE_ENTRY)
-        return puzzle_result((u32)(uintptr_t)first_entry, NO_PUZZLE_ENTRY, lookup.r2, lookup.r3,
-                             compare_flags((u32)(uintptr_t)first_entry, NO_PUZZLE_ENTRY));
+    if (first_entry == NO_PUZZLE_ENTRY)
+        return puzzle_result((uintptr_t)first_entry, NO_PUZZLE_ENTRY, lookup.r2, lookup.r3,
+                             compare_flags((uintptr_t)first_entry, NO_PUZZLE_ENTRY));
 
     /* Both entries must match the link state and the object's progress. */
-    u32 entry = (u32)(uintptr_t)first_entry;
+    u32 entry = (uintptr_t)first_entry;
     u32 checks_left = 8;
     u32 actual = 0;
     u32 expected = 0;
@@ -2601,7 +2601,7 @@ static PuzzleStepResult step_link_code_puzzle(u32 r3, u32 r4, SubMenu *object, u
 
     set_verify_passthrough(actual, expected, checks_left, progress);
     call_npc_verifyCodePuzzleEntry_result verify =
-        call_npc_verifyCodePuzzleEntry((u32)(uintptr_t)first_entry, (uintptr_t)object);
+        call_npc_verifyCodePuzzleEntry((uintptr_t)first_entry, (uintptr_t)object);
     PuzzleFlags flags = { verify.n, verify.z, verify.c, verify.v };
     return puzzle_result(verify.r0, verify.r1, verify.r2, verify.r3, flags);
 }

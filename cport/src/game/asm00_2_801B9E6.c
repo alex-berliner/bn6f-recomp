@@ -2262,13 +2262,10 @@ Next easeValueTowardTarget_801C1EA(void) {
 
 /* ── battle_renderHpOverlays_801C202 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r3, r4, r6, r7; } call_renderHpDigits_801C296_result;
-/* register form: generated wrapper: renderHpDigits_801C296 has no typed C interface yet */
-static inline call_renderHpDigits_801C296_result call_renderHpDigits_801C296(u32 r4, u32 r7) {
-    R4 = r4;
-    R7 = r7;
-    GUEST_CALL(renderHpDigits_801C296);
-    return (call_renderHpDigits_801C296_result){ R3, R4, R6, R7 };
+void render_hp_digits(Rec_render_hp_digits_r4 *source, u32 *readout);
+/* generated wrapper: renderHpDigits_801C296 calls its typed function render_hp_digits directly (C values, no guest registers) */
+static inline void call_renderHpDigits_801C296(u32 source, u32 readout) {
+    render_hp_digits(G(Rec_render_hp_digits_r4, source), (u32 *)(uintptr_t)readout);
 }
 
 void decompress_portrait_tiles(Rec_decompress_portrait_tiles_r4 *r4, u32 r5, u8 *r7);
@@ -2402,7 +2399,7 @@ enum {
 /* Render a 4-digit HP readout for `source`.
  * Leading positions are blanked, and digits that match the previous
  * render are marked as unchanged. */
-static void render_hp_digits(Rec_render_hp_digits_r4 *source, u32 *readout) {
+void render_hp_digits(Rec_render_hp_digits_r4 *source, u32 *readout) {
     u8 *glyphs = (u8 *)&readout[HP_READOUT_GLYPHS_WORD];
     u32 flags = source->unk_00;
     u32 current_hp = source->unk_02;

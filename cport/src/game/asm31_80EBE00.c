@@ -110596,7 +110596,7 @@ static u32 attack_tick_sub_8105C10(u32 r1, BattleObject *obj, AIAttackVars *vars
     obj->PanelX = panelX;
     obj->PanelY = panelY;
 
-    call_object_removePanelReserve_sub_8105C10(panelX, panelY, (u32)(uintptr_t)obj);
+    call_object_removePanelReserve_sub_8105C10(panelX, panelY, (uintptr_t)obj);
     call_object_setCoordinatesFromPanels_sub_8105C10(obj);
     *panels = update_collision_panels_object_updateCollisionPanels(obj);
     obj->ZCoord = 0;
