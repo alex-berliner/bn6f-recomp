@@ -5004,128 +5004,69 @@ Next emailMenu_sortMenuInputTick_8127BE4(void) {
 }
 
 /* ── scene_updateClosing_8127C64 ── */
-/* register form: calls battleObject_drawIconSprites_81281E0 outside this file, which has no typed C interface yet */
-static void scene_step_81281E0(void) {
-    GUEST_CALL(battleObject_drawIconSprites_81281E0);
-}
+Rec_show_icon_sprites_state *show_icon_sprites(Rec_show_icon_sprites_state *state);
+void tick_field_tile_anim(u32 entity);
+void queue_object_oam_entry_sub_8127FE4(u32 object);
+u32 tick_unflagged_sub_flag_slots(u32 object);
+void run_all_update_handlers(void);
+EStructLastValues update_estruct_sprites(void);
+u32 screen_fade_active_flag(void);
+void reset_entity_records(void);
+u32 count_matched_flags(SubMenu *menu);
+u32 clear_pet_menu_data_flag(u32 clear_mask);
+void exit_to_map(void);
+u32 pet_menuExitToMap(void);
 
-/* register form: calls fieldEntityTileAnimTick_8127F54 outside this file, which has no typed C interface yet */
-static void scene_step_8127F54(void) {
-    GUEST_CALL(fieldEntityTileAnimTick_8127F54);
-}
-
-/* register form: calls sub_8127FE4 outside this file, which has no typed C interface yet */
-static void scene_step_8127FE4(void) {
-    GUEST_CALL(sub_8127FE4);
-}
-
-/* register form: calls battle_checkSubFlags_8128280 outside this file, which has no typed C interface yet */
-static void scene_step_8128280(void) {
-    GUEST_CALL(battle_checkSubFlags_8128280);
-}
-
-/* register form: calls entity_runAllUpdateHandlers_80465BC outside this file, which has no typed C interface yet */
-static void run_all_entity_update_handlers(void) {
-    GUEST_CALL(entity_runAllUpdateHandlers_80465BC);
-}
-
-/* register form: calls battle_updateEStructSprites_80465F8 outside this file, which has no typed C interface yet */
-static void scene_step_80465F8(void) {
-    GUEST_CALL(battle_updateEStructSprites_80465F8);
-}
-
-/* register form: calls IsScreenFadeActive outside this file, which has no typed C interface yet */
-static u32 screen_fade_active_sub_8127C64(void) {
-    GUEST_CALL(IsScreenFadeActive);
-    return !ZERO_FLAG();          /* IsScreenFadeActive: Z set when no fade is running */
-}
-
-/* register form: calls battle_resetEStructRecords_8046664 outside this file, which has no typed C interface yet */
-static void scene_step_8046664(void) {
-    GUEST_CALL(battle_resetEStructRecords_8046664);
-}
-
-/* register form: calls story_countMatchedFlagGates_8127EF4 outside this file, which has no typed C interface yet */
-static u32 get_exit_value_8127EF4(void) {
-    GUEST_CALL(story_countMatchedFlagGates_8127EF4);
-    return R0;
-}
-
-/* register form: calls ClearPETMenuDataFlag outside this file, which has no typed C interface yet */
-static void clear_pet_menu_data_flag(u32 r0v, u32 r1v, u32 r2v, u32 r3v) {
-    R0 = r0v;
-    R1 = r1v;
-    R2 = r2v;
-    R3 = r3v;
-    GUEST_CALL(ClearPETMenuDataFlag);
-}
-
-/* register form: calls next_exitToMap_811F728 outside this file, which has no typed C interface yet */
-static void next_exit_to_map(void) {
-    GUEST_CALL(next_exitToMap_811F728);
-}
-
-/* register form: calls pet_menuExitToMap_811F708 outside this file, which has no typed C interface yet */
-static void pet_menu_exit_to_map(u32 r0v, u32 r1v, u32 r2v, u32 r3v) {
-    R0 = r0v;
-    R1 = r1v;
-    R2 = r2v;
-    R3 = r3v;
-    GUEST_CALL(pet_menuExitToMap_811F708);
-}
+enum {
+    SCREEN_FADE_RUNNING = 1,        /* screen fade active flag while the fade is in progress */
+    SCENE_VARIANT_BIT = 1,          /* bit of the scene's mode byte that picks the exit variant */
+    SCENE_END_PET_MENU_FLAG = 1     /* PET menu data flag cleared before leaving for the map */
+};
 
 /* Per-frame update of the scenario-end cutscene: run the scene's script steps
- * and the entity update handlers. While no screen fade is running yet, stop
- * here and let the scene run again next frame. Once the fade is underway,
- * finalize: stop the scene, hand the exit value produced by story_countMatchedFlagGates_8127EF4 to
- * the game state, and return to the map.
- * work: scene object whose +0xD bit 0 selects where the exit value is stored
- *       and which exit routine to use.
- * toolkit: toolkit pointer (oToolkit_GameStatePtr -> game state). */
-static void run_closing_scene(SubMenu *work) {
-    scene_step_81281E0();
-    scene_step_8127F54();
-    scene_step_8127FE4();
-    scene_step_8128280();
-    run_all_entity_update_handlers();
-    scene_step_80465F8();
+ * and the entity update handlers. While the screen fade is still running, stop
+ * here and let the scene run again next frame. After that, finalize: store the
+ * count of matched story flag gates in the game state and return to the map.
+ * work: scene object; its mode byte selects where the count is stored and which
+ *       exit routine to use.
+ * work_address: the same object, for the steps that take its address. */
+static void run_closing_scene(SubMenu *work, u32 work_address) {
+    show_icon_sprites((Rec_show_icon_sprites_state *)work);
+    tick_field_tile_anim(work_address);
+    queue_object_oam_entry_sub_8127FE4(work_address);
+    tick_unflagged_sub_flag_slots(work_address);
+    run_all_update_handlers();
+    update_estruct_sprites();
 
-    if (!screen_fade_active_sub_8127C64())
-        return;                   /* keep the scene running; flags stay as IsScreenFadeActive left them */
+    if (screen_fade_active_flag() == SCREEN_FADE_RUNNING)
+        return;                   /* keep the scene running */
 
-    scene_step_8046664();
-    u32 exit_value = get_exit_value_8127EF4();
+    reset_entity_records();
+    u32 exit_value = count_matched_flags(work);
 
     GameState *game_state = eToolkit.GameStatePtr;
-    u8 mode = work->YesNoCursor;
 
-    /* bit 0 of the mode byte picks a word store into the game state (+0x78)
-     * or a byte store into oGameState_SeenListEntryCount */
-    if (mode & 1)
+    /* the variant bit picks a word store or a byte store into the game state */
+    if (work->YesNoCursor & SCENE_VARIANT_BIT)
         game_state->Unk_78 = exit_value;
     else
         game_state->SeenListEntryCount = exit_value;
 
-    /* the original re-reads the mode byte here rather than reusing the value */
-    u8 mode_reread = work->YesNoCursor;
-
-    if (mode_reread & 1) {
-        /* the original enters ClearPETMenuDataFlag with r0 = 1, r1 = 1,
-         * r2 = 1, r3 = mode byte; next_exitToMap then runs with whatever
-         * registers ClearPETMenuDataFlag left behind */
-        clear_pet_menu_data_flag(1, 1, 1, mode);
-        next_exit_to_map();
+    /* the mode byte is read again after the store */
+    if (work->YesNoCursor & SCENE_VARIANT_BIT) {
+        clear_pet_menu_data_flag(SCENE_END_PET_MENU_FLAG);
+        exit_to_map();
     } else {
-        /* the original enters pet_menuExitToMap with r0 = mode byte
-         * (re-read), r1 = 1, r2 = 1, r3 = mode byte (first read) */
-        pet_menu_exit_to_map(mode_reread, 1, 1, mode);
+        pet_menuExitToMap();
     }
 }
 
-/* scene_updateClosing_8127C64: run the closing scene; r0-r3 and the flags on exit are whatever
- * the last callee left behind, r5/r10 are untouched. */
+/* scene_updateClosing_8127C64: run the closing scene, keeping the registers the
+ * original preserves. */
 Next scene_updateClosing_8127C64(void) {
-    run_closing_scene(G(SubMenu, R5));
+    u32 object = R5, saved_r6 = R6, saved_r7 = R7, saved_r8 = R8, saved_r9 = R9, saved_r12 = R12;
+    run_closing_scene(G(SubMenu, object), object);
+    R5 = object, R6 = saved_r6, R7 = saved_r7, R8 = saved_r8, R9 = saved_r9, R12 = saved_r12;
     RETURN_TO_CALLER();
 }
 

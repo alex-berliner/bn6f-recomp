@@ -8323,7 +8323,7 @@ static inline call_object_updateStateAndSprite_result call_object_updateStateAnd
 
 /* object_initGuiSprite (0811B9D8): sets up the object's GUI sprite.
  * entry_r4 is the caller's r4, which the original restores with its pop, so it is returned unchanged. */
-static u32 init_gui_sprite(u32 entry_r4, S2008450 *obj,
+u32 init_gui_sprite_object_initGuiSprite(u32 entry_r4, S2008450 *obj,
                            u32 caller_r7, u32 caller_r8, u32 caller_r9,
                            u32 caller_r11, u32 caller_r12) {
     call_initGuiSprite_8002770_result_object_initGuiSprite gui;
@@ -8369,7 +8369,7 @@ static u32 init_gui_sprite(u32 entry_r4, S2008450 *obj,
 
 /* object_initGuiSprite: r5 = object pointer; r4 is preserved. */
 Next object_initGuiSprite(void) {
-    R4 = init_gui_sprite(R4, G(S2008450, R5), R7, R8, R9, R11, R12);
+    R4 = init_gui_sprite_object_initGuiSprite(R4, G(S2008450, R5), R7, R8, R9, R11, R12);
     RETURN_TO_CALLER();
 }
 
@@ -8394,7 +8394,7 @@ enum {
 
 /* obj: the object being updated. entity: the record its setup handler and
  * animation choice look at. Returns what the sprite update leaves behind. */
-static SpriteUpdateResult update_object_sprite_object_updateStateAndSprite(S2008450 *obj,
+SpriteUpdateResult update_object_sprite_object_updateStateAndSprite(S2008450 *obj,
         Rec_counter_with_target_bonus_entity *entity) {
     /* Run the handler for the object's current state. */
     switch (obj->CurAction) {
@@ -10142,110 +10142,58 @@ Next battle_dispatchBeastOutGuiState_811C11C(void) {
 }
 
 /* ── battleObject_initBeastOutOverworldGui_811C13C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void init_gui_sprite_initGuiSprite_8002770(u32 spriteId, u32 fallbackSprite, u32 object, u8 spriteByte3);
-/* generated wrapper: initGuiSprite_8002770 calls its typed function init_gui_sprite_initGuiSprite_8002770 directly (C values, no guest registers) */
-static inline u32 call_initGuiSprite_8002770_battleObject_initBeastOutOverworldGui_811C13C(u32 spriteId, u32 fallbackSprite, u32 object) {
-    init_gui_sprite_initGuiSprite_8002770(spriteId, fallbackSprite, object, 0x80);
-    return object;
-}
-
 void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
-/* generated wrapper: sprite_setAnimation calls its typed function set_sprite_animation_sprite_setAnimation directly (C values, no guest registers) */
-static inline void call_sprite_setAnimation_battleObject_initBeastOutOverworldGui_811C13C(u32 animationIndex, u32 object) {
-    set_sprite_animation_sprite_setAnimation(G(ObjectHeader, object), (u8)animationIndex);
-}
-
-typedef struct { u32 anim_value, anim_data, object; } call_sprite_loadAnimationData_result_battleObject_initBeastOutOverworldGui_811C13C;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_initBeastOutOverworldGui_811C13C call_sprite_loadAnimationData_battleObject_initBeastOutOverworldGui_811C13C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battleObject_initBeastOutOverworldGui_811C13C){ R2, R4, R5 };
-}
-
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline void call_sprite_noShadow_battleObject_initBeastOutOverworldGui_811C13C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-}
-
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
 PaletteBankResult set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(u32 bank, ObjectHeader *object, u32 object_addr);
-/* generated wrapper: sprite_setSubEntryPaletteBank_800304A calls its typed function set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A directly (C values, no guest registers) */
-static inline void call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastOutOverworldGui_811C13C(u32 bank, u32 r5) {
-    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(bank, G(ObjectHeader, r5), r5);
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_battleObject_initBeastOutOverworldGui_811C13C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
-typedef struct { u32 priority_value, sub_entry; } call_sprite_setPriority_8002E14_result_battleObject_initBeastOutOverworldGui_811C13C;
-/* register form: generated wrapper: sprite_setPriority_8002E14 has no typed C interface yet */
-static inline call_sprite_setPriority_8002E14_result_battleObject_initBeastOutOverworldGui_811C13C call_sprite_setPriority_8002E14_battleObject_initBeastOutOverworldGui_811C13C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPriority_8002E14);
-    return (call_sprite_setPriority_8002E14_result_battleObject_initBeastOutOverworldGui_811C13C){ R1, R2 };
-}
-
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpritePriorityResult set_sprite_priority_sprite_setPriority_8002E14(u32 priority, u32 object);
 void slot_store_halfword_and_clear_field(u16 value, u32 slot);
-/* generated wrapper: slotList_storeHalfwordAndClearField_800306C calls its typed function slot_store_halfword_and_clear_field directly (C values, no guest registers) */
-static inline void call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastOutOverworldGui_811C13C(u32 value, u32 slot) {
-    slot_store_halfword_and_clear_field((u16)value, slot);
-}
+u32 set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(ObjectHeader *obj, u8 value);
+SpriteBlock set_sprite_coordinates(u32 x, u32 y, BattleObject *sprite);
+SpriteUpdateResult update_request_bbs_frame(ObjectHeader *sprite_object);
 
-/* register form: generated wrapper: sprite_setSubRecordFieldA_8003060 has no typed C interface yet */
-static inline void call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastOutOverworldGui_811C13C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setSubRecordFieldA_8003060);
-}
-
-/* register form: generated wrapper: sprite_setCoordinates has no typed C interface yet */
-static inline void call_sprite_setCoordinates_battleObject_initBeastOutOverworldGui_811C13C(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(sprite_setCoordinates);
-}
-
-typedef struct { u32 update_first, update_second, object; } call_reqBBS_updateFrame_811C18C_result;
-/* register form: generated wrapper: reqBBS_updateFrame_811C18C has no typed C interface yet */
-static inline call_reqBBS_updateFrame_811C18C_result call_reqBBS_updateFrame_811C18C(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(reqBBS_updateFrame_811C18C);
-    return (call_reqBBS_updateFrame_811C18C_result){ R2, R3, R5 };
-}
+enum {
+    BEAST_OUT_GUI_SPRITE_ID = 0x3E,
+    BEAST_OUT_GUI_SPRITE_BYTE3 = 0x80,
+    BEAST_OUT_GUI_PRIORITY = 3,
+    BEAST_OUT_GUI_SLOT_HALFWORD = 0x390,
+    BEAST_OUT_GUI_X = 0xD8,
+    BEAST_OUT_GUI_Y = 7
+};
 
 /* Sets up the beast-out overworld GUI sprite for a battle object: marks the
  * object's flags, loads the GUI sprite, configures animation, shadow, palette,
  * priority and position, then runs one frame update.
- * Returns the object address left by that frame update. */
-u32 init_beast_out_overworld_gui(u32 gui_arg, S2008450 *battle_object) {
-    S2008450 *object = battle_object;
+ * Returns what that frame update leaves behind. */
+static SpriteUpdateResult init_beast_out_overworld_gui(u32 fallback_sprite, BattleObject *object) {
+    ObjectHeader *header = (ObjectHeader *)object;
+    u32 object_addr = (uintptr_t)object;
 
-    G(BattleObject, object)->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
-    object = G(S2008450, call_initGuiSprite_8002770_battleObject_initBeastOutOverworldGui_811C13C(0x3E, gui_arg, (uintptr_t)object));
-    call_sprite_setAnimation_battleObject_initBeastOutOverworldGui_811C13C(0, (uintptr_t)object);
-    object = G(S2008450, call_sprite_loadAnimationData_battleObject_initBeastOutOverworldGui_811C13C((uintptr_t)object).object);
-    call_sprite_noShadow_battleObject_initBeastOutOverworldGui_811C13C((uintptr_t)object);
-    call_sprite_setSubEntryPaletteBank_800304A_battleObject_initBeastOutOverworldGui_811C13C(0, (uintptr_t)object);
-    call_sprite_setPalette_battleObject_initBeastOutOverworldGui_811C13C(0, (uintptr_t)object);
-    call_sprite_setPriority_8002E14_battleObject_initBeastOutOverworldGui_811C13C(3, (uintptr_t)object);
-    call_slotList_storeHalfwordAndClearField_800306C_battleObject_initBeastOutOverworldGui_811C13C(0x390, (uintptr_t)object);
-    call_sprite_setSubRecordFieldA_8003060_battleObject_initBeastOutOverworldGui_811C13C(0, (uintptr_t)object);
-    G(BattleObject, object)->CurState = CUR_STATE_UPDATE;
-    call_sprite_setCoordinates_battleObject_initBeastOutOverworldGui_811C13C(0xD8, 7, (uintptr_t)object);
-    return call_reqBBS_updateFrame_811C18C((uintptr_t)object).object;
+    object->Flags = (OBJECT_FLAG_ACTIVE | OBJECT_FLAG_VISIBLE | OBJECT_FLAG_UNK_20);
+    init_gui_sprite_initGuiSprite_8002770(BEAST_OUT_GUI_SPRITE_ID, fallback_sprite, object_addr,
+                                          BEAST_OUT_GUI_SPRITE_BYTE3);
+    set_sprite_animation_sprite_setAnimation(header, 0);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    set_sprite_no_shadow(header);
+    set_sub_entry_palette_bank_sprite_setSubEntryPaletteBank_800304A(0, header, object_addr);
+    set_sprite_palette(0, header);
+    set_sprite_priority_sprite_setPriority_8002E14(BEAST_OUT_GUI_PRIORITY, object_addr);
+    slot_store_halfword_and_clear_field(BEAST_OUT_GUI_SLOT_HALFWORD, object_addr);
+    set_sub_record_field_a_sprite_setSubRecordFieldA_8003060(header, 0);
+    object->CurState = CUR_STATE_UPDATE;
+    set_sprite_coordinates(BEAST_OUT_GUI_X, BEAST_OUT_GUI_Y, object);
+    return update_request_bbs_frame(header);
 }
 
-/* battleObject_initBeastOutOverworldGui_811C13C: inputs r1 (gui arg), r5 (battle object) -> r5 */
+/* battleObject_initBeastOutOverworldGui_811C13C: inputs r1 (fallback sprite), r5 (battle object) -> r2, r3, r5 */
 Next battleObject_initBeastOutOverworldGui_811C13C(void) {
-    R5 = init_beast_out_overworld_gui(R1, G(S2008450, R5));
+    u32 object = R5;
+    SpriteUpdateResult frame = init_beast_out_overworld_gui(R1, G(BattleObject, object));
+    R2 = frame.r2;
+    R3 = frame.r3;
+    R5 = object;
     RETURN_TO_CALLER();
 }
 

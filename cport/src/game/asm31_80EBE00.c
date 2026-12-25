@@ -1424,7 +1424,7 @@ enum {
  * and tick the acceleration step timer. When the object sits on an invalid panel,
  * snap it to a fixed X, re-arm the step timer and move to the next step.
  * Returns the second result of the current-panel check. */
-static u32 ai_attack_accel_x_step(BattleObject *battleObj, AIAttackVars *attackVars) {
+u32 ai_attack_accel_x_step(BattleObject *battleObj, AIAttackVars *attackVars) {
     if (battleObj->CollisionDataPtr->FlagsFromCollision != 0)
         clear_collision_region_object_clearCollisionRegion(battleObj);
 
@@ -23361,117 +23361,68 @@ Next ai_attackDispatchByElement(void) {
 }
 
 /* ── ai_objectThrowStep ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-/* register form: generated wrapper: object_clearCollisionRegion has no typed C interface yet */
-static inline void call_object_clearCollisionRegion_ai_objectThrowStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_clearCollisionRegion);
-}
+u32 clear_collision_region_object_clearCollisionRegion(BattleObject *battle_object);
+reserve_panel_result reserve_panel(u32 panel_x, u32 panel_y, ObjectHeader *object);
+FrontDirection front_direction_of(BattleObject *obj);
+PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
+ThrowSpeeds get_throw_speeds(Rec_get_throw_speeds_start_ptr *start_ptr, u32 target_x, u32 target_y, u32 target_z, u32 duration, u32 gravity);
+PanelLookup_object_getPanelParameters find_panel_parameters(u32 object, u32 extra);
+ObjectPanelUpdate update_object_panels(BattleObject *obj);
 
-typedef struct { u32 r2, r3; } call_object_reservePanel_result_ai_objectThrowStep;
-/* register form: generated wrapper: object_reservePanel has no typed C interface yet */
-static inline call_object_reservePanel_result_ai_objectThrowStep call_object_reservePanel_ai_objectThrowStep(u32 r0, u32 r1, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R5 = r5;
-    GUEST_CALL(object_reservePanel);
-    return (call_object_reservePanel_result_ai_objectThrowStep){ R2, R3 };
-}
+enum {
+    THROW_FRAMES = 20,               /* flight time of the arc */
+    THROW_DISTANCE_PANELS = 3,       /* columns ahead of the user that are targeted */
+    THROW_ANIM = 0x12,               /* animation: throw */
+    PANEL_FLAG_SOLID = 0x10,         /* panel status bit tested on landing */
+    HIT_ELEMENT_SOLID_PANEL = 4,     /* result when the landing panel has the bit */
+    HIT_ELEMENT_NO_SOLID_PANEL = 8   /* result when it does not (broken or hole) */
+};
 
-typedef struct { u32 r0; } call_object_getFrontDirection_result_ai_objectThrowStep;
-/* register form: generated wrapper: object_getFrontDirection has no typed C interface yet */
-static inline call_object_getFrontDirection_result_ai_objectThrowStep call_object_getFrontDirection_ai_objectThrowStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_getFrontDirection);
-    return (call_object_getFrontDirection_result_ai_objectThrowStep){ R0 };
-}
-
-typedef struct { u32 r0, r1; } call_object_getCoordinatesForPanels_result_ai_objectThrowStep;
-/* register form: generated wrapper: object_getCoordinatesForPanels has no typed C interface yet */
-static inline call_object_getCoordinatesForPanels_result_ai_objectThrowStep call_object_getCoordinatesForPanels_ai_objectThrowStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getCoordinatesForPanels);
-    return (call_object_getCoordinatesForPanels_result_ai_objectThrowStep){ R0, R1 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r5; bool c, v; } call_math_getThrowSpeeds_result_ai_objectThrowStep;
-/* register form: generated wrapper: math_getThrowSpeeds has no typed C interface yet */
-static inline call_math_getThrowSpeeds_result_ai_objectThrowStep call_math_getThrowSpeeds_ai_objectThrowStep(u32 r0, u32 r1, u32 r2, u32 r3, u32 r4, u32 r6) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R3 = r3;
-    R4 = r4;
-    R6 = r6;
-    GUEST_CALL(math_getThrowSpeeds);
-    return (call_math_getThrowSpeeds_result_ai_objectThrowStep){ R0, R1, R2, R3, R5, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r3; bool c, v; } call_object_getPanelParameters_result_ai_objectThrowStep;
-/* register form: generated wrapper: object_getPanelParameters has no typed C interface yet */
-static inline call_object_getPanelParameters_result_ai_objectThrowStep call_object_getPanelParameters_ai_objectThrowStep(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(object_getPanelParameters);
-    return (call_object_getPanelParameters_result_ai_objectThrowStep){ R0, R1, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r5; bool z, n, c, v; } call_object_setPanelsFromCoordinates_result_ai_objectThrowStep;
-/* register form: generated wrapper: object_setPanelsFromCoordinates has no typed C interface yet */
-static inline call_object_setPanelsFromCoordinates_result_ai_objectThrowStep call_object_setPanelsFromCoordinates_ai_objectThrowStep(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(object_setPanelsFromCoordinates);
-    return (call_object_setPanelsFromCoordinates_result_ai_objectThrowStep){ R0, R1, R2, R3, R5, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-#define THROW_FRAMES   0x14
-#define THROW_GRAVITY_ai_objectThrowStep  0xFFFE8000u   /* -1.5 in 16.16 fixed point */
-#define THROW_ANIM     0x12
+#define THROW_GRAVITY_ai_objectThrowStep 0xFFFE8000u    /* -1.5 in 16.16 fixed point */
 
 typedef struct {
-    u32 r0;
-    u32 r2;
-    u32 nzValue;   /* a value with the N/Z flags the step ends with */
+    u32 value;              /* timer, hit element or panel column */
+    u32 detail;             /* Y speed, panel lookup's second value or panel row */
+    u32 extra;              /* Z speed, tested panel bit or Z position */
+    u32 nzValue;            /* a value with the N/Z flags the step ends with */
+    bool keepsLookupFlags;  /* C and V stay as the panel lookup left them, else both are clear */
 } ThrowStepResult;
 
 /* First frame: claim the current panel and launch the object in an arc
  * toward the panel three columns ahead. */
 static ThrowStepResult start_throw_ai_objectThrowStep(BattleObject *obj, Rec_land_throw_vars *vars) {
-    vars->AttackElement = 4;   /* mark the throw as started */
-    call_object_clearCollisionRegion_ai_objectThrowStep((u32)(uintptr_t)obj);
+    vars->AttackElement = AI_ATTACK_ELEMENT_DEFAULT;   /* nonzero also marks the throw as started */
+    clear_collision_region_object_clearCollisionRegion(obj);
 
     u32 panelX = obj->PanelX;
     u32 panelY = obj->PanelY;
     obj->FuturePanelX = panelX;
     obj->FuturePanelY = panelY;
-    call_object_reservePanel_ai_objectThrowStep(panelX, panelY, (u32)(uintptr_t)obj);
+    reserve_panel(panelX, panelY, (ObjectHeader *)obj);
     obj->CurAnim = THROW_ANIM;
 
-    u32 targetX = call_object_getFrontDirection_ai_objectThrowStep((u32)(uintptr_t)obj).r0 * 3 + (u32)obj->PanelX;
-    u32 targetY = obj->PanelY;
-    call_object_getCoordinatesForPanels_result_ai_objectThrowStep target =
-        call_object_getCoordinatesForPanels_ai_objectThrowStep(targetX, targetY);
+    u32 targetColumn = front_direction_of(obj).facing_multiplier * THROW_DISTANCE_PANELS + obj->PanelX;
+    u32 targetRow = obj->PanelY;
+    PanelPos_object_getCoordinatesForPanels target = panel_to_screen_coords(targetColumn, targetRow);
 
-    call_math_getThrowSpeeds_result_ai_objectThrowStep speed = call_math_getThrowSpeeds_ai_objectThrowStep(
-        (u32)(uintptr_t)obj + oBattleObject_X, target.r0, target.r1, 0, THROW_FRAMES, THROW_GRAVITY_ai_objectThrowStep);
-    obj->XVelocity = speed.r0;
-    obj->YVelocity = speed.r1;
-    obj->ZVelocity = speed.r2;
+    ThrowSpeeds speed = get_throw_speeds((Rec_get_throw_speeds_start_ptr *)&obj->X,
+                                         target.x, target.y, 0, THROW_FRAMES, THROW_GRAVITY_ai_objectThrowStep);
+    obj->XVelocity = speed.x;
+    obj->YVelocity = speed.y;
+    obj->ZVelocity = speed.z;
 
     vars->StepTimer = THROW_FRAMES;
-    return (ThrowStepResult){ THROW_FRAMES, speed.r2, THROW_FRAMES };
+    return (ThrowStepResult){ THROW_FRAMES, speed.y, speed.z, THROW_FRAMES, false };
 }
 
 /* Flight time is over: drop to the ground and record what the landing panel does. */
 static ThrowStepResult land_throw(BattleObject *obj, Rec_land_throw_vars *vars) {
     obj->Z16 = 0;
 
-    u32 params = call_object_getPanelParameters_ai_objectThrowStep(obj->PanelX,
-                                                obj->PanelY).r0;
-    u32 hit = (params & 0x10) ? 4 : 8;
+    PanelLookup_object_getPanelParameters panel = find_panel_parameters(obj->PanelX, obj->PanelY);
+    u32 hit = (panel.flags & PANEL_FLAG_SOLID) ? HIT_ELEMENT_SOLID_PANEL : HIT_ELEMENT_NO_SOLID_PANEL;
     vars->HitElement = hit;
-    return (ThrowStepResult){ hit, 0x10, hit };
+    return (ThrowStepResult){ hit, panel.extra, PANEL_FLAG_SOLID, hit, true };
 }
 
 /* Mid-air frame: integrate position and gravity, then update the occupied panel. */
@@ -23483,9 +23434,8 @@ static ThrowStepResult fly_throw(BattleObject *obj) {
     obj->ZCoord = obj->ZCoord + zVelocity;
     obj->ZVelocity = zVelocity + THROW_GRAVITY_ai_objectThrowStep;
 
-    call_object_setPanelsFromCoordinates_result_ai_objectThrowStep panels = call_object_setPanelsFromCoordinates_ai_objectThrowStep((u32)(uintptr_t)obj);
-    u32 nzValue = panels.z ? 0 : (panels.n ? 0x80000000u : 1);
-    return (ThrowStepResult){ panels.r0, panels.r2, nzValue };
+    ObjectPanelUpdate update = update_object_panels(obj);
+    return (ThrowStepResult){ update.panel.column, update.panel.row, update.z, update.panel.row, false };
 }
 
 /* One frame of an attack's "throw the object" step. */
@@ -23493,7 +23443,7 @@ static ThrowStepResult object_throw_step(BattleObject *obj, Rec_land_throw_vars 
     if (vars->AttackElement == 0)
         return start_throw_ai_objectThrowStep(obj, vars);
 
-    s32 timer = (s32)vars->StepTimer - 1;
+    s32 timer = vars->StepTimer - 1;
     vars->StepTimer = timer;
     if (timer < 0)
         return land_throw(obj, vars);
@@ -23501,16 +23451,15 @@ static ThrowStepResult object_throw_step(BattleObject *obj, Rec_land_throw_vars 
     return fly_throw(obj);
 }
 
-/* ai_objectThrowStep(r5 = battle object, r7 = attack vars)
- * r1, r3, C and V are left as the last callee set them. */
+/* ai_objectThrowStep(r5 = battle object, r7 = attack vars) */
 Next ai_objectThrowStep(void) {
-    u32 savedR4 = R4, savedR6 = R6;   /* the throw-speed call takes arguments in r4 and r6 */
     ThrowStepResult result = object_throw_step(G(BattleObject, R5), G(Rec_land_throw_vars, R7));
-    R0 = result.r0;
-    R2 = result.r2;
+    R0 = result.value;
+    R1 = result.detail;
+    R2 = result.extra;
     SET_FLAGS_NZ(result.nzValue);
-    R4 = savedR4;
-    R6 = savedR6;
+    cpu.c = result.keepsLookupFlags && CARRY_FLAG();
+    cpu.v = result.keepsLookupFlags && OVERFLOW_FLAG();
     RETURN_TO_CALLER();
 }
 
@@ -39486,11 +39435,6 @@ enum {
 
 /* Result of one tick of the slide: the value the tick ends on, and the two operands of its
  * deciding compare (timer against 1, or panel row against attack row). */
-typedef struct {
-    u32 value;
-    u32 compareLeft;
-    u32 compareRight;
-} SlideTickResult;
 
 /* Advance the object by its velocity and refresh its panel bookkeeping. While the
  * step timer is still running, just store the decremented timer. When it runs out,
@@ -87230,16 +87174,12 @@ enum {
     PANEL_ID_Y_SHIFT_sub_8100144 = 4       /* panel ID: row in the high nibble */
 };
 
-typedef struct {
-    u32 column;
-    u32 row;
-} FrontPanelPick;
 
 /* Pick the panel in front of the attacker that an AI attack should use: a random one of
  * the matching panels in the column one step short of what the forward scan found.
  * random_quotient receives |quotient| of the random draw; it is written only when a panel
  * is drawn, and otherwise keeps what the panel search left there. */
-static FrontPanelPick pick_random_front_panel(BattleObject *battle_obj, AIAttackVars *ai_vars, u32 *random_quotient) {
+FrontPanelPick pick_random_front_panel(BattleObject *battle_obj, AIAttackVars *ai_vars, u32 *random_quotient) {
     FrontPanelPick pick;
     u32 wanted_set = byte_81001AC[battle_obj->Alliance * FILTER_WORDS + FILTER_WANTED_SET];
     u32 wanted_clear = byte_81001AC[battle_obj->Alliance * FILTER_WORDS + FILTER_WANTED_CLEAR];

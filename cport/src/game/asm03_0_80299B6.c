@@ -11234,13 +11234,6 @@ enum {
 };
 
 /* What the attack step hands back to its caller */
-typedef struct {
-    u32 started;       /* 1 if the chip attack began */
-    u32 detail;        /* blocking flag, chip hand offset or attack damage */
-    u32 last;          /* actor search slot or the "no chip" marker */
-    u32 heldTarget;    /* caller's value, handed back unchanged */
-    u32 heldOther;     /* caller's value, handed back unchanged */
-} ChipStepOutcome;
 
 /* AI step: unless the object at the target's panel is flagged as not attackable,
  * try to use the current chip. Moves to the "attack started" step on success,

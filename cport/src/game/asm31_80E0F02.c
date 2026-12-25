@@ -10503,9 +10503,6 @@ Next t4_0x28_80E32B8(void) {
 }
 
 /* ── battleObject_initSpriteFromRelatedOrParam2_80E32D8 ── */
-#define oBattleObject_Param1_battleObject_initSpriteFromRelatedOrParam2_80E32D8 0x4u
-#define oBattleObject_CurStateActionPhaseAndPhaseInitialized_battleObject_initSpriteFromRelatedOrParam2_80E32D8 0x8u
-#define CUR_STATE_UPDATE_battleObject_initSpriteFromRelatedOrParam2_80E32D8 0x4u
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ArmPositionValues lookup_arm_position(u32 arm_id, u32 unchanged_unk_04);
 typedef struct { u32 x; u32 y; } call_enemy_getArmPosition_800F26C_result;
@@ -10513,17 +10510,6 @@ typedef struct { u32 x; u32 y; } call_enemy_getArmPosition_800F26C_result;
 static inline call_enemy_getArmPosition_800F26C_result call_enemy_getArmPosition_800F26C(u32 arm_id) {
     ArmPositionValues result = lookup_arm_position(arm_id, 0);
     return (call_enemy_getArmPosition_800F26C_result){ result.x, result.y };
-}
-
-typedef struct { u32 r4, r5; } call_sprite_load_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8;
-/* register form: generated wrapper: sprite_load has no typed C interface yet */
-static inline call_sprite_load_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8 call_sprite_load_battleObject_initSpriteFromRelatedOrParam2_80E32D8(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(sprite_load);
-    return (call_sprite_load_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8){ R4, R5 };
 }
 
 VerActorTyAndAIIdx unpack_ver_actor_type_and_ai_index(u32 enemy_index);
@@ -10534,201 +10520,101 @@ static inline call_unpackVerActorTyAndAIIdx_800F29C_result_battleObject_initSpri
     return (call_unpackVerActorTyAndAIIdx_800F29C_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8){ result.actor_type, result.ai_index };
 }
 
-typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8010DF6_result;
-/* register form: generated wrapper: battle_dispatchSpawnHelperByKind_8010DF6 has no typed C interface yet */
-static inline call_sub_8010DF6_result call_sub_8010DF6(u32 r0, u32 r1, u32 r2, u32 r5) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    R5 = r5;
-    GUEST_CALL(battle_dispatchSpawnHelperByKind_8010DF6);
-    return (call_sub_8010DF6_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
-}
-
 void battle_setExtraVars_impl(BattleObject *object, u32 extraVars);
 /* generated wrapper: battle_setExtraVars calls its typed function battle_setExtraVars_impl directly (C values, no guest registers) */
 static inline void call_battle_setExtraVars(BattleObject *object, u32 extraVars) {
     battle_setExtraVars_impl(object, extraVars);
 }
 
-/* register form: generated wrapper: sprite_setAnimation has no typed C interface yet */
-static inline void call_sprite_setAnimation_battleObject_initSpriteFromRelatedOrParam2_80E32D8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setAnimation);
-}
+u32 load_object_sprite_sprite_load(u32 flags2, u32 category, u32 index, ObjectHeader *object);
+void dispatch_spawn_helper(u32 group, u32 kind, u32 spawnArg, u32 owner);
+void set_sprite_animation_sprite_setAnimation(ObjectHeader *object, u8 animationIndex);
+AnimLoadResult load_sprite_animation_data_sprite_loadAnimationData(ObjectHeader *object);
+SpriteUpdateResult sprite_update_frame(ObjectHeader *header);
+SpriteNoShadowResult set_sprite_no_shadow(ObjectHeader *object);
+ShadowFlagResult set_sprite_shadow_flags(ObjectHeader *object);
+ShadowClearResult clear_shadow_flags(ObjectHeader *object);
+u32 set_sprite_palette(u32 palette, ObjectHeader *header);
+SpriteFlipResult set_sprite_flip_sprite_setFlip(u32 flipMode, u32 object);
+u32 set_color_shader(u32 color_shader, ObjectHeader *header);
+void update_mystery_data(BattleObject *obj);
 
-typedef struct { u32 r4, r5; } call_sprite_loadAnimationData_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8;
-/* register form: generated wrapper: sprite_loadAnimationData has no typed C interface yet */
-static inline call_sprite_loadAnimationData_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8 call_sprite_loadAnimationData_battleObject_initSpriteFromRelatedOrParam2_80E32D8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_loadAnimationData);
-    return (call_sprite_loadAnimationData_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8){ R4, R5 };
-}
-
-typedef struct { u32 r2, r4, r5; } call_sprite_update_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8;
-/* register form: generated wrapper: sprite_update has no typed C interface yet */
-static inline call_sprite_update_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8 call_sprite_update_battleObject_initSpriteFromRelatedOrParam2_80E32D8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_update);
-    return (call_sprite_update_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8){ R2, R4, R5 };
-}
-
-typedef struct { u32 r1; } call_sprite_noShadow_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8;
-/* register form: generated wrapper: sprite_noShadow has no typed C interface yet */
-static inline call_sprite_noShadow_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8 call_sprite_noShadow_battleObject_initSpriteFromRelatedOrParam2_80E32D8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_noShadow);
-    return (call_sprite_noShadow_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8){ R1 };
-}
-
-typedef struct { u32 r1; } call_sprite_hasShadow_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8;
-/* register form: generated wrapper: sprite_hasShadow has no typed C interface yet */
-static inline call_sprite_hasShadow_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8 call_sprite_hasShadow_battleObject_initSpriteFromRelatedOrParam2_80E32D8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_hasShadow);
-    return (call_sprite_hasShadow_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8){ R1 };
-}
-
-typedef struct { u32 r1; } call_sprite_removeShadow_result;
-/* register form: generated wrapper: sprite_removeShadow has no typed C interface yet */
-static inline call_sprite_removeShadow_result call_sprite_removeShadow_battleObject_initSpriteFromRelatedOrParam2_80E32D8(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_removeShadow);
-    return (call_sprite_removeShadow_result){ R1 };
-}
-
-/* register form: generated wrapper: sprite_setPalette has no typed C interface yet */
-static inline void call_sprite_setPalette_battleObject_initSpriteFromRelatedOrParam2_80E32D8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setPalette);
-}
-
-typedef struct { u32 r1, r2; } call_sprite_setFlip_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8;
-/* register form: generated wrapper: sprite_setFlip has no typed C interface yet */
-static inline call_sprite_setFlip_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8 call_sprite_setFlip_battleObject_initSpriteFromRelatedOrParam2_80E32D8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setFlip);
-    return (call_sprite_setFlip_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8){ R1, R2 };
-}
-
-typedef struct { u32 r3; } call_sprite_setColorShader_result;
-/* register form: generated wrapper: sprite_setColorShader has no typed C interface yet */
-static inline call_sprite_setColorShader_result call_sprite_setColorShader_battleObject_initSpriteFromRelatedOrParam2_80E32D8(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(sprite_setColorShader);
-    return (call_sprite_setColorShader_result){ R3 };
-}
-
-typedef struct { u32 r5, r8, r9, r10, r11, r12; } call_battleObject_updateMysteryData_80E336E_result;
-/* register form: generated wrapper: battleObject_updateMysteryData_80E336E has no typed C interface yet */
-static inline call_battleObject_updateMysteryData_80E336E_result call_battleObject_updateMysteryData_80E336E(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(battleObject_updateMysteryData_80E336E);
-    return (call_battleObject_updateMysteryData_80E336E_result){ R5, R8, R9, R10, R11, R12 };
-}
-
-/* Initialize a battle object's sprite: either by copying the name ID from a
- * related object (Param1 == 0xFF) or directly from Param2, then configure
- * animation, shadow, palette, flip, and color shader. */
-struct battleObject_initSprite_result {
-    u32 r5, r8, r9, r10, r11, r12;
+enum {
+    PARAM1_SPRITE_FROM_RELATED = 0xFF, /* Param1: take the sprite from the related object */
+    SPRITE_LOAD_FLAGS_battleObject_initSpriteFromRelatedOrParam2_80E32D8 = 0x80           /* flags passed to the sprite loader */
 };
 
-static struct battleObject_initSprite_result battleObject_initSprite(BattleObject *obj)
+/* Initialize a battle object's sprite: either by copying the name ID from a
+ * related object or directly from Param1/Param2, then configure animation,
+ * shadow, palette, flip and color shader, and run the first update. */
+static void battleObject_initSprite(BattleObject *obj)
 {
-    /* Mark the object as having its sprite loaded (set flag bit 2) */
-    (obj)->Flags = (obj)->Flags | OBJECT_FLAG_VISIBLE;
+    ObjectHeader *header = (ObjectHeader *)obj;
 
-    u32 param1 = obj->Param1;
+    /* Make the object visible */
+    obj->Flags |= OBJECT_FLAG_VISIBLE;
 
-    if (param1 == 0xFF) {
-        /* Load by related object's name ID */
-        BattleObject *related = G(BattleObject, G(BattleObject, obj)->RelatedObject1Ptr);
-        obj->NameID = related->NameID;
+    u32 category = obj->Param1;
+
+    if (category == PARAM1_SPRITE_FROM_RELATED) {
+        /* Load by the related object's name ID */
+        obj->NameID = obj->RelatedObject1Ptr->NameID;
 
         call_enemy_getArmPosition_800F26C_result arm =
             call_enemy_getArmPosition_800F26C(obj->NameID);
-        call_sprite_load_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8 load = call_sprite_load_battleObject_initSpriteFromRelatedOrParam2_80E32D8(0x80, arm.x, arm.y, (uintptr_t)obj);
-        obj = G(BattleObject, load.r5);
+        load_object_sprite_sprite_load(SPRITE_LOAD_FLAGS_battleObject_initSpriteFromRelatedOrParam2_80E32D8, arm.x, arm.y, header);
 
         call_unpackVerActorTyAndAIIdx_800F29C_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8 unpacked =
             call_unpackVerActorTyAndAIIdx_800F29C_battleObject_initSpriteFromRelatedOrParam2_80E32D8(obj->NameID);
-        call_sub_8010DF6_result df6 = call_sub_8010DF6(unpacked.actor_type, unpacked.ai_index, 0, (uintptr_t)obj);
-        obj = G(BattleObject, df6.r5);
+        dispatch_spawn_helper(unpacked.actor_type, unpacked.ai_index, 0, (uintptr_t)obj);
 
-        call_battle_setExtraVars(G(BattleObject, G(BattleObject, obj)->RelatedObject2Ptr), 1);
+        call_battle_setExtraVars(obj->RelatedObject2Ptr, 1);
     } else {
-        /* Load by Param2 sprite index */
-        call_sprite_load_result_battleObject_initSpriteFromRelatedOrParam2_80E32D8 load =
-            call_sprite_load_battleObject_initSpriteFromRelatedOrParam2_80E32D8(0x80, param1, obj->Param2, (uintptr_t)obj);
-        obj = G(BattleObject, load.r5);
+        /* Load by the sprite category and index in the parameters */
+        load_object_sprite_sprite_load(SPRITE_LOAD_FLAGS_battleObject_initSpriteFromRelatedOrParam2_80E32D8, category, obj->Param2, header);
     }
 
-    /* Set initial animation slot from Param3 */
+    /* Set the initial animation from Param3 */
     u32 anim = obj->Param3;
     obj->CurAnim = anim;
     obj->CurAnimCopy = anim;
-    call_sprite_setAnimation_battleObject_initSpriteFromRelatedOrParam2_80E32D8(anim, (uintptr_t)obj);
+    set_sprite_animation_sprite_setAnimation(header, anim);
 
-    call_sprite_loadAnimationData_battleObject_initSpriteFromRelatedOrParam2_80E32D8((uintptr_t)obj);
-    call_sprite_update_battleObject_initSpriteFromRelatedOrParam2_80E32D8((uintptr_t)obj);
+    load_sprite_animation_data_sprite_loadAnimationData(header);
+    sprite_update_frame(header);
 
-    /* Shadow configuration lives at obj + 0x64 */
-    Rec_battleObject_initSprite_shadow_data *shadow_data = G(Rec_battleObject_initSprite_shadow_data, (uintptr_t)obj + 0x64);
+    /* Shadow configuration lives in the object's extra variables */
+    Rec_battleObject_initSprite_shadow_data *shadow_data =
+        (Rec_battleObject_initSprite_shadow_data *)&obj->ExtraWord64;
     obj->Timer2 = shadow_data->unk_00;
 
     if (!shadow_data->unk_02) {
-        call_sprite_noShadow_battleObject_initSpriteFromRelatedOrParam2_80E32D8((uintptr_t)obj);
+        set_sprite_no_shadow(header);
     } else {
-        call_sprite_hasShadow_battleObject_initSpriteFromRelatedOrParam2_80E32D8((uintptr_t)obj);
+        set_sprite_shadow_flags(header);
         if (!shadow_data->unk_03)
-            call_sprite_removeShadow_battleObject_initSpriteFromRelatedOrParam2_80E32D8((uintptr_t)obj);
+            clear_shadow_flags(header);
     }
 
-    /* Apply palette, flip, clear action timer, set color shader */
-    call_sprite_setPalette_battleObject_initSpriteFromRelatedOrParam2_80E32D8(obj->ExtraWord70, (uintptr_t)obj);
-    call_sprite_setFlip_battleObject_initSpriteFromRelatedOrParam2_80E32D8(obj->Param4, (uintptr_t)obj);
+    /* Apply palette and flip, clear the action timer, set the color shader */
+    set_sprite_palette(obj->ExtraWord70, header);
+    set_sprite_flip_sprite_setFlip(obj->Param4, (uintptr_t)obj);
     obj->Timer = 0;
-    call_sprite_setColorShader_battleObject_initSpriteFromRelatedOrParam2_80E32D8(obj->ExtraWord60, (uintptr_t)obj);
+    set_color_shader(obj->ExtraWord60, header);
 
     /* Transition to the update phase */
-    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE_battleObject_initSpriteFromRelatedOrParam2_80E32D8;
+    obj->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_UPDATE;
 
-    call_battleObject_updateMysteryData_80E336E_result mystery =
-        call_battleObject_updateMysteryData_80E336E((uintptr_t)obj);
-
-    return (struct battleObject_initSprite_result){
-        .r5  = mystery.r5,
-        .r8  = mystery.r8,
-        .r9  = mystery.r9,
-        .r10 = mystery.r10,
-        .r11 = mystery.r11,
-        .r12 = mystery.r12,
-    };
-}
-
-/* register form: the original saves and restores r7 around its whole body (push {r7,lr} ...
- * pop {r7,pc}), and battleObject_updateMysteryData_80E336E, its last call, may change r7 */
-static struct battleObject_initSprite_result battleObject_initSprite_keeping_r7(BattleObject *obj) {
-    u32 saved_r7 = R7;
-    struct battleObject_initSprite_result res = battleObject_initSprite(obj);
-    R7 = saved_r7;
-    return res;
+    update_mystery_data(obj);
 }
 
 /* battleObject_initSpriteFromRelatedOrParam2_80E32D8(r5 = battle object, r10) */
 Next battleObject_initSpriteFromRelatedOrParam2_80E32D8(void) {
-    struct battleObject_initSprite_result res = battleObject_initSprite_keeping_r7(G(BattleObject, R5));
-    R5  = res.r5;
-    R8  = res.r8;
-    R9  = res.r9;
-    R10 = res.r10;
-    R11 = res.r11;
-    R12 = res.r12;
+    u32 object = R5;
+    u32 saved_r7 = R7;
+    battleObject_initSprite(G(BattleObject, R5));
+    R5 = object;
+    R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

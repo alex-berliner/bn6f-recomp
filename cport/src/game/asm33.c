@@ -6037,25 +6037,8 @@ Next battle_updateIntroState(void) {
 }
 
 /* ── sub_8124F8C ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r2, r5, r6; } call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124F8C;
-/* register form: generated wrapper: battleObject_initChipSpriteSlotBuffer_8126818 has no typed C interface yet */
-static inline call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124F8C call_battleObject_initChipSpriteSlotBuffer_8126818_sub_8124F8C(u32 r0, u32 r5) {
-    R0 = r0;
-    R5 = r5;
-    GUEST_CALL(battleObject_initChipSpriteSlotBuffer_8126818);
-    return (call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124F8C){ R2, R5, R6 };
-}
-
-typedef struct { u32 r5, r6, r8, r9, r10, r12; } call_submenu_handleEntryScreenInput_result;
-/* register form: generated wrapper: submenu_handleEntryScreenInput has no typed C interface yet */
-static inline call_submenu_handleEntryScreenInput_result call_submenu_handleEntryScreenInput(u32 r0, u32 r2, SubMenu *r5) {
-    R0 = r0;
-    R2 = r2;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(submenu_handleEntryScreenInput);
-    return (call_submenu_handleEntryScreenInput_result){ R5, R6, R8, R9, R10, R12 };
-}
+u32 init_chip_sprite_slot_buffer(u32 target, SubMenu *battle_object, u32 unread_value);
+EntryScreenCursor handle_entry_screen_input(u32 obj_off, u32 sound_arg, SubMenu *menu, EntryScreenCursor cursor);
 
 call_e_setField13_result_e_setField13FromChipAtIndex set_field13_from_chip_at_index(SubMenu *object);
 /* generated wrapper: e_setField13FromChipAtIndex calls its typed function set_field13_from_chip_at_index directly (C values, no guest registers) */
@@ -6069,89 +6052,78 @@ static inline void call_battle_runTransition_8125444_sub_8124F8C(SubMenu *entity
     battle_runTransition((u32)(uintptr_t)entity);
 }
 
-/* register form: called through its entry so the guest registers end up as the original leaves them */
-static inline void call_battle_redrawChipSelectScrollColumn(SubMenu *scroll) {
-    R5 = (u32)(uintptr_t)scroll;
-    GUEST_CALL(battle_redrawChipSelectScrollColumn);
-}
+void redraw_chip_select_scroll_column(SubMenu *scroll);
+u32 queue_transition_anim_oam(SubMenu *caller_r5);
+SetHalfwordsResult set_halfwords_on_three(u32 value_a, u32 value_b, u32 first);
+OamQueueRegs queue_status_oam_entries(u32 entry_r4, u32 entry_r5, u32 entry_r6, u32 entry_r7);
+BattleOamResult queue_battle_oam_entry(u32 object, u32 r3_in);
 
-typedef struct { u32 r4, r5, r6, r7; } call_battle_transitionAnimQueueOam_result_sub_8124F8C;
-/* register form: generated wrapper: battle_transitionAnimQueueOam has no typed C interface yet */
-static inline call_battle_transitionAnimQueueOam_result_sub_8124F8C call_battle_transitionAnimQueueOam_sub_8124F8C(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_transitionAnimQueueOam);
-    return (call_battle_transitionAnimQueueOam_result_sub_8124F8C){ R4, R5, R6, R7 };
-}
+enum {
+    ENTRY_YES_NO_CURSOR = 3,            /* value the yes/no cursor byte is set to on every run */
+    ENTRY_INPUT_OBJECT_OFFSET = 0x1E,   /* object offset handed to the entry screen input handler */
+    HISTORY_CURSOR_WITH_POSITION = 5,   /* history cursor value that uses the saved cursor position */
+    ALT_FLAG_WITH_POSITION = 0xF,       /* alternate flag value that uses the page scroll */
+    HISTORY_SPRITE_FIRST = 4,           /* first pool index of the history cursor sprites */
+    ALT_SPRITE_FIRST = 7                /* first pool index of the alternate sprites */
+};
 
-typedef struct { u32 r4, r5, r6, r7; } call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124F8C;
-/* register form: generated wrapper: sprite_setStructHalfwordPairOnThree_8117084 has no typed C interface yet */
-static inline call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124F8C call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124F8C(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(sprite_setStructHalfwordPairOnThree_8117084);
-    return (call_sprite_setStructHalfwordPairOnThree_8117084_result_sub_8124F8C){ R4, R5, R6, R7 };
-}
+typedef struct {
+    EntryScreenCursor cursor;
+    BattleOamResult oam;
+} ChipSelectSpritesResult;
 
-typedef struct { u32 r3, r4, r5, r6, r7; } call_battle_queueIntroRevealOamEntries_812674C_result_sub_8124F8C;
-/* register form: generated wrapper: battle_queueIntroRevealOamEntries_812674C has no typed C interface yet */
-static inline call_battle_queueIntroRevealOamEntries_812674C_result_sub_8124F8C call_battle_queueIntroRevealOamEntries_812674C_sub_8124F8C(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(battle_queueIntroRevealOamEntries_812674C);
-    return (call_battle_queueIntroRevealOamEntries_812674C_result_sub_8124F8C){ R3, R4, R5, R6, R7 };
-}
-
-typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7; bool z, n, c, v; } call_sprite_queueBattleOamEntry_result_sub_8124F8C;
-/* register form: generated wrapper: sprite_queueBattleOamEntry has no typed C interface yet */
-static inline call_sprite_queueBattleOamEntry_result_sub_8124F8C call_sprite_queueBattleOamEntry_sub_8124F8C(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(sprite_queueBattleOamEntry);
-    return (call_sprite_queueBattleOamEntry_result_sub_8124F8C){ R0, R1, R2, R3, R4, R5, R6, R7, ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG(), OVERFLOW_FLAG() };
-}
-
-/* Queue the chip-select sprites for one battle object: reset its slot buffer, copy two
+/* Queue the chip-select sprites for one menu: reset its slot buffer, copy two
  * saved halfword positions, run the entry, transition and scroll updates, then queue the
- * OAM entries for the two sprite slots. Called once per frame by the chip-select code. */
-static void queue_chip_select_sprites(SubMenu *obj) {
-    /* Reset the chip sprite slot buffer (argument 0) and keep the r2 it returns. */
-    call_battleObject_initChipSpriteSlotBuffer_8126818_result_sub_8124F8C slot_init =
-        call_battleObject_initChipSpriteSlotBuffer_8126818_sub_8124F8C(0, (u32)(uintptr_t)obj);
+ * OAM entries for the two sprite slots. Called once per frame by the chip-select code.
+ * live_oam_value points to a value the earlier calls may change, so it is read only
+ * when the last OAM entry is queued. */
+static ChipSelectSpritesResult queue_chip_select_sprites(SubMenu *menu, u32 unread_value, const u32 *live_oam_value,
+                                                         EntryScreenCursor cursor, u32 preserved_low,
+                                                         u32 preserved_mid, u32 preserved_high) {
+    ChipSelectSpritesResult result;
 
-    /* Mark the object as state 3 and copy the saved positions to their live fields. */
-    obj->YesNoCursor = 3;
-    obj->CursorRow = obj->PageScrollPrev;
-    obj->TileIndexLow = obj->Unk_36;
+    /* Reset the chip sprite slot buffer; the value it returns goes on to the input handler. */
+    u32 sound_arg = init_chip_sprite_slot_buffer(0, menu, unread_value);
 
-    /* Entry screen input uses the r2 left by the slot reset. */
-    call_submenu_handleEntryScreenInput(0x1E, slot_init.r2, obj);
-    call_e_setField13FromChipAtIndex(obj);
-    call_battle_runTransition_8125444_sub_8124F8C(obj);
-    call_battle_redrawChipSelectScrollColumn(obj);
-    call_battle_transitionAnimQueueOam_sub_8124F8C(obj);
+    /* Set the yes/no cursor and copy the saved positions to their live fields. */
+    menu->YesNoCursor = ENTRY_YES_NO_CURSOR;
+    menu->CursorRow = menu->PageScrollPrev;
+    menu->TileIndexLow = menu->Unk_36;
 
-    /* First sprite slot: the position argument is only set when field 0x60 equals 5. */
-    u32 first_state = obj->HistoryCursor;
-    u32 first_pos = 0;
-    if (first_state == 5)
-        first_pos = obj->CursorBPrev;
-    call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124F8C(first_state, first_pos, 4);
+    result.cursor = handle_entry_screen_input(ENTRY_INPUT_OBJECT_OFFSET, sound_arg, menu, cursor);
+    call_e_setField13FromChipAtIndex(menu);
+    call_battle_runTransition_8125444_sub_8124F8C(menu);
+    redraw_chip_select_scroll_column(menu);
+    queue_transition_anim_oam(menu);
 
-    /* Second sprite slot: the position argument is only set when field 0x64 equals 0xF. */
-    u32 second_state = obj->AltFlag;
-    u32 second_pos = 0;
-    if (second_state == 0xF)
-        second_pos = obj->PageScroll;
-    call_sprite_setStructHalfwordPairOnThree_8117084_sub_8124F8C(second_state, second_pos, 7);
+    /* First sprite slot: the position is only used for one history cursor value. */
+    u32 history_cursor = menu->HistoryCursor;
+    u32 history_pos = 0;
+    if (history_cursor == HISTORY_CURSOR_WITH_POSITION)
+        history_pos = menu->CursorBPrev;
+    set_halfwords_on_three(history_cursor, history_pos, HISTORY_SPRITE_FIRST);
 
-    call_battle_queueIntroRevealOamEntries_812674C_sub_8124F8C(obj);
+    /* Second sprite slot: the position is only used for one alternate flag value. */
+    u32 alt_flag = menu->AltFlag;
+    u32 alt_pos = 0;
+    if (alt_flag == ALT_FLAG_WITH_POSITION)
+        alt_pos = menu->PageScroll;
+    set_halfwords_on_three(alt_flag, alt_pos, ALT_SPRITE_FIRST);
 
-    /* The last call's flags are what the caller sees, so nothing may run after it. */
-    call_sprite_queueBattleOamEntry_sub_8124F8C(obj);
+    queue_status_oam_entries(preserved_low, (uintptr_t)menu, preserved_mid, preserved_high);
+
+    result.oam = queue_battle_oam_entry((uintptr_t)menu, *live_oam_value);
+    return result;
 }
 
-/* sub_8124F8C: queue the chip-select sprites for the battle object in r5. */
+/* sub_8124F8C: queue the chip-select sprites for the menu in r5. */
 Next sub_8124F8C(void) {
-    queue_chip_select_sprites(G(SubMenu, R5));
+    u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
+    ChipSelectSpritesResult res = queue_chip_select_sprites(G(SubMenu, R5), R2, &R3, (EntryScreenCursor){ R9, R12 }, R4, R6, R7);
+    R2 = res.oam.r2, R3 = res.oam.r3;
+    R8 = ENTRY_INPUT_OBJECT_OFFSET;
+    R9 = res.cursor.selected_index, R12 = res.cursor.wrap_flag;
+    R4 = saved_r4, R5 = saved_r5, R6 = saved_r6, R7 = saved_r7;
     RETURN_TO_CALLER();
 }
 

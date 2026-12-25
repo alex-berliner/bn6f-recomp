@@ -12883,4 +12883,70 @@ typedef struct {
     u32 blit_result;                /* result of the tile block blit */
 } NumberPanel;
 
+/* aiAttack_slideTowardFuturePanelTick_80F3FB0 */
+typedef struct {
+    u32 value;
+    u32 compareLeft;
+    u32 compareRight;
+} SlideTickResult;
+
+/* battle_checkFrontPanelLine */
+typedef struct {
+    u32 column;     /* matching panel column, or 0 */
+    u32 row;        /* panel row examined last */
+} FrontPanelSearch_battle_checkFrontPanelLine;
+
+/* battle_destroyBattleObject */
+typedef struct {
+    u32 return_value;               /* time-stop test result, or the destroy state */
+    RemovePanelReserveResult panel; /* what the panel release left behind, or its stand-in during time stop */
+    bool carry;
+    bool overflow;
+} BattleObjectTeardown;
+
+/* battle_stateBattleStart */
+typedef struct {
+    GaugeResetOutputs turn_reset;
+    SetCustGaugeResult cust_gauge;
+} BattleStartResult;
+
+/* ow_faceBbsEncounterStartBattle_8089EBC */
+typedef struct {
+    u32 started;
+    u32 param1;   /* the last three battle parameters, also left for the caller */
+    u32 param2;
+    u32 param3;
+} BbsEncounterResult;
+
+/* ow_restorePlayerToNormal_808A0A6 */
+typedef struct {
+    BbsClearResult request;   /* from completing the BBS request */
+    u32 facing_result;        /* from setting the facing direction */
+} RestoreOverworldPlayerResult;
+
+/* playerAI_stepTryAttackChipOnTarget */
+typedef struct {
+    u32 started;       /* 1 if the chip attack began */
+    u32 detail;        /* blocking flag, chip hand offset or attack damage */
+    u32 last;          /* actor search slot or the "no chip" marker */
+    u32 heldTarget;    /* caller's value, handed back unchanged */
+    u32 heldOther;     /* caller's value, handed back unchanged */
+} ChipStepOutcome;
+
+/* sub_80D4E64 */
+typedef struct {
+    u32 value;              /* 0 when nothing happened, else the new phase */
+    u32 leftover_duration;  /* shake duration after an attack */
+    u32 leftover_shake;     /* value returned by the camera shake setup */
+    u32 leftover_spec;      /* spec value returned by the panel effect spawn */
+    bool carry;
+    bool overflow;
+} ShakenRegionResult;
+
+/* sub_8100144 */
+typedef struct {
+    u32 column;
+    u32 row;
+} FrontPanelPick;
+
 #endif

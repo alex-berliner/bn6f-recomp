@@ -25170,58 +25170,10 @@ static inline void call_ZeroFillGFX30025c0_battle_initRoundState(void) {
     zero_fill_bg_tile_id_blocks();
 }
 
-typedef struct { u32 r3; } call_toolkit_applyOverlayPalette_80015FC_result;
-/* register form: generated wrapper: toolkit_applyOverlayPalette_80015FC has no typed C interface yet */
-static inline call_toolkit_applyOverlayPalette_80015FC_result call_toolkit_applyOverlayPalette_80015FC_battle_initRoundState(u32 r0) {
-    R0 = r0;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-    return (call_toolkit_applyOverlayPalette_80015FC_result){ R3 };
-}
-
 void reset_entity_records(void);
 /* generated wrapper: battle_resetEStructRecords_8046664 calls its typed function reset_entity_records directly (C values, no guest registers) */
 static inline void call_battle_resetEStructRecords_8046664_battle_initRoundState(void) {
     reset_entity_records();
-}
-
-typedef struct { u32 r5; } call_battle_loadNaviBackground_result;
-/* register form: generated wrapper: battle_loadNaviBackground has no typed C interface yet */
-static inline call_battle_loadNaviBackground_result call_battle_loadNaviBackground(void) {
-    GUEST_CALL(battle_loadNaviBackground);
-    return (call_battle_loadNaviBackground_result){ R5 };
-}
-
-typedef struct { u32 r2, r3, r4, r5; } call_ClearEventFlagRangeFromImmediate_result;
-/* register form: generated wrapper: ClearEventFlagRangeFromImmediate has no typed C interface yet */
-static inline call_ClearEventFlagRangeFromImmediate_result call_ClearEventFlagRangeFromImmediate(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(ClearEventFlagRangeFromImmediate);
-    return (call_ClearEventFlagRangeFromImmediate_result){ R2, R3, R4, R5 };
-}
-
-typedef struct { u32 r0, r5; } call_battle_gatherFlaggedTextIds_result;
-/* register form: generated wrapper: battle_gatherFlaggedTextIds has no typed C interface yet */
-static inline call_battle_gatherFlaggedTextIds_result call_battle_gatherFlaggedTextIds(void) {
-    GUEST_CALL(battle_gatherFlaggedTextIds);
-    return (call_battle_gatherFlaggedTextIds_result){ R0, R5 };
-}
-
-typedef struct { u32 r4; SubMenu *r5; u32 r6, r7; } call_t4_renderNaviChipNameTiles_result;
-/* register form: generated wrapper: t4_renderNaviChipNameTiles has no typed C interface yet */
-static inline call_t4_renderNaviChipNameTiles_result call_t4_renderNaviChipNameTiles(SubMenu *r5) {
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(t4_renderNaviChipNameTiles);
-    return (call_t4_renderNaviChipNameTiles_result){ R4, G(SubMenu, R5), R6, R7 };
-}
-
-typedef struct { u32 r4, r5, r6, r7; } call_chatbox_renderTextEntry_result;
-/* register form: generated wrapper: chatbox_renderTextEntry has no typed C interface yet */
-static inline call_chatbox_renderTextEntry_result call_chatbox_renderTextEntry(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(chatbox_renderTextEntry);
-    return (call_chatbox_renderTextEntry_result){ R4, R5, R6, R7 };
 }
 
 void battle_refreshTimeDisplayBg(u32 object);
@@ -25231,92 +25183,88 @@ static inline u32 call_battle_refreshTimeDisplayBg_8137E4C(u32 object) {
     return object;
 }
 
-typedef struct { u32 r4, r5, r6; } call_sprite_renderCharGlyph_result;
-/* register form: generated wrapper: sprite_renderCharGlyph has no typed C interface yet */
-static inline call_sprite_renderCharGlyph_result call_sprite_renderCharGlyph(u32 r5) {
-    R5 = r5;
-    GUEST_CALL(sprite_renderCharGlyph);
-    return (call_sprite_renderCharGlyph_result){ R4, R5, R6 };
-}
+u32 apply_overlay_palette(u32 entry_index);
+void load_navi_background(void);
+ClearedFlags clear_event_flag_range_from_immediate(u32 flag_high, u32 flag_low, u32 flag_count);
+u32 gather_flagged_text_ids(void);
+void render_navi_chip_name_tiles(SubMenu *chip_info);
+void chatbox_render_text_entry(u32 entryAddr);
+void render_char_glyph(SubMenu *charObj);
+anim_table_read_result read_anim_table_byte(u32 index, u8 *table);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
 
-typedef struct { u32 r0, r1, r2; } call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_initRoundState;
-/* register form: generated wrapper: battleObject_advanceAnimTableBy0xFF_8120CC8 has no typed C interface yet */
-static inline call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_initRoundState call_battleObject_advanceAnimTableBy0xFF_8120CC8_battle_initRoundState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(battleObject_advanceAnimTableBy0xFF_8120CC8);
-    return (call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_initRoundState){ R0, R1, R2 };
-}
+enum {
+    BATTLE_OVERLAY_PALETTE = 0x10,      /* overlay palette entry used by the battle round */
+    SUBMENU_STATE_KEEP_FLAGS = 0x18,    /* submenu state in which the round flags are kept */
+    ROUND_FLAGS_FIRST_HIGH = 0,         /* first event flag to clear, as two bytes */
+    ROUND_FLAGS_FIRST_LOW = 0xBF,
+    ROUND_FLAGS_COUNT = 0x12,
+    ROUND_DISPLAY_CONTROL = 0x1F40,     /* LCD control value for the round screen */
+    SCROLL_OFFSET_COUNT = 6,            /* background scroll halfwords to reset */
+    ROUND_START_STATE = 4,
+    ANIM_TABLE_FIRST_ENTRY = 0,
+    ROUND_FADE_IN = 8,                  /* screen fade id */
+    ROUND_FADE_TIMER = 0x10
+};
 
-typedef struct { u32 r1, r2, r3; bool c, v; } call_SetScreenFade_result_battle_initRoundState;
-/* register form: generated wrapper: SetScreenFade has no typed C interface yet */
-static inline call_SetScreenFade_result_battle_initRoundState call_SetScreenFade_battle_initRoundState(u32 r0, u32 r1) {
-    R0 = r0;
-    R1 = r1;
-    GUEST_CALL(SetScreenFade);
-    return (call_SetScreenFade_result_battle_initRoundState){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
-}
+/* The background scroll part of the render info, layout as this function uses it. */
+typedef struct {
+    u8 pad_00[0x10];
+    u16 ScrollOffsets[SCROLL_OFFSET_COUNT];
+} RoundScrollRecord;
 
 /* Start a battle round: clear the graphics buffers, load the Navi background and
  * UI text, set the starting battle state, and fade the screen in.
- * Returns 0 in r0 (the original clears it before returning). */
-static u32 init_round_state(void) {
+ * Returns what starting the fade left behind. */
+static ScreenFadeResult init_round_state(SubMenu *menu, u8 *anim_table) {
     call_zeroFillVRAM_battle_initRoundState();
     call_ZeroFill_byte_3001960_battle_initRoundState();
     call_ZeroFillGFX30025c0_battle_initRoundState();
-    call_toolkit_applyOverlayPalette_80015FC_battle_initRoundState(0x10);
+    apply_overlay_palette(BATTLE_OVERLAY_PALETTE);
     call_battle_resetEStructRecords_8046664_battle_initRoundState();
+    load_navi_background();
 
-    /* The battle object pointer is the one returned by the Navi background loader. */
-    SubMenu *battle = G(SubMenu, call_battle_loadNaviBackground().r5);
-    battle->SubStateOffset = 0;
+    menu->SubStateOffset = 0;
 
-    /* Unless the submenu is in state 0x18, clear the event flag range
-     * (entry 0, flag byte 0xBF, 0x12 entries, as the EVENT_BF flag move sets up). */
-    if (sSubmenu.idx_00 != 0x18)
-        battle = G(SubMenu, call_ClearEventFlagRangeFromImmediate(0, 0xBF, 0x12).r5);
+    if (sSubmenu.idx_00 != SUBMENU_STATE_KEEP_FLAGS)
+        clear_event_flag_range_from_immediate(ROUND_FLAGS_FIRST_HIGH, ROUND_FLAGS_FIRST_LOW, ROUND_FLAGS_COUNT);
 
-    /* Gather the flagged text ids and store them in the object. */
-    call_battle_gatherFlaggedTextIds_result flagged = call_battle_gatherFlaggedTextIds();
-    battle = G(SubMenu, flagged.r5);
-    battle->EntryCount = flagged.r0;
+    menu->EntryCount = gather_flagged_text_ids();
 
     /* Render the chip names, text boxes, time display and character glyph. */
-    battle = call_t4_renderNaviChipNameTiles(battle).r5;
-    battle = G(SubMenu, call_chatbox_renderTextEntry((u32)(uintptr_t)battle).r5);
-    battle = G(SubMenu, call_battle_refreshTimeDisplayBg_8137E4C((u32)(uintptr_t)battle));
-    battle = G(SubMenu, call_sprite_renderCharGlyph((u32)(uintptr_t)battle).r5);
+    render_navi_chip_name_tiles(menu);
+    chatbox_render_text_entry((uintptr_t)menu);
+    call_battle_refreshTimeDisplayBg_8137E4C((uintptr_t)menu);
+    render_char_glyph(menu);
 
-    /* Initialise the battle state. The original reads the pointer at [r10, #8],
-     * with r10 = the toolkit. */
-    RenderInfo *battle_state = eToolkit.RenderInfoPtr;
-    battle_state->LCDControl = 0x1F40;
-    for (u32 off = 0x10; off <= 0x1A; off += 2)
-        ST16((u32)(uintptr_t)battle_state + off, 0);
+    /* Set up the display and reset the background scroll. */
+    RenderInfo *render_info = eToolkit.RenderInfoPtr;
+    render_info->LCDControl = ROUND_DISPLAY_CONTROL;
+    RoundScrollRecord *scroll = (RoundScrollRecord *)render_info;
+    for (u32 i = 0; i < SCROLL_OFFSET_COUNT; i++)
+        scroll->ScrollOffsets[i] = 0;
 
-    battle->JumpOffset01 = 4;
-    battle->JumpOffset02 = 0;
+    menu->JumpOffset01 = ROUND_START_STATE;
+    menu->JumpOffset02 = 0;
 
-    /* Advance the animation table; pack its two results into the byte at +0xC..+0xE. */
-    call_battleObject_advanceAnimTableBy0xFF_8120CC8_result_battle_initRoundState anim =
-        call_battleObject_advanceAnimTableBy0xFF_8120CC8_battle_initRoundState(0, A_dword_81378A0);
-    u32 packed = anim.r0 | (anim.r1 << 4);
-    battle->SubStateOffset = packed;
-    battle->YesNoCursor = packed;
-    battle->PaletteStep = packed;
+    /* Read the first animation table entry; pack its index and value into one byte. */
+    anim_table_read_result anim = read_anim_table_byte(ANIM_TABLE_FIRST_ENTRY, anim_table);
+    u32 packed = anim.index | (anim.byte << 4);
+    menu->SubStateOffset = packed;
+    menu->YesNoCursor = packed;
+    menu->PaletteStep = packed;
 
     /* Fade the screen in. */
-    call_SetScreenFade_battle_initRoundState(8, 0x10);
-
-    return 0;
+    return set_screen_fade(ROUND_FADE_IN, ROUND_FADE_TIMER, (uintptr_t)anim_table,
+                           (uintptr_t)menu, ANIM_TABLE_FIRST_ENTRY);
 }
 
 /* battle_initRoundState: 081378D4-08137964 THUMB, bn6f asm36.s:16748 */
 Next battle_initRoundState(void) {
-    /* The original pops r4-r7 back to their entry values, so save them
-     * before the wrapper calls clobber them and restore them afterwards. */
+    /* The original pops r4-r7 back to their entry values. */
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
-    R0 = init_round_state();
+    ScreenFadeResult fade = init_round_state(G(SubMenu, R5), G(u8, A_dword_81378A0));
+    R0 = 0, R2 = fade.r2, R3 = fade.r3;
     R4 = saved_r4;
     R5 = saved_r5;
     R6 = saved_r6;

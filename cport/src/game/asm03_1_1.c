@@ -10388,7 +10388,7 @@ void load_submenu_background_tile_blocks(void);
 /* Play the move sound, flip bit 0 of the object's background page byte, and reload the matching
  * background tiles: the tile range when the byte becomes 0, the tile-block range otherwise.
  * The tile loaders are handed the caller's saved word and the object's address to preserve. */
-static void toggle_background_page(Rec_toggle_background_page_obj *obj, u32 sound_param,
+void toggle_background_page(Rec_toggle_background_page_obj *obj, u32 sound_param,
                                    u32 saved_word, u32 object_address) {
     play_sound_effect(SOUND_CUR_MOVE_80, sound_param);
     u8 toggled = obj->unk_12 ^ 1;
@@ -25898,84 +25898,49 @@ Next cb_dispatchS200F348State_803FB3C(void) {
 }
 
 /* ── scene_gameOverSetup_803FB64 ── */
+u32 hide_chatbox_visible(void);
+u32 apply_overlay_palette(u32 entry_index);
+void copy_tile_data(void);
+u32 set_render_info_lcd_control_SetRenderInfoLCDControl(u16 lcd_control);
+void reset_frame_render_info(void);
+void clear_render_mosaic_size(void);
+void run_shutdown_decomp_job(void);
+ScreenFadeResult set_screen_fade(u32 fadeIndex, u32 timer, u32 callerR2, u32 callerR5, u32 slotOffset);
+
 /* Constants for the game-over sequence. */
 enum {
     GAME_OVER_PALETTE_SLOT = 0xF,      /* overlay palette slot used by the game-over screen */
     GAME_OVER_LCD_CONTROL = 0x1F40,    /* DISPCNT: BG0-3 and OBJ enabled, 1D object mapping */
-    GAME_OVER_FADE_SPEED_scene_gameOverSetup_803FB64 = 8,          /* fade-to-black step per frame */
-    GAME_OVER_FADE_TARGET = 0x20,      /* fade target level */
-    GAME_OVER_SCENE_INDEX = 4,         /* scene state index for "game over" */
+    GAME_OVER_FADE_ID_scene_gameOverSetup_803FB64 = 8,             /* fade-to-black entry of the screen fade table */
+    GAME_OVER_FADE_TIMER = 0x20,       /* timer value of the fade */
+    STATE_PLAY_GAME_OVER = 4,          /* scene state that plays the game over */
     GAME_OVER_COUNTDOWN_FRAMES = 0xB4, /* 180 frames, about 3 seconds */
 };
 
-/* register form: calls chatbox_8040818 outside this file, which has no typed C interface yet */
-static void call_show_chatbox(u32 context, u32 self) {
-    R1 = context;
-    R5 = self;
-    GUEST_CALL(chatbox_8040818);
-}
-
-/* register form: calls toolkit_applyOverlayPalette_80015FC outside this file, which has no typed C interface yet */
-static void call_set_display_mode(u32 mode) {
-    R0 = mode;
-    GUEST_CALL(toolkit_applyOverlayPalette_80015FC);
-}
-
-/* register form: calls copyTileData_803FC64 outside this file, which has no typed C interface yet */
-static void call_copy_tile_data(void) {
-    GUEST_CALL(copyTileData_803FC64);
-}
-
-/* register form: calls SetRenderInfoLCDControl outside this file, which has no typed C interface yet */
-static void call_set_lcd_mode(u16 control) {
-    R0 = control;
-    GUEST_CALL(SetRenderInfoLCDControl);
-}
-
-/* register form: calls renderInfo_8001788 outside this file, which has no typed C interface yet */
-static void call_render_info_a(void) {
-    GUEST_CALL(renderInfo_8001788);
-}
-
-/* register form: calls renderInfo_80017A0 outside this file, which has no typed C interface yet */
-static void call_render_info_b(void) {
-    GUEST_CALL(renderInfo_80017A0);
-}
-
-/* register form: calls req_runShutdownDecompJob outside this file, which has no typed C interface yet */
-static void call_scene_teardown(u32 self) {
-    R5 = self;
-    GUEST_CALL(req_runShutdownDecompJob);
-}
-
-/* register form: calls SetScreenFade outside this file, which has no typed C interface yet */
-static void call_screen_fade(u32 speed, u32 target) {
-    R0 = speed;
-    R1 = target;
-    GUEST_CALL(SetScreenFade);
-}
-
-/* Trigger the game-over sequence: show the chatbox, reset rendering, fade to black, then mark the
- * scene as game-over and start the countdown timer. self_addr is the scene's guest address, passed on
- * to the wrappers that take it. */
-static void game_over_setup(S200F348 *self, u32 self_addr, u32 chatbox_context) {
-    call_show_chatbox(chatbox_context, self_addr);
-    call_set_display_mode(GAME_OVER_PALETTE_SLOT);
-    call_copy_tile_data();
-    call_set_lcd_mode(GAME_OVER_LCD_CONTROL);
-    call_render_info_a();
-    call_render_info_b();
-    call_scene_teardown(self_addr);
-    call_screen_fade(GAME_OVER_FADE_SPEED_scene_gameOverSetup_803FB64, GAME_OVER_FADE_TARGET);
+/* Trigger the game-over sequence: hide the chatbox, reset rendering, fade to black, then mark the
+ * scene as game-over and start the countdown timer. scene_addr is the scene's guest address, which
+ * the screen fade takes along with the scene. */
+static void game_over_setup(S200F348 *scene, u32 scene_addr) {
+    hide_chatbox_visible();
+    apply_overlay_palette(GAME_OVER_PALETTE_SLOT);
+    copy_tile_data();
+    set_render_info_lcd_control_SetRenderInfoLCDControl(GAME_OVER_LCD_CONTROL);
+    reset_frame_render_info();
+    clear_render_mosaic_size();
+    run_shutdown_decomp_job();
+    /* The zeros are pass-through values of the fade's result, which is not used here */
+    set_screen_fade(GAME_OVER_FADE_ID_scene_gameOverSetup_803FB64, GAME_OVER_FADE_TIMER, 0, scene_addr, 0);
 
     /* Mark this scene as "game over" */
-    self->State = GAME_OVER_SCENE_INDEX;
+    scene->State = STATE_PLAY_GAME_OVER;
     /* Start the post-game-over countdown */
-    self->DownCounter = GAME_OVER_COUNTDOWN_FRAMES;
+    scene->DownCounter = GAME_OVER_COUNTDOWN_FRAMES;
 }
 
 Next scene_gameOverSetup_803FB64(void) {
-    game_over_setup(G(S200F348, R5), R5, R1);
+    u32 scene_addr = R5;
+    game_over_setup(G(S200F348, scene_addr), scene_addr);
+    R5 = scene_addr;
     RETURN_TO_CALLER();
 }
 

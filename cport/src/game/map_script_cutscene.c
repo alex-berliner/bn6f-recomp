@@ -7454,168 +7454,146 @@ Next CutsceneCmd_write_S200ace0_unk_20(void) {
 }
 
 /* ── CutsceneCmd_transform_player_navi_sprite ── */
-/* generated wrappers of the game functions it calls (tools/abi/gen.py) */
-typedef struct { u32 r4, r7; } call_ReadMapScriptByte_result_CutsceneCmd_transform_player_navi_sprite;
-/* register form: generated wrapper: ReadMapScriptByte has no typed C interface yet */
-static inline call_ReadMapScriptByte_result_CutsceneCmd_transform_player_navi_sprite call_ReadMapScriptByte_CutsceneCmd_transform_player_navi_sprite(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptByte);
-    return (call_ReadMapScriptByte_result_CutsceneCmd_transform_player_navi_sprite){ R4, R7 };
-}
-
-typedef struct { u32 r3; } call_owPlayer_setS2000aa0_param0x0to0x2_809e2c8_result;
-/* register form: generated wrapper: owPlayer_setS2000aa0_param0x0to0x2_809e2c8 has no typed C interface yet */
-static inline call_owPlayer_setS2000aa0_param0x0to0x2_809e2c8_result call_owPlayer_setS2000aa0_param0x0to0x2_809e2c8(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_setS2000aa0_param0x0to0x2_809e2c8);
-    return (call_owPlayer_setS2000aa0_param0x0to0x2_809e2c8_result){ R3 };
-}
-
-typedef struct { u32 r1, r2, r3; } call_owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2_result;
-/* register form: generated wrapper: owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2 has no typed C interface yet */
-static inline call_owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2_result call_owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2(void) {
-    GUEST_CALL(owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2);
-    return (call_owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2_result){ R1, R2, R3 };
-}
-
-typedef struct { bool z, n, c; } call_TestCutsceneFlag_result_CutsceneCmd_transform_player_navi_sprite;
-/* register form: generated wrapper: TestCutsceneFlag has no typed C interface yet */
-static inline call_TestCutsceneFlag_result_CutsceneCmd_transform_player_navi_sprite call_TestCutsceneFlag_CutsceneCmd_transform_player_navi_sprite(u32 r0, CutsceneState *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(TestCutsceneFlag);
-    return (call_TestCutsceneFlag_result_CutsceneCmd_transform_player_navi_sprite){ ZERO_FLAG(), NEGATIVE_FLAG(), CARRY_FLAG() };
-}
-
 void set_cutscene_flag_bit(CutsceneState *state, u32 flag_index);
 /* generated wrapper: SetCutsceneFlag calls its typed function set_cutscene_flag_bit directly (C values, no guest registers) */
 static inline void call_SetCutsceneFlag_CutsceneCmd_transform_player_navi_sprite(u32 flag_index, CutsceneState *state) {
     set_cutscene_flag_bit(state, flag_index);
 }
 
-typedef struct { u32 r4, r7; } call_ReadMapScriptSignedByte_result_CutsceneCmd_transform_player_navi_sprite;
-/* register form: generated wrapper: ReadMapScriptSignedByte has no typed C interface yet */
-static inline call_ReadMapScriptSignedByte_result_CutsceneCmd_transform_player_navi_sprite call_ReadMapScriptSignedByte_CutsceneCmd_transform_player_navi_sprite(u32 r6, u32 r7) {
-    R6 = r6;
-    R7 = r7;
-    GUEST_CALL(ReadMapScriptSignedByte);
-    return (call_ReadMapScriptSignedByte_result_CutsceneCmd_transform_player_navi_sprite){ R4, R7 };
-}
+u8 read_map_script_byte(u8 *base, u32 offset);
+u32 store_ow_player_navi_params(u8 horizontal_compress, u8 vertical_compress, u8 rotation);
+u32 store_ow_navi_sprite_transform(u8 horizontal_compress, u8 vertical_compress, u8 rotation);
+u32 test_cutscene_flag(u32 flag_number, u32 cutscene_state);
+s32 read_map_script_signed_byte_ReadMapScriptSignedByte(const s8 *script_pos, u32 operand_offset);
+u32 add_owplayer_navi_offsets(u32 horizontal_delta, u32 vertical_delta, u32 rotation_delta);
+void clear_cutscene_flag(CutsceneState *cutscene, u32 flagIndex);
 
-typedef struct { u32 r3, r4; } call_owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc_result;
-/* register form: generated wrapper: owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc has no typed C interface yet */
-static inline call_owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc_result call_owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc(u32 r0, u32 r1, u32 r2) {
-    R0 = r0;
-    R1 = r1;
-    R2 = r2;
-    GUEST_CALL(owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc);
-    return (call_owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc_result){ R3, R4 };
-}
+enum {
+    /* first byte of the command */
+    SUBCMD_SET_CUSTOM_TRANSFORM = 0,
+    SUBCMD_SET_DEFAULT_TRANSFORM = 1,
+    /* any other value offsets the transform over a number of frames */
 
-typedef struct { u32 r1; } call_ClearCutsceneFlag_result_CutsceneCmd_transform_player_navi_sprite;
-/* register form: generated wrapper: ClearCutsceneFlag has no typed C interface yet */
-static inline call_ClearCutsceneFlag_result_CutsceneCmd_transform_player_navi_sprite call_ClearCutsceneFlag_CutsceneCmd_transform_player_navi_sprite(u32 r0, CutsceneState *r5) {
-    R0 = r0;
-    R5 = (u32)(uintptr_t)r5;
-    GUEST_CALL(ClearCutsceneFlag);
-    return (call_ClearCutsceneFlag_result_CutsceneCmd_transform_player_navi_sprite){ R1 };
-}
+    /* positions of the operands in the script, counted from the command */
+    SUBCMD_OPERAND = 1,
+    CUSTOM_HORIZONTAL_OPERAND = 2,
+    CUSTOM_VERTICAL_OPERAND = 3,
+    CUSTOM_ROTATION_OPERAND = 4,
+    OFFSET_DURATION_OPERAND = 2,
+    OFFSET_HORIZONTAL_OPERAND = 3,
+    OFFSET_VERTICAL_OPERAND = 4,
+    OFFSET_ROTATION_OPERAND = 5,
 
-/* Result of one step of the transform command. The adapter writes r0, r6 and r7 from it.
- * The C and V flags come from the original's last ADDS/SUBS, expressed as the add
- * flag_lhs + flag_rhs. N and Z come from the result in r0. */
+    /* command lengths in bytes */
+    CUSTOM_COMMAND_LENGTH_CutsceneCmd_transform_player_navi_sprite = 5,
+    DEFAULT_COMMAND_LENGTH_CutsceneCmd_transform_player_navi_sprite = 2,
+    OFFSET_COMMAND_LENGTH = 6,
+
+    /* untransformed sprite */
+    UNSCALED_NAVI_COMPRESS = 0x40,
+    UNROTATED_NAVI_ROTATION = 0
+};
+
+/* Outcome of one step of the transform command. The C and V flags come from the
+ * original's last add or subtract, expressed as the add flag_lhs + flag_rhs.
+ * N and Z come from done. */
 typedef struct {
-    u32 result;          /* r0: 1 = command done, 0 = transform timer still running */
-    u32 r6_after;        /* r6 left by the last script read */
-    u32 script_cursor;   /* r7: script position after this command */
-    u32 flag_lhs;        /* operands of the final add, for C and V */
+    u32 done;        /* 1 = command finished, 0 = transform timer still running */
+    u32 flag_lhs;    /* operands of the final add, for C and V */
     u32 flag_rhs;
 } NaviTransformStep;
 
-static NaviTransformStep transform_player_navi_sprite(CutsceneState *state, u32 cursor) {
+/* Set, reset or offset the overworld player navi's sprite transform, as the script command says.
+ * Also reports the values the command leaves behind:
+ *   vertical_value, rotation_value: vertical compress and rotation (or their offsets) used
+ *   transform_result: what the transform update returned
+ *   last_script_byte, last_operand_offset: the last byte read from the script and its position
+ *   script_cursor: script position after this step */
+static NaviTransformStep transform_player_navi_sprite(CutsceneState *state, u8 *cursor,
+                                                      u32 *vertical_value, u32 *rotation_value,
+                                                      u32 *transform_result, u32 *last_script_byte,
+                                                      u32 *last_operand_offset, u32 *script_cursor) {
     NaviTransformStep step;
-    call_ReadMapScriptByte_result_CutsceneCmd_transform_player_navi_sprite rd;
-    call_ReadMapScriptSignedByte_result_CutsceneCmd_transform_player_navi_sprite srd;
-    u32 subcmd;
-    u32 p0, p1, p2;
-    u8 *timer_addr; u32 timer, timer_after;
+    u32 script_address = (uintptr_t)cursor;
 
     /* First byte selects the subcommand. */
-    rd = call_ReadMapScriptByte_CutsceneCmd_transform_player_navi_sprite(1, cursor);
-    subcmd = rd.r4;
-    cursor = rd.r7;
+    u8 subcmd = read_map_script_byte(cursor, SUBCMD_OPERAND);
 
-    if (subcmd == 0) {
+    if (subcmd == SUBCMD_SET_CUSTOM_TRANSFORM) {
         /* Set a custom transform: three script bytes give its parameters. */
-        rd = call_ReadMapScriptByte_CutsceneCmd_transform_player_navi_sprite(2, cursor); p0 = rd.r4; cursor = rd.r7;
-        rd = call_ReadMapScriptByte_CutsceneCmd_transform_player_navi_sprite(3, cursor); p1 = rd.r4; cursor = rd.r7;
-        rd = call_ReadMapScriptByte_CutsceneCmd_transform_player_navi_sprite(4, cursor); p2 = rd.r4; cursor = rd.r7;
-        call_owPlayer_setS2000aa0_param0x0to0x2_809e2c8(p0, p1, p2);
-        step.result = 1;
-        step.r6_after = 4;
-        step.script_cursor = cursor + 5;
-        step.flag_lhs = cursor;
-        step.flag_rhs = 5;
-    } else if (subcmd == 1) {
+        u8 horizontal = read_map_script_byte(cursor, CUSTOM_HORIZONTAL_OPERAND);
+        u8 vertical = read_map_script_byte(cursor, CUSTOM_VERTICAL_OPERAND);
+        u8 rotation = read_map_script_byte(cursor, CUSTOM_ROTATION_OPERAND);
+        *transform_result = store_ow_player_navi_params(horizontal, vertical, rotation);
+        *vertical_value = vertical;
+        *rotation_value = rotation;
+        *last_script_byte = rotation;
+        *last_operand_offset = CUSTOM_ROTATION_OPERAND;
+        *script_cursor = script_address + CUSTOM_COMMAND_LENGTH_CutsceneCmd_transform_player_navi_sprite;
+        step.done = 1;
+        step.flag_lhs = script_address;
+        step.flag_rhs = CUSTOM_COMMAND_LENGTH_CutsceneCmd_transform_player_navi_sprite;
+    } else if (subcmd == SUBCMD_SET_DEFAULT_TRANSFORM) {
         /* Set the default transform. */
-        call_owPlayer_setS2000aa0_param0x0to0x2_with0x40_0x40_0x0_respectively_809e2c2();
-        step.result = 1;
-        step.r6_after = 1;
-        step.script_cursor = cursor + 2;
-        step.flag_lhs = cursor;
-        step.flag_rhs = 2;
+        *transform_result = store_ow_navi_sprite_transform(UNSCALED_NAVI_COMPRESS, UNSCALED_NAVI_COMPRESS,
+                                                           UNROTATED_NAVI_ROTATION);
+        *vertical_value = UNSCALED_NAVI_COMPRESS;
+        *rotation_value = UNROTATED_NAVI_ROTATION;
+        *last_script_byte = subcmd;
+        *last_operand_offset = SUBCMD_OPERAND;
+        *script_cursor = script_address + DEFAULT_COMMAND_LENGTH_CutsceneCmd_transform_player_navi_sprite;
+        step.done = 1;
+        step.flag_lhs = script_address;
+        step.flag_rhs = DEFAULT_COMMAND_LENGTH_CutsceneCmd_transform_player_navi_sprite;
     } else {
         /* Set a transform offset that lasts for a number of frames. */
-        timer_addr = &state->TransformPlayerNaviSpriteTimer;
+        s32 horizontal_delta, vertical_delta, rotation_delta;
+        u32 timer;
 
         /* First time through (flag clear): claim the flag and read the timer length. */
-        if (call_TestCutsceneFlag_CutsceneCmd_transform_player_navi_sprite(CUTSCENE_FLAG_9, state).z) {
+        if (test_cutscene_flag(CUTSCENE_FLAG_9, (uintptr_t)state) == 0) {
             call_SetCutsceneFlag_CutsceneCmd_transform_player_navi_sprite(CUTSCENE_FLAG_9, state);
-            rd = call_ReadMapScriptByte_CutsceneCmd_transform_player_navi_sprite(2, cursor);
-            cursor = rd.r7;
-            *timer_addr = rd.r4;
+            state->TransformPlayerNaviSpriteTimer = read_map_script_byte(cursor, OFFSET_DURATION_OPERAND);
         }
 
         /* Three signed parameters for the offset. */
-        srd = call_ReadMapScriptSignedByte_CutsceneCmd_transform_player_navi_sprite(3, cursor); p0 = srd.r4; cursor = srd.r7;
-        srd = call_ReadMapScriptSignedByte_CutsceneCmd_transform_player_navi_sprite(4, cursor); p1 = srd.r4; cursor = srd.r7;
-        srd = call_ReadMapScriptSignedByte_CutsceneCmd_transform_player_navi_sprite(5, cursor); p2 = srd.r4; cursor = srd.r7;
-        call_owPlayer_offsetS2000aa0_param0x0to0x2_809e2dc(p0, p1, p2);
+        horizontal_delta = read_map_script_signed_byte_ReadMapScriptSignedByte(cursor, OFFSET_HORIZONTAL_OPERAND);
+        vertical_delta = read_map_script_signed_byte_ReadMapScriptSignedByte(cursor, OFFSET_VERTICAL_OPERAND);
+        rotation_delta = read_map_script_signed_byte_ReadMapScriptSignedByte(cursor, OFFSET_ROTATION_OPERAND);
+        *transform_result = add_owplayer_navi_offsets(horizontal_delta, vertical_delta, rotation_delta);
+        *vertical_value = vertical_delta;
+        *rotation_value = rotation_delta;
+        *last_script_byte = rotation_delta;
+        *last_operand_offset = OFFSET_ROTATION_OPERAND;
 
-        /* Count the timer down. The original's flags come from (timer - 1). */
-        timer = (u32)*timer_addr;
-        timer_after = timer - 1;
-        *timer_addr = timer_after;
-        step.r6_after = 5;
+        /* Count the timer down. */
+        timer = state->TransformPlayerNaviSpriteTimer;
+        state->TransformPlayerNaviSpriteTimer = timer - 1;
 
-        if ((s32)timer_after > 0) {
+        if (timer > 1) {
             /* Timer still running: wait, and the script does not advance. */
-            step.result = 0;
-            step.script_cursor = cursor;
+            *script_cursor = script_address;
+            step.done = 0;
             step.flag_lhs = timer;
-            step.flag_rhs = 0xFFFFFFFFu;   /* timer + (-1): same C and V as timer - 1 */
+            step.flag_rhs = -1;   /* timer + (-1): same C and V as timer - 1 */
         } else {
             /* Timer expired: release the flag and move past the command. */
-            call_ClearCutsceneFlag_CutsceneCmd_transform_player_navi_sprite(CUTSCENE_FLAG_9, state);
-            step.result = 1;
-            step.script_cursor = cursor + 6;
-            step.flag_lhs = cursor;
-            step.flag_rhs = 6;
+            clear_cutscene_flag(state, CUTSCENE_FLAG_9);
+            *script_cursor = script_address + OFFSET_COMMAND_LENGTH;
+            step.done = 1;
+            step.flag_lhs = script_address;
+            step.flag_rhs = OFFSET_COMMAND_LENGTH;
         }
     }
     return step;
 }
 
 /* CutsceneCmd_transform_player_navi_sprite (0x08037CF8):
- * inputs r5 (cutscene state), r7 (script cursor), lr; outputs r0, r6, r7, flags. */
+ * inputs r5 (cutscene state), r7 (script cursor), lr; outputs r0-r4, r6, r7, flags. */
 Next CutsceneCmd_transform_player_navi_sprite(void) {
-    NaviTransformStep step = transform_player_navi_sprite(G(CutsceneState, R5), R7);
-    R0 = step.result;
-    R6 = step.r6_after;
-    R7 = step.script_cursor;
+    NaviTransformStep step = transform_player_navi_sprite(G(CutsceneState, R5), G(u8, R7),
+                                                          &R1, &R2, &R3, &R4, &R6, &R7);
+    R0 = step.done;
     SET_FLAGS_ADD(step.flag_lhs, step.flag_rhs);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();

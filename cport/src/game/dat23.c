@@ -110,18 +110,12 @@ SoundQueueFlags play_sound_effect(u32 sound_id, u32 sound_param);
 
 #define SOUND_BBS_ENCOUNTER  0x19B  /* 0x9C + 0xFF */
 
-typedef struct {
-    u32 started;
-    u32 param1;   /* the last three battle parameters, also left for the caller */
-    u32 param2;
-    u32 param3;
-} BbsEncounterResult;
 
 /* Turn the object toward the player and record the distance to it. Then start the
  * BBS encounter battle for the current map group and play its sound.
  * object: the overworld object being turned; object_address is its guest address.
  * target: the map object holding the reference coordinates. */
-static BbsEncounterResult start_bbs_encounter(Rec_start_bbs_encounter_object *object,
+BbsEncounterResult start_bbs_encounter(Rec_start_bbs_encounter_object *object,
                                               OverworldMapObject *target,
                                               u32 object_address) {
     OWPlayerCoords player = read_ow_player_coords();
@@ -468,10 +462,6 @@ BbsClearResult bbs_clear_request_flag(void);
 u32 set_ow_player_facing_direction(u8 facing);
 
 /* What the callees hand back to the callers of the restore. */
-typedef struct {
-    BbsClearResult request;   /* from completing the BBS request */
-    u32 facing_result;        /* from setting the facing direction */
-} RestoreOverworldPlayerResult;
 
 /* Put the overworld player back to normal: restore the sprite after Beast Out,
  * reset the associated state, complete the BBS request, and turn the player to

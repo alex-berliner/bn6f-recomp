@@ -11741,7 +11741,7 @@ void send_resume_retransmit_and_change_req(u32 r7, u32 r8, u32 r9, u32 r11, u32 
 /* Parent side of the RFU link: point the STWI callback at the STC REQ handler
  * (the +1 sets the Thumb bit), then send ResumeRetransmitAndChange REQ.
  * The carried values are not used here; they are handed on to the send routine. */
-static void send_resume_retransmit_and_change(u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d, u32 carried_e) {
+void send_resume_retransmit_and_change(u32 carried_a, u32 carried_b, u32 carried_c, u32 carried_d, u32 carried_e) {
     call_STWI_set_Callback_M_rfu_REQ_PARENT_resumeRetransmitAndChange(A_rfu_STC_REQ_callback + 1);
     send_resume_retransmit_and_change_req(carried_a, carried_b, carried_c, carried_d, carried_e);
 }
@@ -15643,7 +15643,7 @@ Next rfu_NI_stopReceivingData(void) {
 #define RFU_ERR_LENGTH      0x500   /* not enough buffered bytes for the request */
 
 /* Queues a payload on a slot if enough bytes are available. */
-static u32 rfu_change_and_ready_send(u8 slot, u32 payload, u8 length) {
+u32 rfu_change_and_ready_send(u8 slot, u32 payload, u8 length) {
     u32 out;
     out = slot;
 

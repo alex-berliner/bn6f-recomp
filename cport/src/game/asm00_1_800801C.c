@@ -6738,10 +6738,6 @@ static inline void call_battle_sceneFrameSetup_801DA24_battle_stateBattleStart(v
 #define BATTLE_START_REQUEST_BITS 0x404
 
 /* What the last two steps of the battle start leave for the caller. */
-typedef struct {
-    GaugeResetOutputs turn_reset;
-    SetCustGaugeResult cust_gauge;
-} BattleStartResult;
 
 /* Battle state "start": set up the battle scene and begin the first turn with
  * an empty Custom gauge. */
