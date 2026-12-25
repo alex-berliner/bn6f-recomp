@@ -3,7 +3,7 @@ address: '0x0809D7D8'
 kind: function
 previous_names:
 - sub_809D7D8
-status: probable
+status: confirmed
 summary: When chatbox event-flag bit 0x80 is clear, zero the OW player's Unk_10 game-state byte, the Unk_07/Unk_09/Unk_0a
   OWPlayerObject bytes, then return.
 interface: '() -> void ; side effects: writes eGameState+0x10, writes r5+0x07/0x09/0x0a'
@@ -43,6 +43,29 @@ evidence:
     '
   result: battles1, battles2, beastsp, fuzz, maps, menus2, menus3, story1, story2, story3, story4, story5,
     story6, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owPlayerObject_clearStateUnk10_809D7D8
+  result: 4 predictions held on every call that met their condition (10 different calls from 7 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 67; beastsp_r2b 144; beastsp_r6 1 198; scn_w4b_r9_c122 1; scn_w4m_bc 1 1844; story5
+    37; story8 1 61
+  predictions:
+  - when: '1'
+    then: arg(chatbox_mask_eFlags2009F38, 0) == 0x80
+    round: 1
+  - when: result(chatbox_mask_eFlags2009F38, 0) == 0
+    then: after(GameState.OWPlayerBusyOrCutscene) == 0
+    round: 1
+  - when: result(chatbox_mask_eFlags2009F38, 0) == 0
+    then: after(u8(r5 + 7)) == 0 and after(u8(r5 + 9)) == 0 and after(u8(r5 + 10)) == 0
+    round: 1
+  - when: result(chatbox_mask_eFlags2009F38, 0) != 0
+    then: stores() == 0
+    round: 1
 open_questions:
 - Which bit 0x80 in eFlags2009F38 means in narrative terms (e.g. "busy with chatbox/dialog") and which
   OW-player state machine state it represents; not resolvable without cross-referencing eFlags2009F38
@@ -58,3 +81,7 @@ changes:
   what: rename sub_809D7D8 -> owPlayerObject_clearStateUnk10_809D7D8
   where: bn6f 0c53d483
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

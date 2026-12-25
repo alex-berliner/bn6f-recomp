@@ -3,7 +3,7 @@ address: '0x080DFE64'
 kind: function
 previous_names:
 - sub_80DFE64
-status: probable
+status: confirmed
 summary: Initializes a battle object's collision state for a new spawn (timer, collision-data, hit-effect=0,
   panel position) and enters CUR_STATE_UPDATE.
 interface: (r5 = BattleObject*, r10 = Toolkit*) -> void ; preserves r5/r8 (r10/r8 live across, side effects
@@ -62,6 +62,32 @@ evidence:
   note: 'Proposed name (pending rename): object_battleInitPhase_80DFE64
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_battleInitPhase_80DFE64
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_st2_r11_gn 1; scn_st_r11_gs 1; scn_vm_1 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(object_createCollisionData) == 1 and calls(object_setupCollisionData) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_setCollisionHitEffect) == 1 and arg(object_setCollisionHitEffect, 0) == 0
+    round: 1
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) + calls(object_setPanelsFromCoordinates) + calls(object_updateCollisionPanels)
+      >= 1
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).Timer) > 0
+    round: 1
 open_questions:
 - The specific "kind" of battle object this initializes (chip effect, panel attack, obstacle, etc.) is
   unclear — Param3==0/1/other is just three values feeding a small switch, but the meaning of those values
@@ -78,6 +104,10 @@ changes:
   what: rename sub_80DFE64 -> object_battleInitPhase_80DFE64
   where: bn6f 0823ec4c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:d42417441263e55c
   range: 0x080DFE64-0x080DFEA8

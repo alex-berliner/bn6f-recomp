@@ -1,28 +1,55 @@
 name: dollThunderAttack_init_80EE0DC
 address: '0x080EE0DC'
 kind: function
-status: probable
-summary: Starts the Doll Thunder attack. It sets the attack animation, spawns a temporary attack object, sets a
-  flag, and starts a 10-frame step timer before the thunder phase.
+status: confirmed
+summary: 'Starts an attack: sets the attack animation, spawns a temporary attack object, sets a flag,
+  and starts a step timer of about 10 frames.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: Doll Thunder (attack
+  name); before the thunder phase.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine sets animation 0x0A and resets the counter time. It stores 10 into StepTimer and 4 into HitElement,
-    which moves the attack to its next state.
+  detail: The routine sets animation 0x0A and resets the counter time. It stores 10 into StepTimer and
+    4 into HitElement, which moves the attack to its next state.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It spawns a type-1 attack object with subtype 5 through spawn_t1_0x5_tempAttackObject_80B8E30. It also
-    sets bit 22 of the object flags with object_setFlag1.
+  detail: It spawns a type-1 attack object with subtype 5 through spawn_t1_0x5_tempAttackObject_80B8E30.
+    It also sets bit 22 of the object flags with object_setFlag1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The dispatcher dollThunderAttack_80EE0BC calls this routine as the init handler, so it runs once when
-    the attack begins.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderAttack_init_80EE0DC' bn6f | grep -v '// symdb:'
+  detail: The dispatcher dollThunderAttack_80EE0BC calls this routine as the init handler, so it runs
+    once when the attack begins.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderAttack_init_80EE0DC' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check dollThunderAttack_init_80EE0DC
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1; scn_c11_4 1; scn_c11_7 1; scn_st_r11_ed 1; scn_st_r11_gs 1; scn_st_r11_ke 1
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setAnimation) + calls(sprite_setAnimation) >= 1 or changed(BattleObject(r5).CurAnim)
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: calls(object_setFlag1) >= 1
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) in [9, 10]
+    round: 1
 open_questions:
-- The register r4 is set to 0x29 or 0x1906 depending on SubStepIndex. The context does not show what reads r4, so
-  the meaning of that value is unknown. The HitElement value 4 is taken to be the update state, which is inferred
-  from the update routine.
+- The register r4 is set to 0x29 or 0x1906 depending on SubStepIndex. The context does not show what reads
+  r4, so the meaning of that value is unknown. The HitElement value 4 is taken to be the update state,
+  which is inferred from the update routine.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -30,3 +57,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Starts the Doll Thunder attack. It sets the attack animation, spawns a temporary attack
+    object, sets a flag, and starts a 10-frame step timer before the thunder phase.'
+  where: recomp
+  tool: tools/func_claims.py promote

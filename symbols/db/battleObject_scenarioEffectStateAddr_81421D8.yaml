@@ -3,7 +3,7 @@ address: '0x081421D8'
 kind: function
 previous_names:
 - sub_81421D8
-status: probable
+status: confirmed
 summary: Returns the address of a sub-struct inside the scenario/effect global state (base 0x02000780
   + 0x18).
 interface: () -> r0 = 0x02000798 ; no other writes (callee-saved r4-r7/lr preserved)
@@ -38,6 +38,22 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_scenarioEffectStateAddr_81421D8
+  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == 0x02000798
+    round: 1
+  - when: '1'
+    then: stores() == 0 and out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 1
 open_questions:
 - Whether the returned struct at +0x18 has a specific field meaning (size, purpose).
 - Renaming once the ScenarioEffect struct layout is documented would settle this.
@@ -52,3 +68,7 @@ changes:
   what: rename sub_81421D8 -> battleObject_scenarioEffectStateAddr_81421D8
   where: bn6f d76a3a2d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

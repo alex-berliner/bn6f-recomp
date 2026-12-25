@@ -1,7 +1,7 @@
 name: spawn_effectAtObjectPanelWithRandomOffset
 address: '0x080BA6B6'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns battle effect object 0x21 at a random position around the calling object's panel.
 interface: (r5 = battle object) -> r0 = spawned effect object pointer; clobbers r1-r3, calls RNG twice
 details: 'Reads PanelX/PanelY from the battle object in r5 (note: passed via r5, not a stack argument)
@@ -28,6 +28,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BA6B6
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check spawn_effectAtObjectPanelWithRandomOffset
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4b_r9_c121 1 2 3 4 5 6
+  predictions:
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Index) == 0x21 or after(BattleObject(out(r0)).Param1) == 0x21
+    round: 1
+  - when: '1'
+    then: calls(GetRNG) == 2 or calls(GetPositiveSignedRNG) == 2
+    round: 1
+  - when: '1'
+    then: calls(object_getCoordinatesForPanels) >= 1 and signed(arg(object_getCoordinatesForPanels, 0),
+      8) == BattleObject(r5).PanelX and signed(arg(object_getCoordinatesForPanels, 1), 8) == BattleObject(r5).PanelY
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Flags) & 1 == 1
+    round: 1
 open_questions:
 - what effect type 0x21 looks like in game (which attack/trigger invokes it)
 - why the object is passed in r5 instead of r0 — caller sub_80BA56C presumably sets r5 before the call
@@ -42,5 +65,9 @@ changes:
   what: rename sub_80BA6B6 -> spawn_effectAtObjectPanelWithRandomOffset
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BA6B6

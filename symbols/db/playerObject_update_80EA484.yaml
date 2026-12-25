@@ -1,50 +1,93 @@
 name: playerObject_update_80EA484
 address: '0x080EA484'
 kind: function
-status: probable
-summary: Per-frame update for the player's MegaMan battle object. It runs AI ticks and collision handling, looks
-  up and runs the current attack action from a table keyed by the navi index, ticks timers, spawns the counter-hit
-  ring, refreshes the navi palette, and presents collision data when the battle is not paused.
+status: confirmed
+summary: 'Per-frame update for the player''s battle object: runs AI ticks and collision handling, runs
+  the AI attack step, ticks the object''s timers, spawns the counter-hit ring if ready, refreshes the
+  navi palette, and presents collision data when the battle is not paused.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: MegaMan; looks up
+  the attack action from a table keyed by the navi index.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller playerObject_main_80EA460 dispatches the player's state machine by CurState and then runs a
-    shared post-state hook. This routine is the per-frame body that runs inside that flow.
+  detail: The caller playerObject_main_80EA460 dispatches the player's state machine by CurState and then
+    runs a shared post-state hook. This routine is the per-frame body that runs inside that flow.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerObject_update_80EA484' bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerObject_update_80EA484' bn6f | grep -v
+    '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine calls the player AI tick, the navi AI tick, and the collision result handler in order. It
-    then reads AIData.AIIndex, multiplies it by 4, and uses it to pick an entry from PlayerObjectAIAttackJumptables.
+  detail: The routine calls the player AI tick, the navi AI tick, and the collision result handler in
+    order. It then reads AIData.AIIndex, multiplies it by 4, and uses it to pick an entry from PlayerObjectAIAttackJumptables.
     It calls ai_eventuallyRunsAIAttack_801AF44 with that entry, then calls a second table entry from playerObjectUpdateJumptable_80EA93C.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine ends with the tick of battle_tickBattleObject, the counter-hit ring spawn, the navi palette
-    refresh, and an isPaused check. The collision presentation call runs only when the battle is not paused.
+  detail: The routine ends with the tick of battle_tickBattleObject, the counter-hit ring spawn, the navi
+    palette refresh, and an isPaused check. The collision presentation call runs only when the battle
+    is not paused.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleObject_playerCounterSpawnPinkRingIfReady_80139C4 spawns the pink counter-hit ring when the player
-    is in beast-out mode, which matches the code comment about the pink ring appearing on a counter hit. battle_isPaused
-    reads the battle-paused flag, which matches the early exit before presenting collision data.
+  detail: battleObject_playerCounterSpawnPinkRingIfReady_80139C4 spawns the pink counter-hit ring when
+    the player is in beast-out mode, which matches the code comment about the pink ring appearing on a
+    counter hit. battle_isPaused reads the battle-paused flag, which matches the early exit before presenting
+    collision data.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The attack jump tables are indexed by NaviStats.NaviIndex, and the symdb note lists index 0 as MegaMan.
-    Each entry is a list of action handlers such as flinch, paralyze, push and jump land, plus the playerAI_update
-    entry.
+  detail: The attack jump tables are indexed by NaviStats.NaviIndex, and the symdb note lists index 0
+    as MegaMan. Each entry is a list of action handlers such as flinch, paralyze, push and jump land,
+    plus the playerAI_update entry.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check playerObject_update_80EA484
+  result: 7 predictions held on every call that met their condition (20 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 20066 20801; beastsp_r2a 4943; beastsp_r2b 8572 8969; scn_n_r11_ai3 330; scn_nv_r2_dust2
+    1 362; scn_st_r11_gs 394; scn_w4b_bxa_dustf3 1 330; scn_w4b_r2_dust_b 248; scn_w4b_r2_m7_idle 1 81;
+    scn_w4b_r9_c122 1 330; scn_w4m_cs_ug 1 308; story8 1 387
+  predictions:
+  - when: '1'
+    then: calls(battleObject_playerAIUpdate_8012E74) == 1 and calls(battleObject_processCollisionResultsForPlayer_801AC6C)
+      == 1
+    round: 2
+  - when: '1'
+    then: calls(ai_eventuallyRunsAIAttack_801AF44) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_tickBattleObject_80107D4) == 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_playerCounterSpawnPinkRingIfReady_80139C4) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_refreshNaviSpritePaletteFromForm_80100EC) == 1 and calls(sprite_setPalette) >=
+      1
+    round: 2
+  - when: calls(battle_isPaused) >= 1 and result(battle_isPaused, 0) == 0
+    then: calls(object_presentCollisionData) >= 1
+    round: 2
+  - when: calls(battle_isPaused) >= 1 and result(battle_isPaused, 0) != 0
+    then: calls(object_presentCollisionData) == 0
+    round: 2
 readable_c: cport/src/game/asm31_80E0F02.c
 open_questions:
-- What playerObjectUpdateJumptable_80EA93C dispatches to, what ai_eventuallyRunsAIAttack_801AF44 does with its table
-  entry, and the exact meaning of the later numbered action slots in the attack tables.
+- What playerObjectUpdateJumptable_80EA93C dispatches to, what ai_eventuallyRunsAIAttack_801AF44 does
+  with its table entry, and the exact meaning of the later numbered action slots in the attack tables.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -52,3 +95,11 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for the player''s MegaMan battle object. It runs AI ticks and collision
+    handling, looks up and runs the current attack action from a table keyed by the navi index, ticks
+    timers, spawns the counter-hit ring, refreshes the navi palette, and presents collision data when
+    the battle is not paused.'
+  where: recomp
+  tool: tools/func_claims.py promote

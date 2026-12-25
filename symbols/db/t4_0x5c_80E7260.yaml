@@ -17,7 +17,7 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - What sub_80E7280 does in the middle state, and which object variant selects this dispatcher.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): States
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): States
   are not 0, 1, 2: CurState is used directly as a byte offset into the word table, so the sub_80E7280
   handler runs for state 4 and the freeze ends at state 8 (only state 0 is right).'
 sources:

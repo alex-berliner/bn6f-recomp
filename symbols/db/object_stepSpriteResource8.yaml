@@ -52,7 +52,7 @@ open_questions:
   0 (0x23 or 1), state 1 just calls sprite_update, state 0 jumps via byte 9 into off_811ABF0 calling sub_811ABF8/sub_811ACA8.
   However ''object_updateSpriteResource8'' is slightly misleading since the function doesn''t reference
   sprite resource 8 itself; the init function is what installs it. A cleaner name is object_stepSpriteResource8.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): Byte
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Byte
   9 is not tested for zero versus nonzero. It is used directly as a byte offset into a two-word function
   table (ldr r0,[r1,r0]), so 0 selects the first handler and 4 the second. Other nonzero values do not
   select the second handler.'

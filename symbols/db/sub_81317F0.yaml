@@ -52,7 +52,7 @@ evidence:
   - cport/src/game/asm36.c
 open_questions:
 - The context does not show what the output record is used for or where r5+0x40 is advanced.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The r0+8
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The r0+8
   write is stated as unconditional, but the table halfword at 0x202523C + offset is stored only when [r5+0x40]
   differs from [r5+0x34]; when they are equal, 0 is stored instead.'
 sources:

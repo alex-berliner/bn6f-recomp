@@ -1,7 +1,7 @@
 name: battleObject_runCurActionHandler_80B951E
 address: '0x080B951E'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_runCurActionHandler_80B951E. Looks up the handler for the object''s
   current action in a pointer table and calls it, passing the action offset and handler address through.'
 evidence:
@@ -30,6 +30,38 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B951E|battleObject_runCurActionHandler_80B951E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runCurActionHandler_80B951E
+  result: 5 predictions held on every call that met their condition (22 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 39 106; scn_c12_1 1 2 8 9 39 106 107 197 198; scn_w4b_r9_c121 1 2 8 9 39 40 106 107
+    197 198
+  predictions:
+  - when: '1'
+    then: calls(battleObject_runLinkedPanelAttackStep_80B966C) + calls(battleObject_waitThenPickColumnAction_80B95AC)
+      + calls(battleObject_runTimedEffectDestroyStep_80B971E) + calls(battle_runColumnAttackPhase) + calls(battle_landingPhase)
+      == 1
+    round: 2
+  - when: '1'
+    then: BattleObject(r5).CurAction % 4 == 0
+    round: 2
+  - when: calls(battle_landingPhase) == 1
+    then: arg(battle_landingPhase, 0) == BattleObject(r5).CurAction and (arg(battle_landingPhase, 1) |
+      1) == (battle_landingPhase | 1)
+    round: 2
+  - when: calls(battle_runColumnAttackPhase) == 1
+    then: arg(battle_runColumnAttackPhase, 0) == BattleObject(r5).CurAction and (arg(battle_runColumnAttackPhase,
+      1) | 1) == (battle_runColumnAttackPhase | 1)
+    round: 2
+  - when: calls(battleObject_waitThenPickColumnAction_80B95AC) == 1
+    then: arg(battleObject_waitThenPickColumnAction_80B95AC, 0) == BattleObject(r5).CurAction and (arg(battleObject_waitThenPickColumnAction_80B95AC,
+      1) | 1) == (battleObject_waitThenPickColumnAction_80B95AC | 1)
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The table holds eight handlers but only three are named in the context, so the full action list is unknown.
@@ -44,5 +76,9 @@ changes:
   what: rename sub_80B951E -> battleObject_runCurActionHandler_80B951E
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80B951E

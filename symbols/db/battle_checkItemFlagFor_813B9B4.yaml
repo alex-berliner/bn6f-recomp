@@ -3,7 +3,7 @@ address: '0x0813B9B4'
 kind: function
 previous_names:
 - sub_813B9B4
-status: probable
+status: confirmed
 summary: Reads one byte from the toolkit's 0x200414c array at offset (r0 + r1*7) and returns its value/zero-flag
   through r0.
 interface: '(r0 = item index, r1 = some other index/argument, r10 = toolkit ptr) -> r0 = byte at that
@@ -44,6 +44,25 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_checkItemFlagFor_813B9B4
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
+  predictions:
+  - when: '1'
+    then: out(r0) == u8(Toolkit.Unk200414c_Ptr + r0 + r1 * 7)
+    round: 1
+  - when: '1'
+    then: out(Z) == (u8(Toolkit.Unk200414c_Ptr + r0 + r1 * 7) == 0)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - Whether the byte truly is a "has/usable item" flag or some other property;
 - none of the callers' summaries state the semantic exactly.
@@ -61,3 +80,7 @@ changes:
   what: rename sub_813B9B4 -> battle_checkItemFlagFor_813B9B4
   where: bn6f 57429803
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

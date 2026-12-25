@@ -3,10 +3,10 @@ address: '0x08007B9C'
 kind: function
 previous_names:
 - sub_8007B9C
-status: probable
-summary: 'Per-frame battle driver: resets the FIFO write pointer, dispatches a per-BattleState handler
-  (countdown or dispatch), walks the battle-object list, flushes the panel and sprite rendering subsystems,
-  then resets the FIFO again.'
+status: confirmed
+summary: 'Per-frame battle driver: resets the FIFO write counter, runs one of two handlers (countdown
+  tick or dispatch), runs the battle-object logic, calls the panel and sprite render-flush routines, then
+  resets the FIFO counter again.'
 interface: (r5 = *BattleState) -> void
 details: "Reads BattleState.Unk_02 (offset 0x02) and uses it as a 0/1 index into a 2-entry\n  jump table\
   \ at off_8007BC8 to choose between two phase handlers:\n    - index 0 -> battle_stateCountdownTick_8007BD0\n\
@@ -19,7 +19,9 @@ details: "Reads BattleState.Unk_02 (offset 0x02) and uses it as a 0/1 index into
   \ is the BattleState main-loop tick: it runs a phase-specific update,\n  then drives the per-object\
   \ logic and rendering flushes, bracketed by FIFO resets.\n  Captured calls from snap_story2_*.bin all\
   \ show entry r2=0x10, r3=0x02001c04 (S2001c04)\n  and lr=0x08007b8c, which is consistent with this being\
-  \ called from a per-frame battle\n  trampoline that has r5=*BattleState in a caller-saved register.\n"
+  \ called from a per-frame battle\n  trampoline that has r5=*BattleState in a caller-saved register.\n\
+  \nRead from the code, not shown by the recorded calls tested on 2026-12-25: the handler is chosen per\
+  \ BattleState.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -46,6 +48,41 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_runFrame_8007B9C
+  result: 7 predictions held on every call that met their condition (12 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 13; scn_st_r11_gs 1; scn_vm_1 1 13; scn_w4b_r9_c111 13; scn_w4b_r9_c122 1 13; scn_w4m_cs_ug
+    1 13; story8 1 13
+  predictions:
+  - when: '1'
+    then: calls(battle_stateCountdownTick_8007BD0) + calls(eStruct200BC30_dispatchJumpOffset00_8007BF0)
+      == 1
+    round: 2
+  - when: '1'
+    then: calls(RunBattleObjectLogic) == 1
+    round: 2
+  - when: '1'
+    then: calls(panel_800BFC4) >= 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setRenderFlushState_80027B4) >= 1
+    round: 2
+  - when: '1'
+    then: calls(fifo_resetWriteCounter_800A01C) >= 2
+    round: 2
+  - when: calls(battle_stateCountdownTick_8007BD0) > 0
+    then: calls(eStruct200BC30_dispatchJumpOffset00_8007BF0) == 0 and arg(battle_stateCountdownTick_8007BD0,
+      5) == r5
+    round: 2
+  - when: '1'
+    then: calls(fifo_resetWriteCounter_800A01C) == 2
+    round: 2
 open_questions:
 - What BattleState.Unk_02 specifically encodes (0 -> countdown/idle, 1 -> dispatch)
 - is inferred from the two callee names; verifying the field's meaning against a known
@@ -64,3 +101,10 @@ changes:
   what: rename sub_8007B9C -> battle_runFrame_8007B9C
   where: bn6f 00be3514
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame battle driver: resets the FIFO write pointer, dispatches a per-BattleState
+    handler (countdown or dispatch), walks the battle-object list, flushes the panel and sprite rendering
+    subsystems, then resets the FIFO again.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -3,9 +3,9 @@ address: '0x08109F7E'
 kind: function
 previous_names:
 - sub_8109F7E
-status: probable
-summary: 'Battle-object per-tick dispatcher: runs the object''s AI routine and, when action 8 ends, clears
-  the AI extra-vars/Param4 state.'
+status: confirmed
+summary: 'Battle-object per-tick dispatcher: runs the object''s AI routine and calls the helper that handles
+  clearing extra vars at the end of action 8.'
 interface: (r4 = toolkit, r5 = battle object, r10 = ?toolkit alias, lr = return) -> void (no r0..r3 returned
   to caller; callee-saves restored)
 details: "- The function is a thin two-call shim. It first calls battleObject_initAndRunAI_8016B02, the\
@@ -22,7 +22,9 @@ details: "- The function is a thin two-call shim. It first calls battleObject_in
   \ state the dispatcher is configuring on this battle object; the `out=r0=4` is produced by the AI/init\
   \ callee, not by this function.\n  - Action 8 in Mega Man Battle Network is the \"move/dodge\" AI slot;\
   \ ending it cleanly implies the \"AI in progress\" cleanup path, which is why the cleanup callee wipes\
-  \ Param4 (the action slot) and the extra-vars reference.\n"
+  \ Param4 (the action slot) and the extra-vars reference.\n\nRead from the code, not shown by the recorded\
+  \ calls tested on 2026-12-25: when action 8 ends, clears the AI extra-vars/Param4 state (the clearing\
+  \ and its condition were never exercised; only the helper call was seen).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -48,6 +50,27 @@ evidence:
 
     '
   result: battles1, battles2, battlesweep, beastsp, story2, story6, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runAIDispatcher_8109F7E
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; scn_st2_r11_gn 1; scn_st_r11_ed 1; story2 1; story9 1
+  predictions:
+  - when: '1'
+    then: calls(battleObject_initAndRunAI_8016B02) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_object_onAction8EndClearExtraVars_8109FA2) == 1
+    round: 2
+  - when: BattleObject(r5).CurAction != 8 and after(BattleObject(r5).CurAction) != 8 and BattleObject(r5).Param4
+      != 0
+    then: after(BattleObject(r5).Param4) != 0
+    round: 2
 open_questions:
 - Exact caller population and how often this wrapper is invoked per AI frame (likely once per battle object
   per tick, but unverified without the callers list).
@@ -64,6 +87,12 @@ changes:
   what: rename sub_8109F7E -> battleObject_runAIDispatcher_8109F7E
   where: bn6f 1bd2afd1
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object per-tick dispatcher: runs the object''s AI routine and, when action 8 ends,
+    clears the AI extra-vars/Param4 state.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:28c14e9b753b8ea4
   range: 0x08109F7E-0x08109F8A

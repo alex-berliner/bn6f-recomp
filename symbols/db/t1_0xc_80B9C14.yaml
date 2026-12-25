@@ -1,27 +1,51 @@
 name: t1_0xc_80B9C14
 address: '0x080B9C14'
 kind: function
-status: probable
-summary: Per-frame state dispatcher for battle object type 0xc. It runs the handler for the object's current state,
-  then advances its sprite animation.
+status: confirmed
+summary: Per-frame state dispatcher for battle object type 0xc. In state 0 it initializes the sprite and
+  collision, and in state 4 it runs the current action and collision. It then advances the sprite animation.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: runs the handler for
+  state 8.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry table with CurState. State 0 goes to sub_80B9C38, state 1 to sub_80B9C9C,
-    and state 2 to object_clearExtraAndFree. It then always calls object_updateSpriteTimestop.
+  detail: The routine indexes a three-entry table with CurState. State 0 goes to sub_80B9C38, state 1
+    to sub_80B9C9C, and state 2 to object_clearExtraAndFree. It then always calls object_updateSpriteTimestop.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8003C7A calls this routine and also calls the sibling dispatchers for types 0xb and 0xd, all with
-    the same table layout, so it likely selects the dispatcher by object type.
+  detail: sub_8003C7A calls this routine and also calls the sibling dispatchers for types 0xb and 0xd,
+    all with the same table layout, so it likely selects the dispatcher by object type.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0xc_80B9C14' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The free path uses object_clearExtraAndFree, which clears the extra-variable flag before releasing the
-    object. This suggests this type uses that extra flag, which the other two types do not.
+  detail: The free path uses object_clearExtraAndFree, which clears the extra-variable flag before releasing
+    the object. This suggests this type uses that extra flag, which the other two types do not.
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t1_0xc_80B9C14
+  result: 3 predictions held on every call that met their condition (9 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2 3 119 120; scn_x_r11_2 1 119 120 238
+  predictions:
+  - when: '1'
+    then: calls(battleObject_initSpriteAndCollision_80B9C38) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_runCurActionAndCollision_80B9C9C) == (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: '1'
+    then: calls(object_updateSpriteTimestop) == 1
+    round: 2
 open_questions:
-- What sub_80B9C38 and sub_80B9C9C do in game. Also, state 2 frees the object before the trailing sprite update
-  runs on it, and it is unclear whether that is safe or intended.
+- What sub_80B9C38 and sub_80B9C9C do in game. Also, state 2 frees the object before the trailing sprite
+  update runs on it, and it is unclear whether that is safe or intended.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -29,3 +53,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame state dispatcher for battle object type 0xc. It runs the handler for the object''s
+    current state, then advances its sprite animation.'
+  where: recomp
+  tool: tools/func_claims.py promote

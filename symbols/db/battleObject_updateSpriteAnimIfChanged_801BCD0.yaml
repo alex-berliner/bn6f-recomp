@@ -51,6 +51,9 @@ open_questions:
 - code clearly calls both sprite_setAnimation then sprite_loadAnimationData, so semantics look
 - final, but a future caller wanting "set anim but don't reload yet" can't be expressed here.
 - Settled already by callee contracts.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The animation
+  refresh and sprite tick are not unconditional: if Flags has bit 0x8 set, the function returns at once,
+  with no animation reload and no sprite_update, even if CurAnim changed.'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:

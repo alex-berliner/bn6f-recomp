@@ -37,6 +37,9 @@ open_questions:
 - Which in-game background byte_86A3EA0 corresponds to (which battle/scenario uses it)
 - Exact meaning of the bytes 0x48,0x37,0x10,0 written to Unk2009740
 - Purpose of sub_804CDCC invoked at the end
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Sets
+  BG3 scroll Y to 0x60'': this function writes no 0x60. Its scroll-like RenderInfo stores are 0 to +0x18
+  and +0x1a. The constant stored at +0xa is 0x1F09.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:

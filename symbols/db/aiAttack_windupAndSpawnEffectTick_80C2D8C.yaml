@@ -1,10 +1,14 @@
 name: aiAttack_windupAndSpawnEffectTick_80C2D8C
 address: '0x080C2D8C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_windupAndSpawnEffectTick_80C2D8C. Runs one tick of an attack windup:
-  starts the attack animation and spawns the attack object on the first frame, then spawns a dimming region
-  and an effect object at a set timer value, and advances the phase when the timer runs out.'
+  on the first frame it starts the attack animation and spawns the attack object, and on a later tick
+  it spawns a dimming region together with an effect object.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: at a set timer value;
+  advances the phase when the timer runs out.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -42,6 +46,32 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2D8C|aiAttack_windupAndSpawnEffectTick_80C2D8C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_windupAndSpawnEffectTick_80C2D8C
+  result: 5 predictions held on every call that met their condition (7 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_w4b_r9_c122 1 2 3 12 17 18 21
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(object_setAnimation) + calls(sprite_setAnimation) >= 1 or changed(BattleObject(r5).CurAnim)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) + calls(spawn_t1_0x5_tempAttackObject_80B8E30)
+      >= 1
+    round: 1
+  - when: '1'
+    then: calls(object_spawnDimmingCollisionRegion) <= 1
+    round: 1
+  - when: calls(object_spawnDimmingCollisionRegion) == 1
+    then: calls(spawn_t1_0x0_EffectObject) + calls(object_spawnType4) + calls(object_spawnType1) >= 1
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(object_spawnDimmingCollisionRegion) == 0 and calls(spawn_t1_0x0_EffectObject) == 0
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The specific attack and its exact timing in game are not shown in the context.
@@ -56,5 +86,13 @@ changes:
   what: rename sub_80C2D8C -> aiAttack_windupAndSpawnEffectTick_80C2D8C
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_windupAndSpawnEffectTick_80C2D8C. Runs one tick of an attack
+    windup: starts the attack animation and spawns the attack object on the first frame, then spawns a
+    dimming region and an effect object at a set timer value, and advances the phase when the timer runs
+    out.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C2D8C

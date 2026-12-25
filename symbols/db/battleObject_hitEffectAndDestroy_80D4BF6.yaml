@@ -1,7 +1,7 @@
 name: battleObject_hitEffectAndDestroy_80D4BF6
 address: '0x080D4BF6'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_hitEffectAndDestroy_80D4BF6. Tears down a battle object after a
   hit: removes its collision data, spawns the collision effect, clears its collision region, then destroys
   the object.'
@@ -43,6 +43,28 @@ evidence:
     and after-hit reading. Its status is only probable.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_hitEffectAndDestroy_80D4BF6
+  result: 4 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_spawnCollisionEffect) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_clearCollisionRegion) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_freeMemory) == 1
+    round: 1
 open_questions:
 - Whether this path is only reached on a hit, or also on a timeout, is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -65,5 +87,9 @@ changes:
   what: rename sub_80D4BF6 -> battleObject_hitEffectAndDestroy_80D4BF6
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D4BF6

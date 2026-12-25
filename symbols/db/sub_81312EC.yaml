@@ -1,25 +1,28 @@
 name: sub_81312EC
 address: '0x081312EC'
 kind: function
-status: probable
-summary: 'Proposed name: unk2037780_getAddress_81312EC. Returns the address of the RAM variable unk_2037780 and
-  does nothing else.'
+status: confirmed
+summary: 'Proposed name: unk2037780_getAddress_81312EC. Returns the address of the RAM variable unk_2037780
+  and does nothing else.'
+details: 'Earlier reading by a model, judged not quite right: Returns a pointer to the fixed RAM record
+  at 0x2037780, which cutscene and chatbox code uses as its state block.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is a two-instruction leaf that loads the constant address unk_2037780 into r0 and returns,
-    so it is a plain pointer getter for a fixed RAM block.
+  detail: The function is a two-instruction leaf that loads the constant address unk_2037780 into r0 and
+    returns, so it is a plain pointer getter for a fixed RAM block.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its callers are chatbox_threeChoiceMenuUpdate, init_cutsceneSceneState and init_loadCutsceneTextGlyphs,
-    which place it in the cutscene and chatbox code paths. sub_8131458 also calls it and then passes the result
-    on to sub_8131480.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312EC|cutscene_getStateRecordPtr_81312EC' bn6f
-    | grep -v '// symdb:'
+    which place it in the cutscene and chatbox code paths. sub_8131458 also calls it and then passes the
+    result on to sub_8131480.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312EC|cutscene_getStateRecordPtr_81312EC'
+    bn6f | grep -v '// symdb:'
   result: '9 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, =unk_2037780 followed by mov pc, lr. Callers come from chatbox, cutscene, pet and link code.
+  detail: ldr r0, =unk_2037780 followed by mov pc, lr. Callers come from chatbox, cutscene, pet and link
+    code.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
@@ -31,10 +34,26 @@ evidence:
   result: '9 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Callers such as sub_81312D8 and e_linkDispatchSubStateTick_8131C04 use the returned pointer as a record
-    and read offset 0xC.
+  detail: Callers such as sub_81312D8 and e_linkDispatchSubStateTick_8131C04 use the returned pointer
+    as a record and read offset 0xC.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_81312EC
+  result: 2 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_random.a 0 1 2 3 4 5 6 7
+  predictions:
+  - when: '1'
+    then: out(r0) == 0x2037780
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
 open_questions:
 - The context does not show the layout or overall purpose of the record at 0x2037780.
 sources:
@@ -56,5 +75,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Returns a pointer to the fixed RAM record at 0x2037780,
-  which cutscene and chatbox code uses as its state block.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

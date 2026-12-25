@@ -38,7 +38,7 @@ evidence:
 open_questions:
 - The attack that id 0xD produces, and what sub_81064DC does, are not described in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''clears
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''clears
   the init flag (AttackElement)'': the zero byte is stored to oAIAttackVars_HitElementFlags, and this
   function does not write AttackElement itself'
 sources:

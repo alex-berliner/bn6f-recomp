@@ -1,7 +1,7 @@
 name: battleObject_tickTimerAdvancePhase_80C3E2E
 address: '0x080C3E2E'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_tickTimerAdvancePhase_80C3E2E. Counts down a battle object''s phase
   timer and, when it runs out, switches its animation and moves it to the next phase with a fresh timer.'
 evidence:
@@ -28,6 +28,30 @@ evidence:
     9, reloads Timer with 0x78, and writes phase 8 into CurPhaseAndPhaseInitialized.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickTimerAdvancePhase_80C3E2E
+  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: scn_c11_5 1 31; scn_n_r11_ai3 31; scn_n_r11_ai4 1; scn_n_r11_aie 1 31
+  predictions:
+  - when: BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase,
+      BattleObject(r5).CurAnim)
+    round: 2
+  - when: BattleObject(r5).Timer == 0
+    then: changed(BattleObject(r5).CurAnim)
+    round: 2
+  - when: BattleObject(r5).Timer == 0
+    then: after(BattleObject(r5).CurPhase) == BattleObject(r5).CurPhase + 4
+    round: 2
+  - when: BattleObject(r5).Timer == 0
+    then: signed(after(BattleObject(r5).Timer), 16) > 0
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of animation 9 and phase 8 in game terms is not known from this context.
@@ -42,5 +66,9 @@ changes:
   what: rename sub_80C3E2E -> battleObject_tickTimerAdvancePhase_80C3E2E
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C3E2E

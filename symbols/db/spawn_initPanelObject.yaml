@@ -36,6 +36,9 @@ open_questions:
 - Which enemy/obstacle/boss this exact initializer belongs to (sprite ID 0x10, sound 0x10E) — needs the
   spawn-table entry that dispatches to this address
 - Meaning of the byte at offset 0x66 and the sprite_load argument meanings (0x80/0x50)
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''loads
+  sprite 0x10'': 0x10 is only the r1 argument (sprite category) of sprite_load. The sprite index in r2
+  is 0x50.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

@@ -1,7 +1,7 @@
 name: battle_spawnLinkedObjType2d
 address: '0x080C0F52'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns battle object type 0x2D attached to a parent object, giving it a byte parameter and the
   parent's alliance/direction-flip setting.
 interface: (r0 = parent BattleObject*, r1 = byte param, r2/r3 + stack forwarded to spawn) -> r0 = new
@@ -28,6 +28,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C0F52
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-182231'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnLinkedObjType2d
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Index) == 0x2D and calls(object_spawnType1) == 1
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r0
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Param4) == (r1 & 0xFF)
+    round: 2
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r0).Alliance and after(BattleObject(out(r0)).DirectionFlip)
+      == BattleObject(r0).DirectionFlip
+    round: 2
+  - when: out(r0) != 0
+    then: out(r0) != r0 and (after(BattleObject(out(r0)).Flags) & 1) == 1
+    round: 2
 coverage:
 - story9
 open_questions:
@@ -45,5 +72,9 @@ changes:
   what: rename sub_80C0F52 -> battle_spawnLinkedObjType2d
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C0F52

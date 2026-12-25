@@ -1,7 +1,7 @@
 name: sprite_pushGfxRequest
 address: '0x030061C8'
 kind: function
-status: probable
+status: confirmed
 summary: Appends an 8-byte sprite resource request record {r7, r6} to a work queue, bumping the queue
   count.
 interface: (r7 = request field A, r6 = request field B) -> r0 = none; appends to dword_200A890[count],
@@ -24,6 +24,26 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x030061C8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sprite_pushGfxRequest
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: after(u32(dword_200A890 + 8 * (u32(dword_20093A8) - 1))) == r7
+    round: 2
+  - when: '1'
+    then: after(u32(dword_200A890 + 8 * (u32(dword_20093A8) - 1) + 4)) == r6
+    round: 2
+  - when: '1'
+    then: after(u32(dword_20093A8)) == u32(dword_20093A8) + 1
+    round: 2
 coverage:
 - battle
 - battles1
@@ -59,5 +79,9 @@ changes:
   what: rename sub_30061C8 -> sprite_pushGfxRequest
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_30061C8

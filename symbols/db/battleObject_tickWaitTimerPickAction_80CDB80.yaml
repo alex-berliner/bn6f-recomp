@@ -2,29 +2,29 @@ name: battleObject_tickWaitTimerPickAction_80CDB80
 address: '0x080CDB80'
 kind: function
 status: probable
-summary: 'Proposed name: battleObject_tickWaitTimerPickAction_80CDB80. Counts down the object''s wait timer and,
-  when it runs out, switches the object to action 9 if an ExtraVars flag is set, or otherwise runs sub_80CDCBC and
-  switches to action 2.'
+summary: 'Proposed name: battleObject_tickWaitTimerPickAction_80CDB80. Counts down the object''s wait
+  timer and, when it runs out, switches the object to action 9 if an ExtraVars flag is set, or otherwise
+  runs sub_80CDCBC and switches to action 2.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
+    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80CDB80(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function decrements oBattleObject_Timer, and on zero tests bit 0 of ExtraVars byte 4. If set it stores
-    9 into oBattleObject_CurAction, otherwise it calls sub_80CDCBC and stores 2 into CurAction. It then clears the
-    phase field.
+  detail: The function decrements oBattleObject_Timer, and on zero tests bit 0 of ExtraVars byte 4. If
+    set it stores 9 into oBattleObject_CurAction, otherwise it calls sub_80CDCBC and stores 2 into CurAction.
+    It then clears the phase field.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller sub_80CDAD8 also calls sub_80CDAFC and sub_80CDB50, which share the same timer countdown, and
-    sub_80CDCBC is a listed callee that sets up the alternative action path.
+  detail: The caller sub_80CDAD8 also calls sub_80CDAFC and sub_80CDB50, which share the same timer countdown,
+    and sub_80CDCBC is a listed callee that sets up the alternative action path.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CDB80|battleObject_tickWaitTimerPickAction_80CDB80'
@@ -33,6 +33,9 @@ evidence:
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What actions 2 and 9 are, and what sub_80CDCBC does, is not described in the context.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): On timer
+  expiry it does not always run sub_80CDCBC and switch to action 2: if bit 0 of ExtraVars byte 4 is set,
+  it switches to action 9 without calling it'
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:

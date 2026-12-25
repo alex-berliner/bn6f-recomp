@@ -49,7 +49,7 @@ open_questions:
   state machine: kind, sub-state, flags, counter); the exact meaning of the byte stored at +1 (AIIndex-style
   vs actor type) would settle whether this is a true emotion table or a more general 0x58-byte per-actor
   setup record.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): r2 is
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): r2 is
   stored as a 32-bit word at offset 4 (str), not as a byte'
 sources:
 - discovery session 2026-10-14 batch 36 (outside model minimax/MiniMax-M3)

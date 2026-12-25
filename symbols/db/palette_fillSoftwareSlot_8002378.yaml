@@ -3,7 +3,7 @@ address: '0x08002378'
 kind: function
 previous_names:
 - sub_8002378
-status: probable
+status: confirmed
 summary: 'Proposed name: palette_fillSoftwareSlot_8002378. Fill slot r3 of the software palette table
   ePalette20097a0 (only when r1 and r2 are nonzero); its flag byte says whether it was filled.'
 interface: (r0 byte, r1 = palette data, r2 = colour count, r3 = slot, r4 word) -> slot fields 1/4/2/8
@@ -92,6 +92,35 @@ evidence:
     are nonzero.
   refs:
   - cport/src/game/asm00_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check palette_fillSoftwareSlot_8002378
+  result: 5 predictions held on every call that met their condition (15 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 780; scn_n_r11_ai3 1 151; scn_w4b_bxa_dustf3 1 349 1494; scn_w4b_r9_c111 734; scn_w4b_r9_c121
+    330; scn_w4b_r9_c122 1 3 330; scn_w4m_cs_ug 1 189; scn_w4m_unl 1 15
+  predictions:
+  - when: r1 != 0 and r2 != 0
+    then: after(u8(ePalette20097a0 + r3 * 12 + 1)) == (r0 & 0xFF) and after(u32(ePalette20097a0 + r3 *
+      12 + 4)) == r1
+    round: 2
+  - when: r1 != 0 and r2 != 0
+    then: after(u16(ePalette20097a0 + r3 * 12 + 2)) == (r2 & 0xFFFF) and after(u32(ePalette20097a0 + r3
+      * 12 + 8)) == r4
+    round: 2
+  - when: r1 == 0 or r2 == 0
+    then: unchanged(u32(ePalette20097a0 + r3 * 12 + 4), u32(ePalette20097a0 + r3 * 12 + 8))
+    round: 2
+  - when: r1 != 0 and r2 != 0
+    then: after(u8(ePalette20097a0 + r3 * 12)) != 0
+    round: 2
+  - when: r1 == 0 or r2 == 0
+    then: after(u8(ePalette20097a0 + r3 * 12)) == 0
+    round: 2
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_misc.c
@@ -114,6 +143,10 @@ changes:
   what: rename sub_8002378 -> palette_fillSoftwareSlot_8002378
   where: bn6f f71d1d03
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm00_0.c
 coverage:
 - battle

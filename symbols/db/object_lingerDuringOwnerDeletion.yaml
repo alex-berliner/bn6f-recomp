@@ -36,6 +36,10 @@ open_questions:
 - What sub_80D5348 does before the destroy transition
 - What sub_80D5240 and sub_80D5280 (the two sub-state handlers) do, and the use of dword_80D523C = 0x281E140A
 - No callers known, so which state assigns this handler to which object type is unidentified
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Survives
+  while its related object is in action 0xB, otherwise destroyed'': being in 0xB is not enough. It also
+  goes to the destroy state if battle_isBattleOver returns nonzero or its own PhaseInitialized is nonzero,
+  even with the related object in 0xB.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:

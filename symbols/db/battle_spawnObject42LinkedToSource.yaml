@@ -1,9 +1,9 @@
 name: battle_spawnObject42LinkedToSource
 address: '0x080E558A'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns battle object 0x42 at a given panel, inheriting the source object's alliance, linking
-  back to it, and passing two extra params.
+  back to it, and passing an extra parameter from r7 into the new object.
 interface: (r0 = panel X, r1 = panel Y, r2 = extra param 1, r5 = source battle object, r7 = extra param
   2) -> r0 = new object pointer, or 0 if spawn failed; flags from spawn call
 details: 'Saves r0-r2 and r5, calls object_spawnType4 with object ID 0x42, then repopulates r1-r3/r5 from
@@ -12,7 +12,13 @@ details: 'Saves r0-r2 and r5, calls object_spawnType4 with object ID 0x42, then 
   stores r2 into ExtraVars, stores the source pointer into RelatedObject1Ptr, and stores caller''s r7
   into ExtraVars+0xC. It then clears bit 0x10 of oObjectHeader_Flags on the new object. If the spawn returned
   null the stores are skipped. Quirk: two of the five parameters travel in r5 and r7 rather than the normal
-  argument registers, so this is a specialized internal helper, not a general spawner.'
+  argument registers, so this is a specialized internal helper, not a general spawner.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: passing two extra params (only
+  the one from r7 is tested; the one from r2 never is).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -29,6 +35,37 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E558A
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnObject42LinkedToSource
+  result: 6 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1 2; scn_battles1_virus3 1
+  predictions:
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Index) == 0x42
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 255) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 255)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 1
+  - when: out(r0) != 0
+    then: out(r0) != r5 and out(r0) >= 0x02000000
+    round: 1
+  - when: out(r0) != 0 and (r7 & 255) != 0
+    then: (r7 & 255) in [after(BattleObject(out(r0)).Param1), after(BattleObject(out(r0)).Param2), after(BattleObject(out(r0)).Param3),
+      after(BattleObject(out(r0)).Param4)] or r7 in [after(BattleObject(out(r0)).ExtraWord60), after(BattleObject(out(r0)).ExtraWord64),
+      after(BattleObject(out(r0)).ExtraWord68), after(BattleObject(out(r0)).ExtraWord6c)]
+    round: 1
 coverage:
 - battlesweep
 - beastsp
@@ -47,5 +84,11 @@ changes:
   what: rename sub_80E558A -> battle_spawnObject42LinkedToSource
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Spawns battle object 0x42 at a given panel, inheriting the source object''s alliance,
+    linking back to it, and passing two extra params.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E558A

@@ -20,7 +20,7 @@ evidence:
 open_questions:
 - The role of sub_80BF284, the state 0 handler, is not described in the context. The game meaning of the
   type 0x24 object is unknown.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''State
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''State
   2 frees the object'': CurState is used directly as a byte offset into the word table, so object_clearExtraFlagAndFree
   is selected by CurState 8, not 2 (2 is only its 0-based table index)'
 sources:

@@ -1,15 +1,20 @@
 name: npc_holdTimerDuringChatbox
 address: '0x08136FA4'
 kind: function
-status: probable
-summary: While bit 0x80 of chatbox eFlags2009F38 is clear, force r5+0 to 0x18 (24-frame timer) and r5+4
-  to 0; once the bit is set, do nothing.
+status: confirmed
+summary: While bit 0x80 of chatbox eFlags2009F38 is clear, force r5+0 to 0x18 and r5+4 to 0; once the
+  bit is set, do nothing.
 interface: (r5 = object/step struct, base not passed in r0-r3) -> void; flags from flag-mask test
-details: Calls chatbox_mask_eFlags2009F38 with 0x80; if the bit is already set the function returns without
+details: 'Calls chatbox_mask_eFlags2009F38 with 0x80; if the bit is already set the function returns without
   touching memory. Otherwise it stores 0 to byte r5+4 (state/phase) and 0x18 to byte r5+0 (a frame counter,
   24 = 0.4 s). This re-arms the timer each call, so the counter only starts counting down once the chatbox
   flag condition is met. r5 is a caller-maintained context pointer (object or script state); no other
   fields are touched.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 24-frame timer.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -32,6 +37,25 @@ evidence:
     fine but the summary misframes the condition.; run wf investigate investigate-20261018-203615; proposed
     by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check npc_holdTimerDuringChatbox
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 81
+  predictions:
+  - when: (u8(eFlags2009F38) & 0x80) == 0
+    then: after(u8(r5)) == 0x18
+    round: 1
+  - when: (u8(eFlags2009F38) & 0x80) == 0
+    then: after(u8(r5+4)) == 0
+    round: 1
+  - when: (u8(eFlags2009F38) & 0x80) != 0
+    then: stores() == 0
+    round: 1
 coverage:
 - beastsp
 open_questions:
@@ -56,5 +80,11 @@ changes:
   what: rename sub_8136FA4 -> npc_holdTimerDuringChatbox
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: While bit 0x80 of chatbox eFlags2009F38 is clear, force r5+0 to 0x18 (24-frame timer)
+    and r5+4 to 0; once the bit is set, do nothing.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8136FA4

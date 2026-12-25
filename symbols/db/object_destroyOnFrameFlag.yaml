@@ -1,7 +1,7 @@
 name: object_destroyOnFrameFlag
 address: '0x080DD370'
 kind: function
-status: probable
+status: confirmed
 summary: Destroys the calling battle object if its current animation frame has the delete flag (0x80)
   set in its attribute byte.
 interface: (no args) -> r0 = destroyed or not; flags clobbered by calls
@@ -25,6 +25,24 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080DD370
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-235109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_destroyOnFrameFlag
+  result: 2 predictions held on every call that met their condition (11 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1 6; scn_n_r11_ai3 6; scn_n_r11_ai4 1 6; scn_n_r11_ai5 1 6; scn_n_r11_aib 1 6; scn_n_r11_aie
+    1 6
+  predictions:
+  - when: '1'
+    then: (calls(object_genericDestroy) + calls(object_freeMemory) > 0) == ((result(sprite_getFrameParameters,0)
+      & 0x80) != 0)
+    round: 1
+  - when: not (result(sprite_getFrameParameters,0) & 0x80)
+    then: stores() == 0 or unchanged(BattleObject(r5).CurState)
+    round: 1
 open_questions:
 - 'No known callers: which object types use this (one-shot effects vs reusable enemies) is unconfirmed'
 - Whether r0 after return is meaningful to callers or just leftover from object_genericDestroy
@@ -39,5 +57,9 @@ changes:
   what: rename sub_80DD370 -> object_destroyOnFrameFlag
   where: bn6f dae34366
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DD370

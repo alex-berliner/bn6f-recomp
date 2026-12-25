@@ -58,7 +58,7 @@ open_questions:
   r7=object+0x4C and r3=0x100000, not r3; the sound is 0xBF+0xFF? actually mov r0,#0xc0; add r0,#0xff
   = 0x1BF, not 0xBF; AttackElement is set to 4 (strb r0,[r7,#oAIAttackVars_AttackElement]) marking wind-up
   done, not HitElement. The flow is essentially correct so revise the summary to fix these.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): "adds
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): "adds
   AttackBoost into Damage": the Damage field is not written. Damage + AttackBoost is formed only in r6
   and passed to the spawn call.'
 sources:

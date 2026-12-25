@@ -42,6 +42,9 @@ evidence:
 open_questions:
 - Exact semantic of EVENT_L_MESSAGE_ACTIVE; only the constant name and the dedicated `CutsceneScriptLMessage_80991F4`
   symbol name imply it gates "L-button info" pop-ups.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''when
+  the L shoulder button is held'': it tests mask 0x200 against the joypad halfword at +2 (newly pressed
+  buttons), not the held halfword at +0'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:

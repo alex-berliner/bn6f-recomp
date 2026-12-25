@@ -3,9 +3,9 @@ address: '0x080C5C9C'
 kind: function
 previous_names:
 - sub_80C5C9C
-status: probable
-summary: Per-frame update for a BombMan-style "panel bomb" battle object that arcs, lands, then either
-  explodes on a solid panel or self-destructs off-grid.
+status: confirmed
+summary: Per-frame update for a "panel bomb" battle object that arcs through the air, lands, and explodes
+  (sound and panel effects) if the panel it is on is solid.
 interface: (r5 = BattleObject*) -> void ; reads/writes the battle object and its CollisionData, may play
   SOUND_HIT_BOMB_1, may spawn a type-4 effect object, no return value
 details: 'Phase-init (PhaseInitialized==0): writes three 16.16 velocity/delta words to oBattleObject_XVelocity..ZVelocity
@@ -35,6 +35,10 @@ details: 'Phase-init (PhaseInitialized==0): writes three 16.16 velocity/delta wo
   loc_80C5D42 handles invalid panels. Re-read: `beq loc_80C5D42` after object_isValidPanel means invalid-panel
   path skips the spawn and clears collision immediately; `beq loc_80C5D36` after isCurrentPanelSolid (when
   solid==false) takes the spawn path before also clearing collision at loc_80C5D42.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: BombMan-style; self-destructs
+  off-grid.
 
   '
 evidence:
@@ -72,6 +76,31 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_updateBombPanelBomb_80C5C9C
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_updateBombPanelBomb_80C5C9C
+  result: 4 predictions held on every call that met their condition (22 different calls from 12 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2 40; scn_battles1_virus3 40; scn_bx_dust 40; scn_bx_tom 40; scn_n_r4_ai18 40; scn_nc_3
+    40; scn_w4b_bxa_dustf3 1 2 40; scn_w4b_bxa_tengu 40; story2 40; story5 1 2 40; story8 1 2 40; story9
+    1 2 40
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 2
+    then: changed(BattleObject(r5).ZCoord) and calls(object_isCurrentPanelSolid) == 0
+    round: 2
+  - when: calls(object_isCurrentPanelSolid) > 0 and result(object_isCurrentPanelSolid, 0) != 0
+    then: calls(PlaySoundEffect) > 0 and calls(battleObject_spawnPanelEffects_801BD3C) > 0
+    round: 2
+  - when: calls(object_isCurrentPanelSolid) > 0 and result(object_isCurrentPanelSolid, 0) == 0
+    then: calls(PlaySoundEffect) == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 2
+    then: calls(PlaySoundEffect) == 0
+    round: 2
 open_questions:
 - Whether the curstate path (valid+solid) actually stops here or also lets the bomb later detonate from
   a separate handler; only an init/landing hook is visible here.
@@ -90,3 +119,9 @@ changes:
   what: rename sub_80C5C9C -> battleObject_updateBombPanelBomb_80C5C9C
   where: bn6f 7ddd2238
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a BombMan-style "panel bomb" battle object that arcs, lands, then
+    either explodes on a solid panel or self-destructs off-grid.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,9 +1,13 @@
 name: battleObject_holdDimmingRegionPhase_80BE1DC
 address: '0x080BE1DC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_holdDimmingRegionPhase_80BE1DC. Holds a dimming collision region
-  two panels in front of the object for a fixed time, then moves the object to its next action.'
+  two panels in front of the object while a timer counts down, then moves the object to its next action.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: for a fixed time (the
+  duration value was not tested).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-15'
@@ -35,6 +39,35 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE1DC|battleObject_holdDimmingRegionPhase_80BE1DC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_holdDimmingRegionPhase_80BE1DC
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: scn_co_r11_own 1 2 3 120; scn_w4b_r9_c111 1 2 3 120
+  predictions:
+  - when: calls(object_spawnDimmingCollisionRegion) >= 1
+    then: (arg(object_spawnDimmingCollisionRegion, 0) & 0xff) == ((BattleObject(r5).PanelX + 2 * signed(result(object_getFrontDirection,
+      0), 32)) & 0xff)
+    round: 1
+  - when: calls(object_spawnDimmingCollisionRegion) >= 1
+    then: (arg(object_spawnDimmingCollisionRegion, 1) & 0xff) == BattleObject(r5).PanelY
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: changed(BattleObject(r5).CurAction)
+    then: after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction + 4
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).Timer) > 1 and unchanged(BattleObject(r5).CurAction)
+    round: 1
+  - when: BattleObject(r5).PhaseInitialized != 0 and changed(BattleObject(r5).CurAction)
+    then: BattleObject(r5).Timer <= 1
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The calling function sub_80BE174 is only named by a proposal, and the meaning of action 8 is not in
@@ -50,5 +83,11 @@ changes:
   what: rename sub_80BE1DC -> battleObject_holdDimmingRegionPhase_80BE1DC
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_holdDimmingRegionPhase_80BE1DC. Holds a dimming collision
+    region two panels in front of the object for a fixed time, then moves the object to its next action.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BE1DC

@@ -3,9 +3,10 @@ address: '0x08027E2C'
 kind: function
 previous_names:
 - sub_8027E2C
-status: probable
-summary: Initializes the chip-select active-state (12 active-chip records), updates beast-out counter,
-  and sets up the first row of selectable chips from the folder.
+status: confirmed
+summary: 'Initializes the chip-select state for a turn: clears the 0x90-byte active-chip array, initializes
+  the active chip entries, builds the folder entry records, updates the beast-out counter, resets the
+  record slots and searches the folder and chip table for entries to select.'
 interface: '() -> r0 = 0x0b ; side effects: clears 0x90 bytes at the active-chip array, rewrites the beast-out
   counter byte, resets record slots, writes to r4+4 and r5+6.'
 details: '- r5 is the caller''s battle object pointer; r10 is the toolkit. The function gets the active-chip
@@ -27,6 +28,15 @@ details: '- r5 is the caller''s battle object pointer; r10 is the toolkit. The f
 
   - Returns 0x0b in r0 across all 13 captured callsites; this is the post-init battle-subsystem phase
   id for chip-select.
+
+
+  The summary before the check on recorded calls (2026-12-25): Initializes the chip-select active-state
+  (12 active-chip records), updates beast-out counter, and sets up the first row of selectable chips from
+  the folder.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 12 records; sets up the first
+  row of selectable chips.
 
   '
 evidence:
@@ -52,6 +62,41 @@ evidence:
   note: 'Proposed name (pending rename): battle_initChipSelectTurn_8027E2C
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_initChipSelectTurn_8027E2C
+  result: 7 predictions held on every call that met their condition (24 different calls from 16 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 4 24 36; beastsp_r2a 7; beastsp_r2b 1 10 11 12; beastsp_r5 1; beastsp_r6 1; scn_n_r11_ai3
+    1; scn_nv_r2_dust2 1 2; scn_nv_r2_tom2 1 2 3; scn_r4_boss1 1; scn_r4_boss4 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3
+    1; scn_w4b_r2_dust_b 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(battle_initActiveChipEntries) == 1
+    round: 2
+  - when: '1'
+    then: any_arg(ZeroFillByWord, 1, 0x90)
+    round: 2
+  - when: '1'
+    then: arg(ZeroFillByWord, 0) == result(getLocOfActiveChips_8027E1C, 0)
+    round: 2
+  - when: '1'
+    then: calls(battle_BuildFolderEntryRecords_8027EE8) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_updateBeastOutCounter_802A40C) == 1
+    round: 2
+  - when: '1'
+    then: calls(resetBattleRecordSlots_8027E90) == 1
+    round: 2
+  - when: '1'
+    then: calls(folder_findFirstChipWithFlag_802806C) >= 1 and calls(table_findFirstOccupiedEntry_8028050)
+      >= 1
+    round: 2
 open_questions:
 - The exact meaning of `r5+0x10` vs `r5+0x15` (route/side chosen flag) and which sub_8015B5C vs standard
   emotion path it actually chooses per call would need runtime profiling. The r4+4 "flag first chip taken
@@ -67,3 +112,9 @@ changes:
   what: rename sub_8027E2C -> battle_initChipSelectTurn_8027E2C
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes the chip-select active-state (12 active-chip records), updates beast-out
+    counter, and sets up the first row of selectable chips from the folder.'
+  where: recomp
+  tool: tools/func_claims.py promote

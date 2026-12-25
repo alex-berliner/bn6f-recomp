@@ -36,7 +36,7 @@ open_questions:
 - Which boss/enemy attack this phase belongs to (needs callers or the object's spawn table)
 - Exact meaning of the 0x10032 constant passed to the subtype-5 spawn call
 - What animation 0xA and sound 0x94 correspond to in game terms
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The countdown
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The countdown
   is not only on later calls: the first-entry path falls through to loc_80BF8CC, so the timer is already
   decremented (30 to 29) on the first call.'
 sources:

@@ -58,7 +58,7 @@ open_questions:
   really uses.
 - Whether the "0xc" CurState is "show forecast briefly then hand off" or "already-claimed" — only decompiling
   `sub_80A9568` and `object_mrWeatherStep_80A94DC` would settle it.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''Load
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Load
   sprite 0x80'': sprite_load gets r0=0x80, r1=0x1C, r2=0x6B, so the sprite is selected by 0x1C/0x6B (category/index),
   and 0x80 is not the sprite number.'
 sources:

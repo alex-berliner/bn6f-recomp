@@ -19,7 +19,7 @@ evidence:
 open_questions:
 - The purpose of sub_80BB976, the handler for state 1, is unknown, so what this object does while in that
   state is not known. The bounds check issue from the sibling function applies here too.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''State
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''State
   1'' and ''state 2'': CurState is used unscaled as a byte offset into the word table, so the update handler
   (sub_80BB976, now battleObject_runCurActionPhaseHandler_80BB976) runs at CurState 4 and the free handler
   at CurState 8, not 1 and 2.'

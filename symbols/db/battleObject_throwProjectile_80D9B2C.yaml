@@ -3,10 +3,10 @@ address: '0x080D9B2C'
 kind: function
 previous_names:
 - sub_80D9B2C
-status: probable
-summary: Throw-tick for a type-4 battle object — initialises a parabolic (gravity) throw on the first
-  call, applies X/Y/Z velocity each frame, snaps to the landing panel when the timer expires, and destroys
-  itself (spawning a hit effect) if it lands on a valid empty panel of the opposing alliance.
+status: confirmed
+summary: 'Throw-tick for a type-3 battle object: initialises a parabolic (gravity) throw on the first
+  call, then each frame moves X and Y by their velocities and reduces the Z velocity, and snaps to the
+  landing panel when the timer expires.'
 interface: '(r5 = oBattleObject*) -> void ; side effects: object state, collision region, panel reservation,
   effect-object allocation'
 details: "- On entry checks oBattleObject_PhaseInitialized; if unset, reads Param3/Param4 as source panel\
@@ -24,7 +24,11 @@ details: "- On entry checks oBattleObject_PhaseInitialized; if unset, reads Para
   \ sets CUR_STATE_DESTROY, and clears OBJECT_FLAG_VISIBLE.\n- The 0x40-byte data block at r5+0x34 is\
   \ treated as scratch: at init `0x34`/`0x38`/`0x3C` are the throw source coords fed to math_getThrowSpeeds,\
   \ and on the failing-landing branch the same three words are forwarded to spawn_t1_0x0_EffectObject\
-  \ as the effect's spawn position.\n"
+  \ as the effect's spawn position.\n\nThe summary before the check on recorded calls (2026-12-25): Throw-tick\
+  \ for a type-4 battle object — initialises a parabolic (gravity) throw on the first call, applies X/Y/Z\
+  \ velocity each frame, snaps to the landing panel when the timer expires, and destroys itself (spawning\
+  \ a hit effect) if it lands on a valid empty panel of the opposing alliance.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-25: applies Z velocity to the position each frame.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -55,6 +59,39 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_throwProjectile_80D9B2C
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_throwProjectile_80D9B2C
+  result: 7 predictions held on every call that met their condition (13 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 40 41 80; beastsp_r4 1 2 3; scn_w4b_r9_tier 1 2 3 40
+  predictions:
+  - when: '1'
+    then: BattleObject(r5).Type & 0xF == 3
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(BattleObject(r5).PhaseInitialized) != 0 and calls(math_getThrowSpeeds) == 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: signed(after(BattleObject(r5).ZVelocity), 32) > 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
+      and after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord + BattleObject(r5).YVelocity) & 0xFFFFFFFF
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: signed(after(BattleObject(r5).ZVelocity), 32) < signed(BattleObject(r5).ZVelocity, 32)
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
+    then: calls(object_freeMemory) == 0 and calls(spawn_t1_0x0_EffectObject) == 0
+    round: 2
 open_questions:
 - What flag combination 0x8000000 / 0x4000000 actually means on the panel param word (consistent with
   a "team-aligned panel" bit pattern but no symbol confirms which side is which).
@@ -73,3 +110,12 @@ changes:
   what: rename sub_80D9B2C -> battleObject_throwProjectile_80D9B2C
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Throw-tick for a type-4 battle object — initialises a parabolic (gravity) throw on the
+    first call, applies X/Y/Z velocity each frame, snaps to the landing panel when the timer expires,
+    and destroys itself (spawning a hit effect) if it lands on a valid empty panel of the opposing alliance.;
+    taken out as wrong against the assembly: destroys itself (spawning a hit effect) if it lands on a
+    valid empty panel of the opposing alliance'
+  where: recomp
+  tool: tools/func_claims.py promote

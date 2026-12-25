@@ -17,7 +17,7 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - What sub_80E9330 does in the middle state, and which kind of battle object uses this table.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): Gives
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Gives
   the states as 0, 1 and 2; CurState is used unscaled as a byte offset into a word table, so begin is
   state 0, the 80E9330 handler is state 4 and end is state 8.'
 sources:

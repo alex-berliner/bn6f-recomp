@@ -1,7 +1,7 @@
 name: battle_releaseParam2SlotForObject_80E5BA2
 address: '0x080E5BA2'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_releaseParam2SlotForObject_80E5BA2. Removes an object from its three-slot
   Param2 list and clears the matching flag byte once the list is empty.'
 evidence:
@@ -29,6 +29,30 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E5BA2|battle_releaseParam2SlotForObject_80E5BA2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_releaseParam2SlotForObject_80E5BA2
+  result: 4 predictions held on every call that met their condition (18 different calls from 7 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 3; beastsp_r2a 1 4 17 25; beastsp_r2b 1 3; beastsp_r3 1 3; beastsp_r4 4; beastsp_r6
+    2 3 7 10; scn_battles1_virus3 1 2 3
+  predictions:
+  - when: '1'
+    then: calls(battle_getParam2RecordPtr) == 1
+    round: 2
+  - when: u32(r0 + 0x40) == r5 or u32(r0 + 0x44) == r5 or u32(r0 + 0x48) == r5
+    then: after(u32(r0 + 0x40)) != r5 and after(u32(r0 + 0x44)) != r5 and after(u32(r0 + 0x48)) != r5
+    round: 2
+  - when: after(u32(r0 + 0x40)) == 0 and after(u32(r0 + 0x44)) == 0 and after(u32(r0 + 0x48)) == 0
+    then: after(u8(r0 + 4)) == 0
+    round: 2
+  - when: after(u32(r0 + 0x40)) != 0 or after(u32(r0 + 0x44)) != 0 or after(u32(r0 + 0x48)) != 0
+    then: unchanged(u8(r0 + 4))
+    round: 2
 readable_c: cport/src/game/asm31_80E0F02.c
 open_questions:
 - The exact contents of the Param2 record table are not in the context.
@@ -43,5 +67,9 @@ changes:
   what: rename sub_80E5BA2 -> battle_releaseParam2SlotForObject_80E5BA2
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E5BA2

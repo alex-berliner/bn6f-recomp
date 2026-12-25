@@ -1,18 +1,29 @@
 name: battle_collectShuffledMatchingPanels
 address: '0x080E269A'
 kind: function
-status: probable
-summary: Scans the whole 6x3 battle panel grid for panels matching a mask, stores their coordinates as
-  (y<<4|x) bytes and shuffles the list with the RNG.
+status: confirmed
+summary: Checks all 18 panels of the 6x3 battle grid against mask parameters, builds a list of (y<<4|x)
+  coordinate bytes at object offset 0x68 with its count at offset 0x64, and shuffles the list with the
+  RNG.
 interface: (r0 unused/r5 = battle object) -> r0 = count of matching panels; list at ExtraVars+0x68, count
   also at ExtraVars+4
-details: Iterates the battle grid with y from 3 down to 1 (outer) and x from 6 down to 1 (inner), i.e.
+details: 'Iterates the battle grid with y from 3 down to 1 (outer) and x from 6 down to 1 (inner), i.e.
   all 18 panels. For each panel it calls object_checkPanelParameters with the required-mask in r2 and
-  clear-mask in r3, both read from the object's ExtraVars block (fields +4 and +8). Panels that pass are
-  stored as one byte (y<<4)|x into a list starting at ExtraVars+0x68 (this pointer lives at ExtraVars+0x68...
+  clear-mask in r3, both read from the object''s ExtraVars block (fields +4 and +8). Panels that pass
+  are stored as one byte (y<<4)|x into a list starting at ExtraVars+0x68 (this pointer lives at ExtraVars+0x68...
   i.e. object+0x68 via the r7 pointer built as 0x68+r5). The match count is written to ExtraVars+4 and
   also used as the shuffle length; if zero, the function returns without shuffling. Shuffling via ShuffleByteList_PrimaryRNG
   randomizes panel selection order, so a caller can pop random panels from this list.
+
+
+  The summary before the check on recorded calls (2026-12-25): Scans the whole 6x3 battle panel grid for
+  panels matching a mask, stores their coordinates as (y<<4|x) bytes and shuffles the list with the RNG.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the list and count hold exactly
+  the panels matching the mask.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -27,6 +38,42 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E269A
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_collectShuffledMatchingPanels
+  result: 7 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_6 1; scn_c12_2 1; scn_n_r4_ai18 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: '1'
+    then: calls(object_checkPanelParameters) >= 1 and after(u8(r5 + 0x64)) <= 18
+    round: 2
+  - when: '1'
+    then: arg(ShuffleByteList_PrimaryRNG, 1) == after(u8(r5 + 0x64)) or arg(ShuffleByteList_PrimaryRNG,
+      0) == r5 + 0x68
+    round: 2
+  - when: after(u8(r5 + 0x64)) > 0
+    then: (after(u8(r5 + 0x68)) >> 4) in [1, 2, 3] and (after(u8(r5 + 0x68)) & 15) in [1, 2, 3, 4, 5,
+      6]
+    round: 2
+  - when: after(u8(r5 + 0x64)) > 1
+    then: after(u8(r5 + 0x69)) != after(u8(r5 + 0x68)) and (after(u8(r5 + 0x69)) >> 4) in [1, 2, 3] and
+      (after(u8(r5 + 0x69)) & 15) in [1, 2, 3, 4, 5, 6]
+    round: 2
+  - when: after(u8(r5 + 0x64)) > 1
+    then: calls(ShuffleByteList_PrimaryRNG) == 1 and changed(u32(ePrimaryRngSeed))
+    round: 2
+  - when: '1'
+    then: calls(object_checkPanelParameters) == 18 and (arg(object_checkPanelParameters, 2) | arg(object_checkPanelParameters,
+      3)) != 0
+    round: 2
+  - when: result(object_checkPanelParameters, 0) == 0
+    then: after(u8(r5 + 0x64)) <= 17
+    round: 2
 open_questions:
 - Which battle object/entity uses this (no callers known) and what the +4/+8 mask fields mean for that
   object
@@ -42,5 +89,11 @@ changes:
   what: rename sub_80E269A -> battle_collectShuffledMatchingPanels
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Scans the whole 6x3 battle panel grid for panels matching a mask, stores their coordinates
+    as (y<<4|x) bytes and shuffles the list with the RNG.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E269A

@@ -2,17 +2,49 @@ name: TryUpdateEachOverworldMapObject_80048D2
 address: '0x080048D2'
 kind: function
 previous_names: []
-status: probable
-summary: Updates every active overworld map object through OverworldMapObjectUpdateJumptable[type]; skipped while
-  EVENT_NON_NPC_ANIMATION_LOCKED is set.
+status: confirmed
+summary: Updates active overworld map objects through OverworldMapObjectUpdateJumptable[type], with updates
+  observed only while the tested event flag is clear.
 interface: () -> (); r10 = toolkit; calls each object's routine with r5 = object
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: skipped while EVENT_NON_NPC_ANIMATION_LOCKED
+  is set.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
-  detail: Returns at once when EVENT_NON_NPC_ANIMATION_LOCKED is set; else walks eOverworldMapObjects (stride oOverworldMapObject_Size),
-    and for active objects (skipping those without OBJECT_FLAG_PAUSE_UPDATE while GameState.BattlePaused) calls
-    OverworldMapObjectUpdateJumptable[header byte 1] with r5 = the object.
+  detail: Returns at once when EVENT_NON_NPC_ANIMATION_LOCKED is set; else walks eOverworldMapObjects
+    (stride oOverworldMapObject_Size), and for active objects (skipping those without OBJECT_FLAG_PAUSE_UPDATE
+    while GameState.BattlePaused) calls OverworldMapObjectUpdateJumptable[header byte 1] with r5 = the
+    object.
   reproduce: grep -n -A45 '^TryUpdateEachOverworldMapObject_80048D2:' bn6f/asm/asm00_1.s
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check TryUpdateEachOverworldMapObject_80048D2
+  result: 4 predictions held on every call that met their condition (24 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 2661 2668 10215 12561 72730 139531; beastsp_r2a 3001 3008 3085; beastsp_r2b 49679
+    50118 50197 81917 86793 86794 98825 101911; beastsp_r6 7018; beastsp_r8 7441; scn_n_r11_ai3 1; scn_w4m_cs_ug
+    2 9 450; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: calls(TestEventFlagFromImmediate) >= 1
+    round: 2
+  - when: calls(ho_80A4984) > 0
+    then: OverworldMapObject(arg(ho_80A4984, 5)).Flags & 1 == 1
+    round: 2
+  - when: calls(ho_80A4984) > 0
+    then: event_flag(arg(TestEventFlagFromImmediate, 0) * 256 + arg(TestEventFlagFromImmediate, 1)) ==
+      0
+    round: 2
+  - when: calls(ho_80A4984) > 0
+    then: u32(OverworldMapObjectUpdateJumptable + 4 * OverworldMapObject(arg(ho_80A4984, 5)).Index) ==
+      0x80A4985
+    round: 2
 related:
 - OverworldMapObjectUpdateJumptable
 - eOverworldMapObjects
@@ -25,3 +57,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Updates every active overworld map object through OverworldMapObjectUpdateJumptable[type];
+    skipped while EVENT_NON_NPC_ANIMATION_LOCKED is set.; taken out as wrong against the assembly: every
+    active object is updated'
+  where: recomp
+  tool: tools/func_claims.py promote

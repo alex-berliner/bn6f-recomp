@@ -1,7 +1,7 @@
 name: battleObject_initSpriteAtPanel_80C2710
 address: '0x080C2710'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_initSpriteAtPanel_80C2710. Sets up a battle object''s sprite, shadow,
   animation, panel position, flip and palette, then marks it as updating and runs its first action update.'
 evidence:
@@ -35,6 +35,41 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C2710|battleObject_initSpriteAtPanel_80C2710'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initSpriteAtPanel_80C2710
+  result: 8 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_aib 1; scn_n_r11_aie 1; scn_w4b_r9_c113 1
+  predictions:
+  - when: '1'
+    then: calls(object_updateByAction) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_load) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_hasShadow) + calls(sprite_noShadow) == 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setAnimation) >= 1 and calls(sprite_loadAnimationData) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_getFlip) >= 1 and calls(sprite_setFlip) >= 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setPalette) >= 1
+    round: 2
+  - when: BattleObject(r5).CurState == 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact router state that calls this function is not shown, so it may be an init handler for a particular
@@ -50,5 +85,9 @@ changes:
   what: rename sub_80C2710 -> battleObject_initSpriteAtPanel_80C2710
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C2710

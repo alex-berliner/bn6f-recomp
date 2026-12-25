@@ -1,7 +1,7 @@
 name: battleObject_dispatchDimScreenSequence_80E682C
 address: '0x080E682C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_dispatchDimScreenSequence_80E682C. Runs the current step of a screen
   dim sequence by looking up a handler from the object''s action byte and calling it.'
 evidence:
@@ -30,6 +30,27 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E682C|battleObject_dispatchDimScreenSequence_80E682C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchDimScreenSequence_80E682C
+  result: 3 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_pa_r9_3 1 2 18 19 78 79 138 139
+  predictions:
+  - when: '1'
+    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(battle_stepWaitAndSignalRelated)
+      + calls(object_undimScreen) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_dimScreen) == (BattleObject(r5).CurAction == 0)
+    round: 2
+  - when: BattleObject(r5).CurAction == 4
+    then: calls(object_drawChipName) == 1
+    round: 2
 readable_c: cport/src/game/asm31_80E0F02.c
 open_questions:
 - The caller is described as a time-freeze dispatcher, so it is unclear whether this dim sequence is only
@@ -45,5 +66,9 @@ changes:
   what: rename sub_80E682C -> battleObject_dispatchDimScreenSequence_80E682C
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E682C

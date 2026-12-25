@@ -24,7 +24,7 @@ evidence:
 open_questions:
 - sub_80DB376 is unnamed, so the meaning of state 1 (probably the flight or landing phase) is not confirmed.
   It is not known which object types use this table.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''State
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''State
   1'' and ''state 2'': CurState indexes the word table unscaled, so the follow-up handler is state 4 and
   destroy is state 8'
 sources:

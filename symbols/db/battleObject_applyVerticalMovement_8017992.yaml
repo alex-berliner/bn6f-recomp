@@ -3,9 +3,9 @@ address: '0x08017992'
 kind: function
 previous_names:
 - sub_8017992
-status: probable
-summary: Ticks one battle object's per-frame kinematic motion toward its FuturePanel, updating panel reservation/state
-  when arrival or blocking panel conditions occur.
+status: confirmed
+summary: Ticks one battle object's per-frame motion toward its FuturePanel, updating panel reservations
+  when the FuturePanel changes.
 interface: (r5 = oBattleObject *) -> void ; side effects on oBattleObject_(FuturePanelX/Y, X, Y, Timer,
   Timer2, Unk_0d) and on the underlying PanelData (reserve/release)
 details: "1. Converts the object's FuturePanelX/Y into target world (x, y) via `object_getCoordinatesForPanels`,\
@@ -25,7 +25,9 @@ details: "1. Converts the object's FuturePanelX/Y into target world (x, y) via `
   \ in flight: recomputes panels from current world coords with `object_setPanelsFromCoordinates` and\
   \ refreshes its collision panels, then returns.\n5. Captured-call exit values (0, 3, 0, 8) correspond\
   \ to whatever the leaf `bl`'d last (e.g. `object_reservePanel` returns a status code), not a meaningful\
-  \ return; the function is effectively void from the caller's perspective.\n"
+  \ return; the function is effectively void from the caller's perspective.\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-25: updates happen when arrival or blocking panel conditions\
+  \ occur.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -49,6 +51,44 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_applyVerticalMovement_8017992
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_applyVerticalMovement_8017992
+  result: 7 predictions held on every call that met their condition (21 different calls from 8 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 4; beastsp_r2b 1 5; beastsp_r4 4 8 16; beastsp_r5 1 6; beastsp_r6 1 6 19 23; scn_n_r11_ai3
+    1 4; scn_pg_r9_1 4 8 12 20; scn_w4b_r11_erase 1 4
+  predictions:
+  - when: '1'
+    then: calls(object_getCoordinatesForPanels) >= 1
+    round: 2
+  - when: changed(BattleObject(r5).FuturePanelXY)
+    then: calls(object_removePanelReserve) + calls(object_reservePanel) >= 1
+    round: 2
+  - when: calls(object_reservePanel) >= 1
+    then: calls(object_removePanelReserve) >= 1
+    round: 2
+  - when: '1'
+    then: only(BattleObject(r5), FuturePanelX, FuturePanelY, FuturePanelXY, X, XCoord, X16, Y16, YCoord,
+      YFraction, Timer, Timer2, MoveSubState)
+    round: 2
+  - when: '1'
+    then: any_arg(object_getCoordinatesForPanels, 0, BattleObject(r5).FuturePanelX) or any_arg(object_getCoordinatesForPanels,
+      0, after(BattleObject(r5).FuturePanelX))
+    round: 2
+  - when: calls(object_getCoordinatesForPanels) == 1 and unchanged(BattleObject(r5).FuturePanelXY) and
+      changed(BattleObject(r5).XCoord)
+    then: abs(signed(result(object_getCoordinatesForPanels, 0), 32) - signed(after(BattleObject(r5).XCoord),
+      32)) < abs(signed(result(object_getCoordinatesForPanels, 0), 32) - signed(BattleObject(r5).XCoord,
+      32))
+    round: 2
+  - when: calls(object_reservePanel) >= 1
+    then: changed(BattleObject(r5).FuturePanelXY)
+    round: 2
 open_questions:
 - 'Which chip/category this is associated with: the Y-velocity delta at r5+0x1c/0x1d (`ldrsb`) hints at
   sliding/snake-arm, but a name confirming the chip wasn''t cross-referenced from here. Captured exit
@@ -65,3 +105,9 @@ changes:
   what: rename sub_8017992 -> battleObject_applyVerticalMovement_8017992
   where: bn6f c4e8f87c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Ticks one battle object''s per-frame kinematic motion toward its FuturePanel, updating
+    panel reservation/state when arrival or blocking panel conditions occur.'
+  where: recomp
+  tool: tools/func_claims.py promote

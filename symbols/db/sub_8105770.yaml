@@ -1,33 +1,39 @@
 name: sub_8105770
 address: '0x08105770'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: ai_falzar_startAttack9WithPanelPicker_8105770. Falzar AI: sets ai_pickRandomFalzarTargetPanel_8106418
-  as the panel choose callback, sets AttackDuration from sub_8105648 (all-ones tier table), and starts attack action
-  9.'
+  as the panel choose callback, sets AttackDuration from sub_8105648, and starts attack action 9.'
+details: 'Earlier reading by a model, judged not quite right: Starts a Falzar attack that picks random
+  target panels, with a duration set from the difficulty tier.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: all-ones tier table.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Stores the address of sub_8106418 into the panel choose callback field, writes a duration from sub_8105648
-    into the attack duration field, then calls object_setAttack4 with action 9.
+  detail: Stores the address of sub_8106418 into the panel choose callback field, writes a duration from
+    sub_8105648 into the attack duration field, then calls object_setAttack4 with action 9.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Called from the Falzar AI step sub_81054D8, which gates attack selection with a random roll, so this is
-    the launcher for one Falzar attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105770|ai_launchFalzarPanelAttack_8105770' bn6f
-    | grep -v '// symdb:'
+  detail: Called from the Falzar AI step sub_81054D8, which gates attack selection with a random roll,
+    so this is the launcher for one Falzar attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105770|ai_launchFalzarPanelAttack_8105770'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`str r0, [r7,#oAIAttackVars_PanelChooseCallback]` stores ai_pickRandomFalzarTargetPanel_8106418+1. `bl
-    sub_8105648` then `strh r0, [r7,#oAIAttackVars_AttackDuration]`. The table sub_8105648 reads holds only 1s.
-    `mov r0, #9` then `bl object_setAttack4`. The only caller listed is ai_falzar_advanceTurnAndStartAttack_81054D8.'
+  detail: '`str r0, [r7,#oAIAttackVars_PanelChooseCallback]` stores ai_pickRandomFalzarTargetPanel_8106418+1.
+    `bl sub_8105648` then `strh r0, [r7,#oAIAttackVars_AttackDuration]`. The table sub_8105648 reads holds
+    only 1s. `mov r0, #9` then `bl object_setAttack4`. The only caller listed is ai_falzar_advanceTurnAndStartAttack_81054D8.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It stores ai_pickRandomFalzarTargetPanel_8106418+1 into PanelChooseCallback. It then stores the low halfword
-    of sub_8105648's result into AttackDuration.
+  detail: It stores ai_pickRandomFalzarTargetPanel_8106418+1 into PanelChooseCallback. It then stores
+    the low halfword of sub_8105648's result into AttackDuration.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105770' bn6f | grep -v '// symdb:'
@@ -42,6 +48,30 @@ evidence:
   detail: The only listed caller is the Falzar AI step ai_falzar_advanceTurnAndStartAttack_81054D8 (probable).
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8105770
+  result: 4 predictions held on every call that met their condition (3 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; scn_c11_1 1; scn_w4p_cs5 1
+  predictions:
+  - when: '1'
+    then: after(AIAttackVars(r7).PanelChooseCallback) in [ai_pickRandomFalzarTargetPanel_8106418, ai_pickRandomFalzarTargetPanel_8106418
+      + 1]
+    round: 1
+  - when: '1'
+    then: calls(sub_8105648) == 1 and after(AIAttackVars(r7).AttackDuration) == (result(sub_8105648, 0)
+      & 0xFFFF)
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurAction) == 9
+    round: 1
+  - when: '1'
+    then: result(sub_8105648, 0) == 1 and after(AIAttackVars(r7).AttackDuration) == 1
+    round: 1
 open_questions:
 - The context does not show which in-game Falzar attack action 9 is.
 sources:
@@ -63,5 +93,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Starts a Falzar attack that picks random target panels,
-  with a duration set from the difficulty tier.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ai_falzar_startAttack9WithPanelPicker_8105770. Falzar AI: sets ai_pickRandomFalzarTargetPanel_8106418
+    as the panel choose callback, sets AttackDuration from sub_8105648 (all-ones tier table), and starts
+    attack action 9.'
+  where: recomp
+  tool: tools/func_claims.py promote

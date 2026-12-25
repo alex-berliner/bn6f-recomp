@@ -44,7 +44,7 @@ open_questions:
   the despawn-check with the panel-check, and the summary''s claim that it ''toggles flag bit 1 from the
   timer'' is slightly off — it mirrors the timer''s bit 1 onto the flag rather than toggling. A clearer
   name is warranted.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): Order
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Order
   and condition: the panel validity check comes first, not after the mirroring and decrement. If the panel
   is invalid, the object is destroyed at once, and the flag mirroring and timer decrement are skipped.'
 sources:

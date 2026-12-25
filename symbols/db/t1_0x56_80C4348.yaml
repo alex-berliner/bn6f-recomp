@@ -19,7 +19,7 @@ evidence:
 open_questions:
 - Which battle object type is t1_0x56 in game, and whether it is a visual attached to a parent object
   such as a shadow or effect.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The sync
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The sync
   and free handlers do not run on state values 1 and 2. CurState is used unscaled as a byte offset into
   a word table (ldr r1,[r1,r0]), so sync runs when CurState is 4 and object_freeMemory when it is 8; 1
   and 2 are only the table positions.'

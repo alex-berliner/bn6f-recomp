@@ -3,11 +3,10 @@ address: '0x0809D9E0'
 kind: function
 previous_names:
 - sub_809D9E0
-status: probable
-summary: 'Overworld player interaction handler: builds a target XYZ ahead of the player''s facing direction,
-  runs the coordinate trigger check (e.g. examining an NPC/object via the A button), and packs the resulting
-  "interaction" bits into the OW player''s `Unk_4c` word, also updating `Unk_0d` / `FacingDirection` on
-  no-input.'
+status: confirmed
+summary: 'Overworld player interaction handler: queries the screen fade, takes the player''s facing direction
+  from directional input (keeping the old one in PrevFacingDirection), and runs the coordinate trigger
+  check on an A press, testing event flags on that path. It leaves the player''s position as it was.'
 interface: (uses r5=OWPlayer, r10=Toolkit) -> r0 unused, r2 carries result ; sets OWPlayer.Unk_4c, OWPlayer.Unk_0d,
   OWPlayer.FacingDirection
 details: "Entry: r5 = OWPlayerObject*, r10 = Toolkit*, lr = return address.\n  Reads `eStruct200ace0.fixOWPlayerAnim_15`\
@@ -28,16 +27,23 @@ details: "Entry: r5 = OWPlayerObject*, r10 = Toolkit*, lr = return address.\n  R
   \ value is stored).\n    - The two paths merge at loc_809D90 (add sp,#0xc; pop {pc}) and at the `strh\
   \ r0,[r5,r3]` (`r3=0x4c`).\n  Stack frame is 12 bytes used as the 3-word coord trigger arg block.\n\
   \  Side effects: writes OWPlayer.Unk_11, OWPlayer.Unk_0d, OWPlayer.Unk_4c, OWPlayer.FacingDirection,\n\
-  \  Toolkit.GameState->Unk_11 (movement lock), and conditionally calls checkCoordinateTrigger.\n"
+  \  Toolkit.GameState->Unk_11 (movement lock), and conditionally calls checkCoordinateTrigger.\n\nThe\
+  \ summary before the check on recorded calls (2026-12-25): Overworld player interaction handler: builds\
+  \ a target XYZ ahead of the player's facing direction, runs the coordinate trigger check (e.g. examining\
+  \ an NPC/object via the A button), and packs the resulting \"interaction\" bits into the OW player's\
+  \ `Unk_4c` word, also updating `Unk_0d` / `FacingDirection` on no-input.\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-25: for example to examine an NPC or object; It can\
+  \ update the OW player's Unk_4c halfword (only permitted, never required); checks the screen fade and\
+  \ event flags (only that the helpers are called, not what they gate or which flags).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- ldrb r0,[r7,#oS200ace0_SpecialPlayerModeActive]; tst r0,r0; bne loc_809DA98 -- branch on the fixOWPlayerAnim
-    flag at S200ace0.+0x15. - bl IsScreenFadeActive ; beq loc_809DA94 -- skip while fade active. - movflag
-    EVENT_PLAYER_CAN_MOVE ; bl TestEventFlagFromImmediate ; beq loc_809DA82 -- bail when player-move flag
-    is unset. - movflag EVENT_1717_PLAYER_ADVANCE_FORWARD ; bl TestEventFlagFromImmediate ; bne loc_809DA94
-    -- bail when player-forced-forward flag set. - bl IsCutsceneScriptNonNull ; bne loc_809DA94 -- bail
-    during a cutscene. - ldrb r0,[r5,#oOWPlayerObject_FacingDirection] ; strb r0,[r5,#oOWPlayerObject_PrevFacingDirection]
+  detail: '- ldrb r0,[r7,#oS200ace0_SpecialPlayerModeActive]; tst r0,r0; bne loc_809DA98 -- branch on
+    the fixOWPlayerAnim flag at S200ace0.+0x15. - bl IsScreenFadeActive ; beq loc_809DA94 -- skip while
+    fade active. - movflag EVENT_PLAYER_CAN_MOVE ; bl TestEventFlagFromImmediate ; beq loc_809DA82 --
+    bail when player-move flag is unset. - movflag EVENT_1717_PLAYER_ADVANCE_FORWARD ; bl TestEventFlagFromImmediate
+    ; bne loc_809DA94 -- bail when player-forced-forward flag set. - bl IsCutsceneScriptNonNull ; bne
+    loc_809DA94 -- bail during a cutscene. - ldrb r0,[r5,#oOWPlayerObject_FacingDirection] ; strb r0,[r5,#oOWPlayerObject_PrevFacingDirection]
     -- snapshot FacingDirection into Unk_11. - ldrh r1,[r7,#oJoypad_Pressed] ; tst with JOYPAD_START/--JOYPAD_A
     paths. - ldrb r0,[r5,#oOWPlayerObject_FacingDirection] ; lsl r0,#2 ; ldr r7,off_809DBBC ;'
   refs:
@@ -55,6 +61,43 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owMapObject_handlePlayerInteract_809D9E0
+  result: 8 predictions held on every call that met their condition (23 different calls from 11 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 41625; beastsp_r2b 18308 48073; beastsp_r6 1189 1248 7721; scn_battles1_virus 52;
+    scn_n_r11_ai3 1 2; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 3 5 6 9; scn_w4m_unl 1 5 129 982; story1
+    3707; story2 4538 4539; story8 4243 4251
+  predictions:
+  - when: calls(checkCoordinateTrigger_8031a7a) >= 1
+    then: u16(u32(r10 + 4) + 2) & 1 != 0
+    round: 2
+  - when: '1'
+    then: calls(IsScreenFadeActive) >= 1
+    round: 2
+  - when: changed(OWPlayerObject(r5).FacingDirection)
+    then: after(OWPlayerObject(r5).PrevFacingDirection) == OWPlayerObject(r5).FacingDirection
+    round: 2
+  - when: u16(u32(r10 + 4)) & 0xf0 == 0
+    then: unchanged(OWPlayerObject(r5).FacingDirection)
+    round: 2
+  - when: '1'
+    then: unchanged(OWPlayerObject(r5).X, OWPlayerObject(r5).Y, OWPlayerObject(r5).Z)
+    round: 2
+  - when: calls(checkCoordinateTrigger_8031a7a) >= 1
+    then: calls(TestEventFlag) + calls(TestEventFlagFromImmediate) >= 1
+    round: 2
+  - when: changed(OWPlayerObject(r5).FacingDirection)
+    then: u16(u32(r10 + 4)) & 0xf0 != 0 and after(OWPlayerObject(r5).FacingDirection) < 8
+    round: 2
+  - when: '1'
+    then: only(OWPlayerObject(r5), Unk_4c, FrontTriggerValue, FacingDirection, PrevFacingDirection)
+    round: 2
 open_questions:
 - Exact meaning of the low-nibble -> FacingDirection mapping (which nibble value means "up/down/left/right")
 - is not nailed down here; the constant table byte_809DAD8 is the only ground truth for the conversion
@@ -72,3 +115,11 @@ changes:
   what: rename sub_809D9E0 -> owMapObject_handlePlayerInteract_809D9E0
   where: bn6f 4ab63ce3
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Overworld player interaction handler: builds a target XYZ ahead of the player''s facing
+    direction, runs the coordinate trigger check (e.g. examining an NPC/object via the A button), and
+    packs the resulting "interaction" bits into the OW player''s `Unk_4c` word, also updating `Unk_0d`
+    / `FacingDirection` on no-input.'
+  where: recomp
+  tool: tools/func_claims.py promote

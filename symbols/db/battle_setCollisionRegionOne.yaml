@@ -1,15 +1,22 @@
 name: battle_setCollisionRegionOne
 address: '0x080D94B8'
 kind: function
-status: probable
-summary: Thin wrapper that sets a battle object's collision region index to 1.
+status: confirmed
+summary: Thin wrapper that sets the collision region index of the battle object in r5 to 1, returning
+  with r0 = 1.
 interface: (r0 = ignored, overwritten with 1; r1 = battle object) -> r0 = pointer to the object's collision
   data; flags preserved from callee
-details: The function discards its first argument, loads the constant 1, and tail-calls object_setCollisionRegion,
-  which stores that region index byte into the battle object's collision data (passed in r1) and returns
+details: 'The function discards its first argument, loads the constant 1, and tail-calls object_setCollisionRegion,
+  which stores that region index byte into the battle object''s collision data (passed in r1) and returns
   the collision data pointer in r0. It is only a constant-argument wrapper around the known setter, so
   its whole behavior is defined by the callee. The value 1 presumably selects a specific collision region
   layout, but which one (e.g. a wide/expanded hitbox) is not visible here.
+
+
+  The summary before the check on recorded calls (2026-12-25): Thin wrapper that sets a battle object''s
+  collision region index to 1.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -24,6 +31,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080D94B8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_setCollisionRegionOne
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2; scn_st_r11_ke 1 2; scn_w4b_r9_c122 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_setCollisionRegion) == 1 and arg(object_setCollisionRegion, 0) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == 1
+    round: 2
+  - when: '1'
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).Region) == 1
+    round: 2
+  - when: '1'
+    then: only(CollisionData(BattleObject(r5).CollisionDataPtr), Region) and stores() <= 1
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -40,5 +70,10 @@ changes:
   what: rename sub_80D94B8 -> battle_setCollisionRegionOne
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Thin wrapper that sets a battle object''s collision region index to 1.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D94B8

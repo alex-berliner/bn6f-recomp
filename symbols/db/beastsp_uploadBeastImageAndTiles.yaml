@@ -49,7 +49,7 @@ open_questions:
   is 0x240, not 0x12*2 as the proposal implies for the tile table stride; the proposal''s detail about
   0x12*2*band is wrong (the table stride is 0x12 bytes, not 0x24). The summary''s ''one row-band'' is
   also imprecise since the function uploads *r1* bands starting at band r0, not a single band.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''Queues
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Queues
   r1 row-bands'': only one band of 0x240 bytes is queued (the transfer size is fixed at 0x240). r1 is
   the source band index (source = base + (r1, plus 5 if r2>=2) * 0x240), not a count.'
 sources:

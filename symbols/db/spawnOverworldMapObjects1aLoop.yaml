@@ -35,7 +35,7 @@ open_questions:
 - What object id 0x1A is in the overworld object table and what r3=0x400000 encodes (coordinate? flag
   word?)
 - No callers captured, so the gameplay context (route 'beastsp') only weakly hints at purpose
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''Spawns
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Spawns
   N copies'': the loop tests after spawning (add r6,#1; cmp r6,r7; blt), so it spawns one object even
   when N is 0 or less; ''with fixed parameters'': r0-r3 are fixed, but r4 is set to the loop index (mov
   r4,r6), so it differs for each spawn'

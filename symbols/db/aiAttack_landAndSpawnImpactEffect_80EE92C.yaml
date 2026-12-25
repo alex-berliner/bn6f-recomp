@@ -45,7 +45,7 @@ evidence:
 open_questions:
 - The exact attack the chip performs (dash, jump or slide) is not visible in this function alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): "Moves
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): "Moves
   the object to the target panel": nothing shown changes PanelX/Y or the coordinates. It releases the
   old FuturePanel reservation, copies the current PanelX/Y into FuturePanelX/Y and reserves that current
   panel.'

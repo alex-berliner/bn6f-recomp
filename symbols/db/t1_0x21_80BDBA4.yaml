@@ -1,23 +1,51 @@
 name: t1_0x21_80BDBA4
 address: '0x080BDBA4'
 kind: function
-status: probable
-summary: 'Per-frame state driver for a battle object of type 0x21: it runs the handler for the object''s current
-  state (setup, action phase, or cleanup), then updates the object''s sprite.'
+status: confirmed
+summary: 'Per-frame state driver for a battle object of type 0x21: it runs the handler for the object''s
+  current state (setup, action phase, or cleanup), then updates the object''s sprite.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function indexes a three-entry pointer table with the object's CurState byte. Entry 0 is sub_80BDBC8,
-    entry 1 is battle_dispatchActionPhase, and entry 2 is object_freeAndClearExtraVars. After the handler returns,
-    it always calls object_updateSprite.
+  detail: The function indexes a three-entry pointer table with the object's CurState byte. Entry 0 is
+    sub_80BDBC8, entry 1 is battle_dispatchActionPhase, and entry 2 is object_freeAndClearExtraVars. After
+    the handler returns, it always calls object_updateSprite.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller listed is sub_8003C7A, which refers to this function. The context does not say what that
-    caller does, so the calling context is only partly known.
+  detail: The only caller listed is sub_8003C7A, which refers to this function. The context does not say
+    what that caller does, so the calling context is only partly known.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x21_80BDBA4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t1_0x21_80BDBA4
+  result: 5 predictions held on every call that met their condition (15 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1; scn_c12_1 1 2 195; scn_co_r11_own 1 3 568; scn_w4b_r9_c111 1 2 3 389 421; scn_w4b_r9_c121
+    1 3 300
+  predictions:
+  - when: BattleObject(r5).CurState == 0
+    then: calls(battleObject_setupActorFromRelated_80BDBC8) == 1
+    round: 1
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battle_dispatchActionPhase) == 1 and calls(battleObject_setupActorFromRelated_80BDBC8)
+      == 0
+    round: 1
+  - when: BattleObject(r5).CurState == 8
+    then: calls(object_freeMemory) == 1 and calls(battle_dispatchActionPhase) == 0
+    round: 1
+  - when: '1'
+    then: calls(object_updateSprite) == 1
+    round: 1
+  - when: '1'
+    then: BattleObject(r5).Index == 0x21
+    round: 1
 open_questions:
-- Which enemy or object this type 0x21 is, and what sub_80BDBC8 does in its setup state, are not shown in the context.
+- Which enemy or object this type 0x21 is, and what sub_80BDBC8 does in its setup state, are not shown
+  in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -25,3 +53,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

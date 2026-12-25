@@ -3,9 +3,9 @@ address: '0x08029110'
 kind: function
 previous_names:
 - sub_8029110
-status: probable
-summary: 'Custom Screen menu confirm handler: builds the per-slot chip-use command queue at dword_2033000
-  from the active-chip slots, validates opcodes/chip attributes, and kicks off processing of the queue.'
+status: confirmed
+summary: 'Custom Screen menu confirm handler: builds the chip-use command queue at dword_2033000 from
+  the active-chip slots and kicks off processing of the queue.'
 interface: (r5 = *S20364C0, r10 = *Toolkit) -> void ; side effects write dword_2033000 (chip-use queue),
   byte_20366C0..0x20366FE (per-slot use entries), byte_20349AC (chip-use bitmap), and r5+0xB = 0x14 (or
   0x10); processes the chip queue at the end
@@ -27,7 +27,8 @@ details: "Sets S20364C0+0xB = 0x14 first, signalling the \"confirm OK pressed\" 
   \ 0x0C, 0x18) into byte_20366C0 and a byte per slot into byte_20366FE from queue\n+0x3C, and a byte\
   \ into byte_20366FE from Toolkit->BattleStatePtr[7]-1; sets byte_20366C0[0] to 0xFF\nwhen no chips selected\
   \ or 0 otherwise.\n\nr5 is the S20364C0 custom-screen state, r10 is the Toolkit pointer (so BattleStatePtr\
-  \ comes from\nr10+oToolkit_BattleStatePtr).\n"
+  \ comes from\nr10+oToolkit_BattleStatePtr).\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-25: validates opcodes/chip attributes.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -48,6 +49,37 @@ evidence:
   note: 'Proposed name (pending rename): custMenu_confirmAndProcessSelectedChips_8029110
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check custMenu_confirmAndProcessSelectedChips_8029110
+  result: 6 predictions held on every call that met their condition (23 different calls from 12 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 29; beastsp_r2b 3 4 18 19 59; beastsp_r6 2 12 30; scn_bx_dust 4; scn_n_r11_ai3 1;
+    scn_nv_r2_dust2 1 2; scn_nv_r2_tom2 1 2; scn_st_r11_gs 1 3; scn_w4b_bxa_dustf3 1 5 7; scn_w4b_r9_c111
+    1; scn_w4b_r9_c121 4; scn_w4b_r9_c122 7
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 0xB)) in [0x10, 0x14]
+    round: 2
+  - when: S20364C0(r5).NumChipsSelected > 0
+    then: after(u32(dword_2033000)) != 0
+    round: 2
+  - when: '1'
+    then: calls(ZeroFillByWord) >= 1
+    round: 2
+  - when: S20364C0(r5).NumChipsSelected > 0
+    then: calls(getLocOfActiveChips_8027E1C) >= 1 and stores() > 4
+    round: 2
+  - when: S20364C0(r5).NumChipsSelected > 0
+    then: calls(processChipCommandQueue_8029224) == 1
+    round: 2
+  - when: S20364C0(r5).NumChipsSelected > 0
+    then: calls(custMenu_matchChipComboPattern) >= 1
+    round: 2
 open_questions:
 - Exact semantics of sub_8029344 / sub_8029328 / sub_80292CC / sub_8029520 / sub_802B6F2 in this pipeline;
   the meaning of S20364C0+0xB = 0x14 vs 0x10 (probably "preparing" vs "executing"); and what the bytes
@@ -64,3 +96,9 @@ changes:
   what: rename sub_8029110 -> custMenu_confirmAndProcessSelectedChips_8029110
   where: bn6f 0823ec4c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Custom Screen menu confirm handler: builds the per-slot chip-use command queue at dword_2033000
+    from the active-chip slots, validates opcodes/chip attributes, and kicks off processing of the queue.'
+  where: recomp
+  tool: tools/func_claims.py promote

@@ -1,7 +1,7 @@
 name: battleObject_advancePanelXStep_80C6650
 address: '0x080C6650'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_advancePanelXStep_80C6650. Moves a battle object by its X velocity
   in whole panels, refreshes its pixel position and collision panels, and destroys it if the new panel
   is off the field.'
@@ -35,6 +35,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6650|battleObject_advancePanelXStep_80C6650'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_advancePanelXStep_80C6650
+  result: 5 predictions held on every call that met their condition (9 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 2 5; scn_c11_4 1 2 11; scn_w4b_r9_c114 1 2 5
+  predictions:
+  - when: signed(BattleObject(r5).XVelocity, 32) > 0
+    then: after(BattleObject(r5).PanelX) > BattleObject(r5).PanelX
+    round: 1
+  - when: after(BattleObject(r5).PanelX) in [1,2,3,4,5,6]
+    then: calls(object_setCoordinatesFromPanels) == 1
+    round: 1
+  - when: after(BattleObject(r5).PanelX) in [1,2,3,4,5,6]
+    then: calls(object_updateCollisionPanels) == 1
+    round: 1
+  - when: '1'
+    then: (calls(object_genericDestroy) + calls(object_freeMemory) > 0 or after(BattleObject(r5).CurState)
+      == 8) == (after(BattleObject(r5).PanelX) not in [1,2,3,4,5,6])
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).PanelX) == ((BattleObject(r5).PanelX + BattleObject(r5).XVelocity) &
+      0xff)
+    round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The caller battle_objectHitReact only describes a hit handler, so it is not confirmed that this step
@@ -50,5 +77,9 @@ changes:
   what: rename sub_80C6650 -> battleObject_advancePanelXStep_80C6650
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C6650

@@ -1,7 +1,7 @@
 name: object_setPanelCollisionBit
 address: '0x03007868'
 kind: function
-status: probable
+status: confirmed
 summary: Sets one panel's collision-index bit in the battle panel-collision bitmap (unk_2034F60).
 interface: (r0 = word column index in bitmap, r1 = row index, r2 = ptr to collision data whose CollisionIndexBit
   is the mask) -> r0/r1/r2 clobbered; no return value
@@ -25,6 +25,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x03007868
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_setPanelCollisionBit
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
+  predictions:
+  - when: CollisionData(r2).CollisionIndexBit != 0 and (CollisionData(r2).CollisionIndexBit & (CollisionData(r2).CollisionIndexBit
+      - 1)) == 0
+    then: stores() <= 1
+    round: 1
+  - when: '1'
+    then: stores() <= 4
+    round: 1
+  - when: '1'
+    then: unchanged(CollisionData(r2).CollisionIndexBit)
+    round: 1
+  - when: CollisionData(r2).CollisionIndexBit != 0 and r0 < 8 and r1 < 5
+    then: after(u32(unk_2034F60 + 4*r0 + 32*r1)) == (u32(unk_2034F60 + 4*r0 + 32*r1) | CollisionData(r2).CollisionIndexBit)
+      or after(u32(unk_2034F60 + 4*r0 + 28*r1)) == (u32(unk_2034F60 + 4*r0 + 28*r1) | CollisionData(r2).CollisionIndexBit)
+      or after(u32(unk_2034F60 + 4*r0 + 24*r1)) == (u32(unk_2034F60 + 4*r0 + 24*r1) | CollisionData(r2).CollisionIndexBit)
+    round: 1
 coverage:
 - battle
 - battles1
@@ -58,5 +83,9 @@ changes:
   what: rename sub_3007868 -> object_setPanelCollisionBit
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_3007868

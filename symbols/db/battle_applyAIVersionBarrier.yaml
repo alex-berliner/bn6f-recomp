@@ -34,6 +34,9 @@ open_questions:
 - Why the calling code at 0x0810AB8C resets r5[0x7C]/[0x7E] and copies X/Y to +0x74/+0x78 before the call
 - Exact meaning of byte_810AC2C's entries — they need confirmation against the project's version list
   to be sure they map to in-game Mega/Guard versions
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The barrier
+  and sound are not unconditional. If the byte looked up in byte_810AC2C by AI version is 0xFF (table
+  entries 6 and 7), nothing is applied or played.'
 sources:
 - wf investigate investigate-20261021-024121
 changes:

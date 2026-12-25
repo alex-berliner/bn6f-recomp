@@ -56,7 +56,7 @@ evidence:
 open_questions:
 - The exact meaning of the 0xc and 4 hit element values is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): It does
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
   not release the old panel''s reservation: object_removePanelReserve is called with r0/r1 still holding
   FuturePanelX/Y, so it releases the destination panel''s reservation.'
 sources:

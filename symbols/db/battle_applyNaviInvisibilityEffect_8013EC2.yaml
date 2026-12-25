@@ -1,9 +1,13 @@
 name: battle_applyNaviInvisibilityEffect_8013EC2
 address: '0x08013EC2'
 kind: function
-status: probable
-summary: 'Proposed name: battle_applyNaviInvisibilityEffect_8013EC2. Makes a battle object invisible for
-  a fixed length of time, as a navi battle effect.'
+status: confirmed
+summary: 'Proposed name: battle_applyNaviInvisibilityEffect_8013EC2. Makes a battle object flashing-invisible
+  by leaving its collision data''s FlashingInvisTimer nonzero.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: for a fixed length
+  of time; as a navi battle effect.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -29,6 +33,23 @@ evidence:
     r4 afterwards.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_applyNaviInvisibilityEffect_8013EC2
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_r4_boss1 1; scn_r4_boss3 1; scn_r4_boss4 1
+  predictions:
+  - when: '1'
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).InvulnerabilityTimer) > 0 or after(CollisionData(BattleObject(r5).CollisionDataPtr).FlashingInvisTimer)
+      > 0
+    round: 1
+  - when: '1'
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).FlashingInvisTimer) > 0
+    round: 1
 readable_c: cport/src/game/asm00_2_8012BA2.c
 open_questions:
 - The 0x12C value is assumed to be a duration in frames, since it matches the 300-frame value used by
@@ -44,5 +65,11 @@ changes:
   what: rename sub_8013EC2 -> battle_applyNaviInvisibilityEffect_8013EC2
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_applyNaviInvisibilityEffect_8013EC2. Makes a battle object invisible
+    for a fixed length of time, as a navi battle effect.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8013EC2

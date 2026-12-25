@@ -55,7 +55,7 @@ changes:
   where: bn6f 204b5d3e
   tool: tools/symdoc.py
 open_questions:
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''Clamps
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Clamps
   to rows 0 to 0x1D'': the end (start+length) is clamped to 0x1D and length = end - start, so 0x1D is
   an exclusive bound and the last row kept is 0x1C. For example, start 0x1D with a positive length gives
   length 0 and r2 = 0.'

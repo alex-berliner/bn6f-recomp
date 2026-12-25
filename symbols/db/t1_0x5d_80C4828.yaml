@@ -18,7 +18,7 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - What sub_80C4848 does, and which object type uses this dispatcher instead of the sibling at 0x080C46FC.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The states
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The states
   are not 1 and 2: CurState is used unscaled as a byte offset into the word table, so object_runBehaviorAndTick
   runs for state 4 and object_freeMemory for state 8 (state 0 is the init).'
 sources:

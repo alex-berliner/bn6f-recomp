@@ -38,7 +38,7 @@ readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of action 0x20 is not given in the context, so the name only describes the generic wait
   behaviour.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''30
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''30
   frame wait'': the timer starts at 30 and the function returns while the result is >= 0 (bge), so the
   action changes on the 31st call, when the timer reaches -1'
 sources:

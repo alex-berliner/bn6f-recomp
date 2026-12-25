@@ -69,7 +69,7 @@ evidence:
 open_questions:
 - Which attack or object this is is not shown. The callee's description says a 0 return means the battle
   is over, but this code branches on the Z flag, so how the two relate needs checking in battle_isBattleOver.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The type
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The type
   4 spawn is not gated on the counter being a multiple of 0x10. ExtraVars+4 is decremented each call,
   and the spawn is attempted only when it runs out (bhi not taken), after which it is reloaded with 0x10.
   A nonzero multiple such as 0x20 after the decrement does not spawn.'

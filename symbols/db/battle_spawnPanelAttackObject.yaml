@@ -1,7 +1,7 @@
 name: battle_spawnPanelAttackObject
 address: '0x080CF778'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns battle object type 0x57, initializes it with panel coordinates, element, damage and alliance
   from the caller, and hands its pointer back through a caller-supplied variable.
 interface: (r0 = panelX, r1 = panelY, r2 = element, r3/r5/r6/r7 = extra args incl. parent object in r5,
@@ -28,6 +28,35 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080CF778
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnPanelAttackObject
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r5 1 2; beastsp_r6 1 2
+  predictions:
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Index) == 0x57
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xFFFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
+    round: 1
+  - when: out(r0) != 0
+    then: after(u32(r7)) == out(r0)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +75,9 @@ changes:
   what: rename sub_80CF778 -> battle_spawnPanelAttackObject
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CF778

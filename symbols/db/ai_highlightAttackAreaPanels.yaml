@@ -51,7 +51,7 @@ open_questions:
   is decent but the summary''s ''4 panels'' is fine; the better issue is naming consistency — the function
   doesn''t have ''high'' in it, and a tighter name like ai_highlightAttackPatternPanels fits the (dx,dy)
   pattern from a table. A more precise prefix following rules would be ai_ since it''s an AI battle helper.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''Highlights
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Highlights
   between one and four panels'': the loop always runs 4 times, calling highlightPanelIfSomeCondition_8109660
   each time. Nothing in this function guarantees at least one highlight.'
 sources:

@@ -51,7 +51,7 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The context does not show how the spawner uses the trailing column in r1.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): r4 is
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): r4 is
   said to range from the object''s own column to three ahead. It starts at PanelX + front direction (stored
   to the saved-r4 slot at [sp,#0x18]) and only advances, so it is one to three columns ahead, never the
   object''s own.'

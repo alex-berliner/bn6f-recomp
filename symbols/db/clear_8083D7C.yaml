@@ -1,30 +1,80 @@
 name: clear_8083D7C
 address: '0x08083D7C'
 kind: function
-status: probable
-summary: Resets the scenario state. It zero fills the scenario state block and clears seven story progress flags,
-  EVENT_445 through EVENT_451 in steps of two. It always returns 0.
+status: confirmed
+summary: 'Resets the scenario state: zero fills the scenario state block and clears seven event flags,
+  EVENT_445 through EVENT_451 in steps of two. Always returns 0.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: the flags are story
+  progress flags.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the scenario state block pointer and zero fills 0x20 bytes with ZeroFillByWord. It
-    then calls ClearEventFlagFromImmediate seven times, for flags 0x445, 0x447, 0x449, 0x44B, 0x44D, 0x44F and 0x451,
-    and returns 0.
+  detail: The function loads the scenario state block pointer and zero fills 0x20 bytes with ZeroFillByWord.
+    It then calls ClearEventFlagFromImmediate seven times, for flags 0x445, 0x447, 0x449, 0x44B, 0x44D,
+    0x44F and 0x451, and returns 0.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is CutsceneScriptStory22PanickingProgman_8083B68, which suggests this reset runs
-    as part of a story cutscene step. The name of that caller points to a story scene, but its exact use of this
-    reset is not shown.
+  detail: The only listed caller is CutsceneScriptStory22PanickingProgman_8083B68, which suggests this
+    reset runs as part of a story cutscene step. The name of that caller points to a story scene, but
+    its exact use of this reset is not shown.
   refs:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'clear_8083D7C' bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/PavilionComp/data.s, bn6f/maps/RobotControlComp/data.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check clear_8083D7C
+  result: 11 predictions held on every call that met their condition (5 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1 2; story5 1; story7 1
+  predictions:
+  - when: '1'
+    then: any_arg(ZeroFillByWord, 0, u32(scenarioStateBlockPtr_8083C38))
+    round: 1
+  - when: '1'
+    then: after(u8(u32(scenarioStateBlockPtr_8083C38) + 6)) == 0
+    round: 1
+  - when: '1'
+    then: after(event_flag(0x445)) == 0 and after(event_flag(0x447)) == 0 and after(event_flag(0x449))
+      == 0 and after(event_flag(0x44B)) == 0
+    round: 1
+  - when: '1'
+    then: after(event_flag(0x44D)) == 0 and after(event_flag(0x44F)) == 0 and after(event_flag(0x451))
+      == 0
+    round: 1
+  - when: event_flag(0x446)
+    then: after(event_flag(0x446)) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
+  - when: '1'
+    then: calls(ClearEventFlag) + calls(ClearEventFlagFromImmediate) == 7
+    round: 1
+  - when: '1'
+    then: any_arg(ClearEventFlag, 0, 0x445) or any_arg(ClearEventFlagFromImmediate, 1, 0x45)
+    round: 1
+  - when: '1'
+    then: any_arg(ClearEventFlag, 0, 0x451) or any_arg(ClearEventFlagFromImmediate, 1, 0x51)
+    round: 1
+  - when: '1'
+    then: arg(ZeroFillByWord, 1) > 6 and after(u32(u32(scenarioStateBlockPtr_8083C38))) == 0 and after(u32(u32(scenarioStateBlockPtr_8083C38)
+      + 4)) == 0
+    round: 1
+  - when: '1'
+    then: after(u32(u32(scenarioStateBlockPtr_8083C38) + arg(ZeroFillByWord, 1) - 4)) == 0
+    round: 1
 readable_c: cport/src/game/dat21.c
 open_questions:
-- Which story point the caller runs this reset for, and whether it is also used when a save is loaded or a new game
-  starts.
+- Which story point the caller runs this reset for, and whether it is also used when a save is loaded
+  or a new game starts.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -32,3 +82,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Resets the scenario state. It zero fills the scenario state block and clears seven story
+    progress flags, EVENT_445 through EVENT_451 in steps of two. It always returns 0.'
+  where: recomp
+  tool: tools/func_claims.py promote

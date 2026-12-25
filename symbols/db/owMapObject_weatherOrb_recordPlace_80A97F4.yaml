@@ -17,7 +17,7 @@ related:
 - weatherComp_pickScript_8090104
 - sub_80A9658
 open_questions:
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''index
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''index
   in r0'': the index is not passed in r0. It is read from the object''s byte at [r5,#4] into r4, and r0
   is only used as a scratch register (for the division and for the X/Y values).'
 sources:

@@ -1,7 +1,7 @@
 name: battle_nibbleIdInList
 address: '0x08102E5C'
 kind: function
-status: probable
+status: confirmed
 summary: Builds a byte ID from two nibbles and reports (0=yes, 1=no) whether it appears in a 0-terminated
   byte list.
 interface: (r0 = low nibble of ID, r1 = high nibble of ID, r2 = ptr to 0-terminated byte list) -> r0 =
@@ -26,6 +26,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08102E5C
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_nibbleIdInList
+  result: 4 predictions held on every call that met their condition (20 different calls from 6 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 17 18 32; beastsp_r4 1 17 18 31; beastsp_r9 11; scn_hp_r11_bass 1 11 12 16; scn_l_r11_f13_2
+    1 14 15 26; scn_r4_boss1 1 12 13
+  predictions:
+  - when: u8(r2) != 0 and u8(r2) == ((r1 << 4) | r0)
+    then: out(r0) == 0
+    round: 1
+  - when: u8(r2) != 0 and u8(r2 + 1) != 0 and u8(r2 + 1) == ((r1 << 4) | r0)
+    then: out(r0) == 0
+    round: 1
+  - when: u8(r2) == 0
+    then: out(r0) == 1
+    round: 1
+  - when: u8(r2) != 0 and u8(r2) != ((r1 << 4) | r0) and u8(r2 + 1) != 0 and u8(r2 + 1) != ((r1 << 4)
+      | r0) and u8(r2 + 2) == 0
+    then: out(r0) == 1
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -45,5 +69,9 @@ changes:
   what: rename sub_8102E5C -> battle_nibbleIdInList
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8102E5C

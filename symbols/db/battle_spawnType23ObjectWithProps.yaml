@@ -1,7 +1,7 @@
 name: battle_spawnType23ObjectWithProps
 address: '0x080BF160'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a type-0x23 battle object and fills in its panel position, element, damage-related fields
   and alliance from the caller's arguments.
 interface: (r0 = spawn param/panelX byte, r1 = panelY, r2 = element, r3 = spawn z, r5 = related object/params,
@@ -30,6 +30,36 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080BF160
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-030611'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnType23ObjectWithProps
+  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2; scn_c12_1 1 2; scn_w4b_r9_c121 1 2
+  predictions:
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Index) == 0x23
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xff) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xff)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Element) == (r2 & 0xff)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xffff) and after(BattleObject(out(r0)).StaminaDamageCounterDisabler)
+      == (r6 >> 16)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).ZCoord) == r3
+    round: 1
 open_questions:
 - What kind of entity object type 0x23 is (attack, obstacle, summon?) — needs the type-0x23 initialiser
   or a known caller
@@ -49,5 +79,9 @@ changes:
   what: rename sub_80BF160 -> battle_spawnType23ObjectWithProps
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BF160

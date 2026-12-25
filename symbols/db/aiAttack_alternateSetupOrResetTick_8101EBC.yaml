@@ -36,7 +36,7 @@ evidence:
 open_questions:
 - The purpose of sub_8103038 as the callback is not described in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''A later
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''A later
   tick clears the AI sub-state and calls battle_aiInitAttack0D'': the call is conditional. It is made
   only if oAIAttackVars_AttackSucceeded is nonzero; otherwise the function returns after clearing ScriptId
   and SubState.'

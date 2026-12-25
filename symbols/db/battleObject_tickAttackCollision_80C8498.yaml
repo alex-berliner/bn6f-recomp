@@ -32,6 +32,10 @@ evidence:
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The exact set of actions in the jump table is not known from this context.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
+  not always either move or end on a hit: during time stop with Param1 != 4 and no hit, it only presents
+  the collision data and does not move; A hit is not the only way to the destroy state: battle_isBattleOver
+  returning nonzero also clears the collision region and sets destroy'
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:

@@ -3,9 +3,9 @@ address: '0x0814E7CC'
 kind: function
 previous_names:
 - sub_814E7CC
-status: probable
-summary: Reads the next byte from a stream into the AIData struct's ChipLockoutTimer (0x19), and resets
-  version/charge flags when the byte is zero
+status: confirmed
+summary: Reads the next byte from a stream into ChipLockoutTimer (0x19) of the AIData at r1, and resets
+  the version and charge flags when that byte is zero. Returns r0 unchanged.
 interface: (r0 = AIDataPtr, r1 = stream/state ptr) -> r0 = AIDataPtr unchanged ; side effects writes AIDataPtr[0x19]
 details: "- The function saves lr into r12 and calls streamReadNextByte_814E7C0(r1) which advances the\
   \ byte stream in `r1` and returns the next byte in r3.\n  - It stores the byte directly into AIData[0x19],\
@@ -20,7 +20,9 @@ details: "- The function saves lr into r12 and calls streamReadNextByte_814E7C0(
   \ `.byte 0, 0` alignment pads sit between the bx r12 and thumb_func_end; they are not instructions.\n\
   \  - In/out contract: no value is returned to the caller (out contains only callee-saved r4-r11/r12/lr;\
   \ r0 is preserved by the callee path because r0 is never overwritten before bx r12). Callers therefore\
-  \ treat it as void; they re-use the AIData pointer in r0.\n"
+  \ treat it as void; they re-use the AIData pointer in r0.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Reads the next byte from a stream into the AIData struct's ChipLockoutTimer (0x19),\
+  \ and resets version/charge flags when the byte is zero\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -48,6 +50,31 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
     story2, story3, story4, story5, story6, story7, story8, story9, wander
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_aiData_processStreamByte_814E7CC
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 395; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug
+    1
+  predictions:
+  - when: '1'
+    then: calls(streamReadNextByte_814E7C0) == 1
+    round: 2
+  - when: '1'
+    then: after(u8(r1 + 0x19)) in [result(streamReadNextByte_814E7C0, 0) & 0xFF, result(streamReadNextByte_814E7C0,
+      2) & 0xFF, result(streamReadNextByte_814E7C0, 3) & 0xFF]
+    round: 2
+  - when: '1'
+    then: calls(battle_aiData_resetVersionAndChargeFlags_814E7A4) == (after(u8(r1 + 0x19)) == 0)
+    round: 2
+  - when: '1'
+    then: out(r0) == r0
+    round: 2
 open_questions:
 - Whether 0x19 really is a chip lockout timer or some other AI state field - the captured calls never
   write a known value there in the snapshots shown, but the field name from AIData.inc is the most plausible
@@ -66,6 +93,12 @@ changes:
   what: rename sub_814E7CC -> battle_aiData_processStreamByte_814E7CC
   where: bn6f 7ad99d5e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reads the next byte from a stream into the AIData struct''s ChipLockoutTimer (0x19),
+    and resets version/charge flags when the byte is zero'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:b4b6aa5f3f3faad8
   range: 0x0814E7CC-0x0814E7E0

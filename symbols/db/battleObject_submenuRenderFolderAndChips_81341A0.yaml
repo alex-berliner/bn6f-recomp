@@ -3,9 +3,10 @@ address: '0x081341A0'
 kind: function
 previous_names:
 - sub_81341A0
-status: probable
-summary: Per-frame folder/chip-page background tile uploader for the battle custom-screen/submenu scene
-  (writes five tile blocks via CopyBackgroundTiles, depending on the submenu scroll index at object+0x18).
+status: confirmed
+summary: 'Folder/chip-page renderer for the battle custom-screen submenu: loads chip icons and folder
+  chip graphics, draws the fighter names, builds the chip folder sprites, fills the chip pack entries
+  and writes five background tile blocks via CopyBackgroundTiles.'
 interface: '(r5 = submenu/BattleObject-like struct with u16 anim/id at +0x24 and s16 scrollIndex at +0x18)
   -> r0 = 0x1c ; side effects: BG tile blocks 2/1/2/1/2 at column offsets derived from scrollIndex; queue/decompress
   folder chip GFX; queue u16 tile-id writes.'
@@ -30,7 +31,11 @@ details: "- `mov r7, r5`; loads `r0 = u16 [r7+0x24]` (the anim/folder-set field)
   \ 0x1c` on exit is the standard \"I took a frame, return 0x1c to the per-frame stepper\" sentinel seen\
   \ across the battle/scene object suite.\n  - Uses `r10` (= Toolkit) only implicitly through callees\
   \ (`battle_loadFolderChipGfx_8120390` etc.); the function reads scroll/anim from the `r5`-passed object\
-  \ and writes BG via `CopyBackgroundTiles` and `call_sub_3005EBA`.\n"
+  \ and writes BG via `CopyBackgroundTiles` and `call_sub_3005EBA`.\n\nThe summary before the check on\
+  \ recorded calls (2026-12-25): Per-frame folder/chip-page background tile uploader for the battle custom-screen/submenu\
+  \ scene (writes five tile blocks via CopyBackgroundTiles, depending on the submenu scroll index at object+0x18).\n\
+  \nRead from the code, not shown by the recorded calls tested on 2026-12-25: placed according to the\
+  \ submenu scroll index at +0x18.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -59,6 +64,35 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, maps, menus3, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_submenuRenderFolderAndChips_81341A0
+  result: 5 predictions held on every call that met their condition (18 different calls from 4 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 37 1872 1880 1881 1882; scn_n_r11_ai3 1 63 72 78; scn_st_r11_gs 71 73; story8 1
+    44 46 54 55 56
+  predictions:
+  - when: '1'
+    then: calls(CopyBackgroundTiles) == 5
+    round: 2
+  - when: '1'
+    then: arg(CopyBackgroundTiles, 2) == 2
+    round: 2
+  - when: '1'
+    then: calls(battle_loadChipIconSlots_8120458) == 1 and calls(battle_loadFolderChipGfx_8120390) ==
+      1
+    round: 2
+  - when: '1'
+    then: calls(battle_drawChipSelectFighterNames_81200EC) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_buildChipFolderOamPack_81203E4) == 1 and calls(battle_fillChipPackEntries_81204C4)
+      == 1
+    round: 2
 open_questions:
 - Whether `r5` is a true BattleObject or a SubMenu-scene local struct (callers `sub_81338D4`, `sub_8133944`,
   `sub_81337E8`, `sub_8133484` are all in the 8133xxx submenu/scene range, so it is likely the SubMenu
@@ -78,3 +112,9 @@ changes:
   what: rename sub_81341A0 -> battleObject_submenuRenderFolderAndChips_81341A0
   where: bn6f 00be3514
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame folder/chip-page background tile uploader for the battle custom-screen/submenu
+    scene (writes five tile blocks via CopyBackgroundTiles, depending on the submenu scroll index at object+0x18).'
+  where: recomp
+  tool: tools/func_claims.py promote

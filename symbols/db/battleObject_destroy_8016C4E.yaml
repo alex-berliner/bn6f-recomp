@@ -3,9 +3,10 @@ address: '0x08016C4E'
 kind: function
 previous_names:
 - sub_8016C4E
-status: probable
-summary: Performs a battle object's destroy-phase cleanup (releases panel reserves, frees its collision
-  slot, decrements alliance counter, marks phase initialized=4, then drops the object).
+status: confirmed
+summary: 'Destroy-phase handler for a battle object: on the first visit (PhaseInitialized 0) it releases
+  the object''s panel reservations, frees its collision data, decrements its side''s alive counter and
+  sets PhaseInitialized to 4.'
 interface: '(r5 = BattleObject*; r10 = toolkit) -> void ; side effects: mutates battle object, AI data,
   collision slot, panel reserves, alliance counter'
 details: "Guarded by `PhaseInitialized`: if non-zero on entry (`tst r0,r0` then `bne locret_8016C88`)\
@@ -22,7 +23,10 @@ details: "Guarded by `PhaseInitialized`: if non-zero on entry (`tst r0,r0` then 
   \ call site I can see; r0 = r4 = AIDataPtr), which is presumably an AIData teardown, and then unconditionally\
   \ calls `object_freeMemory` to release the battle-object slot.\n\n  In bn6f this slot is reached from\
   \ a battle-object dispatcher switch (`CUR_STATE_DESTROY == 0x08`); the routine only has to be run once\
-  \ per object lifetime, which is exactly what `PhaseInitialized=4` enforces.\n"
+  \ per object lifetime, which is exactly what `PhaseInitialized=4` enforces.\n\nThe summary before the\
+  \ check on recorded calls (2026-12-25): Performs a battle object's destroy-phase cleanup (releases panel\
+  \ reserves, frees its collision slot, decrements alliance counter, marks phase initialized=4, then drops\
+  \ the object).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -58,6 +62,41 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
     story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_destroy_8016C4E
+  result: 7 predictions held on every call that met their condition (10 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_st_r11_gs 1 2; scn_vm_1 1 2; scn_w4b_r9_c122 1 2; scn_w4m_cs_ug 1 2; story8 1 2
+  predictions:
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(RemoveBattleObjectPanelReserves) >= 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized != 0
+    then: calls(RemoveBattleObjectPanelReserves) == 0
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).CollisionDataPtr != 0
+    then: calls(object_freeCollisionData) >= 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: calls(battle_DecrementAllianceCounterSlot4_800A104) >= 1 and after(BattleState.AliveActorTurnIndex
+      + BattleState.OpponentAliveCount) == BattleState.AliveActorTurnIndex + BattleState.OpponentAliveCount
+      - 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).PhaseInitialized) == 4
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: after(u8(u32(r10 + 0x18) + 4 + BattleObject(r5).Alliance)) == u8(u32(r10 + 0x18) + 4 + BattleObject(r5).Alliance)
+      - 1
+    round: 2
+  - when: BattleObject(r5).PhaseInitialized == 0
+    then: unchanged(u8(u32(r10 + 0x18) + 5 - BattleObject(r5).Alliance))
+    round: 2
 open_questions:
 - The "8" passed in r0 in the captured calls isn't consumed by this body; it's almost certainly `CurState`
   picked up by the dispatcher before the call. The exact selector for *which* battle-object functions
@@ -77,3 +116,9 @@ changes:
   what: rename sub_8016C4E -> battleObject_destroy_8016C4E
   where: bn6f cff941c0
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Performs a battle object''s destroy-phase cleanup (releases panel reserves, frees its
+    collision slot, decrements alliance counter, marks phase initialized=4, then drops the object).'
+  where: recomp
+  tool: tools/func_claims.py promote

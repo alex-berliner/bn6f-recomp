@@ -33,6 +33,9 @@ open_questions:
 - 'No callers known: unclear whether r5 is an NPC object, and what offsets 0x74 and 0x8 mean in that struct
   (cooldown frames vs. state id)'
 - Which in-game lottery interaction routes to script index 15 and why it alone gets the 0x1C value
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The script
+  number is not a byte at r5+0x74. It is read as a 32-bit word (ldr), both for chatbox_runScript and for
+  the compare with 15.'
 sources:
 - wf investigate investigate-20261018-203615
 changes:

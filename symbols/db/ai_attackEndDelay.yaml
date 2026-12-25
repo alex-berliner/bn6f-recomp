@@ -1,9 +1,9 @@
 name: ai_attackEndDelay
 address: '0x080EE274'
 kind: function
-status: probable
-summary: 'AI attack-state wind-down: waits 5 frames, then clears the attack-object references and exits
-  the attack state.'
+status: confirmed
+summary: 'AI attack-state wind-down: starts a wait of about 5 frames and counts it down without exiting;
+  when it exits the attack state, it clears the attack-object references.'
 interface: (r0 = unused scratch, r7 = battle object AI vars, r5 = battle object) -> r0 = clobbered; no
   meaningful return
 details: If oAIAttackVars_AttackElement is 0, it first sets the element to 4 and a 5-frame timer in oAIAttackVars_StepTimer.
@@ -26,6 +26,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080EE274
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackEndDelay
+  result: 4 predictions held on every call that met their condition (10 different calls from 6 routes
+    or scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r4 6; beastsp_r6 1 2 6; scn_dc_5 2 6; scn_nc_3 1 6; scn_nc_4 6; scn_w4b_bxa_tengu 6
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).StepTimer) in [4, 5] and calls(object_exitAttackState) == 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
+      == 0
+    round: 1
+  - when: calls(object_exitAttackState) == 1
+    then: after(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr) == 0
+    round: 1
+  - when: calls(object_exitAttackState) == 1
+    then: after(BattleObject(r5).RelatedObject1Ptr) == 0
+    round: 1
 open_questions:
 - what element value 4 means (likely a default/none element for this attack)
 - which enemy/attack script invokes this, to confirm the 5-frame linger purpose
@@ -40,5 +63,12 @@ changes:
   what: rename sub_80EE274 -> ai_attackEndDelay
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack-state wind-down: waits 5 frames, then clears the attack-object references and
+    exits the attack state.; taken out as wrong against the assembly: exits when the wait runs out (the
+    timer == 1 branch was never tested)'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EE274

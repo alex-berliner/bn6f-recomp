@@ -56,6 +56,10 @@ open_questions:
   Navi-stats path is only one branch (cmp r0,#2 / bne loc_80BAF9E); non-Navi sources go through enemy_getArmPosition_800F26C.
   The name 'battle_initSpriteFromRelatedObject' is reasonable; a more general name like 'battle_initObjectFromRelatedObject'
   would cover the position/palette/facing/state work too.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Facing
+  is not cloned from the related object: r5 is restored to this object before object_getFlip/sprite_setFlip,
+  so the flip comes from this object''s own state. The 12 bytes copied from +0x34 are the position, not
+  the facing.'
 sources:
 - wf investigate investigate-20261018-222121
 changes:

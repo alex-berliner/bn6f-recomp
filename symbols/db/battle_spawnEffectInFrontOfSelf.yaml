@@ -38,6 +38,9 @@ open_questions:
   to)
 - Meaning of the r3 = 0x180000 argument (height offset vs other field)
 - What sub_80F5D74 is (attack, chip, or object update) to confirm the gameplay context
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''type-4
+  effect object'': the call is spawn_t1_0x0_EffectObject, which by its name spawns a type-1 object, not
+  type 4.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

@@ -1,9 +1,10 @@
 name: object_aiAttackWindupTick
 address: '0x080FA9E0'
 kind: function
-status: probable
-summary: 'Per-frame handler for the AI''s pre-attack windup state: arms the attack (element 4) on entry,
-  then counts the attack timer down before leaving the attack state.'
+status: confirmed
+summary: 'Per-frame AI state handler: on entry, when AttackElement is 0, sets it to 4, sets CurAnim to
+  0 and loads the step timer from the attack duration; then counts the timer down and leaves the attack
+  state when it runs out.'
 interface: (r7 = battle object AI attack vars, r5 = battle object) -> void; sets oAIAttackVars_AttackElement=4,
   oBattleObject_CurAnim=0, oAIAttackVars_StepTimer=AttackDuration on first call
 details: 'This is a state-machine tick for an enemy''s attack sequence. On the first invocation the element
@@ -25,6 +26,33 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FA9E0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_aiAttackWindupTick
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 3 41 42 82
+  predictions:
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(AIAttackVars(r7).AttackElement) == 4
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).AttackDuration > 1
+    then: after(AIAttackVars(r7).StepTimer) in [AIAttackVars(r7).AttackDuration, AIAttackVars(r7).AttackDuration
+      - 1]
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
+      == 0
+    round: 1
+  - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
+    then: calls(object_exitAttackState) == 1
+    round: 1
 open_questions:
 - No caller found, so which enemy/state slot dispatches to this handler is unknown
 - What attack element value 4 maps to (which enemy attack uses this windup) is not shown here
@@ -39,5 +67,13 @@ changes:
   what: rename sub_80FA9E0 -> object_aiAttackWindupTick
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame handler for the AI''s pre-attack windup state: arms the attack (element 4)
+    on entry, then counts the attack timer down before leaving the attack state.; taken out as wrong against
+    the assembly: pre-attack windup (the purpose of the wait; the passing ai_attackStepDurationIdleExit
+    reads it as a timed idle)'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FA9E0

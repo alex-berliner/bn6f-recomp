@@ -1,7 +1,7 @@
 name: ai_judgeManAttackHitElementDispatch
 address: '0x080FFF08'
 kind: function
-status: probable
+status: confirmed
 summary: Dispatches a JudgeMan AI attack handler selected by the element of the hit stored in the attack-vars
   struct
 interface: (r7 = ptr to AI attack vars struct) -> tail-calls off_80FFF1C[oAIAttackVars_HitElement] with
@@ -24,6 +24,26 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FFF08
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-052112'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_judgeManAttackHitElementDispatch
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r3 1 2 20 21; beastsp_r4 1 2 20 21
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(ai_judgeManChargeAttack) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_attackFireAndWaitState) == 1
+    round: 2
+  - when: '1'
+    then: AIAttackVars(r7).HitElement % 4 == 0 and u32(0x80FFF1C + AIAttackVars(r7).HitElement) >= 0x8000000
+    round: 2
 open_questions:
 - Who calls this and with what struct in r7 (needs the caller context around JudgeMan's AI attack setup)
 - What sub_80FFF84 does and what elements 0 and 1 mean here (HitElement enum values)
@@ -38,5 +58,9 @@ changes:
   what: rename sub_80FFF08 -> ai_judgeManAttackHitElementDispatch
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FFF08

@@ -37,7 +37,7 @@ open_questions:
   2 → ai_attackRecoveryStep. The proposal incorrectly says element 2 ''falls through'' to recovery; it''s
   actually a third jump table slot selected by the ldr, r1, [r1, r0]. So exactly three elements (0,1,2)
   are dispatched, not ''two dedicated + fallthrough''.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''element-specific
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''element-specific
   attack routine'': HitElement is used as a byte offset selecting a step of the attack (land and spawn
   impact effect, sub_80EE996, recovery), not a routine chosen by element'
 sources:

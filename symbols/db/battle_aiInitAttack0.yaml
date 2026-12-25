@@ -38,6 +38,8 @@ coverage:
 open_questions:
 - what sub_8108124, sub_8107EE8 and sub_8107EFC compute (attack duration/boost sources), and which AI
   attack types the four callers correspond to
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
+  not start attack 0: it calls object_setAttack0 with r0 = 0xA, so the attack set is 0xA.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:

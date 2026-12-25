@@ -59,7 +59,7 @@ related:
 open_questions:
 - What the column-3 counter incremented via tableAddSaturatedByte_800AB46(alliance, 3, 1) counts (byte_203EAE0
   table).
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): Committing
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Committing
   the FuturePanel position is stated as unconditional, but when object flag bit 12 (0x1000) is set, the
   panel copy, reserve removal, coordinate and collision-panel updates and Z clear are all skipped.'
 sources:

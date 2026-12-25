@@ -1,9 +1,9 @@
 name: ai_attackStepSpawnFrontHitbox
 address: '0x0810AFD4'
 kind: function
-status: probable
-summary: AI attack step handler that, on step 4, spawns an element-typed effect and a damaging collision
-  region one panel in front of the attacker, then counts down the step timer to finish the attack.
+status: confirmed
+summary: AI attack step handler that, on step 4, spawns an effect and a damaging collision region one
+  panel in front of the attacker, then counts down the step timer to finish the attack.
 interface: (r5 = battle object, r7 = oAIAttackVars) -> r0 = result of spawn calls; sets oAIAttackVars_ScratchVar
   = 1 when StepTimer reaches 0; flags from spawn calls
 details: 'This is a per-frame AI attack step: it increments oAIAttackVars_AttackStepIndex and only performs
@@ -14,7 +14,12 @@ details: 'This is a per-frame AI attack step: it increments oAIAttackVars_Attack
   2 otherwise) as collision flags, r6 = oAIAttackVars_Damage and r7 = 3 (extra args passed in r4-r7 per
   project convention). Each frame afterwards it decrements oAIAttackVars_StepTimer, and when it hits zero
   it stores 1 into oAIAttackVars_ScratchVar to signal the attack sequence is complete. The effect palette/flags
-  varying with Element suggests one shared effect script rendering differently per element (heat/aqua/elec/wood).'
+  varying with Element suggests one shared effect script rendering differently per element (heat/aqua/elec/wood).
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: element-typed.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -31,6 +36,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810AFD4
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackStepSpawnFrontHitbox
+  result: 6 predictions held on every call that met their condition (24 different calls from 7 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 4 30; beastsp_r6 1 4 30 34 94; beastsp_r9 34; scn_nv_r2_tom2 1 4 30 34; scn_st2_r11_sw
+    1 4 60; scn_st_r11_gs 1 4 80; scn_w5b_r11_life 1 4 80 164 244
+  predictions:
+  - when: '1'
+    then: (calls(object_spawnCollisionRegion) >= 1) == (after(AIAttackVars(r7).AttackStepIndex) == 4)
+    round: 2
+  - when: calls(object_spawnCollisionRegion) >= 1
+    then: calls(object_spawnCollisionRegion) == 1 and (arg(object_spawnCollisionRegion, 6) & 0xffff) ==
+      AIAttackVars(r7).Damage
+    round: 2
+  - when: calls(object_spawnCollisionRegion) >= 1
+    then: calls(spawn_t1_0x0_EffectObject) == 1
+    round: 2
+  - when: calls(object_spawnCollisionRegion) >= 1
+    then: (arg(object_spawnCollisionRegion, 0) & 0xff) == ((BattleObject(r5).PanelX + result(object_getFrontDirection,
+      0)) & 0xff) and (arg(object_spawnCollisionRegion, 1) & 0xff) == BattleObject(r5).PanelY
+    round: 2
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).ScratchVar)
+    round: 2
+  - when: AIAttackVars(r7).StepTimer > 0 and after(AIAttackVars(r7).StepTimer) == 0
+    then: after(AIAttackVars(r7).ScratchVar) == 1
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -48,5 +85,12 @@ changes:
   what: rename sub_810AFD4 -> ai_attackStepSpawnFrontHitbox
   where: bn6f 2b08d76c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step handler that, on step 4, spawns an element-typed effect and a damaging
+    collision region one panel in front of the attacker, then counts down the step timer to finish the
+    attack.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810AFD4

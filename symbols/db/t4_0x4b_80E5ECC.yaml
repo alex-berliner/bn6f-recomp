@@ -1,21 +1,56 @@
 name: t4_0x4b_80E5ECC
 address: '0x080E5ECC'
 kind: function
-status: probable
-summary: State dispatcher for a second time-freeze style action, using the same begin, middle, and end pattern as
-  the 0x4a variant.
+status: confirmed
+summary: 'State dispatcher for a time-freeze style action: by CurState it runs the time-freeze begin (0),
+  the middle action (4) or the time-freeze end (8).'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: using the same begin,
+  middle, and end pattern as the 0x4a variant (the comparison with 0x4a); that it is a second such action.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The code is the same as t4_0x4a_80E5E00 apart from the table address. It reads oBattleObject_CurState,
-    indexes a 3-entry table, and calls object_timefreezeBegin for state 0, sub_80E5EEC for state 1, and object_timefreezeEnd
-    for state 2.
+    indexes a 3-entry table, and calls object_timefreezeBegin for state 0, sub_80E5EEC for state 1, and
+    object_timefreezeEnd for state 2.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this function, the same caller as the 0x4a variant, which suggests both are chosen
-    by a shared dispatch step.
+  detail: sub_80042A6 refers to this function, the same caller as the 0x4a variant, which suggests both
+    are chosen by a shared dispatch step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x4b_80E5ECC' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check t4_0x4b_80E5ECC
+  result: 6 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_3 1 2 3 157; scn_c11_4 1 2 3 157; scn_w4b_r9_c114 1 2 3 157
+  predictions:
+  - when: BattleObject(r5).CurState == 4
+    then: calls(battleObject_dispatchTimeFreezeAltAction_80E5EEC) == 1 and calls(object_timefreezeBegin)
+      == 0 and calls(object_timefreezeEnd) == 0
+    round: 2
+  - when: '1'
+    then: calls(battleObject_dispatchTimeFreezeAltAction_80E5EEC) == (BattleObject(r5).CurState == 4)
+    round: 2
+  - when: '1'
+    then: calls(object_timefreezeBegin) == (BattleObject(r5).CurState == 0)
+    round: 2
+  - when: '1'
+    then: calls(object_timefreezeEnd) == (BattleObject(r5).CurState == 8)
+    round: 2
+  - when: '1'
+    then: calls(object_timefreezeBegin) + calls(battleObject_dispatchTimeFreezeAltAction_80E5EEC) + calls(object_timefreezeEnd)
+      == 1
+    round: 2
+  - when: '1'
+    then: BattleObject(r5).CurState in [0, 4, 8]
+    round: 2
 open_questions:
 - How this variant differs from the 0x4a one, and what sub_80E5EEC does in the middle state.
 sources:
@@ -25,3 +60,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: State dispatcher for a second time-freeze style action, using the same begin, middle,
+    and end pattern as the 0x4a variant.'
+  where: recomp
+  tool: tools/func_claims.py promote

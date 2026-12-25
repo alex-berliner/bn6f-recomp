@@ -1,7 +1,7 @@
 name: battle_scriptCmdSetStateByteField_81385AC
 address: '0x081385AC'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_scriptCmdSetStateByteField_81385AC. Script command that copies the one-byte
   argument at script+1 into state+0x09, sets state+0x18 to script+2 to advance the cursor past the two-byte
   command, and returns 0.'
@@ -34,6 +34,25 @@ evidence:
     at +0x18, so the cursor written here is the one the dispatcher uses next.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_scriptCmdSetStateByteField_81385AC
+  result: 3 predictions held on every call that met their condition (3 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2; beastsp_r2b 2
+  predictions:
+  - when: '1'
+    then: after(u8(r5+9)) == u8(r3+1)
+    round: 1
+  - when: '1'
+    then: after(u32(r5+0x18)) == r3 + 2
+    round: 1
+  - when: '1'
+    then: out(r0) == 0
+    round: 1
 open_questions:
 - What the field at offset 9 holds in the object struct, so the exact state it sets is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -56,5 +75,9 @@ changes:
   what: rename sub_81385AC -> battle_scriptCmdSetStateByteField_81385AC
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81385AC

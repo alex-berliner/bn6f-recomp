@@ -1,7 +1,7 @@
 name: battle_spawnChipAttackObjectKind20
 address: '0x080E2B5A'
 kind: function
-status: probable
+status: confirmed
 summary: 'Spawns a battle object (spawnType4, kind 0x20) and fills it with chip-attack context: panel
   position, element, allied source object, damage and chip ID.'
 interface: (r0 = PanelX, r1 = PanelY, r2 = Element, r5 = source/related object, r6 = damage value, r7
@@ -32,6 +32,37 @@ evidence:
     run wf investigate investigate-20261019-022109; the run''s proposed name battle_spawnChipAttackObject
     was contested; tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed,
     minimax/MiniMax-M3 agreed)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnChipAttackObjectKind20
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; scn_hp_r11_bass 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie
+    1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0x20
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 255) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 255)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Element) == (r2 & 255)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5 and after(BattleObject(out(r0)).Alliance)
+      == BattleObject(r5).Alliance
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xFFFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).ChipID) == (r7 & 0xFFFF)
+    round: 1
 open_questions:
 - What object kind 0x20 actually is and what its type-4 initializer does with the not-yet-written fields
 - Which in-game callers invoke this and what they pass in r5/r6/r7 (likely a chip-use handler setting
@@ -48,5 +79,9 @@ changes:
   what: rename sub_80E2B5A -> battle_spawnChipAttackObjectKind20
   where: bn6f 9b02e011
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E2B5A

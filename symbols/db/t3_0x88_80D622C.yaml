@@ -27,7 +27,7 @@ evidence:
 open_questions:
 - What sub_80D62E8 does, and what kind of object this is. The callee descriptions do not say whether it
   is a battle attack, a panel effect, or a support object.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The second
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The second
   routine and destructor are not on states 1 and 2: CurState is used unscaled as a byte offset into the
   word table, so spawn init is state 0, sub_80D62E8 is state 4 and the destructor is state 8.'
 sources:

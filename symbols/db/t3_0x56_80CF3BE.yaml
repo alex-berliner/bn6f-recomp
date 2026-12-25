@@ -19,7 +19,7 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - What sub_80CF3DC does, and which object types use this dispatcher instead of the enemy-specific one.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): CurState
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): CurState
   is used as a byte offset into the word table, so object_runFrameUpdate runs in state 4 (not 1) and object_genericDestroy
   in state 8 (not 2).'
 sources:

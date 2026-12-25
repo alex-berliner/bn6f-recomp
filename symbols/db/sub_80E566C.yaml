@@ -62,7 +62,7 @@ evidence:
   - cport/src/game/asm31_80E0F02.c
 open_questions:
 - The context does not show what the two related objects are, or what animation 0x0B looks like.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''updates
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''updates
   the sprite of RelatedObject1''s RelatedObject2'': r5 is popped back to the original object before object_updateRelatedObject2Sprite,
   so it is this object''s RelatedObject2'
 sources:

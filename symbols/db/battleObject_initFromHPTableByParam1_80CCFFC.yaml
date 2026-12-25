@@ -3,9 +3,9 @@ address: '0x080CCFFC'
 kind: function
 previous_names:
 - sub_80CCFFC
-status: probable
-summary: Initializes a battle object of the type that reads its HP/extra-vars from a per-index table in
-  `byte_80CCFD4` and sets up sprite/collision/curstate (Param1 indexes the type/HP table).
+status: confirmed
+summary: 'Initializes a battle object: sets HP and MaxHP (0x28 when Param1 is 0), loads its sprite and
+  animation, creates and sets up collision data, calls sub_80CD08C and sets CurState to 4.'
 interface: '(r5 = battleObject) -> void ; side effects: writes many fields of the battle object, loads
   sprite, allocates collision, dispatches to sub_80CD08C'
 details: '- Sets `oObjectHeader_Flags` |= 0x02 (OBJECT_FLAG_VISIBLE) immediately on entry.
@@ -32,6 +32,11 @@ details: '- Sets `oObjectHeader_Flags` |= 0x02 (OBJECT_FLAG_VISIBLE) immediately
   - This is the `CUR_STATE_INITIALIZE` handler for a specific battle-object type whose per-instance configuration
   (HP, ExtraVars root) lives in `byte_80CCFD4`; the `+0xD6` base for `NameID` and the constant `0x5A0`
   timer are how the type distinguishes itself.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: reads its HP from a per-index
+  table in byte_80CCFD4 (only Param1 == 0 giving 0x28 was seen); extra-vars read from the table; Param1
+  indexes the type/HP table.
 
   '
 evidence:
@@ -64,6 +69,35 @@ evidence:
   note: 'Proposed name (pending rename): battleObject_initFromHPTableByParam1_80CCFFC
 
     '
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initFromHPTableByParam1_80CCFFC
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_6 1 2; scn_w4b_r11_erase 1 2
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r5).HP) > 0 and after(BattleObject(r5).HP) == after(BattleObject(r5).MaxHP)
+    round: 2
+  - when: BattleObject(r5).Param1 == 0
+    then: after(BattleObject(r5).HP) == 0x28
+    round: 2
+  - when: '1'
+    then: calls(sprite_load) == 1 and calls(sprite_setAnimation) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_createCollisionData) == 1 and calls(object_setupCollisionData) == 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 2
+  - when: '1'
+    then: calls(sub_80CD08C) == 1
+    round: 2
 open_questions:
 - The actual semantics of the object type (what `byte_80CCFD4` describes — looks like per-Param1 extra-vars
   pointer + HP), and the meaning of `NameID = 0xD6 + Param1`, are inferred from the indexing pattern only;
@@ -79,3 +113,9 @@ changes:
   what: rename sub_80CCFFC -> battleObject_initFromHPTableByParam1_80CCFFC
   where: bn6f 1a2beb61
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Initializes a battle object of the type that reads its HP/extra-vars from a per-index
+    table in `byte_80CCFD4` and sets up sprite/collision/curstate (Param1 indexes the type/HP table).'
+  where: recomp
+  tool: tools/func_claims.py promote

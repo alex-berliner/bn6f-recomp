@@ -3,9 +3,11 @@ address: '0x080CE5F0'
 kind: function
 previous_names:
 - sub_80CE5F0
-status: probable
-summary: 'Tear down the current battle object: clear its collision flags/region, optionally spawn a 0x34-byte-aligned
-  "destroy" effect from its coords, and mark its state as DESTROY.'
+status: confirmed
+summary: 'Per-frame update of a battle object: removes its previous collision data, checks whether the
+  battle is over, handles collision effects and re-presents its collision data while not finished. When
+  the object is finished it instead clears its collision region and marks its state DESTROY (8), sometimes
+  spawning a destroy effect.'
 interface: (r5 = battle object) -> void ; clobbers r0/r1/r4/r5/r6/r7/r10 via the callees
 details: "Entry contract has r5 holding the BattleObject pointer (per struct).\n  Steps in order:\n  1.\
   \ Calls object_removeCollisionData to drop the collision record for this object (r4/r5/r7/r10 are callee-saved).\n\
@@ -22,7 +24,10 @@ details: "Entry contract has r5 holding the BattleObject pointer (per struct).\n
   \ 1 (OBJECT_FLAG_VISIBLE), calls object_clearCollisionRegion to remove it from any collision region,\
   \ sets r5->CurStateActionPhaseAndPhaseInitialized = CUR_STATE_DESTROY (0x08), and returns via `pop {pc}`.\n\
   \  All returns are `pop {pc}` (tail-pop), matching a void function with no caller restore needed beyond\
-  \ r5/r8/r10 (the only preserved-in/out regs).\n"
+  \ r5/r8/r10 (the only preserved-in/out regs).\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Tear down the current battle object: clear its collision flags/region, optionally spawn a 0x34-byte-aligned\
+  \ \"destroy\" effect from its coords, and mark its state as DESTROY.\n\nRead from the code, not shown\
+  \ by the recorded calls tested on 2026-12-25: runs its current action.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -53,6 +58,36 @@ evidence:
 
     '
   result: battlesweep, beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_finishAndDespawn_80CE5F0
+  result: 6 predictions held on every call that met their condition (20 different calls from 7 routes
+    or scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1 20 76 91 92; beastsp_r2b 1 14 287; scn_n_r11_ai18 1 27 37; scn_n_r4_ai18 27 37;
+    scn_st_r11_ed 1 20 84; scn_st_r11_gs 1 20; scn_w4p_cs5 1 20
+  predictions:
+  - when: '1'
+    then: calls(object_removeCollisionData) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_isBattleOver) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_spawnCollisionEffect) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_presentCollisionData) == (1 if after(BattleObject(r5).CurState) != 8 else 0)
+    round: 2
+  - when: after(BattleObject(r5).CurState) == 8 and BattleObject(r5).CurState != 8
+    then: calls(object_clearCollisionRegion) >= 1
+    round: 2
+  - when: calls(spawn_t1_0x0_EffectObject) >= 1
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
 open_questions:
 - What `sub_80CE64C` (CurAction==0) and `sub_80CE690` (CurAction==1) do exactly; they're presumably the
   per-action "finish" hooks (visual/sound + despawn prep), but without disassembly of them we can't name
@@ -73,3 +108,9 @@ changes:
   what: rename sub_80CE5F0 -> battleObject_finishAndDespawn_80CE5F0
   where: bn6f 57a30947
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Tear down the current battle object: clear its collision flags/region, optionally spawn
+    a 0x34-byte-aligned "destroy" effect from its coords, and mark its state as DESTROY.'
+  where: recomp
+  tool: tools/func_claims.py promote

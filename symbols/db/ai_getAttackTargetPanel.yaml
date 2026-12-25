@@ -31,6 +31,9 @@ open_questions:
 - Which specific AI attack this belongs to (HitElement 4, sound 0x77, effect spawn) and why the alliance
   tables are {3,4,5} vs {4,3,2}
 - Exact meaning of object struct fields 0x12/0x13 (assumed panelX/panelY)
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
+  not always return the target''s panel: r0 is the target''s X only if its Y is 2 and X is one of the
+  three columns listed for r5''s Alliance (3,4,5 or 4,3,2). Otherwise r0 is 0.'
 sources:
 - wf investigate investigate-20261019-055111
 changes:

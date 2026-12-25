@@ -1,15 +1,21 @@
 name: e_scenarioEffectStateCountersAnySet
 address: '0x0814219C'
 kind: function
-status: probable
-summary: Returns nonzero (Z flag cleared) if any of the four state bytes at eScenarioEffectState+0x10..0x13
-  is set, else zero.
+status: confirmed
+summary: Reads the four state bytes at eScenarioEffectState+0x10..0x13 and returns their sum, which is
+  nonzero with the Z flag cleared when any of them is set.
 interface: () -> r0 = sum of bytes [0x10..0x13] of eScenarioEffectState2000780; Z set iff all four are
   0
-details: Loads the four bytes at offset 0x10-0x13 of the scenario effect state struct (0x2000780), sums
-  them, and tests the sum against itself, so it acts as an 'any active' predicate while also returning
+details: 'Loads the four bytes at offset 0x10-0x13 of the scenario effect state struct (0x2000780), sums
+  them, and tests the sum against itself, so it acts as an ''any active'' predicate while also returning
   the total in r0. It writes nothing and calls nothing. r4-r7 are saved but unused. The result is presumably
-  a boolean check for the caller's branch logic.
+  a boolean check for the caller''s branch logic.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: else zero (every recorded
+  call had at least one of the bytes set).
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -23,6 +29,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0814219C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check e_scenarioEffectStateCountersAnySet
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == u8(0x02000790) + u8(0x02000791) + u8(0x02000792) + u8(0x02000793)
+    round: 1
+  - when: '1'
+    then: out(Z) == (u32(0x02000790) == 0)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
+  - when: u32(0x02000790) != 0
+    then: out(r0) != 0 and out(Z) == 0
+    round: 1
 coverage:
 - beastsp
 open_questions:
@@ -40,5 +68,11 @@ changes:
   what: rename sub_814219C -> e_scenarioEffectStateCountersAnySet
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Returns nonzero (Z flag cleared) if any of the four state bytes at eScenarioEffectState+0x10..0x13
+    is set, else zero.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_814219C

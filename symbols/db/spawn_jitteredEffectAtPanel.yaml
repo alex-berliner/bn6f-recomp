@@ -37,6 +37,9 @@ open_questions:
   to say in game terms
 - Which attack or event the sole caller sub_80E9EA0 represents (battlesweep route) and why it picks this
   scatter range
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''around
+  the caller object''s panel coordinates'': the panel passed to object_getCoordinatesForPanels comes from
+  the object''s Param1/Param2 bytes, not its PanelX/PanelY fields.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:

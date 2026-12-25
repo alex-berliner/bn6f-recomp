@@ -1,9 +1,10 @@
 name: battle_barrierLatchPlayAnim
 address: '0x0810ABD0'
 kind: function
-status: probable
-summary: 'Per-frame battle object behavior: when not barriered and an internal counter is active, latch
-  a one-shot flag and switch the object to animation 2.'
+status: confirmed
+summary: 'Battle object behavior: when the object is not barriered and a one-shot flag is not yet set,
+  it can set that flag and switch the object to animation 2; while barriered or once the flag is set,
+  it changes neither.'
 interface: (r0 = unused/garbage on entry, r5 = battle object) -> r0 = clobbered; sets obj +0x7C halfword
   = 1 and obj CurAnim = 2 when triggered; no return value used
 details: 'Reads the object''s collision data pointer and returns immediately if oCollisionData_Barrier
@@ -12,7 +13,13 @@ details: 'Reads the object''s collision data pointer and returns immediately if 
   a latch: if the counter is nonzero and the latch is still 0, it stores 1 into +0x7C and sets oBattleObject_CurAnim
   to 2. Because the latch is set on first trigger, the animation change happens only once per activation
   of the counter; subsequent frames do nothing. Once +0x7E reaches 0 the routine also does nothing. The
-  barrier check suggests this animates a hit/flash/reaction that only applies to unshielded targets.'
+  barrier check suggests this animates a hit/flash/reaction that only applies to unshielded targets.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: an internal counter is active;
+  per-frame.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -25,6 +32,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0810ABD0
   result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-222121'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_barrierLatchPlayAnim
+  result: 4 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 3 of 24 other functions
+  calls: beastsp_r4 1 2 1281 1282 1283 1284; beastsp_r6 1 2 381 383; scn_battles1_virus2 1 2
+  predictions:
+  - when: after(u16(r5 + 0x7c)) != u16(r5 + 0x7c)
+    then: after(u16(r5 + 0x7c)) == 1 and after(BattleObject(r5).CurAnim) == 2
+    round: 1
+  - when: changed(BattleObject(r5).CurAnim)
+    then: after(BattleObject(r5).CurAnim) == 2 and after(u16(r5 + 0x7c)) == 1
+    round: 1
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).Barrier != 0
+    then: unchanged(BattleObject(r5).CurAnim, u16(r5 + 0x7c))
+    round: 1
+  - when: u16(r5 + 0x7c) == 1
+    then: unchanged(BattleObject(r5).CurAnim, u16(r5 + 0x7c))
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -43,5 +72,11 @@ changes:
   what: rename sub_810ABD0 -> battle_barrierLatchPlayAnim
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame battle object behavior: when not barriered and an internal counter is active,
+    latch a one-shot flag and switch the object to animation 2.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_810ABD0

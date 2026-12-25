@@ -54,7 +54,7 @@ open_questions:
   4, then r7 (originally the input r0) gets overwritten to 4 — so the return value becomes 4 only when
   the handler signaled completion. The proposed name e_stepStateHandler and the ''finished result'' framing
   are close but slightly misleading about direction.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''otherwise
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''otherwise
   link_syncInputs'': the byte at +5 is used as a raw byte offset into a two-word table, so only the value
   4 selects link_syncInputs, not any nonzero value; ''returns the original r0 argument'' is not always
   true: if the byte at +5 is 0 after the call and the routine returned 4, it returns 4'

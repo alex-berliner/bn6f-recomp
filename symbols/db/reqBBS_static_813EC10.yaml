@@ -55,7 +55,7 @@ evidence:
 open_questions:
 - What the halfword at +0x1E counts and what the byte stored at +0x0B is used for are not shown. r7 held
   the joypad pointer before the call, and whether the callee changes it is not shown.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): Up/Down/L/R
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Up/Down/L/R
   are not handled whenever the A branch fails. If the halfword at r5+0x1E is zero, the function returns
   right after the B check, so the direction keys are also ignored. They are checked only when that halfword
   is nonzero and A is not pressed.'

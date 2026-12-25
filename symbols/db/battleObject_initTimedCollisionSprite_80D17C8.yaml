@@ -1,7 +1,7 @@
 name: battleObject_initTimedCollisionSprite_80D17C8
 address: '0x080D17C8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_initTimedCollisionSprite_80D17C8. Initialises a battle object: places
   it from its panels, applies a facing offset, loads a sprite with animation and palette, builds its collision
   box with status and hit effects, sets its timer from Param2, and moves it to the update state.'
@@ -49,6 +49,47 @@ evidence:
     in the summary but is a minor detail.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initTimedCollisionSprite_80D17C8
+  result: 9 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) == 1 and arg(object_setCoordinatesFromPanels, 5) == r5
+    round: 2
+  - when: '1'
+    then: calls(object_getFrontDirection) >= 1 and changed(BattleObject(r5).X16)
+    round: 2
+  - when: '1'
+    then: calls(sprite_load) == 1 and calls(sprite_loadAnimationData) >= 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_setAnimation) == 1 and after(BattleObject(r5).CurAnim) == arg(sprite_setAnimation,
+      0)
+    round: 2
+  - when: '1'
+    then: calls(sprite_setPalette) == 1 and after(BattleObject(r5).PaletteIndex) == arg(sprite_setPalette,
+      0)
+    round: 2
+  - when: '1'
+    then: calls(object_createCollisionData) == 1 and calls(object_setupCollisionData) == 1 and after(BattleObject(r5).CollisionDataPtr)
+      != 0
+    round: 2
+  - when: '1'
+    then: calls(object_setCollisionStatusEffect1) == 1 and calls(object_setCollisionHitEffect) == 1
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Param2
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 2
 open_questions:
 - The exact in-game object (projectile, attack effect or other) is not confirmed. The sprite and animation
   IDs are not identified.
@@ -72,5 +113,9 @@ changes:
   what: rename sub_80D17C8 -> battleObject_initTimedCollisionSprite_80D17C8
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80D17C8

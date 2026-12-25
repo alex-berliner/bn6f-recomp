@@ -1,9 +1,9 @@
 name: logoScreen_setupFadeWait
 address: '0x0803D24C'
 kind: function
-status: probable
-summary: 'Logo-screen state handler: enables the display, starts the screen fade (skipping it if a skip
-  flag is set), and arms a 180-frame wait before the next logo-screen state.'
+status: confirmed
+summary: 'Logo-screen state handler: enables the display, starts the screen fade, and arms a 180-frame
+  wait before the next logo-screen state.'
 interface: (r0 = *mut LogoScreenState in r5, caller-set) -> r0 = clobbered; writes LCD control, sets fade
   (mode 8 or 0), stores timer 0xB4 at +4 and state 8 at +0
 details: Writes DISPCNT-style value 0x1F40 (layers enabled) to the frame's render info via SetRenderInfoLCDControl.
@@ -27,6 +27,36 @@ evidence:
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-200615; its name was fixed mechanically by tools/investigate_land.py
     style-fix (the run''s proposal broke the naming style)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check logoScreen_setupFadeWait
+  result: 6 predictions held on every call that met their condition (8 different calls from 8 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; beastsp_r8 1; scn_hp_r11_bass 1; scn_w4p_cs2 1; scn_w4p_cs4 1; scn_w4p_cs5 1; scn_w4p_cs6
+    1; title_mash_a 1
+  predictions:
+  - when: '1'
+    then: after(u8(r5 + 4)) == 0xB4
+    round: 2
+  - when: '1'
+    then: unchanged(u8(r5 + 5))
+    round: 2
+  - when: '1'
+    then: after(u8(r5)) == 8
+    round: 2
+  - when: '1'
+    then: calls(SetRenderInfoLCDControl) == 1
+    round: 2
+  - when: calls(SetScreenFade) > 0
+    then: arg(SetScreenFade, 0) in [8, 0]
+    round: 2
+  - when: '1'
+    then: calls(SetScreenFade) <= 1
+    round: 2
 coverage:
 - battle
 - battles1
@@ -62,5 +92,12 @@ changes:
   what: rename sub_803D24C -> logoScreen_setupFadeWait
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Logo-screen state handler: enables the display, starts the screen fade (skipping it if
+    a skip flag is set), and arms a 180-frame wait before the next logo-screen state.; taken out as wrong
+    against the assembly: skipping it if a skip flag is set'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_803D24C

@@ -33,6 +33,9 @@ evidence:
 readable_c: cport/src/game/asm31_80E0F02.c
 open_questions:
 - The exact visual effect of each trail variant is not in the context.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''gathers
+  shuffled matching target panels'': this is not unconditional. Byte 1 of the Param1-selected table entry
+  dispatches to either battle_collectShuffledMatchingPanels or battle_pickRandomPanelXInRow.'
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:

@@ -1,7 +1,7 @@
 name: battleObject_runFadeOutAndDestroyPhase_80BFC28
 address: '0x080BFC28'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_runFadeOutAndDestroyPhase_80BFC28. Runs the current phase of a battle
   object that fades its sprite out and then destroys the object after a wait.'
 evidence:
@@ -29,6 +29,26 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BFC28|battleObject_runFadeOutAndDestroyPhase_80BFC28'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runFadeOutAndDestroyPhase_80BFC28
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 47 48; scn_w4b_r9_c111 1 2 47 48
+  predictions:
+  - when: '1'
+    then: calls(battleObject_fadeOutSpritePhase_80BFC44) + calls(objectWait30FramesThenDestroy) == 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_fadeOutSpritePhase_80BFC44) == (BattleObject(r5).CurPhase == 0)
+    round: 2
+  - when: '1'
+    then: calls(objectWait30FramesThenDestroy) == (BattleObject(r5).CurPhase == 4)
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - Whether the fade is always followed by the destroy step for every object that uses this action is not
@@ -44,5 +64,9 @@ changes:
   what: rename sub_80BFC28 -> battleObject_runFadeOutAndDestroyPhase_80BFC28
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BFC28

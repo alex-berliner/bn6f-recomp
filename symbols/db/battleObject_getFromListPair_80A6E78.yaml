@@ -3,9 +3,8 @@ address: '0x080A6E78'
 kind: function
 previous_names:
 - sub_80A6E78
-status: probable
-summary: Reads a 32-bit entry from a [r5, r6] base+offset battle-object linked-list node and returns it
-  in r0.
+status: confirmed
+summary: Reads the 32-bit word at r5+r6 and returns it in r0, changing no memory.
 interface: (r5 = linked-list node base, r6 = byte offset) -> r0 = *(u32*)(r5 + r6) ; no side effects
 details: "Two-instruction routine: `ldr r0, [r5, r6]` followed by `mov pc, lr`. The base pointer r5 and\n\
   \  the offset r6 are passed in by the callers (caller-saved in this leaf), and the function\n  performs\
@@ -15,7 +14,9 @@ details: "Two-instruction routine: `ldr r0, [r5, r6]` followed by `mov pc, lr`. 
   \ node) with r6 typically\n  0x10, 0x14, 0x1C, 0x20, 0x24, 0x30, 0x50, 0x58. The returned value is reused\
   \ as a\n  pointer (e.g. 0x080a65e4, 0x080a6600, 0x080a6602) by the next stage, matching the\n  `LinkedList.Next`/`RelatedObject*Ptr`\
   \ style 32-bit fields in the BattleObject struct.\n  Pure leaf; no flags are documented as set by `ldr`\
-  \ in the contract and callers keep all\n  caller-saved registers except r0.\n"
+  \ in the contract and callers keep all\n  caller-saved registers except r0.\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-25: battle-object linked-list node; base+offset node\
+  \ structure beyond the address r5+r6.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -38,6 +39,23 @@ evidence:
 
     '
   result: beastsp
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_getFromListPair_80A6E78
+  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r8 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == u32(r5 + r6)
+    round: 2
+  - when: '1'
+    then: stores() == 0
+    round: 2
 open_questions:
 - Exact meaning of the offset/value at each call site (which BattleObject field is being
 - read) — disambiguating which of the 11 named callers pass which offset would let a
@@ -54,3 +72,9 @@ changes:
   what: rename sub_80A6E78 -> battleObject_getFromListPair_80A6E78
   where: bn6f eb615ac5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Reads a 32-bit entry from a [r5, r6] base+offset battle-object linked-list node and returns
+    it in r0.'
+  where: recomp
+  tool: tools/func_claims.py promote

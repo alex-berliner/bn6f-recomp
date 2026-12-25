@@ -48,7 +48,7 @@ open_questions:
   not ''garbage on queue full''; on full queue r0 keeps the last scanned tag halfword. Also caller navicust_installSelectedPart
   fits a `req` purpose. Name `req_queueAddEntry` is okay but the summary''s ''four byte parameters'' and
   return semantics need tightening.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''Returns
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Returns
   the slot index in r0'' holds only when a free slot is found: if all 49 halfwords are nonzero, nothing
   is written and r0 holds the last slot''s halfword, not an index.'
 sources:

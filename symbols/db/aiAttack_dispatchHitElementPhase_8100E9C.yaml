@@ -1,7 +1,7 @@
 name: aiAttack_dispatchHitElementPhase_8100E9C
 address: '0x08100E9C'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_dispatchHitElementPhase_8100E9C. Attack phase dispatcher: reads the
   hit element byte from the attack variables, uses it as a byte offset into a four-entry table of phase
   handlers, and calls the matching handler.'
@@ -33,6 +33,28 @@ evidence:
     really selects the phase.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementPhase_8100E9C
+  result: 3 predictions held on every call that met their condition (22 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 2 39 40 50 51 67 68; beastsp_r2b 1 21 22 32 33 49 50; beastsp_r6 1 2 21 22 32 33
+    49 50
+  predictions:
+  - when: '1'
+    then: calls(ai_attackChargeTick) + calls(aiAttack_runDurationTimerThenExit_8100F38) + calls(aiAttack_windupCountdownTick_8100EC0)
+      + calls(sub_8100F0E) == 1
+    round: 2
+  - when: '1'
+    then: calls(aiAttack_windupCountdownTick_8100EC0) == (AIAttackVars(r7).HitElement == 0)
+    round: 2
+  - when: '1'
+    then: AIAttackVars(r7).HitElement in [0, 4, 8, 12]
+    round: 2
 open_questions:
 - The exact game-level meaning of each hit element index is not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -55,5 +77,9 @@ changes:
   what: rename sub_8100E9C -> aiAttack_dispatchHitElementPhase_8100E9C
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8100E9C

@@ -38,7 +38,7 @@ evidence:
 open_questions:
 - What sub_80C795C and sub_80C7980 do, and which object type uses this table. The table address alone
   does not give the purpose of states 0 and 1.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The handlers
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The handlers
   are not chosen for states 1 and 2. CurState is used unscaled as a byte offset into a word table, so
   sub_80C7980 (now battleObject_tickAttachedToParent_80C7980) runs for CurState 4 and battle_destroyUnlinkRelated2
   for CurState 8.'

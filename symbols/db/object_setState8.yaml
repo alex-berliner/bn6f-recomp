@@ -1,15 +1,22 @@
 name: object_setState8
 address: '0x080E5D3E'
 kind: function
-status: probable
-summary: Tiny helper that sets a battle object's state field to 8 (state 8, phase 0, not initialized).
+status: confirmed
+summary: Tiny helper that sets a battle object's state field (CurState) to 8.
 interface: (r0 = battle object pointer) -> r0 preserved?; no flags guaranteed
-details: It stores the constant 8 into the object's packed CurStateActionPhaseAndPhaseInitialized field
+details: 'It stores the constant 8 into the object''s packed CurStateActionPhaseAndPhaseInitialized field
   at [r0+offset], then returns. Since the field packs current state, action phase, and phase-initialized
   flag, writing 8 selects state 8 with action phase 0 and the initialized flag cleared. It is a shared
   state-setter used by the AI attack handler ai_attackSpawnFrontPillarRegion (likely to move the enemy
   into the next state after spawning its pillar collision region) and by an unrelated caller sub_80BE1DC.
   The meaning of state 8 is not established from this function alone.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: phase 0 and not initialized,
+  as a clearing of nonzero values: both were never nonzero before a call, and only CurState was seen to
+  change.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -24,6 +31,31 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080E5D3E
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-010606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_setState8
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_bo_r9_1 1; scn_c11_2 1; scn_c11_7 1; scn_co_r11_own 1; scn_w4b_r9_c111 1
+  predictions:
+  - when: '1'
+    then: after(BattleObject(r0).CurState) == 8
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r0).CurPhase) == 0 and after(BattleObject(r0).CurAction) == 0
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r0).PhaseInitialized) == 0
+    round: 1
+  - when: '1'
+    then: out(r0) == r0
+    round: 1
+  - when: '1'
+    then: after(u32(r0 + 8)) == 8
+    round: 1
 open_questions:
 - what gameplay meaning state 8 has (needs the state-machine switch that consumes this field)
 - what sub_80BE1DC is and whether it confirms the state's semantics
@@ -38,5 +70,10 @@ changes:
   what: rename sub_80E5D3E -> object_setState8
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Tiny helper that sets a battle object''s state field to 8 (state 8, phase 0, not initialized).'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E5D3E

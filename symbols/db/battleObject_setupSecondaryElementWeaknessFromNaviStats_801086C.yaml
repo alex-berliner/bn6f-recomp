@@ -3,9 +3,10 @@ address: '0x0801086C'
 kind: function
 previous_names:
 - sub_801086C
-status: probable
-summary: Sets the battle object's secondary-element weakness using stat look-ups of the actor's and its
-  foe NaviStats.
+status: confirmed
+summary: 'Sets up the battle object''s elements using NaviStats look-ups: writes the object''s Element
+  from the first look-up, matching CollisionData PrimaryElement, and sets the secondary element weakness
+  through its helper; in CollisionData only the element fields change.'
 interface: '() -> void ; side effects: writes SecondaryElementWeakness and SecondaryElement on the actor''s
   CollisionData (r5->r0 via battle object lookup)'
 details: "Callee of several battle-object init/setup paths (e.g. playerObject_init_80172F0, sub_80144CA,\
@@ -17,7 +18,11 @@ details: "Callee of several battle-object init/setup paths (e.g. playerObject_in
   \ to battleObject_SetSecondaryElementWeakness_8019F9E which writes SecondaryElementWeakness / SecondaryElement\
   \ (offset 0x18/0x19) on the CollisionData.\n  r4/r5 are preserved/callee-saved; the function returns\
   \ 0 in r0 with no flags requirements.\n  All three callees are battle-element/elemental helpers. The\
-  \ two lookup tables encode element mapping per NaviStats combination.\n"
+  \ two lookup tables encode element mapping per NaviStats combination.\n\nThe summary before the check\
+  \ on recorded calls (2026-12-25): Sets the battle object's secondary-element weakness using stat look-ups\
+  \ of the actor's and its foe NaviStats.\n\nRead from the code, not shown by the recorded calls tested\
+  \ on 2026-12-25: writes SecondaryElement; source of SecondaryElementWeakness and SecondaryElement in\
+  \ NaviStats.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -42,6 +47,41 @@ evidence:
     '
   result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
     story4, story5, story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C
+  result: 7 predictions held on every call that met their condition (10 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 35; beastsp_r2b 7; beastsp_r6 3; scn_bx_dust 3; scn_n_r11_ai3 1; scn_nv_r2_dust2 1;
+    scn_r4_boss1 3; scn_w4b_bxa_dustf3 1; scn_w4b_r2_m7_idle 1; scn_w4b_r9_c122 1
+  predictions:
+  - when: '1'
+    then: only(CollisionData(BattleObject(r5).CollisionDataPtr), PrimaryElement, SecondaryElementWeakness,
+      SecondaryElement)
+    round: 2
+  - when: '1'
+    then: calls(battleObject_SetSecondaryElementWeakness_8019F9E) == 1
+    round: 2
+  - when: '1'
+    then: stores() <= 4
+    round: 2
+  - when: '1'
+    then: calls(GetBattleNaviStatsByte_AllianceFromBattleObject) >= 1
+    round: 2
+  - when: '1'
+    then: calls(battleObject_setElement_8019F8C) == 1 and after(BattleObject(r5).Element) == after(CollisionData(BattleObject(r5).CollisionDataPtr).PrimaryElement)
+    round: 2
+  - when: '1'
+    then: calls(GetBattleNaviStatsByte_AllianceFromBattleObject) >= 2
+    round: 2
+  - when: '1'
+    then: after(BattleObject(r5).Element) == (result(GetBattleNaviStatsByte_AllianceFromBattleObject,
+      0) & 0xFF)
+    round: 2
 open_questions:
 - Exact meaning of byte_80108B8 (element id) and byte_80108D1 (secondary-element bit pattern); whether
   the sub_8019F8C branch is unconditional or whether one byte is "Primary" vs the other for "Secondary".
@@ -58,3 +98,10 @@ changes:
   what: rename sub_801086C -> battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C
   where: bn6f 48692679
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Sets the battle object''s secondary-element weakness using stat look-ups of the actor''s
+    and its foe NaviStats.; taken out as wrong against the assembly: look-ups of the actor and its foe
+    (whose stats are read)'
+  where: recomp
+  tool: tools/func_claims.py promote

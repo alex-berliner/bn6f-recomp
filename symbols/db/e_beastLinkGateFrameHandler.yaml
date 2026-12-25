@@ -52,7 +52,7 @@ open_questions:
 - who sets r5 and what struct it points to (only byte +2 is confirmed as the step index)
 - exact meaning of the 0x1C return code and the semantics of eStruct203F7D8 vs eStruct200BC30
 - which scene/state invokes this, since no caller is known
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): "dispatches
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): "dispatches
   the current step handler and returns its result", with that result tested against 0x1C: after the step
   handler (bx r0), the code also calls menu_dispatchStateHandler, and it is that call''s r0 that is compared
   with 0x1C and returned when not equal. On the 0x1C path the two update calls follow, so r0 is not preserved

@@ -1,7 +1,7 @@
 name: comm_waitCrossNetReadyFallback
 address: '0x0802B9B8'
 kind: function
-status: probable
+status: confirmed
 summary: 'State handler for the link/cross-net battle wait: if the linked partner isn''t ready yet, transitions
   to a fallback state (0x18) with a screen fade.'
 interface: (r5 = task/state struct, fields +1 byte and +2 halfword) -> void; reads comm_checkCrossNetBattleReady_801E754
@@ -26,6 +26,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x0802B9B8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-003606'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check comm_waitCrossNetReadyFallback
+  result: 4 predictions held on every call that met their condition (10 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 9; scn_c12_1 1 9; scn_co_r11_own 1 9; scn_w4b_r9_c111 1 9; scn_w4b_r9_c121 1 9
+  predictions:
+  - when: result(comm_checkCrossNetBattleReady_801E754,0) == 0
+    then: after(u8(r5 + 1)) == 0x18
+    round: 1
+  - when: result(comm_checkCrossNetBattleReady_801E754,0) == 0
+    then: calls(SetScreenFade) == 1
+    round: 1
+  - when: result(comm_checkCrossNetBattleReady_801E754,0) != 0
+    then: calls(SetScreenFade) == 0 and (after(u8(r5 + 1)) != 0x18 or u8(r5 + 1) == 0x18)
+    round: 1
+  - when: '1'
+    then: calls(comm_checkCrossNetBattleReady_801E754) == 1
+    round: 1
 open_questions:
 - Which caller passes r5 and what the struct at r5+1/r5+2 is exactly (task state machine layout), and
   what fade mode 0x10 vs state 0x18 mean in that context
@@ -40,5 +62,9 @@ changes:
   what: rename sub_802B9B8 -> comm_waitCrossNetReadyFallback
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_802B9B8

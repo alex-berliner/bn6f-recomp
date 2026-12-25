@@ -3,10 +3,10 @@ address: '0x0809D730'
 kind: function
 previous_names:
 - sub_809D730
-status: probable
-summary: 'Overworld player per-frame move handler: if the countdown has not finished, integrates the cached
-  X/Y velocities into the player''s coordinates and marks the per-tick state as 2; otherwise snaps the
-  player onto the precomputed target X/Y/Z.'
+status: confirmed
+summary: 'Overworld player per-frame move handler: calls the countdown helper, then either adds the cached
+  X/Y velocities to the player''s coordinates and sets StepIncrement to 2, or snaps the player onto the
+  stored target X/Y/Z.'
 interface: '(r5 = OWPlayerObject*) -> ; side effects: writes Unk_38/Unk_3c delta into X/Y (and sets Unk_13
   = 2), or copies NextX/Y/Z into X/Y/Z of the OW player object'
 details: "- Single caller chain in the snapshots returns lr=0x0809d650, which sits inside the player tick\
@@ -48,6 +48,37 @@ evidence:
     '
   result: battles1, battles2, beastsp, fuzz, maps, menus2, menus3, story1, story2, story3, story4, story5,
     story6, story7, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check owPlayer_ApplyKnockbackOrSnapToTarget_809D730
+  result: 5 predictions held on every call that met their condition (11 different calls from 10 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1816; beastsp_r2b 976; beastsp_r6 3079; beastsp_r8 3257; scn_n_r11_ai3 1; scn_vm_1
+    1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_unl 1 914; story8 187
+  predictions:
+  - when: '1'
+    then: calls(owPlayer_TickCountdownOrWait_809DDCC) >= 1
+    round: 2
+  - when: after(OWPlayerObject(r5).Y) != OWPlayerObject(r5).NextY
+    then: after(OWPlayerObject(r5).Y) == (OWPlayerObject(r5).Y + OWPlayerObject(r5).VelocityY) & 0xFFFFFFFF
+      and after(OWPlayerObject(r5).X) == (OWPlayerObject(r5).X + OWPlayerObject(r5).Unk_38) & 0xFFFFFFFF
+    round: 2
+  - when: after(OWPlayerObject(r5).Y) != OWPlayerObject(r5).NextY
+    then: after(OWPlayerObject(r5).StepIncrement) == 2
+    round: 2
+  - when: changed(OWPlayerObject(r5).StepIncrement)
+    then: after(OWPlayerObject(r5).StepIncrement) == 2 and after(OWPlayerObject(r5).Y) == (OWPlayerObject(r5).Y
+      + OWPlayerObject(r5).VelocityY) & 0xFFFFFFFF
+    round: 2
+  - when: after(OWPlayerObject(r5).Y) != (OWPlayerObject(r5).Y + OWPlayerObject(r5).VelocityY) & 0xFFFFFFFF
+      or after(OWPlayerObject(r5).X) != (OWPlayerObject(r5).X + OWPlayerObject(r5).Unk_38) & 0xFFFFFFFF
+    then: after(OWPlayerObject(r5).X) == OWPlayerObject(r5).NextX and after(OWPlayerObject(r5).Y) == OWPlayerObject(r5).NextY
+      and after(OWPlayerObject(r5).Z) == OWPlayerObject(r5).PreviousZ
+    round: 2
 open_questions:
 - The semantics of "non-zero return = apply delta, zero return = snap to target" (rather than the reverse)
   is unusual; it might actually be that `owPlayer_TickCountdownOrWait_809DDCC` reports 1 while waiting
@@ -67,3 +98,11 @@ changes:
   what: rename sub_809D730 -> owPlayer_ApplyKnockbackOrSnapToTarget_809D730
   where: bn6f 57429803
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Overworld player per-frame move handler: if the countdown has not finished, integrates
+    the cached X/Y velocities into the player''s coordinates and marks the per-tick state as 2; otherwise
+    snaps the player onto the precomputed target X/Y/Z.; taken out as wrong against the assembly: if the
+    countdown has not finished (the countdown result is never tied to which branch runs)'
+  where: recomp
+  tool: tools/func_claims.py promote

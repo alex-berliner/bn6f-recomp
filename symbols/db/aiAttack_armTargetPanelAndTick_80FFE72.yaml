@@ -1,7 +1,7 @@
 name: aiAttack_armTargetPanelAndTick_80FFE72
 address: '0x080FFE72'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_armTargetPanelAndTick_80FFE72. Arms an AI attack on the first pass by
   picking a target panel, then counts down its timer and highlights the target on later passes.'
 evidence:
@@ -30,6 +30,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFE72|aiAttack_armTargetPanelAndTick_80FFE72'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_armTargetPanelAndTick_80FFE72
+  result: 5 predictions held on every call that met their condition (19 different calls from 4 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r2a 1 2 5; beastsp_r2b 1 2 3 5 6 29 56 81; beastsp_r3 3 6 26 50; beastsp_r4 1 2 5 50
+  predictions:
+  - when: calls(battle_getPanelBehindScanHit) > 0
+    then: AIAttackVars(r7).AttackElement == 0 and after(AIAttackVars(r7).AttackElement) != 0
+    round: 2
+  - when: calls(battle_getPanelBehindScanHit) > 0
+    then: after(AIAttackVars(r7).TargetPanelX) == (result(battle_getPanelBehindScanHit, 0) & 0xFF)
+    round: 2
+  - when: changed(AIAttackVars(r7).TargetPanelX)
+    then: calls(battle_getPanelBehindScanHit) > 0
+    round: 2
+  - when: calls(ai_highlightTargetPanel) > 0
+    then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) % 65536
+    round: 2
+  - when: calls(ai_highlightTargetPanel) > 0
+    then: calls(object_highlightPanel) + calls(object_highlightPanelRegion) > 0 and unchanged(AIAttackVars(r7).TargetPanelX,
+      AIAttackVars(r7).TargetPanelY)
+    round: 2
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
 - The exact meaning of the counter time value 0x12 and of the step timer and charge cycle fields is not
@@ -45,5 +72,9 @@ changes:
   what: rename sub_80FFE72 -> aiAttack_armTargetPanelAndTick_80FFE72
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FFE72

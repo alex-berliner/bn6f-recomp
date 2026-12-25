@@ -1,7 +1,7 @@
 name: battle_spawnLinkedType4Object
 address: '0x080EA438'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns a battle object of type id 0x90 linked to a source object, copying its team and panel
   position.
 interface: (r0-r3 = spawn params from caller, r0 forced to 0x90; r5 = source battle object) -> r0 = new
@@ -26,6 +26,32 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080EA438
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnLinkedType4Object
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_bl_tom 1; scn_nc_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1; scn_w4b_bxa_tom 1
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType4) == 1 and arg(object_spawnType4,0) == 0x90
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == BattleObject(r5).PanelX and after(BattleObject(out(r0)).PanelY)
+      == BattleObject(r5).PanelY
+    round: 1
+  - when: '1'
+    then: out(Z) == (out(r0) == 0)
+    round: 1
 open_questions:
 - what type-4 object id 0x90 is in game terms (needs initializer/caller sub_80151D4 context)
 - what the remaining spawn parameters (r1-r3) are and how the caller fills them
@@ -41,5 +67,9 @@ changes:
   what: rename sub_80EA438 -> battle_spawnLinkedType4Object
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80EA438

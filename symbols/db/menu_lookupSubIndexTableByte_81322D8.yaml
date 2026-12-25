@@ -1,7 +1,7 @@
 name: menu_lookupSubIndexTableByte_81322D8
 address: '0x081322D8'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: menu_lookupSubIndexTableByte_81322D8. Reads the byte at +0x12 of the object in
   r5, uses it as an index into the 4-entry constant byte table byte_81322E4 (0x28, 0x2C, 0x30, 0x00),
   and returns the selected entry in r0 and the table address in r1.'
@@ -110,6 +110,29 @@ evidence:
     with a small menu-side table lookup. The caller does not prove the purpose of the table.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check menu_lookupSubIndexTableByte_81322D8
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: menus3 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == u8(0x81322E4 + u8(r5+0x12))
+    round: 1
+  - when: '1'
+    then: out(r1) == 0x81322E4
+    round: 1
+  - when: '1'
+    then: u8(0x81322E4) == 0x28 and u8(0x81322E5) == 0x2C and u8(0x81322E6) == 0x30 and u8(0x81322E7)
+      == 0
+    round: 1
+  - when: u8(r5 + 0x12) < 4
+    then: out(r0) in [0x28, 0x2C, 0x30, 0]
+    round: 1
 changes:
 - date: '2026-10-11'
   what: readable C replacement in cport/src/game/asm36.c
@@ -135,6 +158,10 @@ changes:
   what: rename sub_81322D8 -> menu_lookupSubIndexTableByte_81322D8
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm36.c
 coverage:
 - menus3

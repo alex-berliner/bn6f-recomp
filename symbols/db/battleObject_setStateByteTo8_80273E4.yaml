@@ -1,12 +1,18 @@
 name: battleObject_setStateByteTo8_80273E4
 address: '0x080273E4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_setStateByteTo8_80273E4. Stores the constant 8 into the byte pointed
-  to by r5 and leaves 8 in r0. The byte is probably a mode or state byte.'
+  to by r5 and leaves 8 in r0.'
 interface: u8 setByteTo8(void *stateByte) — takes r5 = pointer to a byte; stores 8 there, returns r0 =
   8 with NZ flags set from it; does not touch r5's caller value.
-details: A two-instruction setter plus return. The only observable effect is `strb
+details: 'A two-instruction setter plus return. The only observable effect is `strb
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: The byte is probably a mode
+  or state byte.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -71,6 +77,28 @@ evidence:
     supports reading the byte at r5 as a state or mode byte, though the byte's exact role is inferred.
   refs:
   - cport/src/game/asm03_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_setStateByteTo8_80273E4
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; menus2 1 2
+  predictions:
+  - when: '1'
+    then: after(u8(r5)) == 8
+    round: 1
+  - when: '1'
+    then: stores() == (1 if u8(r5) != 8 else 0)
+    round: 1
+  - when: '1'
+    then: out(r0) == 8 and out(Z) == 0 and out(N) == 0
+    round: 1
+  - when: '1'
+    then: out(r5) == r5
+    round: 1
 changes:
 - date: '2026-10-08'
   what: readable C replacement in cport/src/game/leaves_farm_3.c
@@ -101,6 +129,12 @@ changes:
   what: rename sub_80273E4 -> battleObject_setStateByteTo8_80273E4
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_setStateByteTo8_80273E4. Stores the constant 8 into the byte
+    pointed to by r5 and leaves 8 in r0. The byte is probably a mode or state byte.'
+  where: recomp
+  tool: tools/func_claims.py promote
 readable_c: cport/src/game/asm03_0.c
 coverage:
 - battlesweep

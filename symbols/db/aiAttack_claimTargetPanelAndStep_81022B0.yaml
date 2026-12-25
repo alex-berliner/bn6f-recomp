@@ -43,7 +43,7 @@ evidence:
 open_questions:
 - The identity of the panel chooser callback is not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''When
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''When
   the object can move, it reserves the panel, then runs the phase-out and move step update'': this also
   requires the PanelChooseCallback to return nonzero in r0. If it returns 0, nothing is reserved; AttackSucceeded
   is cleared and the attack state is exited.'

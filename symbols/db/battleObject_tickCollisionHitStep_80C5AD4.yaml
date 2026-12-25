@@ -1,10 +1,20 @@
 name: battleObject_tickCollisionHitStep_80C5AD4
 address: '0x080C5AD4'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_tickCollisionHitStep_80C5AD4. Per-frame step for a battle object
-  that has been hit: removes its collision data, spawns the hit effect, checks the panel flags, counts
-  down a timer and sends the object to the destroy state when it runs out.'
+status: confirmed
+summary: 'Proposed name: battleObject_tickCollisionHitStep_80C5AD4. Per-frame step for a battle object''s
+  attack: presents and removes its collision data and spawns the hit effect. It then either clears its
+  collision region and goes to the destroy state at once, or checks the panel flags, advances the timed
+  animation stages and counts down its timer.'
+details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickCollisionHitStep_80C5AD4.
+  Per-frame step for a battle object that has been hit: removes its collision data, spawns the hit effect,
+  checks the panel flags, counts down a timer and sends the object to the destroy state when it runs out.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: going to the destroy state
+  when the timer runs out.
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-11'
@@ -36,6 +46,32 @@ evidence:
     collision state for an object that is in a collision.
   refs:
   - cport/src/game/asm31.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_tickCollisionHitStep_80C5AD4
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2 17 18; beastsp_r6 1 2 124 125
+  predictions:
+  - when: '1'
+    then: calls(object_presentCollisionData) == 1 and calls(object_removeCollisionData) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_spawnCollisionEffect) == 1
+    round: 2
+  - when: calls(object_clearCollisionRegion) > 0
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
+  - when: calls(battleObject_advanceTimedAnimStage_80C5B40) > 0
+    then: calls(object_getPanelParameters) >= 1
+    round: 2
+  - when: calls(battleObject_advanceTimedAnimStage_80C5B40) > 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurState)
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact meaning of the 0x1000 and 0x3800000 panel parameter bits and of the timer value 3 is not confirmed
@@ -51,5 +87,12 @@ changes:
   what: rename sub_80C5AD4 -> battleObject_tickCollisionHitStep_80C5AD4
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_tickCollisionHitStep_80C5AD4. Per-frame step for a battle
+    object that has been hit: removes its collision data, spawns the hit effect, checks the panel flags,
+    counts down a timer and sends the object to the destroy state when it runs out.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C5AD4

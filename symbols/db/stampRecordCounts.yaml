@@ -47,7 +47,7 @@ open_questions:
   match. However, ''countDuplicateIds'' is misleading: pass 1 counts records per ID, but the value written
   at +0x14 is keyed on the +0x14 field, not the +0 field — so a single tally can be read by many records.
   A name like ''tallyAndStampCounts'' or ''stampRecordCounts'' is more accurate.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The tally
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The tally
   is not over the halfword at +0x14: the counting loop reads the halfword at record offset 0 (ldrh r0,[r7]).
   Only the later stamping loop looks up the +0x14 halfword in that table and writes the matching count
   to +0x16.'

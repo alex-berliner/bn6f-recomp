@@ -1,7 +1,7 @@
 name: battleObject_initMovingAttack_80CB4D4
 address: '0x080CB4D4'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_initMovingAttack_80CB4D4. Sets up a moving attack object: loads
   its sprite and animation, sets its velocity and collision data, switches it to the update state, and
   plays a sound.'
@@ -30,6 +30,32 @@ evidence:
     hit effect, writes the update state into CurStateAction, and plays sound 0xA7.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initMovingAttack_80CB4D4
+  result: 5 predictions held on every call that met their condition (6 different calls from 5 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_2 1; scn_c11_6 1 2; scn_c12_2 1; scn_w4b_r9_c122 1; scn_x_r11_2 1
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) == 1 and calls(sprite_loadAnimationData) >= 1
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).XVelocity) != 0 or after(BattleObject(r5).YVelocity) != 0 or after(BattleObject(r5).ZVelocity)
+      != 0
+    round: 1
+  - when: '1'
+    then: calls(object_setupCollisionData) >= 1
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).CurState) == 4
+    round: 1
+  - when: '1'
+    then: calls(PlaySoundEffect) >= 1
+    round: 1
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
 - The readable C wrapper refers to this routine as init_moving_attack, which is a hint at the name but
@@ -45,5 +71,9 @@ changes:
   what: rename sub_80CB4D4 -> battleObject_initMovingAttack_80CB4D4
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80CB4D4

@@ -52,7 +52,7 @@ open_questions:
   means battle_resetEStructRecords runs when sub_813629C returns 0, not when it fails. The SOUND_CANT_JACK_IN
   cancel path at loc_813625A is reached both when sub_813629C returns nonzero (special error) AND when
   [r7+2] is zero (empty cell). Otherwise the code, name, and structure match.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The 0x2C
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The 0x2C
   outcome does not dispatch to one of two functions (''sub_813686C or sub_813677C''): it calls object_beastOutSetup
   and then battle_copyTrackedTagsToWorkBuffer_813677C, one after the other with no branch.'
 sources:

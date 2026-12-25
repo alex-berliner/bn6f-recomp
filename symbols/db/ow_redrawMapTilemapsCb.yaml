@@ -1,18 +1,24 @@
 name: ow_redrawMapTilemapsCb
 address: '0x08142D4C'
 kind: function
-status: probable
-summary: Register-saving trampoline (push r4-r7/lr, bl sub_80307D8, pop) used as a callback that triggers
-  sub_80307D8 to repaint both tilemap layers of the overworld map window centered on the camera.
+status: confirmed
+summary: Register-saving trampoline (preserves r4-r7) that calls sub_80307D8 once, returning its result,
+  to redraw the overworld map tilemap at the camera.
 interface: () -> r0 = result of sub_80307D8 (unknown); r4-r7 clobbered (saved/restored)
-details: The function does nothing itself except save r4-r7, call sub_80307D8, and return; the real work
-  happens in the callee, which repaints both tilemap layers of the map window centered on the camera's
-  current tile. The word eMapTilesState200be70 in the function's literal pool suggests the surrounding
+details: 'The function does nothing itself except save r4-r7, call sub_80307D8, and return; the real work
+  happens in the callee, which repaints both tilemap layers of the map window centered on the camera''s
+  current tile. The word eMapTilesState200be70 in the function''s literal pool suggests the surrounding
   module owns the map-tiles state that sub_80307D8 operates on, but this function never loads it. Given
-  the beastsp route context and the callee's known behavior, this looks like an event hook or scheduler
+  the beastsp route context and the callee''s known behavior, this looks like an event hook or scheduler
   callback invoked whenever the map needs refreshing (e.g. after a camera move or scene change). Its non-leaf
   wrapper form (saving registers it never uses) suggests it is called indirectly as a callback rather
   than as ordinary code.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: used as a callback; repaints
+  both tilemap layers; the map window''s extent.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -35,6 +41,26 @@ evidence:
     a name emphasizing the callback wrapper is more accurate than ''ow_redrawMapTilemaps'', which implies
     it performs the redraw itself.; run wf investigate investigate-20261018-212108; proposed by Hyper
     glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_redrawMapTilemapsCb
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2a 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(sub_80307D8) == 1
+    round: 2
+  - when: '1'
+    then: out(r0) == result(sub_80307D8, 0)
+    round: 2
+  - when: '1'
+    then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
+    round: 2
 coverage:
 - beastsp
 open_questions:
@@ -59,5 +85,11 @@ changes:
   what: rename sub_8142D4C -> ow_redrawMapTilemapsCb
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Register-saving trampoline (push r4-r7/lr, bl sub_80307D8, pop) used as a callback that
+    triggers sub_80307D8 to repaint both tilemap layers of the overworld map window centered on the camera.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8142D4C

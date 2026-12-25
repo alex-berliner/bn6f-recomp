@@ -1,7 +1,7 @@
 name: battle_getPlayerHpMod100
 address: '0x08010BF0'
 kind: function
-status: probable
+status: confirmed
 summary: Returns the current player's HP modulo 100 (low two digits).
 interface: (r0 = ?, r1 = alliance flag passed to battle_findPlayer) -> r0 = playerHP % 100; r1 = remainder
   clobbered
@@ -23,6 +23,25 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08010BF0
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-015108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_getPlayerHpMod100
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 2; scn_dc_5 1 2; scn_x_r11_2 1 2
+  predictions:
+  - when: result(battle_findPlayer, 0) != 0
+    then: out(r0) == BattleObject(result(battle_findPlayer, 0)).HP % 100
+    round: 1
+  - when: '1'
+    then: out(r0) < 100
+    round: 1
+  - when: '1'
+    then: calls(battle_findPlayer) == 1 and arg(battle_findPlayer, 0) == r1
+    round: 1
 open_questions:
 - No known callers, so the purpose of the mod-100 result (HP display? gauge?) is unconfirmed
 - What the original r0 argument means is unknown since it is discarded before battle_findPlayer is called
@@ -37,5 +56,9 @@ changes:
   what: rename sub_8010BF0 -> battle_getPlayerHpMod100
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8010BF0

@@ -37,7 +37,7 @@ evidence:
 open_questions:
 - The meaning of the panel flag masks used by object_checkPanelParameters is not given in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''calls
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''calls
   battle_spawnObject6dOnPanel ..., the first time for row 1'': each spawn happens only if object_checkPanelParameters
   returns nonzero for that row (beq skips it). If row 1 fails, the first spawn is for row 3, and there
   may be none'

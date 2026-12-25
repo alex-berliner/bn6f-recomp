@@ -1,10 +1,13 @@
 name: battle_resetS200F348StateAndDispatch_803FB28
 address: '0x0803FB28'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_resetS200F348StateAndDispatch_803FB28. Clears the 8-byte buffer at eS200F348
-  with ZeroFillByWord, then writes 0x14 to the main jumptable index byte reached through the toolkit pointer.
-  The C comment says this makes the game dispatch to cb_dispatchS200F348State_803FB3C.'
+  with ZeroFillByWord, then writes 0x14 to the main jumptable index byte reached through the toolkit pointer.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: this makes the game
+  dispatch to cb_dispatchS200F348State_803FB3C (C comment).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -61,6 +64,26 @@ evidence:
     setup sequence.
   refs:
   - cport/src/game/asm03_1_1.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_resetS200F348StateAndDispatch_803FB28
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_st_r11_ed 1; scn_w4p_cs5 1
+  predictions:
+  - when: '1'
+    then: after(u8(Toolkit.MainJumptableIndexPtr)) == 0x14
+    round: 1
+  - when: '1'
+    then: calls(ZeroFillByWord) == 1 and arg(ZeroFillByWord, 0) == eS200F348 and arg(ZeroFillByWord, 1)
+      == 8
+    round: 1
+  - when: '1'
+    then: after(u32(eS200F348)) == 0 and after(u32(eS200F348 + 4)) == 0
+    round: 1
 readable_c: cport/src/game/asm03_1_1.c
 open_questions:
 - The exact meaning of the S200F348 state block and the jumptable target 0x14 are not shown in the context.
@@ -83,5 +106,12 @@ changes:
   what: rename sub_803FB28 -> battle_resetS200F348StateAndDispatch_803FB28
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_resetS200F348StateAndDispatch_803FB28. Clears the 8-byte buffer
+    at eS200F348 with ZeroFillByWord, then writes 0x14 to the main jumptable index byte reached through
+    the toolkit pointer. The C comment says this makes the game dispatch to cb_dispatchS200F348State_803FB3C.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_803FB28

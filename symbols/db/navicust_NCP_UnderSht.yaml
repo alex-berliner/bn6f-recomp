@@ -1,14 +1,14 @@
 name: navicust_NCP_UnderSht
 address: '0x0813C908'
 kind: function
-status: probable
-summary: Sets the under-shirt byte in the stat record of the PET's currently selected navi to 1 while the Under
-  Shirt NaviCust program is active.
+status: confirmed
+summary: Sets the under-shirt byte in the stat record of the PET's currently selected navi to 1 while
+  the Under Shirt NaviCust program is active.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function is identical in shape to navicust_NCP_AirShoes. It passes navi index 0, the constant oNaviStats_UnderShirt,
-    and the value 1 to SetCurPETNaviStatsByte.
+  detail: The function is identical in shape to navicust_NCP_AirShoes. It passes navi index 0, the constant
+    oNaviStats_UnderShirt, and the value 1 to SetCurPETNaviStatsByte.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
@@ -21,13 +21,30 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The readable C in the context describes it as a thin adapter that sets the under-shirt stat byte and returns,
-    which agrees with the assembly.
+  detail: The readable C in the context describes it as a thin adapter that sets the under-shirt stat
+    byte and returns, which agrees with the assembly.
   refs:
   - cport/src/game/asm37_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_NCP_UnderSht
+  result: 2 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r1 1; scn_w4b_bxa_dustf3 1; scn_w4m_bc 1; scn_w4p_cs5 1
+  predictions:
+  - when: '1'
+    then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x1D)) == 1
+    round: 1
+  - when: '1'
+    then: stores() <= 1
+    round: 1
 readable_c: cport/src/game/asm37_0.c
 open_questions:
-- The game effect of the under-shirt stat byte is not in the context. The code does not show what reads it.
+- The game effect of the under-shirt stat byte is not in the context. The code does not show what reads
+  it.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -35,3 +52,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

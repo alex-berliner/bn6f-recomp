@@ -1,42 +1,76 @@
 name: sub_81388EE
 address: '0x081388EE'
 kind: function
-status: probable
-summary: 'Proposed name: bg_call3005ebaWithByteCIndex_81388EE. Takes the byte at r5+0xC, adds 0xA0, keeps the low
-  8 bits and divides by 8, then calls call_sub_3005EBA with r0=0, r1=that value, r2=1, r3=0xD300, r4=0x20 and r5=2.'
+status: confirmed
+summary: 'Proposed name: bg_call3005ebaWithByteCIndex_81388EE. Takes the byte at r5+0xC, adds 0xA0, keeps
+  the low 8 bits and divides by 8, then calls call_sub_3005EBA with r0=0, r1=that value, r2=1, r3=0xD300,
+  r4=0x20 and r5=2.'
+details: 'Earlier reading by a model, judged not quite right: Redraws one background tile strip by calling
+  the shared BG tile drawing routine with fixed tile parameters'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: game_stepBgScrollYWithTimer_81385BC redraws a tile strip every 64 frames while it scrolls the background,
-    and this routine is the redraw step it uses.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81388EE|game_redrawBgTileStrip_81388EE' bn6f | grep
-    -v '// symdb:'
+  detail: game_stepBgScrollYWithTimer_81385BC redraws a tile strip every 64 frames while it scrolls the
+    background, and this routine is the redraw step it uses.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81388EE|game_redrawBgTileStrip_81388EE'
+    bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine passes a computed index, a fixed 0xd300 value, a size of 0x20 and a value of 2 to call_sub_3005EBA.
-    The callee's description says many BG tile drawing routines use it, which matches a strip draw.
+  detail: The routine passes a computed index, a fixed 0xd300 value, a size of 0x20 and a value of 2 to
+    call_sub_3005EBA. The callee's description says many BG tile drawing routines use it, which matches
+    a strip draw.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r1,[r5,#0xc]; add r1,#0xa0; lsl #0x18; lsr #0x1b. r0, r2, r3, r4 and r5 are set to constants before
-    bl call_sub_3005EBA. r4 and r5 are restored by the pop. The only listed caller is game_stepBgScrollYWithTimer_81385BC,
+  detail: 'ldrb r1,[r5,#0xc]; add r1,#0xa0; lsl #0x18; lsr #0x1b. r0, r2, r3, r4 and r5 are set to constants
+    before bl call_sub_3005EBA. r4 and r5 are restored by the pop. The only listed caller is game_stepBgScrollYWithTimer_81385BC,
     a background scroll step.'
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The ldrb, add #0xa0, lsl #24 and lsr #27 sequence gives a value from 0 to 31. The other arguments are
-    the constants listed, and r4 and r5 are restored on return.'
+  detail: 'The ldrb, add #0xa0, lsl #24 and lsr #27 sequence gives a value from 0 to 31. The other arguments
+    are the constants listed, and r4 and r5 are restored on return.'
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81388EE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller scrolls a background and redraws a tile strip every 64 frames. call_sub_3005EBA is described
-    as a pass-through used by many BG tile drawing routines, so the exact drawing effect is not shown here.
+  detail: The caller scrolls a background and redraws a tile strip every 64 frames. call_sub_3005EBA is
+    described as a pass-through used by many BG tile drawing routines, so the exact drawing effect is
+    not shown here.
   refs:
   - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_81388EE
+  result: 6 predictions held on every call that met their condition (3 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r11 1 2; beastsp_r2b 1
+  predictions:
+  - when: '1'
+    then: calls(call_sub_3005EBA) >= 1 and arg(call_sub_3005EBA, 1) == ((u8(r5 + 0xC) + 0xA0) & 0xFF)
+      // 8
+    round: 1
+  - when: '1'
+    then: arg(call_sub_3005EBA, 0) == 0
+    round: 1
+  - when: '1'
+    then: arg(call_sub_3005EBA, 2) == 1
+    round: 1
+  - when: '1'
+    then: arg(call_sub_3005EBA, 3) == 0xD300
+    round: 1
+  - when: '1'
+    then: arg(call_sub_3005EBA, 4) == 0x20
+    round: 1
+  - when: '1'
+    then: arg(call_sub_3005EBA, 5) == 2
+    round: 1
 open_questions:
 - The context does not show what sub_3005EBA does with these arguments, or what the byte at r5+0xC holds.
 sources:
@@ -58,5 +92,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Redraws one background tile strip by calling the shared
-  BG tile drawing routine with fixed tile parameters'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

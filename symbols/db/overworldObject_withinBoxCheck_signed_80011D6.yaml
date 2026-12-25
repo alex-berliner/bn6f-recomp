@@ -52,7 +52,7 @@ open_questions:
 - Why r3 is a Y1 in the captured calls but the function never tests it against r4 itself — it only feeds
   the subtraction. Looks like a coincidental extra argument; could also be intended for an implicit Z
   compare the caller folded in.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The boundary
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The boundary
   is not symmetric. Each axis passes only if (r0 - r2 + r4), taken unsigned, is below 2*r4 (and likewise
   for Y), so -r4 <= d < r4 with d = r0 - r2 or r1 - r3. A point exactly r4 away with d = +r4 is not farther
   than the half-extent, yet returns 0.'

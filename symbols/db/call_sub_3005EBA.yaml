@@ -1,21 +1,30 @@
 name: call_sub_3005EBA
 address: '0x080018D0'
 kind: function
-status: probable
-summary: Pass-through hop that saves r6, r7 and the return address, calls sub_3005EBA with the caller's registers
-  unchanged, then restores them and returns. Many BG tile drawing routines use it to reach that target.
+status: confirmed
+summary: Pass-through hop that saves r6, r7 and the return address, calls sub_3005EBA with the caller's
+  r0 to r5 passed through, then restores r6 and r7 and returns.
+details: 'The summary before the check on recorded calls (2026-12-25): Pass-through hop that saves r6,
+  r7 and the return address, calls sub_3005EBA with the caller''s registers unchanged, then restores them
+  and returns. Many BG tile drawing routines use it to reach that target.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Many BG tile drawing routines
+  use it to reach that target.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The body is push {r6,r7,lr}, load of sub_3005EBA+1 into r7, mov lr,pc, bx r7, then pop {r6,r7,pc}. It
-    does no work of its own beyond the call and the register save and restore.
+  detail: The body is push {r6,r7,lr}, load of sub_3005EBA+1 into r7, mov lr,pc, bx r7, then pop {r6,r7,pc}.
+    It does no work of its own beyond the call and the register save and restore.
   refs:
   - cport/src/game/asm00_0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'The 62 callers are almost all battle and overworld BG drawing routines: timer tiles, the gauge strip,
-    turn-order arrows, chip name and damage text, tile patches and the BG counter. The wrapper therefore sits on
-    the BG drawing path.'
+  detail: 'The 62 callers are almost all battle and overworld BG drawing routines: timer tiles, the gauge
+    strip, turn-order arrows, chip name and damage text, tile patches and the BG counter. The wrapper
+    therefore sits on the BG drawing path.'
   refs:
   - cport/src/game/asm00_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'call_sub_3005EBA' bn6f | grep -v '// symdb:'
@@ -23,14 +32,38 @@ evidence:
     and 6 more'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed callee is sub_3005EBA, which has no description. Its own purpose is not shown here, so
-    the target's role is inferred only from the callers.
+  detail: The only listed callee is sub_3005EBA, which has no description. Its own purpose is not shown
+    here, so the target's role is inferred only from the callers.
   refs:
   - cport/src/game/asm00_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check call_sub_3005EBA
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 94770; scn_n_r11_ai3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
+  predictions:
+  - when: '1'
+    then: calls(sub_3005EBA) == 1
+    round: 2
+  - when: '1'
+    then: arg(sub_3005EBA, 0) == r0 and arg(sub_3005EBA, 1) == r1 and arg(sub_3005EBA, 2) == r2 and arg(sub_3005EBA,
+      3) == r3
+    round: 2
+  - when: '1'
+    then: arg(sub_3005EBA, 4) == r4 and arg(sub_3005EBA, 5) == r5
+    round: 2
+  - when: '1'
+    then: out(r6) == r6 and out(r7) == r7
+    round: 2
 readable_c: cport/src/game/asm00_0.c
 open_questions:
-- What sub_3005EBA actually does. The callers suggest a shared BG or tile drawing helper, but its body is not in
-  this context.
+- What sub_3005EBA actually does. The callers suggest a shared BG or tile drawing helper, but its body
+  is not in this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -38,3 +71,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f a6934fdd
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Pass-through hop that saves r6, r7 and the return address, calls sub_3005EBA with the
+    caller''s registers unchanged, then restores them and returns. Many BG tile drawing routines use it
+    to reach that target.'
+  where: recomp
+  tool: tools/func_claims.py promote

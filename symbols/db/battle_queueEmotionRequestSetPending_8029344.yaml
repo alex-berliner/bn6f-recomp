@@ -1,9 +1,14 @@
 name: battle_queueEmotionRequestSetPending_8029344
 address: '0x08029344'
 kind: function
-status: probable
-summary: 'Proposed name: battle_queueEmotionRequestSetPending_8029344. Picks an emotion request code from
-  the actor''s emotion, stores it with the navi stat, and sets the request-pending byte.'
+status: confirmed
+summary: 'Proposed name: battle_queueEmotionRequestSetPending_8029344. Reads the actor''s emotion and
+  a navi stat, stores a request that includes the navi stat value through storeRequestBytes, and sets
+  the request-pending byte at byte_20349B0.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: Picks an emotion request
+  code from the actor''s emotion (how the code depends on the emotion).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -29,6 +34,34 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029344|battle_queueEmotionRequestSetPending_8029344'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_queueEmotionRequestSetPending_8029344
+  result: 5 predictions held on every call that met their condition (10 different calls from 9 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1 13; beastsp_r4 2; beastsp_r5 1; beastsp_r6 1; scn_bl_tom 1; scn_nc_1
+    2; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1
+  predictions:
+  - when: '1'
+    then: calls(battle_getActorEmotion_802A564) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_getNaviStatWithBonusSaturated) >= 1
+    round: 2
+  - when: '1'
+    then: calls(storeRequestBytes_8015952) == 1
+    round: 2
+  - when: '1'
+    then: result(battle_getNaviStatWithBonusSaturated, 0) in [arg(storeRequestBytes_8015952, 0), arg(storeRequestBytes_8015952,
+      1), arg(storeRequestBytes_8015952, 2), arg(storeRequestBytes_8015952, 3)]
+    round: 2
+  - when: '1'
+    then: after(u8(byte_20349B0)) != 0
+    round: 2
 readable_c: cport/src/game/asm03_0.c
 open_questions:
 - The meaning of the request codes and the byte at 0x20349B0 are not given in the context.
@@ -43,5 +76,11 @@ changes:
   what: rename sub_8029344 -> battle_queueEmotionRequestSetPending_8029344
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_queueEmotionRequestSetPending_8029344. Picks an emotion request
+    code from the actor''s emotion, stores it with the navi stat, and sets the request-pending byte.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8029344

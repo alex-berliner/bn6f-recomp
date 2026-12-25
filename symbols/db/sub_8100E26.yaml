@@ -50,7 +50,7 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The context does not name the steps that HitElement values 8 and 0xC select.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''On
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''On
   a nonzero result, sets that byte to 4'': the byte is set to 4 on every first entry, before ai_attackFirstFrontPanel
   is called, whatever it returns. Only the StepTimer load depends on a nonzero result.'
 sources:

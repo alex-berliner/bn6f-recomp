@@ -1,9 +1,14 @@
 name: chatbox_pollButtonsRunObjectScript_8081898
 address: '0x08081898'
 kind: function
-status: probable
-summary: 'Proposed name: chatbox_pollButtonsRunObjectScript_8081898. Polls the buttons while the chatbox
-  is free; R closes the box, and any other button runs the object''s chat script.'
+status: confirmed
+summary: 'Proposed name: chatbox_pollButtonsRunObjectScript_8081898. Polls the buttons and, when the chatbox
+  mask check returns zero, runs a chat script on a press of any button other than R; R does not run the
+  script.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: while the chatbox
+  is free (the busy case is not tested); the object''s script (which script is run).
+
+  '
 evidence:
 - method: readable-c
   date: '2026-12-09'
@@ -30,6 +35,33 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8081898|chatbox_pollButtonsRunObjectScript_8081898'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check chatbox_pollButtonsRunObjectScript_8081898
+  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 3 43; menus2 2 1651 1707
+  predictions:
+  - when: Joypad.Pressed & 0x100
+    then: calls(chatbox_runScript) == 0
+    round: 1
+  - when: calls(chatbox_runScript) > 0
+    then: (Joypad.Pressed & ~0x100) != 0
+    round: 1
+  - when: calls(chatbox_runScript) > 0
+    then: calls(chatbox_mask_eFlags2009F38) >= 1
+    round: 1
+  - when: (Joypad.Pressed & 0x100) != 0 and calls(chatbox_mask_eFlags2009F38) == 1 and result(chatbox_mask_eFlags2009F38,
+      0) == 0
+    then: calls(chatbox_8040818) == 1 or after(Chatbox.Visible) == 0
+    round: 1
+  - when: Joypad.Pressed != 0 and (Joypad.Pressed & 0x100) == 0 and calls(chatbox_mask_eFlags2009F38)
+      == 1 and result(chatbox_mask_eFlags2009F38, 0) == 0
+    then: calls(chatbox_runScript) == 1
+    round: 1
 readable_c: cport/src/game/dat21.c
 open_questions:
 - What script id 7 does for the object, and whether the Z flag return is consumed by the caller as a close
@@ -45,5 +77,12 @@ changes:
   what: rename sub_8081898 -> chatbox_pollButtonsRunObjectScript_8081898
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: chatbox_pollButtonsRunObjectScript_8081898. Polls the buttons while the
+    chatbox is free; R closes the box, and any other button runs the object''s chat script.; taken out
+    as wrong against the assembly: R closes the box'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8081898

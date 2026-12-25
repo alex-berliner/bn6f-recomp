@@ -1,7 +1,7 @@
 name: battleObject_dispatchTimeFreezeAction_80E6778
 address: '0x080E6778'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_dispatchTimeFreezeAction_80E6778. Runs the step handler for the
   time freeze object''s current action in the guardian summon sequence, choosing among screen dim, chip
   name, guardian spawn and screen undim by its action offset.'
@@ -38,6 +38,33 @@ evidence:
     and end handlers as the 0x50 variant, which fits the name's time freeze part.
   refs:
   - cport/src/game/asm31_80E0F02.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_dispatchTimeFreezeAction_80E6778
+  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: scn_c11_5 1 2 18 78 79 109; scn_pa_r9_3 1 2 18 19 78 108
+  predictions:
+  - when: '1'
+    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(battle_spawnGuardianAheadUpdate)
+      + calls(object_undimScreen) == 1
+    round: 2
+  - when: '1'
+    then: calls(object_dimScreen) == (BattleObject(r5).CurAction == 0)
+    round: 2
+  - when: '1'
+    then: calls(object_drawChipName) == (BattleObject(r5).CurAction == 4)
+    round: 2
+  - when: '1'
+    then: calls(battle_spawnGuardianAheadUpdate) == (BattleObject(r5).CurAction == 8)
+    round: 2
+  - when: '1'
+    then: calls(object_undimScreen) == (BattleObject(r5).CurAction == 12)
+    round: 2
 open_questions:
 - The exact order of the table entries relative to the action numbers is not confirmed beyond what the
   table shows.
@@ -61,5 +88,9 @@ changes:
   what: rename sub_80E6778 -> battleObject_dispatchTimeFreezeAction_80E6778
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E6778

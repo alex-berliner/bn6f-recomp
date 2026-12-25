@@ -1,18 +1,24 @@
 name: battle_stateWaitThenDestroy
 address: '0x080C87B8'
 kind: function
-status: probable
+status: confirmed
 summary: Battle-object state handler that waits 30 frames, then removes the object's collision region
-  and destroys it.
+  and moves it on to its destroy state.
 interface: (r0 = unused/discard, r5 = battle object pointer) -> void; flags from tst/subs not meaningful
   to callers
-details: This is a per-object state/phase update routine reading r5 as a battle object. On entry with
+details: 'This is a per-object state/phase update routine reading r5 as a battle object. On entry with
   CurPhase == 0 it sets CurPhase = 4 and loads the Timer with 0x1E (30 frames), so it acts as a one-shot
   initialization of a timed wait. On subsequent calls it decrements Timer each frame; while Timer > 0
   it returns. When the timer expires it calls object_clearCollisionRegion to drop the object out of its
   collision region (so it stops interacting/hittable), then writes CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized,
   moving the object into the destroy state. The odd calling convention (object in r5, r0 ignored) suggests
-  it's part of a jump-table of state handlers where r5 is the shared object pointer.
+  it''s part of a jump-table of state handlers where r5 is the shared object pointer.
+
+
+  The summary before the check on recorded calls (2026-12-25): Battle-object state handler that waits
+  30 frames, then removes the object''s collision region and destroys it.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -26,6 +32,30 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C87B8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_stateWaitThenDestroy
+  result: 4 predictions held on every call that met their condition (18 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 4 87 88; beastsp_r2b 1 2 3 4 61 62; beastsp_r6 1 2 3 4 61 62
+  predictions:
+  - when: BattleObject(r5).CurPhase == 0
+    then: after(BattleObject(r5).Timer) in [29, 30] and after(BattleObject(r5).CurPhase) != 0
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_clearCollisionRegion)
+      == 0 and unchanged(BattleObject(r5).CurState)
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: calls(object_clearCollisionRegion) == 1
+    round: 2
+  - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
+    then: after(BattleObject(r5).CurState) == 8
+    round: 2
 coverage:
 - battlesweep
 - beastsp
@@ -44,5 +74,11 @@ changes:
   what: rename sub_80C87B8 -> battle_stateWaitThenDestroy
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Battle-object state handler that waits 30 frames, then removes the object''s collision
+    region and destroys it.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C87B8

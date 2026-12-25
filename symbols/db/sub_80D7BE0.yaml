@@ -59,7 +59,7 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 open_questions:
 - What panel parameter bit 0x10 means, and which kind of attack or object uses this movement.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): "Each
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): "Each
   call updates the object''s panels and collision panels": when the centre is crossed and battle_objectIsOnStoredPanel
   returns nonzero, it branches straight to loc_80D7C64 (clear collision region, set destroy state), skipping
   object_setPanelsFromCoordinates and object_updateCollisionPanels.'

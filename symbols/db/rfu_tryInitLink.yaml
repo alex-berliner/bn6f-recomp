@@ -63,7 +63,7 @@ open_questions:
   and it isn''t really a ''step'' — it''s more like a one-shot RFU link-start attempt that records a retry
   on failure. The summary''s claim about ''resets the connection phase byte to 0'' is also imprecise:
   it stores 0 into byte 0x200BC55 via sub_813D62C, whose role we don''t know is a phase byte.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): The status
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The status
   write of 0 (and the return path after it) is not limited to failure. Only the +4 to [r5+2] is conditional
   (rfu_initLinkSession returning nonzero). Both paths reach loc_813DAD4, which passes r0=0 to rfu_setLinkStatusByte_813D62C
   and returns.'

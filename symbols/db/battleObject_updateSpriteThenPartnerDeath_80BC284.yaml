@@ -1,7 +1,7 @@
 name: battleObject_updateSpriteThenPartnerDeath_80BC284
 address: '0x080BC284'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_updateSpriteThenPartnerDeath_80BC284. Advances the object''s sprite,
   and if that runs, checks for a partner death spawn, and if that also runs, copies the related object''s
   field block.'
@@ -30,6 +30,29 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BC284|battleObject_updateSpriteThenPartnerDeath_80BC284'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_updateSpriteThenPartnerDeath_80BC284
+  result: 4 predictions held on every call that met their condition (12 different calls from 3 routes
+    or scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r4 1 2 941 942; beastsp_r6 1 2 210 211; scn_battles1_virus2 1 2 3051 3052
+  predictions:
+  - when: '1'
+    then: calls(battle_tryUpdateObjectSprite) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_spawnOnPartnerDeath) == result(battle_tryUpdateObjectSprite, 0)
+    round: 2
+  - when: '1'
+    then: calls(battle_copyRelatedObjectField34) == calls(battle_spawnOnPartnerDeath)
+    round: 2
+  - when: calls(battle_copyRelatedObjectField34) == 1 and BattleObject(r5).RelatedObject1Ptr != 0
+    then: after(BattleObject(r5).XCoord) == after(BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord)
+    round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The exact game effect of the copied 12 bytes at offset 0x34 is not stated in the context.
@@ -44,5 +67,9 @@ changes:
   what: rename sub_80BC284 -> battleObject_updateSpriteThenPartnerDeath_80BC284
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80BC284

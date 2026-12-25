@@ -19,7 +19,7 @@ evidence:
 open_questions:
 - The meaning of object id 0x69 and the exact role of the snake arm state in gameplay are not shown. The
   caller's purpose is not described.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): Says
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Says
   it runs only the snake arm step (state 4) or the time freeze end handler (state 8); the table also runs
   object_timefreezeBegin at state 0.'
 sources:

@@ -1,7 +1,7 @@
 name: e_setScenarioEffectStateB
 address: '0x081421C8'
 kind: function
-status: probable
+status: confirmed
 summary: Setter that stores a one-byte value into field 0xB of the scenario effect state struct at 0x2000780.
 interface: (r0 = byte value) -> r0 = unchanged (caller-saved only); no flags used
 details: The function loads the pointer to eScenarioEffectState2000780 and stores the byte in r0 at offset
@@ -22,6 +22,28 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x081421C8
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-212108'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check e_setScenarioEffectStateB
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: after(u8(0x0200078B)) == (r0 & 0xFF)
+    round: 1
+  - when: '1'
+    then: out(r0) == r0
+    round: 1
+  - when: '1'
+    then: stores() == (1 if u8(0x0200078B) != (r0 & 0xFF) else 0)
+    round: 1
+  - when: '1'
+    then: unchanged(u8(0x0200078A), u8(0x0200078C))
+    round: 1
 coverage:
 - beastsp
 open_questions:
@@ -38,5 +60,9 @@ changes:
   what: rename sub_81421C8 -> e_setScenarioEffectStateB
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_81421C8

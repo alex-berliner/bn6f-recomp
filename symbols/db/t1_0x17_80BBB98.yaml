@@ -18,7 +18,7 @@ evidence:
 open_questions:
 - Both state handlers, sub_80BBBBC and sub_80BBC04, are unnamed, so the exact behaviour of states 0 and
   1 is unknown. The 0x17 part of the name is also not explained by the context.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): States
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): States
   are not 0, 1, 2: CurState is used directly as a byte offset into the word table, so the init handler
   runs on state 0, the action dispatcher on state 4 and object_freeMemory on state 8.'
 sources:

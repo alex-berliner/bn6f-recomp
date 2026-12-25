@@ -24,7 +24,7 @@ evidence:
 open_questions:
 - What sub_80D91C8 does, and which object type this table belongs to. The caller's description does not
   match a dispatcher, so it is not a reliable source here.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''state
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''state
   1'' and ''state 2'' are not the CurState values: CurState is used unscaled as a byte offset into a word
   table, so sub_80D91C8 runs at CurState 4 and the destroy at CurState 8'
 sources:

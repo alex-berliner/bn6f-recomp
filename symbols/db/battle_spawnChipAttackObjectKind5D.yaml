@@ -1,7 +1,7 @@
 name: battle_spawnChipAttackObjectKind5D
 address: '0x080E7546'
 kind: function
-status: probable
+status: confirmed
 summary: Spawns battle object 0x5D (a chip-attack-style object) and initializes its panel position, element,
   damage, chip ID, and alliance copied from a related object.
 interface: (r0 = panelX, r1 = panelY, r2 = element, r5 = related object ptr, r6 = damage, r7 = chipID)
@@ -31,6 +31,38 @@ evidence:
     run wf investigate investigate-20261019-022109; the run''s proposed name battle_spawnChipAttackObject
     was contested; tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed,
     minimax/MiniMax-M3 agreed)'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnChipAttackObjectKind5D
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r3 1; beastsp_r4 1; beastsp_r6 1; beastsp_r9 1
+  predictions:
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Index) == 0x5D
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
+      (r1 & 0xFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xFFFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).ChipID) == (r7 & 0xFFFF)
+    round: 1
+  - when: out(r0) != 0
+    then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
+    round: 1
+  - when: out(r0) != 0
+    then: changed(BattleObject(out(r0)).Flags) or after(BattleObject(out(r0)).Flags) != 0
+    round: 1
 open_questions:
 - What battle object 0x5D actually is in game terms (no known callers to confirm which chip/attack uses
   it)
@@ -47,5 +79,9 @@ changes:
   what: rename sub_80E7546 -> battle_spawnChipAttackObjectKind5D
   where: bn6f 9b02e011
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80E7546

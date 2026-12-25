@@ -41,7 +41,7 @@ evidence:
 open_questions:
 - What sub_80CDD64 does, and which battle object type this state table belongs to. The caller's description
   does not explain why this dispatcher would run from that scene function.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): CurState
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): CurState
   is used directly as a byte offset into the word table, so object_tick runs for CurState 4 (not 1) and
   object_explodeAndFree for CurState 8 (not 2)'
 sources:

@@ -42,7 +42,7 @@ open_questions:
   the function simply dispatches element handlers and is not itself a windup step. The name ai_callAttackElementHandler
   fits, but the summary overstates slot 0 as 'the attack windup step' when the dispatcher itself is not
   a windup routine.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''tail-calls
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''tail-calls
   the selected handler'': it is an ordinary call (mov lr, pc; bx r1) that returns here, after which the
   function does pop {r7,pc}'
 sources:

@@ -35,6 +35,9 @@ coverage:
 open_questions:
 - exact meaning of state 4 and of sub_80279FC (no summary available)
 - which sound 0x7D is, and what the +0x44 counter is used for elsewhere in this state machine
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The animation
+  is not ticked for only up to 5 frames: the clear happens when the counter exceeds 5 (6th frame), and
+  that frame also falls through to the animation tick, giving 6 ticks.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

@@ -1,7 +1,7 @@
 name: battle_checkTargetAheadInRow
 address: '0x08108EBC'
 kind: function
-status: probable
+status: confirmed
 summary: Returns 1 if the AI attack's target object stands one or two panels directly in front of the
   acting object in its facing row.
 interface: (r5 = battle object ptr, r7 = AI attack vars with TargetObjectPtr) -> r0 = 1 if target is in
@@ -27,6 +27,29 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x08108EBC
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261019-022109'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_checkTargetAheadInRow
+  result: 3 predictions held on every call that met their condition (5 different calls from 4 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: beastsp_r10 1; beastsp_r11 1; beastsp_r9 1 2; scn_n_r11_ai18 1
+  predictions:
+  - when: BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY == BattleObject(r5).PanelY and BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX
+      - BattleObject(r5).PanelX in [signed(result(object_getFrontDirection, 0), 32), 2 * signed(result(object_getFrontDirection,
+      0), 32)]
+    then: out(r0) == 1
+    round: 1
+  - when: BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY != BattleObject(r5).PanelY or abs(BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX
+      - BattleObject(r5).PanelX) not in [1, 2]
+    then: out(r0) == 0
+    round: 1
+  - when: out(r0) == 1
+    then: (BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX - BattleObject(r5).PanelX) * signed(result(object_getFrontDirection,
+      0), 32) > 0
+    round: 1
 open_questions:
 - exact semantics of the target-object fields 0x12/0x13 (assumed panel X/Y of the target's own object
   struct)
@@ -41,5 +64,9 @@ changes:
   what: rename sub_8108EBC -> battle_checkTargetAheadInRow
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_8108EBC

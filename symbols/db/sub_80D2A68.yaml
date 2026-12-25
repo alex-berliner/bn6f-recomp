@@ -1,50 +1,92 @@
 name: sub_80D2A68
 address: '0x080D2A68'
 kind: function
-status: probable
-summary: 'Proposed name: battleObject_playBombHitAndDetach_80D2A68. Spawns effect type 0 at the position of the
-  object in r5, plays SOUND_HIT_BOMB_1, clears its collision region and linked self pointer, zeroes +0x68, and passes
-  the word at +0x7c to battleObject_freeSlotIfZeroFlag_80E5B6E.'
+status: confirmed
+summary: 'Proposed name: battleObject_playBombHitAndDetach_80D2A68. Spawns effect type 0 at the position
+  of the object in r5, plays a sound, clears its collision region, zeroes +0x68, and passes the word at
+  +0x7c to battleObject_freeSlotIfZeroFlag_80E5B6E.'
+details: 'Earlier reading by a model, judged not quite right: Spawns a bomb hit effect at the object,
+  plays the hit bomb sound, clears its collision region and severs its linked self pointer.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: plays SOUND_HIT_BOMB_1 (only
+  that a sound is played was tested); clears its linked self pointer.
+
+  '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_tickHandleDamageAndDispatch runs damage handling and tears down collision and hit-effect objects
-    each frame, which fits a teardown step after the object takes a hit or is defeated.
+  detail: object_tickHandleDamageAndDispatch runs damage handling and tears down collision and hit-effect
+    objects each frame, which fits a teardown step after the object takes a hit or is defeated.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2A68|battleObject_playBombHitAndClear_80D2A68'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function spawns an effect object, plays the SOUND_HIT_BOMB_1 sound, clears the collision region, calls
-    battle_clearLinkedExtraSelfPtr, zeroes an extra var and calls sub_80E5B6E. Together these are a visual and audio
-    effect followed by cleanup.
+  detail: The function spawns an effect object, plays the SOUND_HIT_BOMB_1 sound, clears the collision
+    region, calls battle_clearLinkedExtraSelfPtr, zeroes an extra var and calls sub_80E5B6E. Together
+    these are a visual and audio effect followed by cleanup.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldmia r0!, {r1-r3}` from r5+0x34 loads three words, which the C reads as X, Y and Z. r4 = 0, then `bl
-    spawn_t1_0x0_EffectObject`. It then calls PlaySoundEffect with SOUND_HIT_BOMB_1, object_clearCollisionRegion
+  detail: '`ldmia r0!, {r1-r3}` from r5+0x34 loads three words, which the C reads as X, Y and Z. r4 =
+    0, then `bl spawn_t1_0x0_EffectObject`. It then calls PlaySoundEffect with SOUND_HIT_BOMB_1, object_clearCollisionRegion
     and battle_clearLinkedExtraSelfPtr. `str r0, [r5,#oBattleObject_ExtraVars+8]` stores 0. `ldr r0, [r5,#oBattleObject_ExtraVars+0x1c]`
     then `bl battleObject_freeSlotIfZeroFlag_80E5B6E`.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r1 to r3 are loaded from r5+0x34, r4 is 0 before the spawn call, and the sound and the two clearing calls
-    follow in that order.
+  detail: r1 to r3 are loaded from r5+0x34, r4 is 0 before the spawn call, and the sound and the two clearing
+    calls follow in that order.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2A68' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: str to ExtraVars+8 is +0x68, and ldr from ExtraVars+0x1c is +0x7c, which goes to the last callee in r0.
+  detail: str to ExtraVars+8 is +0x68, and ldr from ExtraVars+0x1c is +0x7c, which goes to the last callee
+    in r0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'mov r0, #0 sets the Z flag and the later str and ldr keep it. By the callee''s description, its free
-    path should therefore be taken for the value from +0x7c.'
+  detail: 'mov r0, #0 sets the Z flag and the later str and ldr keep it. By the callee''s description,
+    its free path should therefore be taken for the value from +0x7c.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_80D2A68
+  result: 7 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r3 1; beastsp_r4 1
+  predictions:
+  - when: '1'
+    then: calls(spawn_t1_0x0_EffectObject) == 1
+    round: 1
+  - when: '1'
+    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject,
+      2) == BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject, 3) == BattleObject(r5).ZCoord
+    round: 1
+  - when: '1'
+    then: calls(PlaySoundEffect) == 1
+    round: 1
+  - when: '1'
+    then: calls(object_clearCollisionRegion) == 1
+    round: 1
+  - when: '1'
+    then: after(BattleObject(r5).ExtraWord68) == 0
+    round: 1
+  - when: '1'
+    then: calls(battleObject_freeSlotIfZeroFlag_80E5B6E) == 1 and arg(battleObject_freeSlotIfZeroFlag_80E5B6E,
+      0) == BattleObject(r5).ExtraWord7c
+    round: 1
+  - when: calls(object_spawnType4) == 1
+    then: arg(object_spawnType4, 0) == 0
+    round: 1
 open_questions:
 - What the words at +0x68 and +0x7c hold, and what the last callee does with the +0x7c value.
 sources:
@@ -66,5 +108,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
-details: 'Earlier reading by a model, judged not quite right: Spawns a bomb hit effect at the object, plays the
-  hit bomb sound, clears its collision region and severs its linked self pointer.'
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battleObject_playBombHitAndDetach_80D2A68. Spawns effect type 0 at the
+    position of the object in r5, plays SOUND_HIT_BOMB_1, clears its collision region and linked self
+    pointer, zeroes +0x68, and passes the word at +0x7c to battleObject_freeSlotIfZeroFlag_80E5B6E.'
+  where: recomp
+  tool: tools/func_claims.py promote

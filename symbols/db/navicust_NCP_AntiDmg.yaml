@@ -1,45 +1,64 @@
 name: navicust_NCP_AntiDmg
 address: '0x0813C8D8'
 kind: function
-status: probable
-summary: While this NaviCust program is active, it calls SetCurPETNaviStatsByte with arguments 0, 7 and 0x3D, which
-  writes 0x3D into navi stats field 7 for the selected navi. The anti-damage purpose comes from the name only.
+status: confirmed
+summary: While this NaviCust program is active, it calls SetCurPETNaviStatsByte with arguments 0, 7 and
+  0x3D, which writes 0x3D into navi stats field 7 for the selected navi. The anti-damage purpose comes
+  from the name only.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function is the same shape as navicust_NCP_Reflect but uses r2=0x3D. It writes the same offset 7 with
-    a different value, so offset 7 likely holds a value that depends on which program is active.
+  detail: The function is the same shape as navicust_NCP_Reflect but uses r2=0x3D. It writes the same
+    offset 7 with a different value, so offset 7 likely holds a value that depends on which program is
+    active.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 calls it through navicust_jt_NCPs for each active program, so it is applied
-    whenever the part is active.
+  detail: applyNavicustPrograms_813C684 calls it through navicust_jt_NCPs for each active program, so
+    it is applied whenever the part is active.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_AntiDmg' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly sets r0 to 0, r1 to 7 and r2 to 0x3d, then calls SetCurPETNaviStatsByte. The C names these
-    as ANTI_DMG_STATS_ARG0, ANTI_DMG_STATS_FIELD and ANTI_DMG_STATS_VALUE, and the code matches.
+  detail: The assembly sets r0 to 0, r1 to 7 and r2 to 0x3d, then calls SetCurPETNaviStatsByte. The C
+    names these as ANTI_DMG_STATS_ARG0, ANTI_DMG_STATS_FIELD and ANTI_DMG_STATS_VALUE, and the code matches.
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_AntiDmg' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: SetCurPETNaviStatsByte is confirmed to write one byte into the NaviStats record of the navi selected in
-    the PET. That supports writing 0x3D into the selected navi's stats, though the context does not state that the
-    second argument is the offset.
+  detail: SetCurPETNaviStatsByte is confirmed to write one byte into the NaviStats record of the navi
+    selected in the PET. That supports writing 0x3D into the selected navi's stats, though the context
+    does not state that the second argument is the offset.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: applyNavicustPrograms_813C684 is confirmed to run the handler for each active program, so this routine
-    runs only while the program is active. The anti-damage effect is inferred from the name and is not confirmed
-    by the context.
+  detail: applyNavicustPrograms_813C684 is confirmed to run the handler for each active program, so this
+    routine runs only while the program is active. The anti-damage effect is inferred from the name and
+    is not confirmed by the context.
   refs:
   - cport/src/game/asm37_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check navicust_NCP_AntiDmg
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_nc_3 1 2
+  predictions:
+  - when: '1'
+    then: calls(SetCurPETNaviStatsByte) == 1 and arg(SetCurPETNaviStatsByte, 0) == 0 and arg(SetCurPETNaviStatsByte,
+      1) == 7 and arg(SetCurPETNaviStatsByte, 2) == 0x3D
+    round: 1
+  - when: '1'
+    then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 7)) == 0x3D
+    round: 1
 open_questions:
-- The meaning of byte 0x3D at offset 7 is not known. It is unclear whether offset 7 is shared with Reflect and how
-  the game reads it to apply anti-damage.
+- The meaning of byte 0x3D at offset 7 is not known. It is unclear whether offset 7 is shared with Reflect
+  and how the game reads it to apply anti-damage.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -55,3 +74,7 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 8622f93e
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote

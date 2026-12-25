@@ -57,7 +57,7 @@ evidence:
 open_questions:
 - The context does not show what the type 4 object with index 0x48 is, or what r1 to r4 passed to the
   spawn mean.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''writes
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''writes
   the object to [r7]'' is stated as unconditional, but the code skips the write when r7 is 0 (tst r7,
   r7; beq).'
 sources:

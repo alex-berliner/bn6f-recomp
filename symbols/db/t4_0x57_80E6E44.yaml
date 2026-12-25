@@ -17,7 +17,7 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 open_questions:
 - Which object types run this lifecycle, and whether sub_80042A6 calls it once per object or every frame.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''action
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''action
   on state 1, release on state 2'': CurState is used directly as a byte offset into the word table, so
   the states are 0 (setup), 4 (action) and 8 (memory release), not 0, 1 and 2'
 sources:

@@ -1,7 +1,7 @@
 name: aiAttack_tickStepTimerAndExpire_80F5FC0
 address: '0x080F5FC0'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: aiAttack_tickStepTimerAndExpire_80F5FC0. Counts down the attack step timer and,
   when it runs out, resets the object animation and sets the attack hit element.'
 evidence:
@@ -28,6 +28,25 @@ evidence:
     it clears CurAnim to 0 and stores 0x24 into HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check aiAttack_tickStepTimerAndExpire_80F5FC0
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
+    scenarios); the set passes for 4 of 24 other functions
+  calls: scn_n_r11_ai4 1 2 3 6; scn_w4b_r11_erase 1 2 3 6
+  predictions:
+  - when: AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and unchanged(AIAttackVars(r7).HitElement)
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: after(BattleObject(r5).CurAnim) == 0
+    round: 1
+  - when: AIAttackVars(r7).StepTimer == 1
+    then: changed(AIAttackVars(r7).HitElement)
+    round: 1
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
 - The meaning of animation 0 and hit element 0x24 is not known from this context.
@@ -42,5 +61,9 @@ changes:
   what: rename sub_80F5FC0 -> aiAttack_tickStepTimerAndExpire_80F5FC0
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80F5FC0

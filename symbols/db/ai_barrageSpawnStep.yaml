@@ -34,6 +34,9 @@ open_questions:
 - Exact identity of battle object 0x66 and which boss/attack this belongs to
 - Meaning of the byte_80EDAB4 values (2/3) and the r2 argument convention of battle_spawnObject66Linked
 - Which caller dispatches into this routine and what AttackElement value selects it
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''on
+  panel rows 1 to 3'': the spawn row (r1) comes from byte_80EDAB4, indexed by (PanelY-1)*2 + ChargeCycles-1,
+  and the table holds only 2 and 3, so the table never gives row 1'
 sources:
 - wf investigate investigate-20261018-235109
 changes:

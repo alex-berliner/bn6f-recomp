@@ -2,28 +2,34 @@ name: battle_findPlayer
 address: '0x080103BC'
 kind: function
 status: probable
-summary: Returns the first actor on the given side whose unpacked actor type is 2 (player), or NULL if none matches.
+summary: Returns the first actor on the given side whose unpacked actor type is 2 (player), or NULL if
+  none matches.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine reads the side's actor list from the battle state, calls unpackVerActorTyAndAIIdx_800F29C
-    on each non-null actor's NameID, and returns the actor when the type equals 2. Otherwise it returns 0.
+    on each non-null actor's NameID, and returns the actor when the type equals 2. Otherwise it returns
+    0.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_getPlayerAIData_8010022 is listed as a caller and returns AI data for the player side, which fits
-    a lookup of the player object. sub_800840C and battle_stepIntroPhase are intro-phase callers, which places the
-    lookup in the pre-battle setup.
+  detail: battle_getPlayerAIData_8010022 is listed as a caller and returns AI data for the player side,
+    which fits a lookup of the player object. sub_800840C and battle_stepIntroPhase are intro-phase callers,
+    which places the lookup in the pre-battle setup.
   refs:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battle_findPlayer' bn6f | grep -v '// symdb:'
-  result: '152 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, and
-    1 more'
+  result: '152 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s,
+    and 1 more'
 readable_c: cport/src/game/asm00_2.c
 open_questions:
-- The slot pointer r6 is never advanced in the loop, so in practice only the first slot is tested. It is not known
-  whether the original intended to scan every slot.
+- The slot pointer r6 is never advanced in the loop, so in practice only the first slot is tested. It
+  is not known whether the original intended to scan every slot.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
+  not search the side''s actors: r6 is never advanced (the loop adds 3 to r5 instead), so only the first
+  actor slot is checked, up to BATTLE_ACTORS_PER_SIDE times. It returns NULL if that slot is empty or
+  not type 2, even if a later slot holds a player.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:

@@ -1,7 +1,7 @@
 name: battleObject_initLaunchToTargetPanel_80DBF04
 address: '0x080DBF04'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battleObject_initLaunchToTargetPanel_80DBF04. Starts a battle object by loading
   its sprite, placing it, giving it an arc velocity toward a panel three ahead in its facing direction,
   setting up its collision, and moving it to the update state.'
@@ -46,6 +46,40 @@ evidence:
     or init step.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_initLaunchToTargetPanel_80DBF04
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2; scn_w4b_r9_c111 1 2
+  predictions:
+  - when: '1'
+    then: calls(sprite_load) >= 1
+    round: 2
+  - when: '1'
+    then: calls(object_setCoordinatesFromPanels) >= 1
+    round: 2
+  - when: calls(object_getFrontDirection) > 0
+    then: signed(after(BattleObject(r5).XVelocity), 32) * signed(result(object_getFrontDirection, 0),
+      32) > 0
+    round: 2
+  - when: '1'
+    then: signed(after(BattleObject(r5).ZVelocity), 32) < 0
+    round: 2
+  - when: calls(object_getCoordinatesForPanels) > 0
+    then: any_arg(object_getCoordinatesForPanels, 0, BattleObject(r5).PanelX + 3 * signed(result(object_getFrontDirection,
+      0), 32))
+    round: 2
+  - when: result(object_createCollisionData, 0) != 0
+    then: calls(object_setupCollisionData) == 1
+    round: 2
+  - when: calls(object_freeMemory) == 0
+    then: after(BattleObject(r5).CurState) == 4
+    round: 2
 open_questions:
 - Whether the object is a projectile or some other thrown or dropped object, and what the sound 0xC4 and
   the sprite table byte_80DBEE0 contain, are not shown in the context.
@@ -69,5 +103,9 @@ changes:
   what: rename sub_80DBF04 -> battleObject_initLaunchToTargetPanel_80DBF04
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DBF04

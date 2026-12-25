@@ -1,10 +1,14 @@
 name: battle_spawnAttackObject_80DE960
 address: '0x080DE960'
 kind: function
-status: probable
+status: confirmed
 summary: 'Proposed name: battle_spawnAttackObject_80DE960. Spawns a type 3 battle object with index 0xCA
-  at the given position on behalf of the parent, initializes its base fields if the spawn succeeded, sets
-  header flag 0x10 when its Param2 is 1, and returns the parent pointer in r5.'
+  at the given position on behalf of the parent, initializes its base fields, and returns the parent pointer
+  in r5.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: sets header flag 0x10
+  when its Param2 is 1.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -37,6 +41,37 @@ evidence:
     handlers that spawn an attack through this routine, which fits the spawn-an-attack-object meaning.
   refs:
   - cport/src/game/asm31_80C6CE4.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battle_spawnAttackObject_80DE960
+  result: 6 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0xCA
+    round: 1
+  - when: '1'
+    then: arg(object_spawnType3, 1) == r1 and arg(object_spawnType3, 2) == r2 and arg(object_spawnType3,
+      3) == r3
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).RelatedObject1Ptr) == r5
+    round: 1
+  - when: result(object_spawnType3, 5) != 0 and after(BattleObject(result(object_spawnType3, 5)).Param2)
+      != 1
+    then: after(BattleObject(result(object_spawnType3, 5)).Flags) & 0x10 == 0
+    round: 1
+  - when: '1'
+    then: out(r5) == r5
+    round: 1
+  - when: result(object_spawnType3, 5) != 0
+    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance and
+      after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    round: 1
 open_questions:
 - The exact meaning of flag 0x10 and of Param2 value 1 is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
@@ -59,5 +94,13 @@ changes:
   what: rename sub_80DE960 -> battle_spawnAttackObject_80DE960
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_spawnAttackObject_80DE960. Spawns a type 3 battle object with index
+    0xCA at the given position on behalf of the parent, initializes its base fields if the spawn succeeded,
+    sets header flag 0x10 when its Param2 is 1, and returns the parent pointer in r5.; taken out as wrong
+    against the assembly: if the spawn succeeded (the failure case)'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80DE960

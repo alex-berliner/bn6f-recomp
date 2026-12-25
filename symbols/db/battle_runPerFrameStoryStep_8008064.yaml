@@ -62,6 +62,10 @@ open_questions:
 - What `0x293` KindEffect encodes ("story-end" effect vs. story-battle-specific effect).
 - Why state `4` is written to r5[3] when the dispatch fires, and what value/test this corresponds to.
 - Whether the `(0,0)` dispatch is truly a no-op or registers a pending kind-effect to act on later.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): As a
+  per-frame driver it is said to check for battle end and run the KindEffect dispatch. Both happen only
+  when byte [r5,#3] is 0; that path sets the byte to 4, and while it is nonzero the code goes straight
+  to the cross-net readiness check.'
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:

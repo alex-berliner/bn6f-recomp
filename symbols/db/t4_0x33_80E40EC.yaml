@@ -19,7 +19,7 @@ evidence:
 open_questions:
 - The purpose of the middle handler sub_80E410C is not known from this context, so the exact behaviour
   while the freeze is active is unclear.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''middle
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''middle
   handler on state 1, ends the freeze on state 2'': CurState is used unscaled as a byte offset into the
   word table, so the middle handler runs on CurState 4 and object_timefreezeEnd on CurState 8.'
 sources:

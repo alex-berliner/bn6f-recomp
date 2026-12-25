@@ -52,7 +52,7 @@ open_questions:
   the detail says ''bit 1'' cleared via bic with #2, and NameID is 16-bit (ldrh) — both correct, but the
   summary phrase ''version/AI-index unpacker'' should be ''unpacks version/actor-type/AI index'' to match
   callee.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''starts
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''starts
   anim 4 and a 3-tick timer via sub_80B8E58'': CurAnim=4 and Timer=3 are stored directly by this function.
   The call (battle_resetObjectPhaseCounter_80B8E58) is made separately with r0 = ExtraVars+4.; ''zeroes
   a back-pointer from ExtraVars'': only a single byte (strb) is zeroed at the address held in ExtraVars+0,

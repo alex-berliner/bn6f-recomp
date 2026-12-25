@@ -58,7 +58,7 @@ evidence:
 readable_c: cport/src/game/asm03_2.c
 open_questions:
 - What the two counters control on screen, such as a blend or fade level, is not shown in this context.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''When
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''When
   it reaches zero... raises the counter at +3 by one and lowers the counter at +2 by one'' is not unconditional:
   if +3 >= 0x10, neither counter changes; +2 is lowered only if it is nonzero'
 sources:

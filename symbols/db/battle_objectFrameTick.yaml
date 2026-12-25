@@ -45,6 +45,9 @@ open_questions:
   sprite refresh; however the summary incorrectly claims object_presentCollisionData runs after the highlight
   while the code shows object_removeCollisionData/object_spawnCollisionData run first, and it omits object_updateSprite.
   The routine is correctly a per-frame tick of a battle object.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Action
+  dispatch and sprite update are stated as unconditional, but battle_isTimeStop skips both during time
+  stop. Panel highlight and collision presentation still run.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:

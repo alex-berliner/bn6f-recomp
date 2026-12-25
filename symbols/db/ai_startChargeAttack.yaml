@@ -38,6 +38,9 @@ open_questions:
 - No known caller, so which boss/enemy AI script invokes this step and in what attack sequence is unconfirmed
 - What object_setAttack0(r0=0xA) specifically configures (attack id 0xA's behavior) is not visible here
 - What the halfword at object+0x7C (animation index source) and the byte at object+0x68 represent is unknown
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Reserving
+  the panel, locking the object and setting up attack 0xA happen only if object_canMove returns nonzero.
+  Otherwise all of that is skipped and only oAIState_ScriptId is cleared.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:

@@ -1,9 +1,9 @@
 name: ai_attackBurrowStep
 address: '0x080FF2E4'
 kind: function
-status: probable
-summary: 'AI attack step: the enemy burrows into its current panel — reserving it, vanishing from collision,
-  waiting 19 frames, then arming its hit element for the emergence.'
+status: confirmed
+summary: 'AI attack step: reserves the enemy''s current panel, removes it from collision and sets a 19-frame
+  wait, then sets its hit element when the wait runs out.'
 interface: (r5 = battle object, r7 = AI attack vars) -> r0 = hit-element value to apply when the timer
   expires; updates object and AI state
 details: 'First call (AttackElement == 0): sets AttackElement to 4, copies the object''s PanelX/Y into
@@ -12,7 +12,13 @@ details: 'First call (AttackElement == 0): sets AttackElement to 4, copies the o
   record in the byte_203EB50 table via sub_801DD34, and ORs OBJECT_FLAGS_CANNOT_SLIDE into its flags so
   it can''t be pushed off the reserved panel. It stores 0x13 (19) into StepTimer and returns. On subsequent
   calls it just decrements StepTimer each frame; when it reaches zero it writes 8 into HitElement, presumably
-  so the next step applies that element to the attack that ends the burrow.'
+  so the next step applies that element to the attack that ends the burrow.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the enemy burrows; for the
+  emergence.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -30,6 +36,41 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080FF2E4
   result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-155607'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ai_attackBurrowStep
+  result: 8 predictions held on every call that met their condition (12 different calls from 2 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r4 1 2 3 20 21 40; scn_n_r11_aie 1 2 3 20 21 40
+  predictions:
+  - when: calls(object_reservePanel) > 0
+    then: after(BattleObject(r5).PanelXY) == BattleObject(r5).PanelXY
+    round: 1
+  - when: calls(object_reservePanel) > 0
+    then: calls(object_clearCollisionRegion) + calls(object_clearFlag) + calls(object_setFlag1) >= 1
+    round: 1
+  - when: calls(object_reservePanel) > 0
+    then: after(AIAttackVars(r7).StepTimer) in [19, 18]
+    round: 1
+  - when: calls(object_reservePanel) == 0 and AIAttackVars(r7).StepTimer > 1
+    then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and after(AIAttackVars(r7).HitElement)
+      == AIAttackVars(r7).HitElement
+    round: 1
+  - when: calls(object_reservePanel) == 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) != AIAttackVars(r7).HitElement
+    round: 1
+  - when: calls(object_reservePanel) > 0
+    then: arg(object_reservePanel, 0) == BattleObject(r5).PanelX and arg(object_reservePanel, 1) == BattleObject(r5).PanelY
+    round: 1
+  - when: calls(object_reservePanel) > 0
+    then: calls(object_clearCollisionRegion) == 1
+    round: 1
+  - when: calls(object_reservePanel) == 0 and AIAttackVars(r7).StepTimer == 1
+    then: after(AIAttackVars(r7).HitElement) == (out(r0) & 0xFF)
+    round: 1
 coverage:
 - battlesweep
 open_questions:
@@ -46,5 +87,11 @@ changes:
   what: rename sub_80FF2E4 -> ai_attackBurrowStep
   where: bn6f 2b08d76c
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: AI attack step: the enemy burrows into its current panel — reserving it, vanishing from
+    collision, waiting 19 frames, then arming its hit element for the emergence.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80FF2E4

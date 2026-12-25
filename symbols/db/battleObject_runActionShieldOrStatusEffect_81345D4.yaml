@@ -3,7 +3,7 @@ address: '0x081345D4'
 kind: function
 previous_names:
 - sub_81345D4
-status: probable
+status: confirmed
 summary: Run the battle-object action/state-update step for the shield-or-status-effect helper with hard-coded
   parameters (0x5a/0x20/0x20/0x12) and return its u8 result.
 interface: (r5/r10 = toolkit/aux; no caller-supplied arg registers meaningful here) -> r0 = u8 result
@@ -42,6 +42,30 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, maps, menus3, story4, story6, story8, story9
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check battleObject_runActionShieldOrStatusEffect_81345D4
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; story8 1
+  predictions:
+  - when: '1'
+    then: calls(battleObject_updateShieldOrStatusEffect_813468C) == 1
+    round: 1
+  - when: '1'
+    then: arg(battleObject_updateShieldOrStatusEffect_813468C, 0) == 0x5a and arg(battleObject_updateShieldOrStatusEffect_813468C,
+      1) == 0x20
+    round: 1
+  - when: '1'
+    then: arg(battleObject_updateShieldOrStatusEffect_813468C, 2) == 0x20 and arg(battleObject_updateShieldOrStatusEffect_813468C,
+      3) == 0x12
+    round: 1
+  - when: '1'
+    then: out(r0) == (result(battleObject_updateShieldOrStatusEffect_813468C, 0) & 0xff)
+    round: 1
 open_questions:
 - Exact semantic of the hard-coded constants (0x5a/0x20/0x20/0x12) and what state byte they index into
   the AIData struct; resolving AIData field meanings at the offsets read by 813468C would settle the role.
@@ -56,6 +80,10 @@ changes:
   what: rename sub_81345D4 -> battleObject_runActionShieldOrStatusEffect_81345D4
   where: bn6f 717c16f5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:69fdbc36dae42b41
   range: 0x081345D4-0x081345E8

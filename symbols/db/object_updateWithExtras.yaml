@@ -1,16 +1,22 @@
 name: object_updateWithExtras
 address: '0x080C004C'
 kind: function
-status: probable
-summary: 'Per-frame update for a battle object: runs its condition gate and main logic, then ticks its
-  ExtraVars and advances its sprite.'
+status: confirmed
+summary: 'Per-frame update for a battle object: runs a condition gate that checks for the related object''s
+  death, then the main logic that syncs from the related object, and updates the related sprite.'
 interface: (r5 = battle object pointer) -> r0 = whether the sprite was advanced; no meaningful flags
-details: This is a small update routine for a battle object held in r5. It first calls sub_80C0116 as
-  a gate; if it returns zero the function returns without doing anything. Otherwise it runs the object's
+details: 'This is a small update routine for a battle object held in r5. It first calls sub_80C0116 as
+  a gate; if it returns zero the function returns without doing anything. Otherwise it runs the object''s
   main logic via sub_80C00CE, then loads oBattleObject_ExtraVars from the object and, if non-null, calls
   sub_80C0144 to process that extra-vars structure. Finally it calls sprite_updateRelatedObjectIfActive
-  to advance the object's sprite this frame. This fits the shape of an object's step handler dispatched
+  to advance the object''s sprite this frame. This fits the shape of an object''s step handler dispatched
   from battle object update sweeps.
+
+
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object: runs
+  its condition gate and main logic, then ticks its ExtraVars and advances its sprite.
+
+  '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -27,6 +33,38 @@ evidence:
   reproduce: python3 tools/asmcat.py 0x080C004C
   result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
     run wf investigate investigate-20261018-203615'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
+    half only. They were run on recorded calls of the original game; a second reader checked that they
+    cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check object_updateWithExtras
+  result: 6 predictions held on every call that met their condition (11 different calls from 5 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 713 1504; beastsp_r6 1 2 1781 1782 5546 6309; beastsp_r7 1; beastsp_r8 1; beastsp_r9
+    1
+  predictions:
+  - when: '1'
+    then: calls(battle_spawnOnRelatedDeath) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_syncFromRelatedAndAdvanceYZ) <= 1
+    round: 2
+  - when: '1'
+    then: calls(sprite_updateRelatedObjectIfActive) == calls(battle_syncFromRelatedAndAdvanceYZ)
+    round: 2
+  - when: BattleObject(r5).RelatedObject1Ptr != 0 and BattleObject(BattleObject(r5).RelatedObject1Ptr).HP
+      == 0
+    then: calls(battle_syncFromRelatedAndAdvanceYZ) == 0
+    round: 2
+  - when: BattleObject(r5).RelatedObject1Ptr != 0 and BattleObject(BattleObject(r5).RelatedObject1Ptr).HP
+      > 0
+    then: calls(battle_syncFromRelatedAndAdvanceYZ) == 1
+    round: 2
+  - when: calls(battle_syncFromRelatedAndAdvanceYZ) == 1 and BattleObject(r5).RelatedObject1Ptr != 0
+    then: after(BattleObject(r5).XCoord) == after(BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord)
+    round: 2
 coverage:
 - battlesweep
 open_questions:
@@ -43,5 +81,11 @@ changes:
   what: rename sub_80C004C -> object_updateWithExtras
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Per-frame update for a battle object: runs its condition gate and main logic, then ticks
+    its ExtraVars and advances its sprite.'
+  where: recomp
+  tool: tools/func_claims.py promote
 previous_names:
 - sub_80C004C

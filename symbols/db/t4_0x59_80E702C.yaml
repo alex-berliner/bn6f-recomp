@@ -20,7 +20,7 @@ evidence:
 open_questions:
 - Which battle object types use this dispatcher, and what triggers the state changes between begin, action,
   and end.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): States
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): States
   1 and 2 are wrong values: CurState is used unscaled as a byte offset into the word table, so the action
   state handler runs for CurState 4 and the time freeze ends for CurState 8 (begin is 0).'
 sources:

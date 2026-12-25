@@ -3,10 +3,9 @@ address: '0x08143220'
 kind: function
 previous_names:
 - sub_8143220
-status: probable
+status: confirmed
 summary: 'Proposed name: ow_cybercrowRearmRandomCountdown_8143220. Cybercrow record r0 gets a new random
-  countdown at +0x02 of 0x1E + (GetRNG & 0x3F) frames (30-93), and its state byte becomes 1 unless it
-  is 3 (sub_81432FA).'
+  countdown at +0x02 of 0x1E + (GetRNG & 0x3F) frames (30-93), and its state byte is set to 1.'
 interface: (r0 = crow slot index 0-7) -> r0 = the record's state byte from before the call (sub_81432FA's
   ldrb), r1 = 0x14; r4-r7 preserved (push/pop r4-r7); clobbers r2, r3, lr and the flags. One primary GetRNG.
 details: "Body (asm37_1.s:2846-2864): sub_81431F8(r0) gives the record byte_2000D20 + r0 * 0x14 (8 records\
@@ -22,7 +21,9 @@ details: "Body (asm37_1.s:2846-2864): sub_81431F8(r0) gives the record byte_2000
   \ every frame where the state is not 2.\n- sub_80A8DB0 (asm29.s:7618), which starts the byte_808C2F0\
   \ cutscene and plays sound 0x122: sub_8143204, then\n  this.\n\nvidsync (docs/vidsync/RANDOM_EVENTS.md,\
   \ Cybercrow lesson; level A) counts it in the 4 primary calls per crow spawn\n(2 in sub_8143314, 1 in\
-  \ sub_8143204, 1 here) and in the wobble's \"2 calls + 1 via sub_8143220\".\n"
+  \ sub_8143204, 1 here) and in the wobble's \"2 calls + 1 via sub_8143220\".\n\nRead from the code, not\
+  \ shown by the recorded calls tested on 2026-12-25: unless it is 3 (the state byte is kept when it is\
+  \ 3).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-17'
@@ -70,6 +71,31 @@ evidence:
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143220|ow_cybercrowRearmRandomCountdown_8143220'
     bn6f | grep -v '// symdb:'
   result: '7 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/asm37_1.s'
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check ow_cybercrowRearmRandomCountdown_8143220
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: r0 < 8
+    then: after(u8(byte_2000D20 + 0x14 * r0 + 2)) == (result(GetRNG, 0) & 0x3F) + 0x1E
+    round: 1
+  - when: r0 < 8 and out(r0) != 3
+    then: after(u8(byte_2000D20 + 0x14 * r0)) == 1
+    round: 1
+  - when: r0 < 8
+    then: out(r0) == u8(byte_2000D20 + 0x14 * r0)
+    round: 1
+  - when: '1'
+    then: out(r1) == 0x14
+    round: 1
+  - when: '1'
+    then: calls(GetRNG) == 1
+    round: 1
 related:
 - sub_8143204
 - sub_81431F8
@@ -101,3 +127,10 @@ changes:
   what: rename sub_8143220 -> ow_cybercrowRearmRandomCountdown_8143220
   where: bn6f a81eade5
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: ow_cybercrowRearmRandomCountdown_8143220. Cybercrow record r0 gets a new
+    random countdown at +0x02 of 0x1E + (GetRNG & 0x3F) frames (30-93), and its state byte becomes 1 unless
+    it is 3 (sub_81432FA).'
+  where: recomp
+  tool: tools/func_claims.py promote

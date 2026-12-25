@@ -33,6 +33,9 @@ open_questions:
   4 in AttackElement denotes
 - Whether the 4-frame delay represents a custom attack hit window or a post-attack cooldown, and what
   RelatedObject1Ptr pointed at during the attack
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''counts
+  it down without exiting'': when the decrement takes the timer below 0, the same step clears the object
+  links and calls object_exitAttackState'
 sources:
 - wf investigate investigate-20261019-022109
 changes:

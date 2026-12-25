@@ -29,6 +29,9 @@ evidence:
 open_questions:
 - what shader table stride 1057 corresponds to (entries per palette? per animation frame?)
 - which caller context / object types invoke this (only sub_80BD064 seen)
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
+  not pick a palette rotation: 1057 (0x421) * angle puts the same value into all three 5-bit colour channels,
+  so the value passed to sprite_setColorShader is a uniform (grey) colour level.'
 sources:
 - wf investigate investigate-20261019-015108
 changes:

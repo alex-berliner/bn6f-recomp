@@ -76,7 +76,7 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
 - The context does not show what the two panel masks stand for.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''Otherwise
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Otherwise
   it updates the object''s collision'' is false when object_checkPanelParameters returns 0 for the new
   position. That path also writes 0x10 to HitElement and skips the collision update.'
 sources:

@@ -3,9 +3,9 @@ address: '0x0804758C'
 kind: function
 previous_names:
 - sub_804758C
-status: probable
-summary: Thin tail-call trampoline that simply re-renders the currently highlighted mail entry by jumping
-  into mail_drawSelectedEntry_80478D4 with no extra work.
+status: confirmed
+summary: Trampoline that re-renders the currently highlighted mail entry by calling mail_drawSelectedEntry_80478D4,
+  passing its arguments through and returning its result.
 interface: '() -> r0 = result of mail_drawSelectedEntry_80478D4 ; side effects: redraws the selected mail
   entry''s icon tiles, name strip and reader text (see callee).'
 details: "The function is a 3-instruction tail call: it pushes only {r5, lr}, branches to\n  mail_drawSelectedEntry_80478D4,\
@@ -15,7 +15,8 @@ details: "The function is a 3-instruction tail call: it pushes only {r5, lr}, br
   \ as live\n  inputs) and to provide a distinct entry point for callers that want this single\n  semantic\
   \ (\"redraw the highlighted mail entry\") without doing anything else.\n  All 40 captured invocations\
   \ come from two callers, sub_8046D4C and sub_8047134,\n  both of which are themselves mail-reader handlers,\
-  \ confirming this sits inside\n  the mail-list/mail-reader flow rather than anywhere else in the toolkit.\n"
+  \ confirming this sits inside\n  the mail-list/mail-reader flow rather than anywhere else in the toolkit.\n\
+  \nRead from the code, not shown by the recorded calls tested on 2026-12-25: with no extra work; tail-call.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
@@ -40,6 +41,29 @@ evidence:
 
     '
   result: battles1, battles2, beastsp, story2
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check mail_redrawSelectedEntry_804758C
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; story2 1
+  predictions:
+  - when: '1'
+    then: calls(mail_drawSelectedEntry_80478D4) == 1
+    round: 1
+  - when: '1'
+    then: out(r0) == result(mail_drawSelectedEntry_80478D4, 0)
+    round: 1
+  - when: '1'
+    then: arg(mail_drawSelectedEntry_80478D4, 5) == r5 and arg(mail_drawSelectedEntry_80478D4, 7) == r7
+    round: 1
+  - when: '1'
+    then: arg(mail_drawSelectedEntry_80478D4, 0) == r0 and arg(mail_drawSelectedEntry_80478D4, 1) == r1
+      and arg(mail_drawSelectedEntry_80478D4, 2) == r2
+    round: 1
 open_questions:
 - None — the function's behaviour is fully explained by its single tail call; the only minor unknown is
   whether the wrapper exists purely for the r5/lr register convention or whether future code is expected
@@ -55,6 +79,12 @@ changes:
   what: rename sub_804758C -> mail_redrawSelectedEntry_804758C
   where: bn6f 1bd2afd1
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Thin tail-call trampoline that simply re-renders the currently highlighted mail entry
+    by jumping into mail_drawSelectedEntry_80478D4 with no extra work.'
+  where: recomp
+  tool: tools/func_claims.py promote
 stamp:
   rom: rom:1d5541a2c8277bd9
   range: 0x0804758C-0x08047594

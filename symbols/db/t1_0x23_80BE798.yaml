@@ -20,7 +20,7 @@ evidence:
 open_questions:
 - The purpose of sub_80BE7BC, the state 0 handler, is not described in the context. The exact game role
   of the type 0x23 object is unknown.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-24): ''State
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''State
   2 frees the object'': CurState is used directly as a byte offset into the table, so object_freeMemory
   runs for CurState value 8 (the third entry), not 2.'
 sources:
