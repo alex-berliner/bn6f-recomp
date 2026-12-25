@@ -2,11 +2,11 @@ name: menu_lookupStateTableEntry_81322B8
 address: '0x081322B8'
 kind: function
 status: confirmed
-summary: 'Proposed name: menu_lookupStateTableEntry_81322B8. Reads the byte at offset 0x12 of the object
-  in r5, uses it as an index into the 4-byte table at byte_81322C4 (0x18, 0x18, 0x1C, 0x00), and returns
-  that entry in r0 with the table address in r1.'
-interface: "u32 lookupByteFromField12_81322B8(const void* obj /* r5 */)\n  // in:  r5 = object pointer\n\
-  \  // out: r0 = byte_81322C4[ obj->byte_0x12 ]\n  //      r1 = &byte_81322C4 (base of lookup table)\n"
+summary: 'Proposed name: menu_lookupStateTableEntry_81322B8. Reads the byte at offset 0x12 of the object in r5,
+  uses it as an index into the 4-byte table at byte_81322C4 (0x18, 0x18, 0x1C, 0x00), and returns that entry in
+  r0 with the table address in r1.'
+interface: "u32 lookupByteFromField12_81322B8(const void* obj /* r5 */)\n  // in:  r5 = object pointer\n  // out:\
+  \ r0 = byte_81322C4[ obj->byte_0x12 ]\n  //      r1 = &byte_81322C4 (base of lookup table)\n"
 details: 'Thumb function at 0x081322B8. Loads the byte at offset 0x12 from the object in r5 as an
 
   unsigned 8-bit index, then returns byte_81322C4[index] in r0. The table address is also
@@ -24,8 +24,7 @@ details: 'Thumb function at 0x081322B8. Loads the byte at offset 0x12 from the o
   state, or sprite variant).
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -41,8 +40,8 @@ evidence:
   reproduce: './wf capture --function sub_81322B8
 
     ./wf verify --function sub_81322B8 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    177 out of domain (verify run convert-20261011-205830-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 177 out
+    of domain (verify run convert-20261011-205830-verify-2)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -63,48 +62,47 @@ evidence:
   reproduce: grep -l '^081322b8 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only referrer is menu_dispatchStateHandler, a menu state dispatcher, which suggests this
-    helper maps a menu record's state byte to a value used for dispatch.
+  detail: The only referrer is menu_dispatchStateHandler, a menu state dispatcher, which suggests this helper maps
+    a menu record's state byte to a value used for dispatch.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322B8|menu_lookupStateTableEntry_81322B8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322B8|menu_lookupStateTableEntry_81322B8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads the byte at offset 0x12 of the object in r5, uses it as an index into the four-byte
-    table byte_81322C4 (0x18, 0x18, 0x1C, 0x00), and returns the entry in r0 while also leaving the table
-    address in r1.
+  detail: It loads the byte at offset 0x12 of the object in r5, uses it as an index into the four-byte table byte_81322C4
+    (0x18, 0x18, 0x1C, 0x00), and returns the entry in r0 while also leaving the table address in r1.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads ldrb r0,[r5,#0x12], loads the table address from off_81322C0, and returns
-    ldrb r0,[r1,r0]. The C version does the same lookup and sets R1 to the table base.
+  detail: The assembly loads ldrb r0,[r5,#0x12], loads the table address from off_81322C0, and returns ldrb r0,[r1,r0].
+    The C version does the same lookup and sets R1 to the table base.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81322B8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The table bytes in the assembly (0x18, 0x18, 0x1C, 0x0) match the table contents given in the
-    existing summary.
+  detail: The table bytes in the assembly (0x18, 0x18, 0x1C, 0x0) match the table contents given in the existing
+    summary.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is menu_dispatchStateHandler, which the context lists as probable. The menu
-    prefix in the name relies on that status. The function itself does not show that r5 is a menu record.
+  detail: The only caller is menu_dispatchStateHandler, which the context lists as probable. The menu prefix in
+    the name relies on that status. The function itself does not show that r5 is a menu record.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check menu_lookupStateTableEntry_81322B8
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: menus3 1 2; scn_w4m_comm 1 2
   predictions:
   - when: '1'
@@ -114,8 +112,8 @@ evidence:
     then: out(r1) == byte_81322C4
     round: 1
   - when: '1'
-    then: u8(byte_81322C4) == 0x18 and u8(byte_81322C4 + 1) == 0x18 and u8(byte_81322C4 + 2) == 0x1C and
-      u8(byte_81322C4 + 3) == 0
+    then: u8(byte_81322C4) == 0x18 and u8(byte_81322C4 + 1) == 0x18 and u8(byte_81322C4 + 2) == 0x1C and u8(byte_81322C4
+      + 3) == 0
     round: 1
 changes:
 - date: '2026-10-11'
@@ -146,6 +144,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm36.c
 coverage:
 - menus3
@@ -153,8 +155,8 @@ open_questions:
 - Which object type owns the field at offset 0x12 (NPC, battle entity, chip, map object)?
 - What the four table entries (0x18, 0x18, 0x1C, 0x00) represent in game terms.
 - Why the caller wants the table base in r1 — possibly to do its own further indexing.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-205830
 - recomp 1b62f8a
@@ -174,8 +176,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct sSubmenu'
   - 'result: captures at exit: r0 int 0x18'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:9cf1ccd7efad81a7

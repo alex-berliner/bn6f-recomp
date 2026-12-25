@@ -2,64 +2,62 @@ name: ai_waitAndCheckFrontPanelPhase
 address: '0x080E5E44'
 kind: function
 status: confirmed
-summary: 'Battle-object AI phase: on entry it checks the panel directly in front and calls sub_80D4408
-  if the check succeeds, sets PhaseInitialized to 4 and starts a 60-frame countdown that includes the
-  entry frame. When Timer runs out it sets action 0xC with phase 0. It returns the remaining Timer value,
-  which is 0 at the end.'
+summary: 'Battle-object AI phase: on entry it checks the panel directly in front and calls sub_80D4408 if the check
+  succeeds, sets PhaseInitialized to 4 and starts a 60-frame countdown that includes the entry frame. When Timer
+  runs out it sets action 0xC with phase 0. It returns the remaining Timer value, which is 0 at the end.'
 interface: (r5 = battle object) -> r0 = 0; sets oBattleObject_Timer=60, PhaseInitialized=4, later CurAction=0xC
   and phase 0
-details: 'Runs only when PhaseInitialized is 0 (the tst/bne guard), so it is the one-time setup + countdown
-  body of an AI phase. It computes the facing multiplier via object_getFrontDirection, adds it to PanelX
-  to get the panel in front, and tests it with object_checkPanelParameters using a per-alliance table
-  at byte_80E5E98 (two 8-byte entries: required mask 0x00000010, forbidden mask 0x0F880080). If the panel
-  matches, it calls sub_80D4408(r2=Element, r3=0, r4=Params, r5=DamageAndStaminaDamageCounterDisabler,
-  plus r0/r1 coordinates preserved across the push). It then sets Timer=0x3C (60 frames) and PhaseInitialized=4;
-  on subsequent calls it decrements Timer and, at zero, sets CurAction=0xC and phase 0.
+details: 'Runs only when PhaseInitialized is 0 (the tst/bne guard), so it is the one-time setup + countdown body
+  of an AI phase. It computes the facing multiplier via object_getFrontDirection, adds it to PanelX to get the panel
+  in front, and tests it with object_checkPanelParameters using a per-alliance table at byte_80E5E98 (two 8-byte
+  entries: required mask 0x00000010, forbidden mask 0x0F880080). If the panel matches, it calls sub_80D4408(r2=Element,
+  r3=0, r4=Params, r5=DamageAndStaminaDamageCounterDisabler, plus r0/r1 coordinates preserved across the push).
+  It then sets Timer=0x3C (60 frames) and PhaseInitialized=4; on subsequent calls it decrements Timer and, at zero,
+  sets CurAction=0xC and phase 0.
 
 
-  The summary before the check on recorded calls (2026-12-24): Battle-object AI phase: on entry, if the
-  panel directly in front matches a fixed panel-flag condition it triggers sub_80D4408, then waits 60
-  frames before advancing to action 0xC.
+  The summary before the check on recorded calls (2026-12-24): Battle-object AI phase: on entry, if the panel directly
+  in front matches a fixed panel-flag condition it triggers sub_80D4408, then waits 60 frames before advancing to
+  action 0xC.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: against a fixed panel-flag
-  condition (which condition it is).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: against a fixed panel-flag condition
+  (which condition it is).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: tst/bne on PhaseInitialized gates the setup block; end sets Timer=0x3C and PhaseInitialized=4;
-    object_getFrontDirection + PanelX arithmetic targets the panel in front, passed with PanelY to object_checkPanelParameters;
-    off_80E5E94 -> byte_80E5E98 supplies two per-alliance (required=0x10, forbidden=0x0F880080) panel-flag
-    masks; on match, sub_80D4408 is called with Element/0/Params/Damage fields read from the object; Timer
-    countdown ends with CurAction=0xC and phase 0, the standard next-phase dispatch pattern
+  detail: tst/bne on PhaseInitialized gates the setup block; end sets Timer=0x3C and PhaseInitialized=4; object_getFrontDirection
+    + PanelX arithmetic targets the panel in front, passed with PanelY to object_checkPanelParameters; off_80E5E94
+    -> byte_80E5E98 supplies two per-alliance (required=0x10, forbidden=0x0F880080) panel-flag masks; on match,
+    sub_80D4408 is called with Element/0/Params/Damage fields read from the object; Timer countdown ends with CurAction=0xC
+    and phase 0, the standard next-phase dispatch pattern
   refs:
   - bn6f/asm/asm31.s:100298
   - 0x0800CC86 object_checkPanelParameters
   - 0x0800E2CA object_getFrontDirection
   - 0x080D4408 sub_80D4408
   reproduce: python3 tools/asmcat.py 0x080E5E44
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-010606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-010606'
 - method: runtime
   date: '2026-12-05'
-  detail: 'Fanfare/Discord/Timpani/Silence (0x92-0x95) spawn T3 0x78 at 0x080E5E76 only when the panel
-    ahead passes object_checkPanelParameters (set 0x10, clear 0xF880080). chip_probe entries on 0x0800CC86
-    (lr 0x080E5E69) show the check at x = 3 failing and at x = 4 passing with MegaMan on the left: the
-    panel ahead must be the first enemy column, so MegaMan must stand in his front column. scn_pa_r9_2
-    (beastsp_r9 ProtoMan) runs 16 of the 18.'
+  detail: 'Fanfare/Discord/Timpani/Silence (0x92-0x95) spawn T3 0x78 at 0x080E5E76 only when the panel ahead passes
+    object_checkPanelParameters (set 0x10, clear 0xF880080). chip_probe entries on 0x0800CC86 (lr 0x080E5E69) show
+    the check at x = 3 failing and at x = 4 passing with MegaMan on the left: the panel ahead must be the first
+    enemy column, so MegaMan must stand in his front column. scn_pa_r9_2 (beastsp_r9 ProtoMan) runs 16 of the 18.'
   reproduce: tools/wf/.venv/bin/python tools/chip_probe.py entries scn_pa_r9_2 0x0800CC86
   result: check at x 3 fails, x 4 passes
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_waitAndCheckFrontPanelPhase
-  result: 7 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2 3 60 61; scn_pa_r9_2 1 2 3 61 120
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -86,8 +84,8 @@ evidence:
     then: out(r0) == after(BattleObject(r5).Timer)
     round: 2
 open_questions:
-- What sub_80D4408 does (likely a damage/effect application given Element/Params/Damage args) to name
-  the action taken on success
+- What sub_80D4408 does (likely a damage/effect application given Element/Params/Damage args) to name the action
+  taken on success
 - Which panel flag 0x10 is (e.g. hole/broken) and which flags 0x0F880080 forbids
 - Which AI phase value 4 and action 0xC correspond to in the object's state machine
 sources:
@@ -102,10 +100,14 @@ changes:
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object AI phase: on entry, if the panel directly in front matches a fixed panel-flag
-    condition it triggers sub_80D4408, then waits 60 frames before advancing to action 0xC.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object AI phase: on entry, if the panel directly in front matches a fixed panel-flag condition it
+    triggers sub_80D4408, then waits 60 frames before advancing to action 0xC.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E5E44

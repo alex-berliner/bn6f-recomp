@@ -2,60 +2,60 @@ name: ai_spawnLinkedObjectAtPanel_80DCEC6
 address: '0x080DCEC6'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_spawnLinkedObjectAtPanel_80DCEC6. Spawns a type-3 battle object with ID 0xBE
-  at a given panel, links it to the calling object, copies the caller''s alliance and direction flip,
-  and sets header flag 0x10.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: If the spawn fails,
-  nothing is set up.
+summary: 'Proposed name: ai_spawnLinkedObjectAtPanel_80DCEC6. Spawns a type-3 battle object with ID 0xBE at a given
+  panel, links it to the calling object, copies the caller''s alliance and direction flip, and sets header flag
+  0x10.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: If the spawn fails, nothing
+  is set up.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_targetFrontPanelTwice calls this routine twice with the panel column in front of the object,
-    so it places a spawned object on a chosen panel.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCEC6|ai_spawnLinkedObjectAtPanel_80DCEC6'
-    bn6f | grep -v '// symdb:'
+  detail: ai_targetFrontPanelTwice calls this routine twice with the panel column in front of the object, so it
+    places a spawned object on a chosen panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCEC6|ai_spawnLinkedObjectAtPanel_80DCEC6' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine calls object_spawnType3 with type 0xbe, stores the panel X and Y passed in r1 and
-    r2, saves the parent object pointer in RelatedObject1Ptr, copies AllianceAndDirectionFlip from the
-    parent, and sets flag bit 0x10.
+  detail: The routine calls object_spawnType3 with type 0xbe, stores the panel X and Y passed in r1 and r2, saves
+    the parent object pointer in RelatedObject1Ptr, copies AllianceAndDirectionFlip from the parent, and sets flag
+    bit 0x10.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C calls object_spawnType3 with ID 0xBE and returns early when the returned object pointer
-    is zero. The assembly does the same with beq after the call.
+  detail: The C calls object_spawnType3 with ID 0xBE and returns early when the returned object pointer is zero.
+    The assembly does the same with beq after the call.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DCEC6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On success the C writes PanelX, PanelY, RelatedObject1Ptr and AllianceAndDirectionFlip into
-    the new object, and ORs 0x10 into its header flags. The assembly does the same stores and orr.
+  detail: On success the C writes PanelX, PanelY, RelatedObject1Ptr and AllianceAndDirectionFlip into the new object,
+    and ORs 0x10 into its header flags. The assembly does the same stores and orr.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The push and pop of r0-r2 and r5 restore the panel and argument registers on failure, which
-    matches the C comment about r1-r3 holding the first three arguments.
+  detail: The push and pop of r0-r2 and r5 restore the panel and argument registers on failure, which matches the
+    C comment about r1-r3 holding the first three arguments.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_targetFrontPanelTwice is the only caller shown. It passes the column in front of the object,
-    which fits an AI helper that spawns on a panel.
+  detail: ai_targetFrontPanelTwice is the only caller shown. It passes the column in front of the object, which
+    fits an AI helper that spawns on a panel.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_spawnLinkedObjectAtPanel_80DCEC6
-  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
@@ -72,9 +72,9 @@ evidence:
     then: after(BattleObject(result(object_spawnType3,5)).Flags) & 0x10 == 0x10
     round: 1
   - when: result(object_spawnType3,5) != 0
-    then: after(BattleObject(result(object_spawnType3,5)).PanelX) in [r0 & 0xFF, r1 & 0xFF, r2 & 0xFF,
-      r3 & 0xFF, r4 & 0xFF, r6 & 0xFF, r7 & 0xFF] and after(BattleObject(result(object_spawnType3,5)).PanelY)
-      in [r0 & 0xFF, r1 & 0xFF, r2 & 0xFF, r3 & 0xFF, r4 & 0xFF, r6 & 0xFF, r7 & 0xFF]
+    then: after(BattleObject(result(object_spawnType3,5)).PanelX) in [r0 & 0xFF, r1 & 0xFF, r2 & 0xFF, r3 & 0xFF,
+      r4 & 0xFF, r6 & 0xFF, r7 & 0xFF] and after(BattleObject(result(object_spawnType3,5)).PanelY) in [r0 & 0xFF,
+      r1 & 0xFF, r2 & 0xFF, r3 & 0xFF, r4 & 0xFF, r6 & 0xFF, r7 & 0xFF]
     round: 1
 open_questions:
 - The exact effect of the spawned type 3 object is not shown in this context.
@@ -99,11 +99,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_spawnLinkedObjectAtPanel_80DCEC6. Spawns a type-3 battle object with
-    ID 0xBE at a given panel, links it to the calling object, copies the caller''s alliance and direction
-    flip, and sets header flag 0x10. If the spawn fails, nothing is set up.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_spawnLinkedObjectAtPanel_80DCEC6. Spawns a type-3 battle object with ID 0xBE at a given
+    panel, links it to the calling object, copies the caller''s alliance and direction flip, and sets header flag
+    0x10. If the spawn fails, nothing is set up.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DCEC6

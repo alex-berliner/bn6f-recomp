@@ -2,42 +2,41 @@ name: ai_attackAdvancePanelStep
 address: '0x080F50A0'
 kind: function
 status: confirmed
-summary: 'AI attack state: commits the enemy''s pending panel move, plays the attack animation, and after
-  3 frames signals the attack hit via HitElement=8.'
-interface: (r5 = battle object, r7 = AI attack vars) -> r0 = destroyed; sets oAIAttackVars_AttackElement,
-  oBattleObject_PanelX/Y, collision flags, oAIAttackVars_StepTimer/HitElement
+summary: 'AI attack state: commits the enemy''s pending panel move, plays the attack animation, and after 3 frames
+  signals the attack hit via HitElement=8.'
+interface: (r5 = battle object, r7 = AI attack vars) -> r0 = destroyed; sets oAIAttackVars_AttackElement, oBattleObject_PanelX/Y,
+  collision flags, oAIAttackVars_StepTimer/HitElement
 details: On first call (AttackElement == 0) it marks the attack started by storing element 4 into oAIAttackVars_AttackElement,
-  sets the object's current animation to 3, and copies FuturePanelX/Y into PanelX/Y — committing the panel
-  the AI intends to move into. It then recomputes pixel coordinates from the new panel, syncs the collision
-  record (object_updateCollisionPanels), clears collision flag 0x40, and sets ObjectFlags1 bit for CURRENTLY_MOVING_1
-  so the move plays out. StepTimer is set to 3; on later calls it is decremented until zero, at which
-  point HitElement is set to 8, which the surrounding attack handler reads as the attack's landing/completion
-  signal. This matches the AI attack framework pattern where an attack routine is ticked once per frame
-  with a step timer.
+  sets the object's current animation to 3, and copies FuturePanelX/Y into PanelX/Y — committing the panel the AI
+  intends to move into. It then recomputes pixel coordinates from the new panel, syncs the collision record (object_updateCollisionPanels),
+  clears collision flag 0x40, and sets ObjectFlags1 bit for CURRENTLY_MOVING_1 so the move plays out. StepTimer
+  is set to 3; on later calls it is decremented until zero, at which point HitElement is set to 8, which the surrounding
+  attack handler reads as the attack's landing/completion signal. This matches the AI attack framework pattern where
+  an attack routine is ticked once per frame with a step timer.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb/tst on oAIAttackVars_AttackElement gates one-time setup vs. per-frame countdown; copies
-    oBattleObject_FuturePanelX/Y into PanelX/Y then calls object_setCoordinatesFromPanels and object_updateCollisionPanels;
-    object_clearFlag 0x40 and object_setFlag1 (1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT) mark the object
-    as moving; StepTimer stored as 3 then decremented each tick until it reaches 0; on timer expiry writes
-    8 to oAIAttackVars_HitElement, the framework's attack-result field
+  detail: ldrb/tst on oAIAttackVars_AttackElement gates one-time setup vs. per-frame countdown; copies oBattleObject_FuturePanelX/Y
+    into PanelX/Y then calls object_setCoordinatesFromPanels and object_updateCollisionPanels; object_clearFlag
+    0x40 and object_setFlag1 (1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT) mark the object as moving; StepTimer stored
+    as 3 then decremented each tick until it reaches 0; on timer expiry writes 8 to oAIAttackVars_HitElement, the
+    framework's attack-result field
   refs:
   - bn6f/asm/asm31.s:130095
   - 0x0801A15C object_clearFlag
   - 0x0800E29C object_setCoordinatesFromPanels
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x080F50A0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackAdvancePanelStep
-  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_n_r11_ai3 1 2 3 4 5 8
   predictions:
   - when: changed(BattleObject(r5).PanelXY)
@@ -55,8 +54,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- exact meaning of AttackElement=4 and HitElement=8 within the AI attack framework (which attack/element
-  ids these encode)
+- exact meaning of AttackElement=4 and HitElement=8 within the AI attack framework (which attack/element ids these
+  encode)
 - which enemy attack routine(s) register this handler — no direct callers were identified
 sources:
 - wf investigate investigate-20261018-155607
@@ -73,5 +72,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F50A0

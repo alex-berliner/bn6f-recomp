@@ -2,34 +2,34 @@ name: battleObject_applyGrayShaderFromTimer_80B844A
 address: '0x080B844A'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_applyGrayShaderFromTimer_80B844A. Shades a battle object''s sprite
-  grey, with the grey level taken from the object''s effect timer.'
+summary: 'Proposed name: battleObject_applyGrayShaderFromTimer_80B844A. Shades a battle object''s sprite grey, with
+  the grey level taken from the object''s effect timer.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80B844A(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the byte at WobbleOrEffectTimer and multiplies it by 0x421 (1 + 32 + 1024
-    in the shifts and adds), which sets the same intensity in the red, green and blue 5-bit fields of
-    a BGR555 colour. It then passes that value to sprite_setColorShader.
+  detail: The function loads the byte at WobbleOrEffectTimer and multiplies it by 0x421 (1 + 32 + 1024 in the shifts
+    and adds), which sets the same intensity in the red, green and blue 5-bit fields of a BGR555 colour. It then
+    passes that value to sprite_setColorShader.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The only callee is sprite_setColorShader, which stores a colour-shader id into the sprite block.
-    The function does nothing else, so its purpose is to apply a grey colour shader.
+  detail: The only callee is sprite_setColorShader, which stores a colour-shader id into the sprite block. The function
+    does nothing else, so its purpose is to apply a grey colour shader.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_80B829C, which passes a battle object in r5. The caller's purpose
-    is not described, so the context does not show when the shade is applied.
+  detail: The only listed caller is sub_80B829C, which passes a battle object in r5. The caller's purpose is not
+    described, so the context does not show when the shade is applied.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B844A|battleObject_applyGrayShaderFromTimer_80B844A'
@@ -37,12 +37,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_applyGrayShaderFromTimer_80B844A
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_4 1 2; scn_w4b_r9_c113 1 2
   predictions:
   - when: '1'
@@ -57,8 +57,7 @@ evidence:
     round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
-- Which effect uses this timer-driven grey shade, and what sub_80B829C does with it, is not shown in the
-  context.
+- Which effect uses this timer-driven grey shade, and what sub_80B829C does with it, is not shown in the context.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -74,5 +73,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B844A

@@ -2,51 +2,47 @@ name: ai_attackStepWood
 address: '0x080F15FC'
 kind: function
 status: confirmed
-summary: 'AI attack step handler: on first call sets AttackElement=4, CurAnim=0x11 and StepTimer=0x23;
-  later calls decrement the timer, switching CurAnim to 0x12 at 0x1E, and write 4 into HitElement when
-  the timer reaches 0.'
-interface: (r5 = battle object ptr, r7 = oAIAttackVars struct) -> r0 = undefined; flags from the final
-  sub/cmp
+summary: 'AI attack step handler: on first call sets AttackElement=4, CurAnim=0x11 and StepTimer=0x23; later calls
+  decrement the timer, switching CurAnim to 0x12 at 0x1E, and write 4 into HitElement when the timer reaches 0.'
+interface: (r5 = battle object ptr, r7 = oAIAttackVars struct) -> r0 = undefined; flags from the final sub/cmp
 details: 'If oAIAttackVars_AttackElement is 0, it initializes the attack: AttackElement = 4 (wood), oBattleObject_CurAnim
-  = 0x11, and StepTimer = 0x23 (35). On later frames it decrements StepTimer; when it reaches 0x1E it
-  changes CurAnim to 0x12 (follow-through/release pose). When the timer drops to 0 it stores element 4
-  into oAIAttackVars_HitElement so the subsequent hit check deals wood damage. The function is a pure
-  state machine over the AI attack vars; it makes no calls.
+  = 0x11, and StepTimer = 0x23 (35). On later frames it decrements StepTimer; when it reaches 0x1E it changes CurAnim
+  to 0x12 (follow-through/release pose). When the timer drops to 0 it stores element 4 into oAIAttackVars_HitElement
+  so the subsequent hit check deals wood damage. The function is a pure state machine over the AI attack vars; it
+  makes no calls.
 
 
-  The summary before the check on recorded calls (2026-12-24): AI attack step handler for the wood element:
-  on first call sets AttackElement=4, CurAnim=0x11, StepTimer=0x23; decrements the timer, switching CurAnim
-  to 0x12 at 0x1E, and writes 4 into HitElement when the timer reaches 0.
+  The summary before the check on recorded calls (2026-12-24): AI attack step handler for the wood element: on first
+  call sets AttackElement=4, CurAnim=0x11, StepTimer=0x23; decrements the timer, switching CurAnim to 0x12 at 0x1E,
+  and writes 4 into HitElement when the timer reaches 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne guards the one-time init (lines 2-9); mov
-    r0,#4; strb r0,[r7,#oAIAttackVars_AttackElement] arms element 4 (wood) on entry; strh r0(0x23),[r7,#oAIAttackVars_StepTimer]
-    plus decrement loop is the attack''s frame countdown; cmp r0,#0x1e; beq switches CurAnim from 0x11
-    to 0x12 mid-attack; at timer 0: strh r0(4),[r7,#oAIAttackVars_HitElement] stamps the attack element
-    for the hit'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne guards the one-time init (lines 2-9); mov r0,#4; strb
+    r0,[r7,#oAIAttackVars_AttackElement] arms element 4 (wood) on entry; strh r0(0x23),[r7,#oAIAttackVars_StepTimer]
+    plus decrement loop is the attack''s frame countdown; cmp r0,#0x1e; beq switches CurAnim from 0x11 to 0x12 mid-attack;
+    at timer 0: strh r0(4),[r7,#oAIAttackVars_HitElement] stamps the attack element for the hit'
   refs:
   - bn6f/asm/asm31.s:123925
   reproduce: python3 tools/asmcat.py 0x080F15FC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The proposed name and summary match the code: it sets AttackElement to 4 (wood), CurAnim to 0x11,
-    StepTimer to 0x23, decrements the timer, switches to anim 0x12 at 0x1E, and writes 4 to HitElement
-    when timer hits 0. Minor inaccuracies: HitElement is stored with strh (halfword), not strb, and the
-    function is not purely ''boss AI'' — it''s a generic per-element attack step handler. A more accurate
-    lowerCamel name reflecting the element dispatch would be ai_attackStepWood.; run wf investigate investigate-20261018-222121;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The proposed
+    name and summary match the code: it sets AttackElement to 4 (wood), CurAnim to 0x11, StepTimer to 0x23, decrements
+    the timer, switches to anim 0x12 at 0x1E, and writes 4 to HitElement when timer hits 0. Minor inaccuracies:
+    HitElement is stored with strh (halfword), not strb, and the function is not purely ''boss AI'' — it''s a generic
+    per-element attack step handler. A more accurate lowerCamel name reflecting the element dispatch would be ai_attackStepWood.;
+    run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepWood
-  result: 8 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 6 36 37 42 72
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -76,14 +72,14 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- Which boss/routine calls this step and whether element 4's attack is the wood swipe or a specific panel
-  attack — a caller table of AI attack handlers would confirm
+- Which boss/routine calls this step and whether element 4's attack is the wood swipe or a specific panel attack
+  — a caller table of AI attack handlers would confirm
 - Exact meaning of animations 0x11/0x12 in the battle object's anim list
-- 'The proposed name and summary match the code: it sets AttackElement to 4 (wood), CurAnim to 0x11, StepTimer
-  to 0x23, decrements the timer, switches to anim 0x12 at 0x1E, and writes 4 to HitElement when timer
-  hits 0. Minor inaccuracies: HitElement is stored with strh (halfword), not strb, and the function is
-  not purely ''boss AI'' — it''s a generic per-element attack step handler. A more accurate lowerCamel
-  name reflecting the element dispatch would be ai_attackStepWood.'
+- 'The proposed name and summary match the code: it sets AttackElement to 4 (wood), CurAnim to 0x11, StepTimer to
+  0x23, decrements the timer, switches to anim 0x12 at 0x1E, and writes 4 to HitElement when timer hits 0. Minor
+  inaccuracies: HitElement is stored with strh (halfword), not strb, and the function is not purely ''boss AI''
+  — it''s a generic per-element attack step handler. A more accurate lowerCamel name reflecting the element dispatch
+  would be ai_attackStepWood.'
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -96,11 +92,15 @@ changes:
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step handler for the wood element: on first call sets AttackElement=4, CurAnim=0x11,
-    StepTimer=0x23; decrements the timer, switching CurAnim to 0x12 at 0x1E, and writes 4 into HitElement
-    when the timer reaches 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step handler for the wood element: on first call sets AttackElement=4, CurAnim=0x11, StepTimer=0x23;
+    decrements the timer, switching CurAnim to 0x12 at 0x1E, and writes 4 into HitElement when the timer reaches
+    0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F15FC

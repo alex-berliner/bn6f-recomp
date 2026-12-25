@@ -3,32 +3,32 @@ address: '0x080BC9BE'
 kind: function
 status: confirmed
 summary: If the object in r0 exists, switches it to animation 2 and action 8.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: not already in action
-  8 (the guard was never tested).
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: not already in action 8 (the
+  guard was never tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function returns early if the object pointer is null or if CurAction already equals 8. Otherwise
-    it writes 2 to CurAnim and 8 to CurAction. The early return stops it from restarting an action that
-    is already running.
+  detail: The function returns early if the object pointer is null or if CurAction already equals 8. Otherwise it
+    writes 2 to CurAnim and 8 to CurAction. The early return stops it from restarting an action that is already
+    running.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are the snakearm action handlers and attack handlers at several steps, which fits
-    a helper that moves the snakearm part into a specific attack or pose state.
+  detail: Its callers are the snakearm action handlers and attack handlers at several steps, which fits a helper
+    that moves the snakearm part into a specific attack or pose state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE'
     bn6f | grep -v '// symdb:'
   result: '12 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearmRelated_setAnim2CurAction8IfCurActionNot8_80BC9BE
-  result: 3 predictions held on every call that met their condition (10 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (10 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 3; beastsp_r4 1 2; beastsp_r6 1 2; scn_c11_4 1; scn_c11_5 2; scn_st2_r11_ed 1 2
   predictions:
   - when: r0 != 0 and BattleObject(r0).CurAction != 8
@@ -41,8 +41,7 @@ evidence:
     then: stores() == 0
     round: 2
 open_questions:
-- The game meaning of action 8 and animation 2 is not in the context, so the specific pose or attack is
-  unknown.
+- The game meaning of action 8 and animation 2 is not in the context, so the specific pose or attack is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -51,8 +50,11 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: If the object exists and is not already in action 8, switches it to animation 2 and action
-    8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: If the object exists and is not already in action 8, switches it to animation 2 and action 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

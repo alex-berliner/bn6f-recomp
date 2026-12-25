@@ -2,43 +2,43 @@ name: battleObjectInitRecoverablePhase
 address: '0x080D7996'
 kind: function
 status: confirmed
-summary: 'Initializes the current battle object''s recoverable phase: sets CurPhase to 8 and Timer2 to
-  32 and enters animation 5.'
+summary: 'Initializes the current battle object''s recoverable phase: sets CurPhase to 8 and Timer2 to 32 and enters
+  animation 5.'
 interface: (r5 = battleObject) -> void; flags preserved
-details: 'Sets the object''s current animation to 5, writes 9 to byte 0x10 of ExtraVars[8], initializes
-  Timer2 to 0x20, and sets CurPhaseAndPhaseInitialized to 8. It only mutates fields of the battle object
-  or one extra-state pointer and does not call other functions.
+details: 'Sets the object''s current animation to 5, writes 9 to byte 0x10 of ExtraVars[8], initializes Timer2 to
+  0x20, and sets CurPhaseAndPhaseInitialized to 8. It only mutates fields of the battle object or one extra-state
+  pointer and does not call other functions.
 
 
-  The summary before the check on recorded calls (2026-12-24): Initializes the current battle object to
-  phase 8 with a 32-unit Timer2 after entering animation 5 and setting its extra state to 9.
+  The summary before the check on recorded calls (2026-12-24): Initializes the current battle object to phase 8
+  with a 32-unit Timer2 after entering animation 5 and setting its extra state to 9.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the animation of its
-  related object to 9.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the animation of its related object
+  to 9.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
-  detail: The explicit object-field stores at 0x080D7998-0x080D79A6 initialize animation, phase, and timer
-    state.; ldr r0, [r5,#oBattleObject_ExtraVars+8] followed by strb r1, [r0,#0x10] shows that the function
-    also updates state in the object's external state block.; The recorded chips execution route identifies
-    where this state initializer runs.
+  detail: The explicit object-field stores at 0x080D7998-0x080D79A6 initialize animation, phase, and timer state.;
+    ldr r0, [r5,#oBattleObject_ExtraVars+8] followed by strb r1, [r0,#0x10] shows that the function also updates
+    state in the object's external state block.; The recorded chips execution route identifies where this state
+    initializer runs.
   refs:
   - bn6f/asm/asm31.s:71720
   reproduce: python3 tools/asmcat.py 0x080D7996
-  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-005336'
+  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-005336'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObjectInitRecoverablePhase
-  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_l_r11_f13_2 1; scn_n_r11_ai18 1; scn_n_r11_aib 1; scn_n_r11_aie 1
   predictions:
   - when: '1'
@@ -53,8 +53,8 @@ evidence:
 coverage:
 - chips
 open_questions:
-- The animation and phase names are unknown, so the exact gameplay action represented by animation 5 and
-  phase 8 cannot be identified.
+- The animation and phase names are unknown, so the exact gameplay action represented by animation 5 and phase 8
+  cannot be identified.
 sources:
 - wf investigate investigate-20261021-005336
 changes:
@@ -67,10 +67,14 @@ changes:
   where: bn6f 918ff5ca
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes the current battle object to phase 8 with a 32-unit Timer2 after entering
-    animation 5 and setting its extra state to 9.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes the current battle object to phase 8 with a 32-unit Timer2 after entering animation 5 and setting
+    its extra state to 9.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D7996

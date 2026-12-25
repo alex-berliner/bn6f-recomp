@@ -1,0 +1,61 @@
+name: musicVoiceGroup_81577C8
+address: '0x081577C8'
+kind: data
+status: probable
+summary: 'Proposed name: musicVoiceGroup_81577C8. m4a voice group of song 0x130: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: A 12-byte descriptor record in the same pointer-table
+  run. Its exact role is not clear from the context.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists this label between byte_81577BC and dword_81577D4 in the same sequence, and
+    dword_81BA804 pairs it with a 0x800001 header and a following pointer.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81577C8|entityDescriptorRecord_81577C8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BA804; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record starts with 0xC and 0x3C and has a 0x2 at offset 9, so it differs from its neighbours
+    in one byte.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81577C8|entityDescriptorRecord_81577C8)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81577C8:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x2, 0x0 / dword_81577D4:: / .word 0x3C08 / .word byte_817A4B4'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BA808 in musicSongHeader_81BA804. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81577C8
+  result: explained by the music walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_81577C8 -> musicVoiceGroup_81577C8
+  where: bn6f aabd5bb8
+  tool: tools/rename_symbol.py
+open_questions:
+- What the value 0x2 at offset 9 selects, and what the record describes.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_81577C8

@@ -2,50 +2,50 @@ name: ai_chargeThenSpawnLinkedObject_80EE060
 address: '0x080EE060'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_chargeThenSpawnLinkedObject_80EE060. AI attack step: on its first run it sets
-  animation 0x13 and flags, then waits for frame flag 0x80, then sets animation 0x14, spawns a type 0x81
-  linked object, plays sound 0xB8, and sets the step timer to 0x2D and HitElement to 4.'
+summary: 'Proposed name: ai_chargeThenSpawnLinkedObject_80EE060. AI attack step: on its first run it sets animation
+  0x13 and flags, then waits for frame flag 0x80, then sets animation 0x14, spawns a type 0x81 linked object, plays
+  sound 0xB8, and sets the step timer to 0x2D and HitElement to 4.'
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: on the panel in front.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackDispatchOnHitElement dispatches AI attack routines by hit element and calls this step.
-    The step calls battle_spawnObject81LinkedToSource, which spawns a linked object at the caller's panel,
-    so the function is a spawn step within an attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE060|ai_chargeThenSpawnLinkedObject_80EE060'
-    bn6f | grep -v '// symdb:'
+  detail: ai_attackDispatchOnHitElement dispatches AI attack routines by hit element and calls this step. The step
+    calls battle_spawnObject81LinkedToSource, which spawns a linked object at the caller's panel, so the function
+    is a spawn step within an attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE060|ai_chargeThenSpawnLinkedObject_80EE060' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first pass sets animation 0x13 and the same flags as the other two steps. Later passes wait
-    for bit 0x80 from sprite_getFrameParameters, then set animation 0x14, spawn the object at the front
-    panel, play a sound, set StepTimer to 0x2D and HitElement to 4. This matches the structure of sub_80EDF78.
+  detail: The first pass sets animation 0x13 and the same flags as the other two steps. Later passes wait for bit
+    0x80 from sprite_getFrameParameters, then set animation 0x14, spawn the object at the front panel, play a sound,
+    set StepTimer to 0x2D and HitElement to 4. This matches the structure of sub_80EDF78.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first run sets animation 0x13, the counter, the flags, and AttackElement to 4. The later
-    run waits on the same 0x80 frame-flag test used by sub_80EDF78.
+  detail: The first run sets animation 0x13, the counter, the flags, and AttackElement to 4. The later run waits
+    on the same 0x80 frame-flag test used by sub_80EDF78.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE060' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After the flag test it sets animation 0x14, takes object_getFrontDirection plus PanelX as the
-    target panel column, and uses PanelY as the row. It then calls battle_spawnObject81LinkedToSource,
-    so the spawn is on the panel in front.
+  detail: After the flag test it sets animation 0x14, takes object_getFrontDirection plus PanelX as the target panel
+    column, and uses PanelY as the row. It then calls battle_spawnObject81LinkedToSource, so the spawn is on the
+    panel in front.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It also calls PlaySoundEffect with 0xB8, which the summary does not mention. The 0x2D value
-    written to StepTimer fits the hit timer in the summary. The spawn callee is only probable, so the
-    linked-object meaning rests on its description.
+  detail: It also calls PlaySoundEffect with 0xB8, which the summary does not mention. The 0x2D value written to
+    StepTimer fits the hit timer in the summary. The spawn callee is only probable, so the linked-object meaning
+    rests on its description.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_chargeThenSpawnLinkedObject_80EE060
-  result: 9 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4b_bxa_tengu 1 3 9 10 18
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -100,12 +100,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_chargeThenSpawnLinkedObject_80EE060. AI attack step: on its first run
-    it sets animation 0x13 and flags, then waits for frame flag 0x80, then sets animation 0x14, spawns
-    a type 0x81 linked object on the panel in front, plays sound 0xB8, and sets the step timer to 0x2D
-    and HitElement to 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_chargeThenSpawnLinkedObject_80EE060. AI attack step: on its first run it sets animation
+    0x13 and flags, then waits for frame flag 0x80, then sets animation 0x14, spawns a type 0x81 linked object on
+    the panel in front, plays sound 0xB8, and sets the step timer to 0x2D and HitElement to 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE060

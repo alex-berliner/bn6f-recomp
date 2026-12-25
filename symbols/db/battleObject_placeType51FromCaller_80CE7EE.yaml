@@ -2,37 +2,36 @@ name: battleObject_placeType51FromCaller_80CE7EE
 address: '0x080CE7EE'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_placeType51FromCaller_80CE7EE. Spawns a type 0x51 battle object
-  through object_spawnType3 and, on success, stores entry r2 as ExtraVars, entry r0 and r1 as PanelX and
-  PanelY, sets Element to 2, stores the word r6 across Damage (low half) and the damage counter disabler
-  (high half), and copies the alliance and direction flip from the object passed in r5.'
+summary: 'Proposed name: battleObject_placeType51FromCaller_80CE7EE. Spawns a type 0x51 battle object through object_spawnType3
+  and, on success, stores entry r2 as ExtraVars, entry r0 and r1 as PanelX and PanelY, sets Element to 2, stores
+  the word r6 across Damage (low half) and the damage counter disabler (high half), and copies the alliance and
+  direction flip from the object passed in r5.'
 details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: battleObject_placeType51FromCaller_80CE7EE.
-  Spawns a type 0x51 battle object through object_spawnType3. On success it stores entry r2 as ExtraVars,
-  entry r0 and r1 as PanelX and PanelY, sets Element to 2, copies the spawn''s r6 into the damage counter
-  disabler, and copies the alliance/direction flip from the object passed in r5. On failure it returns
-  the entry values unchanged.
+  Spawns a type 0x51 battle object through object_spawnType3. On success it stores entry r2 as ExtraVars, entry
+  r0 and r1 as PanelX and PanelY, sets Element to 2, copies the spawn''s r6 into the damage counter disabler, and
+  copies the alliance/direction flip from the object passed in r5. On failure it returns the entry values unchanged.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80CE7EE(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine calls object_spawnType3 with type 0x51. If the spawn returns a non-null object,
-    it writes ExtraVars, PanelX, PanelY, Element 2, the damage counter disabler, and copies AllianceAndDirectionFlip
-    from the caller object.
+  detail: The routine calls object_spawnType3 with type 0x51. If the spawn returns a non-null object, it writes
+    ExtraVars, PanelX, PanelY, Element 2, the damage counter disabler, and copies AllianceAndDirectionFlip from
+    the caller object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only referrer is sub_810A4D0, which has no description, so the surrounding behaviour that
-    triggers this placement is only weakly known.
+  detail: The only referrer is sub_810A4D0, which has no description, so the surrounding behaviour that triggers
+    this placement is only weakly known.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE7EE|battleObject_placeType51FromCaller_80CE7EE'
@@ -40,34 +39,34 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly pushes r0-r2 and r5, calls object_spawnType3 with r0 = 0x51, then pops them back
-    as r1-r3 and r5. The C matches this mapping, so the stored values are the original entry arguments.
+  detail: The assembly pushes r0-r2 and r5, calls object_spawnType3 with r0 = 0x51, then pops them back as r1-r3
+    and r5. The C matches this mapping, so the stored values are the original entry arguments.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE7EE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The stores in the assembly and C are ExtraVars from r3, PanelX from r1, PanelY from r2, Element
-    set to 2, the disabler from r6, and AllianceAndDirectionFlip from the r5 object. The existing summary
-    leaves out the Element and disabler writes, but nothing contradicts it.
+  detail: The stores in the assembly and C are ExtraVars from r3, PanelX from r1, PanelY from r2, Element set to
+    2, the disabler from r6, and AllianceAndDirectionFlip from the r5 object. The existing summary leaves out the
+    Element and disabler writes, but nothing contradicts it.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The beq after the spawn call skips all the stores when the spawn fails, which matches the C's
-    early return when new_obj is 0.
+  detail: The beq after the spawn call skips all the stores when the spawn fails, which matches the C's early return
+    when new_obj is 0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_placeType51FromCaller_80CE7EE
-  result: 6 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1 2; scn_battles1_virus3 1
   predictions:
   - when: '1'
@@ -88,8 +87,8 @@ evidence:
       5)).StaminaDamageCounterDisabler) == (r6 >> 16) & 0xFFFF
     round: 2
   - when: result(object_spawnType3, 5) != 0
-    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance and
-      after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(result(object_spawnType3,
+      5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
@@ -114,13 +113,17 @@ changes:
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_placeType51FromCaller_80CE7EE. Spawns a type 0x51 battle
-    object through object_spawnType3. On success it stores entry r2 as ExtraVars, entry r0 and r1 as PanelX
-    and PanelY, sets Element to 2, copies the spawn''s r6 into the damage counter disabler, and copies
-    the alliance/direction flip from the object passed in r5. On failure it returns the entry values unchanged.;
-    taken out as wrong against the assembly: On failure it returns the entry values unchanged'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_placeType51FromCaller_80CE7EE. Spawns a type 0x51 battle object through object_spawnType3.
+    On success it stores entry r2 as ExtraVars, entry r0 and r1 as PanelX and PanelY, sets Element to 2, copies
+    the spawn''s r6 into the damage counter disabler, and copies the alliance/direction flip from the object passed
+    in r5. On failure it returns the entry values unchanged.; taken out as wrong against the assembly: On failure
+    it returns the entry values unchanged'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CE7EE

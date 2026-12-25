@@ -2,58 +2,57 @@ name: sub_80F35E4
 address: '0x080F35E4'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_windupRowHighlightStep_80F35E4. Attack step: the first call (AttackElement
-  0) sets AttackElement=4, CurAnim=0xF and StepTimer=38. Later calls count StepTimer down, set CurAnim=0x15
-  when it reaches 8, and at 0 or below set CurAnim=0x10 and write halfword 0x1C to HitElement (also clearing
-  AttackElement). Every call adds 1 to ChargeCycles and highlights row panels while bit 2 of it is clear
-  (4 calls in every 8).'
-details: 'Earlier reading by a model, judged not quite right: Runs one frame of a charge attack wind-up:
-  sets the charge animation and timer on first tick, changes animation as the timer counts down, flags
-  the hit element when it ends, and highlights the row panels every 8 frames.'
+summary: 'Proposed name: aiAttack_windupRowHighlightStep_80F35E4. Attack step: the first call (AttackElement 0)
+  sets AttackElement=4, CurAnim=0xF and StepTimer=38. Later calls count StepTimer down, set CurAnim=0x15 when it
+  reaches 8, and at 0 or below set CurAnim=0x10 and write halfword 0x1C to HitElement (also clearing AttackElement).
+  Every call adds 1 to ChargeCycles and highlights row panels while bit 2 of it is clear (4 calls in every 8).'
+details: 'Earlier reading by a model, judged not quite right: Runs one frame of a charge attack wind-up: sets the
+  charge animation and timer on first tick, changes animation as the timer counts down, flags the hit element when
+  it ends, and highlights the row panels every 8 frames.'
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On the first tick it sets AttackElement to 4, anim 0xF and a step timer of 0x26. Later it changes
-    the anim at timer 8, and at zero it sets anim 0x10 and HitElement 0x1C. It calls battle_highlightRowPanels3
-    every 8 charge cycles.
+  detail: On the first tick it sets AttackElement to 4, anim 0xF and a step timer of 0x26. Later it changes the
+    anim at timer 8, and at zero it sets anim 0x10 and HitElement 0x1C. It calls battle_highlightRowPanels3 every
+    8 charge cycles.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It is reached from aiAttack_dispatchHitElementHandler_80F3428, the attack step dispatcher, and
-    it calls battle_highlightRowPanels3, which highlights a row of panels.
+  detail: It is reached from aiAttack_dispatchHitElementHandler_80F3428, the attack step dispatcher, and it calls
+    battle_highlightRowPanels3, which highlights a row of panels.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F35E4|aiAttack_chargeWindupRowHighlightTick_80F35E4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'When AttackElement is 0 it stores 4 there, 0xF to CurAnim and 0x26 to StepTimer. ChargeCycles
-    is not reset here. After decrementing StepTimer, beq at 8 stores 0x15 to CurAnim. ble at 0 stores
-    0x10 to CurAnim and does strh 0x1C to HitElement. ChargeCycles is incremented, then lsr #3 and bcs
-    skip battle_highlightRowPanels3 when bit 2 is set. aiAttack_dispatchHitElementHandler_80F3428 refers
-    to this function and reads HitElement as a byte offset into its handler table.'
+  detail: 'When AttackElement is 0 it stores 4 there, 0xF to CurAnim and 0x26 to StepTimer. ChargeCycles is not
+    reset here. After decrementing StepTimer, beq at 8 stores 0x15 to CurAnim. ble at 0 stores 0x10 to CurAnim and
+    does strh 0x1C to HitElement. ChargeCycles is incremented, then lsr #3 and bcs skip battle_highlightRowPanels3
+    when bit 2 is set. aiAttack_dispatchHitElementHandler_80F3428 refers to this function and reads HitElement as
+    a byte offset into its handler table.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly stores 0x26 as the timer, compares the decremented value with 8 and 0, and writes
-    animations 0x15 or 0x10 and halfword 0x1C as described.
+  detail: The assembly stores 0x26 as the timer, compares the decremented value with 8 and 0, and writes animations
+    0x15 or 0x10 and halfword 0x1C as described.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F35E4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ChargeCycles is incremented on every call but is not reset on the first call here. The highlight
-    call is skipped when bit 2 is set.
+  detail: ChargeCycles is incremented on every call but is not reset on the first call here. The highlight call
+    is skipped when bit 2 is set.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80F35E4
-  result: 9 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai1 1 2 3 31 39 40 70 78
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -108,3 +107,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

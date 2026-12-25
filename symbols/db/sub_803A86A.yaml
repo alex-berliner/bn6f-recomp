@@ -2,32 +2,32 @@ name: sub_803A86A
 address: '0x0803A86A'
 kind: function
 status: confirmed
-summary: 'Proposed name: submenu_resetStateBytes_803A86A. Sets the byte at r5+0x1F to 1 and the bytes
-  at r5+0x1D and r5+2 to 0, and returns 0 with the Z flag set.'
+summary: 'Proposed name: submenu_resetStateBytes_803A86A. Sets the byte at r5+0x1F to 1 and the bytes at r5+0x1D
+  and r5+2 to 0, and returns 0 with the Z flag set.'
 details: 'Earlier reading by a model, judged not quite right: Clears the submenu state flags after a successful
   exit, leaving one flag set to 1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function writes 1 to the byte at offset 0x1F, then writes 0 to the bytes at offsets 0x1D
-    and 2 of the state struct in r5. It makes no calls and does nothing else.
+  detail: The function writes 1 to the byte at offset 0x1F, then writes 0 to the bytes at offsets 0x1D and 2 of
+    the state struct in r5. It makes no calls and does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: submenu_tryExit calls it after its exit check passes, alongside clearing a menu-state flag and
-    tearing down the submenu, which fits a reset of the submenu state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A86A|submenu_clearExitFlags_803A86A'
-    bn6f | grep -v '// symdb:'
+  detail: submenu_tryExit calls it after its exit check passes, alongside clearing a menu-state flag and tearing
+    down the submenu, which fits a reset of the submenu state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A86A|submenu_clearExitFlags_803A86A' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: strb 1 to [r5,#0x1f], strb 0 to [r5,#0x1d], strb 0 to [r5,#2], then mov pc,lr. The last mov
-    r0,#0 leaves r0 = 0 and sets Z. The only listed caller is submenu_tryExit.
+  detail: strb 1 to [r5,#0x1f], strb 0 to [r5,#0x1d], strb 0 to [r5,#2], then mov pc,lr. The last mov r0,#0 leaves
+    r0 = 0 and sets Z. The only listed caller is submenu_tryExit.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly stores 1 at +0x1F and 0 at +0x1D and +2. The last mov of 0 into r0 leaves r0 as
-    0 with Z set, and the C matches this.
+  detail: The assembly stores 1 at +0x1F and 0 at +0x1D and +2. The last mov of 0 into r0 leaves r0 as 0 with Z
+    set, and the C matches this.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A86A' bn6f | grep -v '// symdb:'
@@ -39,12 +39,12 @@ evidence:
   - cport/src/game/asm03_1_1.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_803A86A
-  result: 4 predictions held on every call that met their condition (17 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (17 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_fight.a 0 2 3 4 5 6 7; link_fight.b 0 1 2 3 4 5 7; link_fight_real.b 0 1 7
   predictions:
   - when: '1'
@@ -84,3 +84,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

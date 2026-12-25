@@ -2,59 +2,58 @@ name: battleObject_spawnPanelLinkedChild_80E7CA8
 address: '0x080E7CA8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnPanelLinkedChild_80E7CA8. Spawns type-4 object 0x65 as a child
-  of the object in r5, sets its PanelX, PanelY and Element from the arguments, links it to the parent
-  and copies the parent''s alliance and direction flip. It stores r6 as a word over the child''s Damage
-  (low halfword) and damage disabler (high halfword), and sets its chip ID from r7.'
+summary: 'Proposed name: battleObject_spawnPanelLinkedChild_80E7CA8. Spawns type-4 object 0x65 as a child of the
+  object in r5, sets its PanelX, PanelY and Element from the arguments, links it to the parent and copies the parent''s
+  alliance and direction flip. It stores r6 as a word over the child''s Damage (low halfword) and damage disabler
+  (high halfword), and sets its chip ID from r7.'
 details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: battleObject_spawnPanelLinkedChild_80E7CA8.
-  Spawns type-4 object 0x65 as a child of the object in r5, sets its PanelX, PanelY and Element from the
-  arguments, links it to the parent, copies the parent''s alliance and direction flip, and sets its damage
-  disabler from r6 and its chip ID from r7.
+  Spawns type-4 object 0x65 as a child of the object in r5, sets its PanelX, PanelY and Element from the arguments,
+  links it to the parent, copies the parent''s alliance and direction flip, and sets its damage disabler from r6
+  and its chip ID from r7.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType4 with type 0x65, then stores PanelX, PanelY, Element, RelatedObject1Ptr,
-    AllianceAndDirectionFlip, DamageAndStaminaDamageCounterDisabler and ChipID into the new object.
+  detail: It calls object_spawnType4 with type 0x65, then stores PanelX, PanelY, Element, RelatedObject1Ptr, AllianceAndDirectionFlip,
+    DamageAndStaminaDamageCounterDisabler and ChipID into the new object.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_802CCAE, which refers to it, so the caller does not show a clear
-    role beyond spawning.
+  detail: Its only listed caller is sub_802CCAE, which refers to it, so the caller does not show a clear role beyond
+    spawning.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7CA8|battleObject_spawnPanelLinkedChild_80E7CA8'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly pushes r0 to r2 and r5, calls object_spawnType4 with 0x65, then pops them back
-    as r1 to r3 and r5. The stores then write the panel X, panel Y and element bytes, which matches the
-    C.
+  detail: The assembly pushes r0 to r2 and r5, calls object_spawnType4 with 0x65, then pops them back as r1 to r3
+    and r5. The stores then write the panel X, panel Y and element bytes, which matches the C.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E7CA8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: On success it writes RelatedObject1Ptr from r5 and copies the halfword AllianceAndDirectionFlip
-    from the parent (r5). The alliance comes from the parent object, which is the object passed in, so
-    the summary's caller values wording is loosely correct.
+  detail: On success it writes RelatedObject1Ptr from r5 and copies the halfword AllianceAndDirectionFlip from the
+    parent (r5). The alliance comes from the parent object, which is the object passed in, so the summary's caller
+    values wording is loosely correct.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: It stores r6 into DamageAndStaminaDamageCounterDisabler and r7 into ChipID, matching the summary's
-    damage and chip ID part.
+  detail: It stores r6 into DamageAndStaminaDamageCounterDisabler and r7 into ChipID, matching the summary's damage
+    and chip ID part.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnPanelLinkedChild_80E7CA8
-  result: 7 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2; scn_c12_2 1; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
@@ -62,22 +61,20 @@ evidence:
     round: 2
   - when: result(object_spawnType4, 5) != 0
     then: after(BattleObject(result(object_spawnType4, 5)).PanelX) == (r0 & 0xff) and after(BattleObject(result(object_spawnType4,
-      5)).PanelY) == (r1 & 0xff) and after(BattleObject(result(object_spawnType4, 5)).Element) == (r2
-      & 0xff)
+      5)).PanelY) == (r1 & 0xff) and after(BattleObject(result(object_spawnType4, 5)).Element) == (r2 & 0xff)
     round: 2
   - when: result(object_spawnType4, 5) != 0
     then: after(BattleObject(result(object_spawnType4, 5)).RelatedObject1Ptr) == r5
     round: 2
   - when: result(object_spawnType4, 5) != 0
-    then: after(BattleObject(result(object_spawnType4, 5)).Alliance) == BattleObject(r5).Alliance and
-      after(BattleObject(result(object_spawnType4, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    then: after(BattleObject(result(object_spawnType4, 5)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(result(object_spawnType4,
+      5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 2
   - when: result(object_spawnType4, 5) != 0
     then: after(BattleObject(result(object_spawnType4, 5)).Damage) == (r6 & 0xffff)
     round: 2
   - when: result(object_spawnType4, 5) != 0
-    then: after(BattleObject(result(object_spawnType4, 5)).StaminaDamageCounterDisabler) == ((r6 >> 16)
-      & 0xffff)
+    then: after(BattleObject(result(object_spawnType4, 5)).StaminaDamageCounterDisabler) == ((r6 >> 16) & 0xffff)
     round: 2
   - when: result(object_spawnType4, 5) != 0
     then: after(BattleObject(result(object_spawnType4, 5)).ChipID) == (r7 & 0xffff)
@@ -105,12 +102,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnPanelLinkedChild_80E7CA8. Spawns type-4 object 0x65
-    as a child of the object in r5, sets its PanelX, PanelY and Element from the arguments, links it to
-    the parent, copies the parent''s alliance and direction flip, and sets its damage disabler from r6
-    and its chip ID from r7.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnPanelLinkedChild_80E7CA8. Spawns type-4 object 0x65 as a child of the
+    object in r5, sets its PanelX, PanelY and Element from the arguments, links it to the parent, copies the parent''s
+    alliance and direction flip, and sets its damage disabler from r6 and its chip ID from r7.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E7CA8

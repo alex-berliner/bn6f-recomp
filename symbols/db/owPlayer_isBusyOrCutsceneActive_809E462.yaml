@@ -4,33 +4,32 @@ kind: function
 previous_names:
 - sub_809E462
 status: confirmed
-summary: Returns NZ if the overworld player is currently busy or a cutscene is running (GameState+0x10
-  != 0), and changes no memory.
+summary: Returns NZ if the overworld player is currently busy or a cutscene is running (GameState+0x10 != 0), and
+  changes no memory.
 interface: () -> nz = 1 if busy, 0 if idle (tst r0,r0) ; reads Toolkit->GameStatePtr +0x10, no side effects
-details: "- Loads Toolkit via r10 (r1 <- [r10 + oToolkit_GameStatePtr]) and reads a single byte at offset\n\
-  \    oGameState_Unk_10 (= 0x10). The struct field name is Unk_10, used as a generic \"player busy /\
-  \ cutscene\n    active\" flag byte.\n  - Returns the byte in r0 and leaves it in r0. Uses `tst r0,r0`\
-  \ so callers see Z when the byte is 0\n    (idle) and NZ when non-zero (busy). No memory writes; only\
-  \ r0 and nz are clobbered for callers.\n  - The contract \"in=[r10,lr], out=[nz]\" matches a pure leaf\
-  \ predicate: r10 is the Toolkit pointer\n    callee-preserved, lr is the usual return register, no other\
-  \ args.\n  - Caller pattern: every site is a gate that wants to skip side effects while the overworld\
-  \ player is\n    locked into a cutscene/animation. `checkThenStartBattle_8005A8C`, `check_playerCanAdvanceForward_8034C36`\n\
-  \    and `playerAdvanceForwardCheck_8034C6E` test it before letting a battle start or letting the player\n\
-  \    auto-advance. `sub_80058D0` (warp arming) and `sub_8005AF4` / `sub_8005B6E` use it to suppress\n\
-  \    warp/cutscene interaction while a transition is in flight. `owPlayer_RequestFixedAnimation_809E14C`\n\
-  \    blocks new fixed-anim requests while this flag is set, and several cutscene per-frame steppers\n\
-  \    (sub_80A5588, sub_80A7C58, sub_80A7CFE, sub_80A8424, sub_80A8DF0, sub_81419A0, sub_8083DF0) use\n\
-  \    it as part of the \"is something scripted happening?\" check.\n\nRead from the code, not shown\
-  \ by the recorded calls tested on 2026-12-24: used as a \"do not interrupt\" guard.\n"
+details: "- Loads Toolkit via r10 (r1 <- [r10 + oToolkit_GameStatePtr]) and reads a single byte at offset\n    oGameState_Unk_10\
+  \ (= 0x10). The struct field name is Unk_10, used as a generic \"player busy / cutscene\n    active\" flag byte.\n\
+  \  - Returns the byte in r0 and leaves it in r0. Uses `tst r0,r0` so callers see Z when the byte is 0\n    (idle)\
+  \ and NZ when non-zero (busy). No memory writes; only r0 and nz are clobbered for callers.\n  - The contract \"\
+  in=[r10,lr], out=[nz]\" matches a pure leaf predicate: r10 is the Toolkit pointer\n    callee-preserved, lr is\
+  \ the usual return register, no other args.\n  - Caller pattern: every site is a gate that wants to skip side\
+  \ effects while the overworld player is\n    locked into a cutscene/animation. `checkThenStartBattle_8005A8C`,\
+  \ `check_playerCanAdvanceForward_8034C36`\n    and `playerAdvanceForwardCheck_8034C6E` test it before letting\
+  \ a battle start or letting the player\n    auto-advance. `sub_80058D0` (warp arming) and `sub_8005AF4` / `sub_8005B6E`\
+  \ use it to suppress\n    warp/cutscene interaction while a transition is in flight. `owPlayer_RequestFixedAnimation_809E14C`\n\
+  \    blocks new fixed-anim requests while this flag is set, and several cutscene per-frame steppers\n    (sub_80A5588,\
+  \ sub_80A7C58, sub_80A7CFE, sub_80A8424, sub_80A8DF0, sub_81419A0, sub_8083DF0) use\n    it as part of the \"\
+  is something scripted happening?\" check.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-24:\
+  \ used as a \"do not interrupt\" guard.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `push {lr}` / `pop {pc}` -> leaf function with no stack locals. - `ldr r1, [r10, #oToolkit_GameStatePtr]`
-    -> reads GameStatePtr from the toolkit. - `ldrb r0, [r1, #oGameState_Unk_10]` -> reads the u8 Unk_10
-    field of GameState. - `tst r0, r0` -> sets Z when Unk_10 == 0, NZ otherwise; r0 holds the raw byte
-    for callers that also want the value (matches captured-call exit r0 = 0x00 with Z set in every shown
-    sample). - Captured calls all show r0=0 at exit and a Z flag, consistent with the byte being 0 at
-    the time the snap fired (so the routine is just the predicate, not the side effect itself).'
+    -> reads GameStatePtr from the toolkit. - `ldrb r0, [r1, #oGameState_Unk_10]` -> reads the u8 Unk_10 field of
+    GameState. - `tst r0, r0` -> sets Z when Unk_10 == 0, NZ otherwise; r0 holds the raw byte for callers that also
+    want the value (matches captured-call exit r0 = 0x00 with Z set in every shown sample). - Captured calls all
+    show r0=0 at exit and a Z flag, consistent with the byte being 0 at the time the snap fired (so the routine
+    is just the predicate, not the side effect itself).'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0809E462
@@ -39,21 +38,21 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story1, story2, story3, story4, story5, story6, story7, story8, story9, wander'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander'
   reproduce: 'grep -l ''^0809e462 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9, wander
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9, wander
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owPlayer_isBusyOrCutsceneActive_809E462
-  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
   predictions:
   - when: '1'
@@ -78,11 +77,15 @@ changes:
   where: bn6f e008e389
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns NZ if the overworld player is currently busy / a cutscene is running (GameState+0x10
-    != 0), used as a "do not interrupt" guard.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns NZ if the overworld player is currently busy / a cutscene is running (GameState+0x10 != 0), used
+    as a "do not interrupt" guard.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 stamp:
   rom: rom:bed2784fbb31273c
   range: 0x0809E462-0x0809E46E

@@ -2,77 +2,75 @@ name: aiAttack_beginTargetApproach_810FF1C
 address: '0x0810FF1C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_beginTargetApproach_810FF1C. Starts an enemy approach attack: targets
-  the closest enemy, sets the panel choice callback to object_planPanelMove and then advances the object''s
-  action or attack state into the approach movement.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: a table value for
-  the attack timing; plus 60 frames when flag 0x8000 is set.
+summary: 'Proposed name: aiAttack_beginTargetApproach_810FF1C. Starts an enemy approach attack: targets the closest
+  enemy, sets the panel choice callback to object_planPanelMove and then advances the object''s action or attack
+  state into the approach movement.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: a table value for the attack
+  timing; plus 60 frames when flag 0x8000 is set.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function stores object_planPanelMove as the panel choose callback and stores the closest
-    enemy object as the attack target. It then sets duration, difficulty, and attack vars, and calls object_setAttack0
-    with a fixed attack id.
+  detail: The function stores object_planPanelMove as the panel choose callback and stores the closest enemy object
+    as the attack target. It then sets duration, difficulty, and attack vars, and calls object_setAttack0 with a
+    fixed attack id.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It ends by calling genericAI_movementRelated_8109952 and clearing the script id, which is the
-    setup-then-hand-off pattern of an attack start routine.
+  detail: It ends by calling genericAI_movementRelated_8109952 and clearing the script id, which is the setup-then-hand-off
+    pattern of an attack start routine.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from ai_actorStateDispatch, the AI state dispatcher for enemy actors, which fits
-    it being one of the entry handlers for an attack state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FF1C|aiAttack_beginTargetApproach_810FF1C'
-    bn6f | grep -v '// symdb:'
+  detail: It is reached from ai_actorStateDispatch, the AI state dispatcher for enemy actors, which fits it being
+    one of the entry handlers for an attack state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FF1C|aiAttack_beginTargetApproach_810FF1C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function stores object_planPanelMove+1 into the panel choose callback slot, which matches
-    the callee's role as a panel movement chooser.
+  detail: The function stores object_planPanelMove+1 into the panel choose callback slot, which matches the callee's
+    role as a panel movement chooser.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810FF1C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It finds the closest enemy with the alliance flipped (eor 1) and stores the result as the attack
-    target object pointer.
+  detail: It finds the closest enemy with the alliance flipped (eor 1) and stores the result as the attack target
+    object pointer.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It loads the attack duration from a byte table indexed by the AI data version. It adds 0x3C
-    when object_getFlag returns bit 0x8000, which is the timing part of the meaning.
+  detail: It loads the attack duration from a byte table indexed by the AI data version. It adds 0x3C when object_getFlag
+    returns bit 0x8000, which is the timing part of the meaning.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It sets the attack vars and calls object_setAttack0(0xB) and genericAI_movementRelated_8109952,
-    the confirmed movement state machine whose first phase is approaching the target panel. This supports
-    the 'enters the movement state machine' part.
+  detail: It sets the attack vars and calls object_setAttack0(0xB) and genericAI_movementRelated_8109952, the confirmed
+    movement state machine whose first phase is approaching the target panel. This supports the 'enters the movement
+    state machine' part.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_beginTargetApproach_810FF1C
-  result: 4 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1; scn_st_r11_ed 1
   predictions:
   - when: '1'
     then: calls(battleObject_findClosestEnemyBattleObject_80103F8) >= 1
     round: 1
   - when: '1'
-    then: after(AIAttackVars(r7).TargetObjectPtr) == result(battleObject_findClosestEnemyBattleObject_80103F8,
-      0)
+    then: after(AIAttackVars(r7).TargetObjectPtr) == result(battleObject_findClosestEnemyBattleObject_80103F8, 0)
     round: 1
   - when: '1'
     then: (after(AIAttackVars(r7).PanelChooseCallback) & ~1) == (object_planPanelMove & ~1)
     round: 1
   - when: '1'
-    then: after(BattleObject(r5).CurAction) != BattleObject(r5).CurAction or after(BattleObject(r5).CurPhase)
-      != BattleObject(r5).CurPhase or after(AIAttackVars(r7).SubStepIndex) != AIAttackVars(r7).SubStepIndex
-      or after(AIAttackVars(r7).AttackStepIndex) != AIAttackVars(r7).AttackStepIndex
+    then: after(BattleObject(r5).CurAction) != BattleObject(r5).CurAction or after(BattleObject(r5).CurPhase) !=
+      BattleObject(r5).CurPhase or after(AIAttackVars(r7).SubStepIndex) != AIAttackVars(r7).SubStepIndex or after(AIAttackVars(r7).AttackStepIndex)
+      != AIAttackVars(r7).AttackStepIndex
     round: 1
 open_questions:
-- The exact attack id (0xb) and the meaning of the duration table byte_810FD14 are not known from the
-  context.
+- The exact attack id (0xb) and the meaning of the duration table byte_810FD14 are not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -94,12 +92,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_beginTargetApproach_810FF1C. Starts an enemy approach attack:
-    targets the closest enemy, sets the panel choice callback to object_planPanelMove, sets the attack
-    timing (a table value, plus 60 frames when flag 0x8000 is set), then enters the approach movement
-    state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_beginTargetApproach_810FF1C. Starts an enemy approach attack: targets the closest
+    enemy, sets the panel choice callback to object_planPanelMove, sets the attack timing (a table value, plus 60
+    frames when flag 0x8000 is set), then enters the approach movement state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_810FF1C

@@ -2,45 +2,44 @@ name: aiAttack_moveToTargetPanelStep_81075E8
 address: '0x081075E8'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_moveToTargetPanelStep_81075E8. Counts a step timer down. When it runs
-  out, sets animation 3, copies the target panel into the object''s panel position, recomputes its pixel
-  position and collision panels, resets the timer to 3 and sets HitElement to 0x1C.'
+summary: 'Proposed name: aiAttack_moveToTargetPanelStep_81075E8. Counts a step timer down. When it runs out, sets
+  animation 3, copies the target panel into the object''s panel position, recomputes its pixel position and collision
+  panels, resets the timer to 3 and sets HitElement to 0x1C.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the step timer runs out it sets the animation to 3, copies the target panel X and Y into
-    the object's panel position, and calls object_setCoordinatesFromPanels and object_updateCollisionPanels.
-    It then sets a new timer of 3 and the hit element to 0x1c.
+  detail: When the step timer runs out it sets the animation to 3, copies the target panel X and Y into the object's
+    panel position, and calls object_setCoordinatesFromPanels and object_updateCollisionPanels. It then sets a new
+    timer of 3 and the hit element to 0x1c.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_81073F6 calls this step as one stage of the attack sequence, and the step relocates the
-    object to the panel stored as the attack target.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81075E8|aiAttack_moveToTargetPanelStep_81075E8'
-    bn6f | grep -v '// symdb:'
+  detail: sub_81073F6 calls this step as one stage of the attack sequence, and the step relocates the object to
+    the panel stored as the attack target.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81075E8|aiAttack_moveToTargetPanelStep_81075E8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The timer is decremented and the code returns while the result is still greater than zero. Otherwise
-    execution continues into the move.
+  detail: The timer is decremented and the code returns while the result is still greater than zero. Otherwise execution
+    continues into the move.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81075E8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The move copies TargetPanelX and TargetPanelY into the object's PanelX and PanelY, then calls
-    object_setCoordinatesFromPanels and object_updateCollisionPanels. Both callees are confirmed and match
-    the move.
+  detail: The move copies TargetPanelX and TargetPanelY into the object's PanelX and PanelY, then calls object_setCoordinatesFromPanels
+    and object_updateCollisionPanels. Both callees are confirmed and match the move.
 - method: caller-analysis
   date: '2026-12-15'
   detail: After the move the code sets the timer to 3 and HitElement to 0x1C, which matches the next-hit-element
     part of the summary.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_moveToTargetPanelStep_81075E8
-  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_n_r11_ai17 1 2 3 6
   predictions:
   - when: AIAttackVars(r7).StepTimer > 1
@@ -50,8 +49,8 @@ evidence:
     then: after(BattleObject(r5).CurAnim) == 3
     round: 1
   - when: AIAttackVars(r7).StepTimer == 1
-    then: after(BattleObject(r5).PanelX) == AIAttackVars(r7).TargetPanelX and after(BattleObject(r5).PanelY)
-      == AIAttackVars(r7).TargetPanelY
+    then: after(BattleObject(r5).PanelX) == AIAttackVars(r7).TargetPanelX and after(BattleObject(r5).PanelY) ==
+      AIAttackVars(r7).TargetPanelY
     round: 1
   - when: AIAttackVars(r7).StepTimer == 1
     then: calls(object_setCoordinatesFromPanels) == 1
@@ -91,5 +90,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_81075E8

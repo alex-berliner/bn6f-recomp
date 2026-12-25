@@ -2,33 +2,33 @@ name: sub_81004A4
 address: '0x081004A4'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_getTierBytePair_81004A4. Looks up two bytes by the r5 object''s AI difficulty
-  tier: r0 from the table at byte_81004C0 (10,10,10,10) and r1 from the table 4 bytes later (20,16,12,10).'
-details: 'Earlier reading by a model, judged not quite right: Reads two consecutive AI difficulty tier
-  bytes and returns both, the second in r1.'
+summary: 'Proposed name: ai_getTierBytePair_81004A4. Looks up two bytes by the r5 object''s AI difficulty tier:
+  r0 from the table at byte_81004C0 (10,10,10,10) and r1 from the table 4 bytes later (20,16,12,10).'
+details: 'Earlier reading by a model, judged not quite right: Reads two consecutive AI difficulty tier bytes and
+  returns both, the second in r1.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_800FE28 once with the table base, saves the result, then calls it again
-    with the table pointer advanced by 4 and returns the second result in r1 and the first in r0.
+  detail: The function calls sub_800FE28 once with the table base, saves the result, then calls it again with the
+    table pointer advanced by 4 and returns the second result in r1 and the first in r0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8100614, which is unnamed, so the use of the two returned values
-    is not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81004A4|ai_readDifficultyTierPair_81004A4'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_8100614, which is unnamed, so the use of the two returned values is not
+    confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81004A4|ai_readDifficultyTierPair_81004A4' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: sub_800FE28 is called with byte_81004C0 and then with byte_81004C0+4. The first result is pushed
-    and popped back into r0, and the second is moved to r1. The data bytes are 0xA,0xA,0xA,0xA,0x14,0x10,0xC,0xA.
-    The caller sub_8100614 stores r0 to AttackBoost2 and r1 to TimerOrCycles.
+  detail: sub_800FE28 is called with byte_81004C0 and then with byte_81004C0+4. The first result is pushed and popped
+    back into r0, and the second is moved to r1. The data bytes are 0xA,0xA,0xA,0xA,0x14,0x10,0xC,0xA. The caller
+    sub_8100614 stores r0 to AttackBoost2 and r1 to TimerOrCycles.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: sub_800FE28 is called with byte_81004C0 and again with byte_81004C0+4. The first result is saved
-    on the stack and restored to r0, and the second is moved to r1.
+  detail: sub_800FE28 is called with byte_81004C0 and again with byte_81004C0+4. The first result is saved on the
+    stack and restored to r0, and the second is moved to r1.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81004A4' bn6f | grep -v '// symdb:'
@@ -40,13 +40,13 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_81004A4
-  result: 4 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1; beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -86,3 +86,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

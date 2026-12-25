@@ -2,9 +2,9 @@ name: battleObject_tickTimerAndAdvanceAction_80DD8D2
 address: '0x080DD8D2'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickTimerAndAdvanceAction_80DD8D2. Counts down the object''s timer,
-  calls object_clearCollisionRegion when the timer reads 0x1C, and when the timer reaches zero sets TimerAndTimer2
-  to 0x14 and advances CurAction to 0xC.'
+summary: 'Proposed name: battleObject_tickTimerAndAdvanceAction_80DD8D2. Counts down the object''s timer, calls
+  object_clearCollisionRegion when the timer reads 0x1C, and when the timer reaches zero sets TimerAndTimer2 to
+  0x14 and advances CurAction to 0xC.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -14,37 +14,37 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer equals 0x1c it calls object_clearCollisionRegion. It then decrements the timer,
-    and when it reaches zero it reloads the timer to 0x14 and sets CurAction to 0xc.
+  detail: When the timer equals 0x1c it calls object_clearCollisionRegion. It then decrements the timer, and when
+    it reaches zero it reloads the timer to 0x14 and sets CurAction to 0xc.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly compares the timer with 0x1C and calls object_clearCollisionRegion on a match,
-    exactly as the C describes.
+  detail: The assembly compares the timer with 0x1C and calls object_clearCollisionRegion on a match, exactly as
+    the C describes.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DD8D2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly decrements the timer and branches out when it is not zero. When it reaches zero,
-    it stores 0x14 to TimerAndTimer2 and 0xC to CurAction, matching the C.
+  detail: The assembly decrements the timer and branches out when it is not zero. When it reaches zero, it stores
+    0x14 to TimerAndTimer2 and 0xC to CurAction, matching the C.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee object_clearCollisionRegion is confirmed and clears the object's collision region,
-    which fits the collision step.
+  detail: The callee object_clearCollisionRegion is confirmed and clears the object's collision region, which fits
+    the collision step.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickTimerAndAdvanceAction_80DD8D2
-  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: scn_anti_r9_1 1 2 3 30 33 60
   predictions:
   - when: BattleObject(r5).Timer > 1
@@ -88,5 +88,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DD8D2

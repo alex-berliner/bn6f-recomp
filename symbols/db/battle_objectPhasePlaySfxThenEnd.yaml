@@ -2,38 +2,37 @@ name: battle_objectPhasePlaySfxThenEnd
 address: '0x080C1AB8'
 kind: function
 status: confirmed
-summary: 'One-time phase handler for a battle object: plays sound effect 0x94, switches to animation 3,
-  waits 3 frames, then advances the object to CurAction 4.'
-interface: (r0 = scratch, uses r5 = battle object pointer) -> void; sets PhaseInitialized, CurAnim, object
-  flags bit 1, Timer; on expiry sets CurAction=4 and clears CurPhaseAndPhaseInitialized.
-details: Runs as a per-phase/state handler with the battle object in r5. On first entry (PhaseInitialized
-  == 0) it marks the phase initialized with 4, sets CurAnim to 3, ORs bit 1 (0x2) into the object header
-  flags, plays M4A sound effect 0x94, and loads Timer with 3. On subsequent frames it decrements Timer;
-  when it hits zero it sets CurAction to 4 and clears the phase/initialized halfword, handing control
-  to the next action. The 3-frame delay plus a sound cue suggests a short one-shot effect (e.g. an object
-  finishing/spawning with a sound) rather than player-visible behavior.
+summary: 'One-time phase handler for a battle object: plays sound effect 0x94, switches to animation 3, waits 3
+  frames, then advances the object to CurAction 4.'
+interface: (r0 = scratch, uses r5 = battle object pointer) -> void; sets PhaseInitialized, CurAnim, object flags
+  bit 1, Timer; on expiry sets CurAction=4 and clears CurPhaseAndPhaseInitialized.
+details: Runs as a per-phase/state handler with the battle object in r5. On first entry (PhaseInitialized == 0)
+  it marks the phase initialized with 4, sets CurAnim to 3, ORs bit 1 (0x2) into the object header flags, plays
+  M4A sound effect 0x94, and loads Timer with 3. On subsequent frames it decrements Timer; when it hits zero it
+  sets CurAction to 4 and clears the phase/initialized halfword, handing control to the next action. The 3-frame
+  delay plus a sound cue suggests a short one-shot effect (e.g. an object finishing/spawning with a sound) rather
+  than player-visible behavior.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb/tst on oBattleObject_PhaseInitialized with 'mov r0,#4; strb' is the standard once-per-phase
-    init idiom; mov r0,#3; strh [r5,oBattleObject_Timer] followed by a decrement loop is a 3-frame delay;
-    bl PlaySoundEffect with r0=0x94 fires a sound exactly once at phase start; on Timer expiry it stores
-    CurAction=4 and zeroes CurPhaseAndPhaseInitialized, ending the phase; sets oObjectHeader_Flags bit
-    0x2, likely marking the object as animating/updated
+  detail: ldrb/tst on oBattleObject_PhaseInitialized with 'mov r0,#4; strb' is the standard once-per-phase init
+    idiom; mov r0,#3; strh [r5,oBattleObject_Timer] followed by a decrement loop is a 3-frame delay; bl PlaySoundEffect
+    with r0=0x94 fires a sound exactly once at phase start; on Timer expiry it stores CurAction=4 and zeroes CurPhaseAndPhaseInitialized,
+    ending the phase; sets oObjectHeader_Flags bit 0x2, likely marking the object as animating/updated
   refs:
   - bn6f/asm/asm31.s:21461
   - 0x080005CC PlaySoundEffect
   reproduce: python3 tools/asmcat.py 0x080C1AB8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectPhasePlaySfxThenEnd
-  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c12_1 1 2 3 4; scn_w4b_r9_c121 1 2 3 4
   predictions:
   - when: '1'
@@ -49,8 +48,7 @@ evidence:
     then: after(BattleObject(r5).Timer) in [2, 3] and after(BattleObject(r5).PhaseInitialized) != 0
     round: 1
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurAction)
-      == BattleObject(r5).CurAction
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
     round: 1
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurAction) == 4 and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
@@ -74,5 +72,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C1AB8

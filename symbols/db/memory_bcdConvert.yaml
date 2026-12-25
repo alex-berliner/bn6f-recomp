@@ -5,8 +5,8 @@ previous_names: []
 status: confirmed
 summary: Converts r0, a value below 100000000, to 8-digit packed BCD.
 interface: (r0 = value) -> r0 = r2 = BCD (in range); r0 = 0x99999999, r1 = 99999999 otherwise
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: values of 100000000
-  and above give 0x99999999.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: values of 100000000 and above
+  give 0x99999999.
 
   '
 evidence:
@@ -17,8 +17,8 @@ evidence:
   - bn6f/asm/asm00_0.s:1177
 - method: readable-c
   date: '2026-10-08'
-  detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks
-    (captured calls + random inputs), then reviewed against the assembly and integrated by Claude.
+  detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks (captured
+    calls + random inputs), then reviewed against the assembly and integrated by Claude.
   refs:
   - cport/src/game/asm00_0.c
 - method: difftest
@@ -30,12 +30,10 @@ evidence:
   result: 'ok: 2000 trials, 0 failures, 0 out-of-domain'
 - method: difftest
   date: '2026-10-08'
-  detail: Readable vs lifted on calls captured from the original (tools/convert/capture.sh on the recorded
-    routes).
+  detail: Readable vs lifted on calls captured from the original (tools/convert/capture.sh on the recorded routes).
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/story1.trace 0 9700 40 memory_bcdConvert
 
-    (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build/repro/snaps/memory_bcdConvert
-    memory_bcdConvert)'
+    (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build/repro/snaps/memory_bcdConvert memory_bcdConvert)'
   result: 'ok: 40 snapshots, 40 runs, 0 failures, 0 out-of-domain'
 - method: cpu-oracle
   date: '2026-10-08'
@@ -73,27 +71,26 @@ evidence:
   result: 8/8 routes OK, 116/116 battles at recomp b86ffb0 (2026-10-08)
 - method: coverage
   date: '2026-10-08'
-  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3;
-    lockstep checks it there.'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3; lockstep
+    checks it there.'
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check memory_bcdConvert
-  result: 2 predictions held on every call that met their condition (15 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r11 25361; scn_c11_4 12411; scn_n_r11_ai3 1 6; scn_vm_1 3704; scn_w4b_bxa_dustf3 1 19064;
-    scn_w4b_bxa_tom 13607 20470; scn_w4b_r9_c122 1 232; scn_w4m_cs_ug 1 496; scn_w4m_unl 1; scn_w5b_r11_life
-    13137
+  result: 2 predictions held on every call that met their condition (15 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r11 25361; scn_c11_4 12411; scn_n_r11_ai3 1 6; scn_vm_1 3704; scn_w4b_bxa_dustf3 1 19064; scn_w4b_bxa_tom
+    13607 20470; scn_w4b_r9_c122 1 232; scn_w4m_cs_ug 1 496; scn_w4m_unl 1; scn_w5b_r11_life 13137
   predictions:
   - when: r0 < 100000000
-    then: out(r0) == (r0 % 10) | ((r0 // 10 % 10) << 4) | ((r0 // 100 % 10) << 8) | ((r0 // 1000 % 10)
-      << 12) | ((r0 // 10000 % 10) << 16) | ((r0 // 100000 % 10) << 20) | ((r0 // 1000000 % 10) << 24)
-      | ((r0 // 10000000 % 10) << 28)
+    then: out(r0) == (r0 % 10) | ((r0 // 10 % 10) << 4) | ((r0 // 100 % 10) << 8) | ((r0 // 1000 % 10) << 12) |
+      ((r0 // 10000 % 10) << 16) | ((r0 // 100000 % 10) << 20) | ((r0 // 1000000 % 10) << 24) | ((r0 // 10000000
+      % 10) << 28)
     round: 1
   - when: r0 < 100000000
     then: out(r2) == out(r0)
@@ -108,15 +105,19 @@ changes:
   where: bn6f d722c690
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_misc.c to cport/src/game/asm00_0.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_misc.c to cport/src/game/asm00_0.c by tools/layout.py (the regroup of the
+    model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Convert r0 to 8-digit packed BCD; values of 100000000 and above give 0x99999999.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Convert r0 to 8-digit packed BCD; values of 100000000 and above give 0x99999999.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_0.c
 coverage:
 - battle
@@ -152,8 +153,8 @@ signature:
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 40 calls, int 0x78'
   - 'result: captures at exit: r0 int 0x120'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:36c20b022bf1bb35

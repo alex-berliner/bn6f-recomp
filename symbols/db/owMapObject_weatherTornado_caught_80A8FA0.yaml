@@ -4,12 +4,10 @@ kind: function
 previous_names:
 - sub_80A8FA0
 status: confirmed
-summary: 'Tornado state 8: either sets animation 0x19, plays sound 0x160 and goes to state 0xC, or goes
-  back to state 4 once flag 0xBEF is clear.'
-interface: r5 = the map object, r6 = eWeatherCompState (set by owMapObject_weatherTornado_80A8E74), r10
-  = toolkit
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: if its caught flag
-  is set.
+summary: 'Tornado state 8: either sets animation 0x19, plays sound 0x160 and goes to state 0xC, or goes back to
+  state 4 once flag 0xBEF is clear.'
+interface: r5 = the map object, r6 = eWeatherCompState (set by owMapObject_weatherTornado_80A8E74), r10 = toolkit
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: if its caught flag is set.
 
   '
 evidence:
@@ -19,12 +17,12 @@ evidence:
   reproduce: grep -n -A60 '^owMapObject_weatherTornado_caught_80A8FA0:' bn6f/asm/asm29.s
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owMapObject_weatherTornado_caught_80A8FA0
-  result: 8 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2 11 33 183; beastsp_r2b 1 2 21 80 91
   predictions:
   - when: '1'
@@ -68,8 +66,12 @@ changes:
   where: bn6f e40ea42f
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Tornado state 8 (caught): if its caught flag is set, animation 0x19, sound 0x160, state
-    0xC; else back to state 4 once flag 0xBEF clears.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Tornado state 8 (caught): if its caught flag is set, animation 0x19, sound 0x160, state 0xC; else back
+    to state 4 once flag 0xBEF clears.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

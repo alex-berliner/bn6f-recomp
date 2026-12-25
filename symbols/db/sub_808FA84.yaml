@@ -2,88 +2,85 @@ name: sub_808FA84
 address: '0x0808FA84'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_player_loadPlacementFromTable1_808FA84. Copies entry [state byte +0xE] of
-  table set 1 (off_808FAF8, 6-byte entries, picked by game state byte +5, or index 3 when the map group
-  is 0x85) into the overworld player state block: halfwords to +0x12 and +0x14, bytes to +0xF and +0x10.'
-details: 'Earlier reading by a model, judged not quite right: Entry point that runs the shared bus ride
-  routine with variant 1.'
+summary: 'Proposed name: ow_player_loadPlacementFromTable1_808FA84. Copies entry [state byte +0xE] of table set
+  1 (off_808FAF8, 6-byte entries, picked by game state byte +5, or index 3 when the map group is 0x85) into the
+  overworld player state block: halfwords to +0x12 and +0x14, bytes to +0xF and +0x10.'
+details: 'Earlier reading by a model, judged not quite right: Entry point that runs the shared bus ride routine
+  with variant 1.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm25.c, installed by recomp d7d53ba2; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm25.c, installed by recomp d7d53ba2; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm25.c
   reproduce: git log -1 --format=%h -S'Next sub_808FA84(' -- cport/src/game
   result: d7d53ba2
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller busStation_runBusMoveSequence_controller_808F900 is the per-frame controller for
-    the bus-ride cutscene state machine at the bus station. This function is one of its bus-ride entry
-    points.
+  detail: The caller busStation_runBusMoveSequence_controller_808F900 is the per-frame controller for the bus-ride
+    cutscene state machine at the bus station. This function is one of its bus-ride entry points.
   refs:
   - cport/src/game/asm25.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808FA84|busStation_runBusRideVariant1_808FA84'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808FA84|busStation_runBusRideVariant1_808FA84' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm25.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function pushes r4-r7 and lr, sets r0 to 1, and branches to the shared body loc_808FA90.
-    The variant number selects the behaviour inside that body.
+  detail: The function pushes r4-r7 and lr, sets r0 to 1, and branches to the shared body loc_808FA90. The variant
+    number selects the behaviour inside that body.
   refs:
   - cport/src/game/asm25.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: It pushes r4-r7 and lr, sets r0 = 1 and branches to loc_808FA90, inside sub_808FA8C. There r0
-    = 1 selects off_808FAE0, which points to off_808FAF8. r5 is loaded through owPlayerStatePtr_808F5D4.
-    r6 = [r5+0xE] is multiplied by 6 and added to the pointer at table + 4*index. Then strh goes to +0x12
-    and +0x14, and strb to +0xF and +0x10. The index is GameState byte +5 unless GameState MapGroup equals
-    0x85, in which case it is 3. The caller weatherComp_putPlayerBack_808F810 of the sibling entry treats
-    these fields as position (+0x12/+0x14), animation (+0xF) and facing (+0x10). The only caller of this
-    entry is busStation_runBusMoveSequence_controller_808F900.
+  detail: It pushes r4-r7 and lr, sets r0 = 1 and branches to loc_808FA90, inside sub_808FA8C. There r0 = 1 selects
+    off_808FAE0, which points to off_808FAF8. r5 is loaded through owPlayerStatePtr_808F5D4. r6 = [r5+0xE] is multiplied
+    by 6 and added to the pointer at table + 4*index. Then strh goes to +0x12 and +0x14, and strb to +0xF and +0x10.
+    The index is GameState byte +5 unless GameState MapGroup equals 0x85, in which case it is 3. The caller weatherComp_putPlayerBack_808F810
+    of the sibling entry treats these fields as position (+0x12/+0x14), animation (+0xF) and facing (+0x10). The
+    only caller of this entry is busStation_runBusMoveSequence_controller_808F900.
   refs:
   - cport/src/game/asm25.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The function pushes r4-r7 and lr, sets r0 to 1 and branches to loc_808FA90. With r0 = 1 that
-    body picks off_808FAF8 and multiplies the index from state byte +0xE by 6.
+  detail: The function pushes r4-r7 and lr, sets r0 to 1 and branches to loc_808FA90. With r0 = 1 that body picks
+    off_808FAF8 and multiplies the index from state byte +0xE by 6.
   refs:
   - cport/src/game/asm25.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808FA84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm25.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The body stores two halfwords to +0x12 and +0x14 and two bytes to +0xF and +0x10 through the
-    pointer read from owPlayerStatePtr_808F5D4. The confirmed bus ride controller calls this function.
+  detail: The body stores two halfwords to +0x12 and +0x14 and two bytes to +0xF and +0x10 through the pointer read
+    from owPlayerStatePtr_808F5D4. The confirmed bus ride controller calls this function.
   refs:
   - cport/src/game/asm25.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_808FA84
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2
   predictions:
   - when: GameState.MapGroup != 0x85
-    then: after(u16(r5 + 0x12)) == u16(u32(off_808FAF8 + 4 * GameState.MapNumber) + 6 * u8(r5 + 0xe))
-      and after(u16(r5 + 0x14)) == u16(u32(off_808FAF8 + 4 * GameState.MapNumber) + 6 * u8(r5 + 0xe) +
-      2)
+    then: after(u16(r5 + 0x12)) == u16(u32(off_808FAF8 + 4 * GameState.MapNumber) + 6 * u8(r5 + 0xe)) and after(u16(r5
+      + 0x14)) == u16(u32(off_808FAF8 + 4 * GameState.MapNumber) + 6 * u8(r5 + 0xe) + 2)
     round: 1
   - when: GameState.MapGroup != 0x85
-    then: after(u8(r5 + 0xf)) == u8(u32(off_808FAF8 + 4 * GameState.MapNumber) + 6 * u8(r5 + 0xe) + 4)
-      and after(u8(r5 + 0x10)) == u8(u32(off_808FAF8 + 4 * GameState.MapNumber) + 6 * u8(r5 + 0xe) + 5)
+    then: after(u8(r5 + 0xf)) == u8(u32(off_808FAF8 + 4 * GameState.MapNumber) + 6 * u8(r5 + 0xe) + 4) and after(u8(r5
+      + 0x10)) == u8(u32(off_808FAF8 + 4 * GameState.MapNumber) + 6 * u8(r5 + 0xe) + 5)
     round: 1
   - when: GameState.MapGroup == 0x85
-    then: after(u16(r5 + 0x12)) == u16(u32(off_808FAF8 + 12) + 6 * u8(r5 + 0xe)) and after(u8(r5 + 0x10))
-      == u8(u32(off_808FAF8 + 12) + 6 * u8(r5 + 0xe) + 5)
+    then: after(u16(r5 + 0x12)) == u16(u32(off_808FAF8 + 12) + 6 * u8(r5 + 0xe)) and after(u8(r5 + 0x10)) == u8(u32(off_808FAF8
+      + 12) + 6 * u8(r5 + 0xe) + 5)
     round: 1
 readable_c: cport/src/game/asm25.c
 open_questions:
-- The context does not show what the selector byte at +0xE stands for, or which places the four table
-  entries belong to.
+- The context does not show what the selector byte at +0xE stands for, or which places the four table entries belong
+  to.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -107,3 +104,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

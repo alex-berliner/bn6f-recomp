@@ -2,70 +2,67 @@ name: aiAttack_chargeHighlightPanelTick_81060D8
 address: '0x081060D8'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_chargeHighlightPanelTick_81060D8. Charge step of an attack. The first
-  tick sets AttackElement to 4 and loads StepTimer from AttackBoost2. Later ticks count ChargeCycles,
-  call object_highlightPanelByAlliance when bit 2 of the count is clear, and set HitElement to 0x10 once
-  StepTimer drops to zero or below.'
+summary: 'Proposed name: aiAttack_chargeHighlightPanelTick_81060D8. Charge step of an attack. The first tick sets
+  AttackElement to 4 and loads StepTimer from AttackBoost2. Later ticks count ChargeCycles, call object_highlightPanelByAlliance
+  when bit 2 of the count is clear, and set HitElement to 0x10 once StepTimer drops to zero or below.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_8105FE6 calls this function as a step of an AI attack, and it has the same first-tick and
-    later-tick structure as the other attack step functions in this group.
+  detail: sub_8105FE6 calls this function as a step of an AI attack, and it has the same first-tick and later-tick
+    structure as the other attack step functions in this group.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81060D8|aiAttack_chargeHighlightPanelTick_81060D8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function increments ChargeCycles each tick and calls object_highlightPanelByAlliance on
-    a periodic bit test, which makes the panel flash while the attack charges.
+  detail: The function increments ChargeCycles each tick and calls object_highlightPanelByAlliance on a periodic
+    bit test, which makes the panel flash while the attack charges.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When StepTimer reaches zero, HitElement is set to 0x10, which marks the end of the charge stage
-    and moves the attack on.
+  detail: When StepTimer reaches zero, HitElement is set to 0x10, which marks the end of the charge stage and moves
+    the attack on.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On the first tick (AttackElement is 0), the code stores 4 to AttackElement, copies AttackBoost2
-    into StepTimer, and clears ChargeCycles. This matches the summary's setup of a charge timer from AttackBoost2.
+  detail: On the first tick (AttackElement is 0), the code stores 4 to AttackElement, copies AttackBoost2 into StepTimer,
+    and clears ChargeCycles. This matches the summary's setup of a charge timer from AttackBoost2.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81060D8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'Later ticks increment ChargeCycles, then run lsr #3 on the new value. The carry out of that
-    shift is bit 2, and bcs skips the highlight call when it is set. So the highlight runs only when bit
-    2 is clear, which is a periodic pattern rather than every tick.'
+  detail: 'Later ticks increment ChargeCycles, then run lsr #3 on the new value. The carry out of that shift is
+    bit 2, and bcs skips the highlight call when it is set. So the highlight runs only when bit 2 is clear, which
+    is a periodic pattern rather than every tick.'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: StepTimer is decremented each later tick and checked with bgt. When it is not greater than zero,
-    HitElement is set to 0x10. This matches the claim that the hit element is set when the timer runs
-    out.
+  detail: StepTimer is decremented each later tick and checked with bgt. When it is not greater than zero, HitElement
+    is set to 0x10. This matches the claim that the hit element is set when the timer runs out.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller aiAttack_runHitElementStepTable_8105FE6 dispatches on HitElement, so this function's
-    write of 0x10 fits as a step that ends the charge.
+  detail: The caller aiAttack_runHitElementStepTable_8105FE6 dispatches on HitElement, so this function's write
+    of 0x10 fits as a step that ends the charge.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_chargeHighlightPanelTick_81060D8
-  result: 6 predictions held on every call that met their condition (20 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_bx_dust 1 2 5 21; scn_c11_1 1 2 5 21; scn_w4b_bxa_dustf3 1 2 5 21; scn_w4p_cs2 1 2 5 21;
-    scn_w4p_cs4 2; scn_w4p_cs5 1 5 21
+  result: 6 predictions held on every call that met their condition (20 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_bx_dust 1 2 5 21; scn_c11_1 1 2 5 21; scn_w4b_bxa_dustf3 1 2 5 21; scn_w4p_cs2 1 2 5 21; scn_w4p_cs4
+    2; scn_w4p_cs5 1 5 21
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).AttackElement) == 4
     round: 1
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(AIAttackVars(r7).StepTimer) in [AIAttackVars(r7).AttackBoost2, (AIAttackVars(r7).AttackBoost2
-      - 1) & 0xFFFF]
+    then: after(AIAttackVars(r7).StepTimer) in [AIAttackVars(r7).AttackBoost2, (AIAttackVars(r7).AttackBoost2 -
+      1) & 0xFFFF]
     round: 1
   - when: AIAttackVars(r7).AttackElement == 4
     then: after(AIAttackVars(r7).ChargeCycles) == (AIAttackVars(r7).ChargeCycles + 1) & 0xFFFF
     round: 1
   - when: AIAttackVars(r7).AttackElement == 4
-    then: (calls(object_highlightPanelByAlliance) > 0) == ((after(AIAttackVars(r7).ChargeCycles) & 4)
-      == 0)
+    then: (calls(object_highlightPanelByAlliance) > 0) == ((after(AIAttackVars(r7).ChargeCycles) & 4) == 0)
     round: 1
   - when: AIAttackVars(r7).AttackElement == 4 and signed(AIAttackVars(r7).StepTimer, 16) <= 1
     then: after(AIAttackVars(r7).HitElement) == 0x10
@@ -74,8 +71,8 @@ evidence:
     then: unchanged(AIAttackVars(r7).HitElement)
     round: 1
 open_questions:
-- The meaning of AttackBoost2 is not shown in the context, so the charge duration is inferred from the
-  field name only. The exact flash period is also unconfirmed.
+- The meaning of AttackBoost2 is not shown in the context, so the charge duration is inferred from the field name
+  only. The exact flash period is also unconfirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -100,5 +97,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_81060D8

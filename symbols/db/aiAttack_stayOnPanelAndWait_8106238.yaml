@@ -2,50 +2,48 @@ name: aiAttack_stayOnPanelAndWait_8106238
 address: '0x08106238'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_stayOnPanelAndWait_8106238. On first entry, checks whether the object
-  can move. If it can, it sets an animation, sets the future panel to the current panel and starts a 4-frame
-  timer. Later calls count the timer down and then set HitElement to 8.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: If it cannot, it plays
-  another animation and ends the attack state; that the animation is a pause animation.
+summary: 'Proposed name: aiAttack_stayOnPanelAndWait_8106238. On first entry, checks whether the object can move.
+  If it can, it sets an animation, sets the future panel to the current panel and starts a 4-frame timer. Later
+  calls count the timer down and then set HitElement to 8.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: If it cannot, it plays another
+  animation and ends the attack state; that the animation is a pause animation.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it calls object_canMove. If movement is allowed it copies the current panel X
-    and Y into the future panel fields, sets animation 0x15 and a 4-frame timer. If not, it sets animation
-    0x14 and calls object_exitAttackState_801171C.
+  detail: On first entry it calls object_canMove. If movement is allowed it copies the current panel X and Y into
+    the future panel fields, sets animation 0x15 and a 4-frame timer. If not, it sets animation 0x14 and calls object_exitAttackState_801171C.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is ai_callAttackStepByHitElement, the element-step dispatcher, and its
-    callees include the attack-exit routine, which fits a timed step that either proceeds or cancels.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106238|aiAttack_stayOnPanelAndWait_8106238'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is ai_callAttackStepByHitElement, the element-step dispatcher, and its callees
+    include the attack-exit routine, which fits a timed step that either proceeds or cancels.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106238|aiAttack_stayOnPanelAndWait_8106238' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After the first-entry check, the code calls object_canMove and branches on the zero flag to
-    loc_810626A when movement is blocked. That path sets CurAnim to 0x14 and calls object_exitAttackState_801171C,
-    which matches the 'ends the attack if the object cannot move' part.
+  detail: After the first-entry check, the code calls object_canMove and branches on the zero flag to loc_810626A
+    when movement is blocked. That path sets CurAnim to 0x14 and calls object_exitAttackState_801171C, which matches
+    the 'ends the attack if the object cannot move' part.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106238' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When movement is allowed, the code sets CurAnim to 0x15, copies PanelX and PanelY into FuturePanelX
-    and FuturePanelY, and sets StepTimer to 4. The object therefore stays on its current panel for a short
-    pause.
+  detail: When movement is allowed, the code sets CurAnim to 0x15, copies PanelX and PanelY into FuturePanelX and
+    FuturePanelY, and sets StepTimer to 4. The object therefore stays on its current panel for a short pause.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The later branch decrements StepTimer and writes 8 to HitElement when the timer expires, which
-    fits the wait-then-advance pattern.
+  detail: The later branch decrements StepTimer and writes 8 to HitElement when the timer expires, which fits the
+    wait-then-advance pattern.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_stayOnPanelAndWait_8106238
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_hp_r11_falzar 1 2 3 5
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -90,12 +88,16 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_stayOnPanelAndWait_8106238. On first entry, checks whether the
-    object can move. If it can, it plays a pause animation, sets the future panel to the current panel,
-    and starts a 4-frame timer. If it cannot, it plays another animation and ends the attack state. Later
-    calls count the timer down and then set HitElement to 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_stayOnPanelAndWait_8106238. On first entry, checks whether the object can move.
+    If it can, it plays a pause animation, sets the future panel to the current panel, and starts a 4-frame timer.
+    If it cannot, it plays another animation and ends the attack state. Later calls count the timer down and then
+    set HitElement to 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8106238

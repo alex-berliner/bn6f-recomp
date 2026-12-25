@@ -2,52 +2,52 @@ name: sub_8115EDC
 address: '0x08115EDC'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_wait60FramesThenSetSubState0C_8115EDC. Adds 1 to the byte counter at r5+0x6B.
-  When it reaches 60, resets it to 0 and writes the word 0xC to ExtraVars at r5+0x60, which the dispatcher
-  reads as the next sub-state.'
-details: 'Earlier reading by a model, judged not quite right: Counts a 60 frame wait on the object, then
-  moves it into state 12.'
+summary: 'Proposed name: ai_wait60FramesThenSetSubState0C_8115EDC. Adds 1 to the byte counter at r5+0x6B. When it
+  reaches 60, resets it to 0 and writes the word 0xC to ExtraVars at r5+0x60, which the dispatcher reads as the
+  next sub-state.'
+details: 'Earlier reading by a model, judged not quite right: Counts a 60 frame wait on the object, then moves it
+  into state 12.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function increments the byte at offset 0x6B and compares it to 0x3C. On reaching 60 it resets
-    the counter and writes 0xC to ExtraVars. It has no other side effects.
+  detail: The function increments the byte at offset 0x6B and compares it to 0x3C. On reaching 60 it resets the
+    counter and writes 0xC to ExtraVars. It has no other side effects.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It shares the caller sub_8115E6C with sub_8115E94 and uses the same timer pattern, so both are
-    timed transitions in one state machine.
+  detail: It shares the caller sub_8115E6C with sub_8115E94 and uses the same timer pattern, so both are timed transitions
+    in one state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115EDC|battleObject_waitTimerThenStateTwelve_8115EDC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb/add #1/strb at offset 0x6b, then cmp r1, #0x3c with bne to the exit. On 60 it stores 0
-    to +0x6B and str 0xc to oBattleObject_ExtraVars. ai_dispatchSubStateTick_8115E6C chooses among its
-    handlers, including this one, by the byte at r5+0x60.'
+  detail: 'ldrb/add #1/strb at offset 0x6b, then cmp r1, #0x3c with bne to the exit. On 60 it stores 0 to +0x6B
+    and str 0xc to oBattleObject_ExtraVars. ai_dispatchSubStateTick_8115E6C chooses among its handlers, including
+    this one, by the byte at r5+0x60.'
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the byte at +0x6B, adds 1, stores it and compares with 0x3C. Only on equality
-    does it clear the counter and store 0xC at oBattleObject_ExtraVars.
+  detail: The assembly loads the byte at +0x6B, adds 1, stores it and compares with 0x3C. Only on equality does
+    it clear the counter and store 0xC at oBattleObject_ExtraVars.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115EDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller ai_dispatchSubStateTick_8115E6C picks a handler by the byte at r5+0x60, and this
-    function is one of those handlers. So writing 0xC changes which handler runs next.
+  detail: The caller ai_dispatchSubStateTick_8115E6C picks a handler by the byte at r5+0x60, and this function is
+    one of those handlers. So writing 0xC changes which handler runs next.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8115EDC
-  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 120; beastsp_r4 1 2; beastsp_r6 1 2 60
   predictions:
   - when: u8(r5 + 0x6b) < 59
@@ -84,3 +84,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

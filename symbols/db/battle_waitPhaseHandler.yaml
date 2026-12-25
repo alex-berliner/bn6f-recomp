@@ -2,35 +2,34 @@ name: battle_waitPhaseHandler
 address: '0x080DF3F0'
 kind: function
 status: confirmed
-summary: Battle-object phase handler that waits 20 frames, then hands the object to action 8 (first-frame
-  init sets phase 4, anim 0, Z=0).
+summary: Battle-object phase handler that waits 20 frames, then hands the object to action 8 (first-frame init sets
+  phase 4, anim 0, Z=0).
 interface: (r5 = battle object) -> void; no return value
 details: 'A per-phase update routine for a battle object whose pointer is kept in r5. On phase 0 it initializes:
-  CurPhase=4, CurAnim=0, Z=0, Timer=0x14 (20 frames). On phase 4 it decrements oBattleObject_Timer each
-  frame; when the timer hits zero it sets oBattleObject_CurAction=8 and clears oBattleObject_CurPhaseAndPhaseInitialized
-  so the new action''s phase handler starts fresh. No callees, no callers known; behavior is entirely
-  this state transition.'
+  CurPhase=4, CurAnim=0, Z=0, Timer=0x14 (20 frames). On phase 4 it decrements oBattleObject_Timer each frame; when
+  the timer hits zero it sets oBattleObject_CurAction=8 and clears oBattleObject_CurPhaseAndPhaseInitialized so
+  the new action''s phase handler starts fresh. No callees, no callers known; behavior is entirely this state transition.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; tst/bne splits first-frame init from the wait phase;
-    init block: CurPhase=4, CurAnim=0, Z=0, Timer=0x14; wait block: ldrh/sub/strh on oBattleObject_Timer
-    with bgt keeps waiting until 0; on expiry: strb #8 into oBattleObject_CurAction and strh 0 into oBattleObject_CurPhaseAndPhaseInitialized;
+  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; tst/bne splits first-frame init from the wait phase; init block:
+    CurPhase=4, CurAnim=0, Z=0, Timer=0x14; wait block: ldrh/sub/strh on oBattleObject_Timer with bgt keeps waiting
+    until 0; on expiry: strb #8 into oBattleObject_CurAction and strh 0 into oBattleObject_CurPhaseAndPhaseInitialized;
     tail pop {pc} with no return value: it is a void state-machine step'
   refs:
   - bn6f/asm/asm31.s:86360
   reproduce: python3 tools/asmcat.py 0x080DF3F0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_waitPhaseHandler
-  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 3 10 35 53
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -56,8 +55,7 @@ evidence:
     round: 2
 open_questions:
 - No callers known, so which object/character uses this handler and what action 8 means is unknown
-- What the 20-frame delay represents (spawn delay, hit-freeze, etc.) needs the caller or the object's
-  action table
+- What the 20-frame delay represents (spawn delay, hit-freeze, etc.) needs the caller or the object's action table
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -73,5 +71,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DF3F0

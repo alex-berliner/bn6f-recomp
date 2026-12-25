@@ -19,7 +19,7 @@ loc_800AA56   # the value is inside comp_86DC688+0x1f8; 8 bytes of battleObject_
 loc_800B81E   # the value is inside centralTownMapTileset_85120AC+0x2ff8; 4 bytes of battle_naviStatsRaiseByFourCapped_800B80E's frame are on the stack here, so nothing outside can enter it
 loc_800BF32   # the value is inside comp_86DA944+0xc4; 8 bytes of battle_queueEffectRequest's frame are on the stack here, so nothing outside can enter it
 loc_800D6C2   # the value is inside byte_8184CC4+0x1224; 32 bytes of sub_800D668's frame are on the stack here, so nothing outside can enter it
-object_getEnemyByNameRange.notFound   # the value is inside byte_8159F0C+0x8ec; 20 bytes of object_getEnemyByNameRange's frame are on the stack here, so nothing outside can enter it
+object_getEnemyByNameRange.notFound   # the value is inside musicWave_8159F0C+0x8ec; 20 bytes of object_getEnemyByNameRange's frame are on the stack here, so nothing outside can enter it
 loc_800F090   # the value is inside CompText87BF570+0x13c; 20 bytes of battle_chipElementWeaknessBonus_800EF34's frame are on the stack here, so nothing outside can enter it
 loc_8010006   # the value is inside EnemyVerActorTyAndAIIdxTable+0x380, sprite_84E4AAC+0x4ac, mugshotMrFamous+0x52c and 10 more; 4 bytes of getCurChipInBattleHand_8010004's frame are on the stack here, so nothing outside can enter it
 loc_80101EE   # the value is inside sprite_8379D44+0x39d8, sprite_8379D44+0x3a00, sprite_8379D44+0x3a28; 8 bytes of sub_80101D4's frame are on the stack here, so nothing outside can enter it

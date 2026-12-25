@@ -2,23 +2,22 @@ name: battle_initSpriteObj
 address: '0x080E809C'
 kind: function
 status: confirmed
-summary: Initializes a battle object's sprite (sprite 0x80, param 0x14, kind 7), then sets its animation
-  from Param1 and switches it into the per-frame update state.
+summary: Initializes a battle object's sprite (sprite 0x80, param 0x14, kind 7), then sets its animation from Param1
+  and switches it into the per-frame update state.
 interface: (r5 = battle object, implicit) -> void; sets object state to CUR_STATE_UPDATE
-details: 'The routine operates on the object in r5: sprite_load(0x80, 0x14, 7) attaches a sprite, then
-  sprite_loadAnimationData, sprite_noShadow (no shadow rendering), and the animation index is taken from
-  oBattleObject_Param1 into both oBattleObject_CurAnim and oBattleObject_CurAnimCopy followed by sprite_setAnimation
-  and another animation-data load plus sprite_update. It sets bit 1 of oObjectHeader_Flags (likely the
-  active/visible or loaded flag), copies the object''s X/Y/Z position into the X/Y/Z velocity fields,
-  and finally stores CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized before
-  tail-calling unknown sub_80E80E0. The velocity-equals-position copy suggests the velocity fields double
+details: 'The routine operates on the object in r5: sprite_load(0x80, 0x14, 7) attaches a sprite, then sprite_loadAnimationData,
+  sprite_noShadow (no shadow rendering), and the animation index is taken from oBattleObject_Param1 into both oBattleObject_CurAnim
+  and oBattleObject_CurAnimCopy followed by sprite_setAnimation and another animation-data load plus sprite_update.
+  It sets bit 1 of oObjectHeader_Flags (likely the active/visible or loaded flag), copies the object''s X/Y/Z position
+  into the X/Y/Z velocity fields, and finally stores CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized
+  before tail-calling unknown sub_80E80E0. The velocity-equals-position copy suggests the velocity fields double
   as per-object scratch or the object moves relative to its spawn point.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'sprite_load called with r0=0x80, r1=0x14, r2=7 fixes the sprite/anim/kind arguments; ldrb r0,[r5,#oBattleObject_Param1];
-    strb to CurAnim and CurAnimCopy then sprite_setAnimation copies Param1 as animation index; orr flags
-    with #2 in oObjectHeader_Flags enables the object''s render/update bit; X/Y/Z are copied into XVelocity/YVelocity/ZVelocity
+    strb to CurAnim and CurAnimCopy then sprite_setAnimation copies Param1 as animation index; orr flags with #2
+    in oObjectHeader_Flags enables the object''s render/update bit; X/Y/Z are copied into XVelocity/YVelocity/ZVelocity
     before the state switch; store of CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized
     hands control to the update handler'
   refs:
@@ -27,25 +26,24 @@ evidence:
   - 0x080026A4 sprite_loadAnimationData
   - 0x08002F90 sprite_noShadow
   reproduce: python3 tools/asmcat.py 0x080E809C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initSpriteObj
-  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_st2_r11_gn 1; scn_st_r11_ed 1
   predictions:
   - when: '1'
-    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x14 and
-      arg(sprite_load, 2) == 7
+    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x14 and arg(sprite_load,
+      2) == 7
     round: 1
   - when: '1'
-    then: any_arg(sprite_setAnimation, 0, BattleObject(r5).Param1) or after(BattleObject(r5).CurAnim)
-      == BattleObject(r5).Param1
+    then: any_arg(sprite_setAnimation, 0, BattleObject(r5).Param1) or after(BattleObject(r5).CurAnim) == BattleObject(r5).Param1
     round: 1
   - when: '1'
     then: after(BattleObject(r5).CurState) == 4
@@ -54,8 +52,7 @@ coverage:
 - battlesweep
 - beastsp
 open_questions:
-- Which entity uses sprite 0x80 (callers unknown, so the object identity and args 0x14/7 semantics are
-  unconfirmed)
+- Which entity uses sprite 0x80 (callers unknown, so the object identity and args 0x14/7 semantics are unconfirmed)
 - What sub_80E80E0 does after the state switch
 - Whether bit 1 of oObjectHeader_Flags means active or something else
 sources:
@@ -73,5 +70,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E809C

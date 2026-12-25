@@ -1,0 +1,66 @@
+name: musicVoiceGroup_8157F00
+address: '0x08157F00'
+kind: data
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8157F00. m4a voice group of song 0x1A9: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Small 12-byte record of sprite animation data, one
+  of the pointer records listed in the animation table at dword_81BC5A0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: dword_81BC5A0 lists this label as its second pointer entry, between a 0x800001 header word and
+    byte_81BC544, so it is one of a set of animation records read from that table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157F00|spriteAnimPointerRecordTwo_8157F00'
+    bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_81BC5A0; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 12 bytes hold a 0x3C flag byte, zero padding and a 0x0F terminator byte, a layout that fits
+    a small sprite animation control record.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157F00|spriteAnimPointerRecordTwo_8157F00)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157F00:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / // symdb: Proposed name: spriteAnimPointerRecordTwo_8157F0C. / // symdb: hypothesis;
+    evidence and how to reproduce it: reco / dword_8157F0C::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BC5A4 in musicSongHeaderAA_81BC5A0. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8157F00
+  result: explained by the music walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f fd31da39
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 34e00bd9
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_8157F00 -> musicVoiceGroup_8157F00
+  where: bn6f aabd5bb8
+  tool: tools/rename_symbol.py
+open_questions:
+- The exact field meanings of the 0x9 and 0x3C bytes are unknown, and it is not confirmed that dword_81BC5A0
+  is an animation table.
+sources:
+- tools/name_data.py run 20261210-100737 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8157F00

@@ -2,11 +2,10 @@ name: battleObject_spawnTypeAndCopyAlliance_80E43F6
 address: '0x080E43F6'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnTypeAndCopyAlliance_80E43F6. Spawns a type 0x35 battle object
-  through object_spawnType4 and copies the calling object''s alliance (the object in r5) onto the new
-  object.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: If the spawn fails,
-  it returns without copying.
+summary: 'Proposed name: battleObject_spawnTypeAndCopyAlliance_80E43F6. Spawns a type 0x35 battle object through
+  object_spawnType4 and copies the calling object''s alliance (the object in r5) onto the new object.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: If the spawn fails, it returns
+  without copying.
 
   '
 evidence:
@@ -16,42 +15,41 @@ evidence:
     byte from the caller's object (r5) to the newly spawned object (r0) when the spawn result is valid.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_80CF3DC, which the context does not describe, so the reason for spawning
-    this child object is not confirmed.
+  detail: It is called from sub_80CF3DC, which the context does not describe, so the reason for spawning this child
+    object is not confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E43F6|battleObject_spawnTypeAndCopyAlliance_80E43F6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads 0x35 into r0 and calls object_spawnType4, then restores r5 from the stack.
-    The BEQ skips the copy when the spawn returns no object, which matches the C check for a zero child
-    slot.
+  detail: The assembly loads 0x35 into r0 and calls object_spawnType4, then restores r5 from the stack. The BEQ
+    skips the copy when the spawn returns no object, which matches the C check for a zero child slot.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E43F6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After the call, r0 holds the new object and r5 holds the restored parent. The LDRB from [r5,
-    oBattleObject_Alliance] followed by the STRB to [r0, oBattleObject_Alliance] copies the alliance from
-    the parent to the child, as the C and the summary say.
+  detail: After the call, r0 holds the new object and r5 holds the restored parent. The LDRB from [r5, oBattleObject_Alliance]
+    followed by the STRB to [r0, oBattleObject_Alliance] copies the alliance from the parent to the child, as the
+    C and the summary say.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee object_spawnType4 is confirmed and does the spawning, so this routine is a thin wrapper
-    around it. The caller sub_80CF3DC initializes a newly spawned object, which fits a routine that spawns
-    and sets up a child.
+  detail: The callee object_spawnType4 is confirmed and does the spawning, so this routine is a thin wrapper around
+    it. The caller sub_80CF3DC initializes a newly spawned object, which fits a routine that spawns and sets up
+    a child.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnTypeAndCopyAlliance_80E43F6
-  result: 2 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2; scn_dc_5 1 2; scn_x_r11_2 1 2
   predictions:
   - when: '1'
@@ -83,11 +81,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnTypeAndCopyAlliance_80E43F6. Spawns a type 0x35 battle
-    object through object_spawnType4 and copies the calling object''s alliance (the object in r5) onto
-    the new object. If the spawn fails, it returns without copying.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnTypeAndCopyAlliance_80E43F6. Spawns a type 0x35 battle object through
+    object_spawnType4 and copies the calling object''s alliance (the object in r5) onto the new object. If the spawn
+    fails, it returns without copying.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E43F6

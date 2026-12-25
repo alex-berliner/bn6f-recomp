@@ -2,48 +2,46 @@ name: battle_stepBackOnePanelOnFutureX
 address: '0x080C2934'
 kind: function
 status: confirmed
-summary: 'Battle phase handler: on first entry sets CurAnim=4 and Timer=3, sets PanelX = FuturePanelX
-  - frontDirection (one panel away from the enemy), PanelY = FuturePanelY, calls object_setCoordinatesFromPanels
-  to refresh pixel coordinates, then on expiry writes phase 0xC into CurPhaseAndPhaseInitialized to advance.'
-interface: (r5 = battle object ptr, implicit) -> r0 = new phase; updates PanelX/PanelY, CurAnim, Timer,
-  PhaseAndPhaseInitialized
-details: On the first entry (PhaseInitialized == 0) it sets CurAnim to 4 and a 3-frame Timer, then computes
-  PanelX = FuturePanelX - frontDirection, where frontDirection is the +1/-1 alliance/DirectionFlip multiplier
-  from object_getFrontDirection — i.e. one panel in the direction away from the enemy. It copies FuturePanelY
-  into PanelY, calls object_setCoordinatesFromPanels to recompute pixel X/Y, and latches PhaseInitialized
-  = 4. On subsequent frames it decrements Timer; when it reaches 0 it writes phase 0xC into CurPhaseAndPhaseInitialized,
-  ending the phase. The neg of the front direction strongly suggests a retreat/backstep step of a larger
-  enemy move routine.
+summary: 'Battle phase handler: on first entry sets CurAnim=4 and Timer=3, sets PanelX = FuturePanelX - frontDirection
+  (one panel away from the enemy), PanelY = FuturePanelY, calls object_setCoordinatesFromPanels to refresh pixel
+  coordinates, then on expiry writes phase 0xC into CurPhaseAndPhaseInitialized to advance.'
+interface: (r5 = battle object ptr, implicit) -> r0 = new phase; updates PanelX/PanelY, CurAnim, Timer, PhaseAndPhaseInitialized
+details: On the first entry (PhaseInitialized == 0) it sets CurAnim to 4 and a 3-frame Timer, then computes PanelX
+  = FuturePanelX - frontDirection, where frontDirection is the +1/-1 alliance/DirectionFlip multiplier from object_getFrontDirection
+  — i.e. one panel in the direction away from the enemy. It copies FuturePanelY into PanelY, calls object_setCoordinatesFromPanels
+  to recompute pixel X/Y, and latches PhaseInitialized = 4. On subsequent frames it decrements Timer; when it reaches
+  0 it writes phase 0xC into CurPhaseAndPhaseInitialized, ending the phase. The neg of the front direction strongly
+  suggests a retreat/backstep step of a larger enemy move routine.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: neg r0, r0 + add r0, FuturePanelX writes one panel opposite object_getFrontDirection's result
-    into PanelX; mov r0,#4 / strb to oBattleObject_CurAnim selects a specific hop/step animation; Timer
-    set to 3, decremented each frame, then CurPhaseAndPhaseInitialized = 0xC — classic phase-timer pattern;
-    object_setCoordinatesFromPanels called after panel write, confirming panel-grid movement; PhaseInitialized
-    guard makes the setup run once, remainder run per-frame
+  detail: neg r0, r0 + add r0, FuturePanelX writes one panel opposite object_getFrontDirection's result into PanelX;
+    mov r0,#4 / strb to oBattleObject_CurAnim selects a specific hop/step animation; Timer set to 3, decremented
+    each frame, then CurPhaseAndPhaseInitialized = 0xC — classic phase-timer pattern; object_setCoordinatesFromPanels
+    called after panel write, confirming panel-grid movement; PhaseInitialized guard makes the setup run once, remainder
+    run per-frame
   refs:
   - bn6f/asm/asm31.s:23193
   - 0x0800E2CA object_getFrontDirection
   - 0x0800E29C object_setCoordinatesFromPanels
   reproduce: python3 tools/asmcat.py 0x080C2934
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches: sets CurAnim=4, Timer=3, moves PanelX = FuturePanelX - frontDir, copies Y, calls
-    setCoordinatesFromPanels, decrements Timer, and when it hits 0 stores 0xC into CurPhaseAndPhaseInitialized.
-    However, storing 0xC into a halfword overwrites both phase and the initialized flag, so the next phase
-    must itself be responsible for re-initializing, not this handler; this is also where ''battle_'' fits
-    since it''s purely a battle-object phase. The mechanism is correct but the name ''phaseStepBackOnePanel''
-    slightly mischaracterizes it since it always uses future-X, not current-X, and one panel away from
-    the enemy.; run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised
-    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches: sets CurAnim=4, Timer=3, moves PanelX = FuturePanelX - frontDir, copies Y, calls setCoordinatesFromPanels,
+    decrements Timer, and when it hits 0 stores 0xC into CurPhaseAndPhaseInitialized. However, storing 0xC into
+    a halfword overwrites both phase and the initialized flag, so the next phase must itself be responsible for
+    re-initializing, not this handler; this is also where ''battle_'' fits since it''s purely a battle-object phase.
+    The mechanism is correct but the name ''phaseStepBackOnePanel'' slightly mischaracterizes it since it always
+    uses future-X, not current-X, and one panel away from the enemy.; run wf investigate investigate-20261019-003606;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_stepBackOnePanelOnFutureX
-  result: 6 predictions held on every call that met their condition (10 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (10 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1 2 4; scn_w4b_r9_c113
     1 2 4
   predictions:
@@ -54,8 +52,8 @@ evidence:
     then: after(BattleObject(r5).Timer) in [2, 3]
     round: 1
   - when: BattleObject(r5).PhaseInitialized == 0
-    then: after(BattleObject(r5).PanelX) == (BattleObject(r5).FuturePanelX - result(object_getFrontDirection,
-      0)) & 0xFF
+    then: after(BattleObject(r5).PanelX) == (BattleObject(r5).FuturePanelX - result(object_getFrontDirection, 0))
+      & 0xFF
     round: 1
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).PanelY) == BattleObject(r5).FuturePanelY
@@ -69,13 +67,12 @@ evidence:
 open_questions:
 - No caller is known, so which enemy/move owns phase 0xC and what anim 4 looks like in-game is unconfirmed
 - Whether FuturePanelX is a target panel or the object's own pre-set landing spot needs caller context
-- 'The code matches: sets CurAnim=4, Timer=3, moves PanelX = FuturePanelX - frontDir, copies Y, calls
-  setCoordinatesFromPanels, decrements Timer, and when it hits 0 stores 0xC into CurPhaseAndPhaseInitialized.
-  However, storing 0xC into a halfword overwrites both phase and the initialized flag, so the next phase
-  must itself be responsible for re-initializing, not this handler; this is also where ''battle_'' fits
-  since it''s purely a battle-object phase. The mechanism is correct but the name ''phaseStepBackOnePanel''
-  slightly mischaracterizes it since it always uses future-X, not current-X, and one panel away from the
-  enemy.'
+- 'The code matches: sets CurAnim=4, Timer=3, moves PanelX = FuturePanelX - frontDir, copies Y, calls setCoordinatesFromPanels,
+  decrements Timer, and when it hits 0 stores 0xC into CurPhaseAndPhaseInitialized. However, storing 0xC into a
+  halfword overwrites both phase and the initialized flag, so the next phase must itself be responsible for re-initializing,
+  not this handler; this is also where ''battle_'' fits since it''s purely a battle-object phase. The mechanism
+  is correct but the name ''phaseStepBackOnePanel'' slightly mischaracterizes it since it always uses future-X,
+  not current-X, and one panel away from the enemy.'
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -91,5 +88,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C2934

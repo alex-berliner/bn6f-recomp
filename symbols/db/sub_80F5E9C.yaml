@@ -2,61 +2,59 @@ name: sub_80F5E9C
 address: '0x080F5E9C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_endStepAndSetMovingAfterTimer_80F5E9C. Decrements the AI attack StepTimer.
-  Once it is no longer above 0, sets CurAnim to 0, clears ObjectFlags1 bit 0x40, sets another object flag
-  and writes halfword 0xC to HitElement.'
-details: 'Earlier reading by a model, judged not quite right: Counts down a step timer, then clears a
-  flag bit, sets the currently-moving flag, and advances the attack element.
+summary: 'Proposed name: aiAttack_endStepAndSetMovingAfterTimer_80F5E9C. Decrements the AI attack StepTimer. Once
+  it is no longer above 0, sets CurAnim to 0, clears ObjectFlags1 bit 0x40, sets another object flag and writes
+  halfword 0xC to HitElement.'
+details: 'Earlier reading by a model, judged not quite right: Counts down a step timer, then clears a flag bit,
+  sets the currently-moving flag, and advances the attack element.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the currently-moving
-  flag (only that some single flag other than 0x40 is set, not which); which the dispatcher uses as its
-  handler offset.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the currently-moving flag (only
+  that some single flag other than 0x40 is set, not which); which the dispatcher uses as its handler offset.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On timer expiry it clears bit 0x40, sets the OBJECT_FLAGS_CURRENTLY_MOVING_1 bit, and resets
-    the animation to 0.
+  detail: On timer expiry it clears bit 0x40, sets the OBJECT_FLAGS_CURRENTLY_MOVING_1 bit, and resets the animation
+    to 0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It sits in the same attack state dispatcher as sub_80F5E70, which commits a panel move. This
-    function appears to follow that move by re-enabling movement.
+  detail: It sits in the same attack state dispatcher as sub_80F5E70, which commits a panel move. This function
+    appears to follow that move by re-enabling movement.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E9C|aiAttack_resumeMovingAfterTimer_80F5E9C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrh, sub #1 and strh on oAIAttackVars_StepTimer, then bgt returns early while the result is
-    positive. On expiry: strb 0 to oBattleObject_CurAnim, object_clearFlag(0x40), then object_setFlag1(1
-    << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT). strh 0xC to oAIAttackVars_HitElement, which also clears the
-    next byte (AttackElement in the C). The caller loads its handler at the HitElement byte offset.'
+  detail: 'ldrh, sub #1 and strh on oAIAttackVars_StepTimer, then bgt returns early while the result is positive.
+    On expiry: strb 0 to oBattleObject_CurAnim, object_clearFlag(0x40), then object_setFlag1(1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT).
+    strh 0xC to oAIAttackVars_HitElement, which also clears the next byte (AttackElement in the C). The caller loads
+    its handler at the HitElement byte offset.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads StepTimer, subtracts 1, stores it, and returns early on bgt. Otherwise it
-    stores 0 to CurAnim, calls object_clearFlag with 0x40 and object_setFlag1 with the currently-moving
-    bit.
+  detail: The assembly loads StepTimer, subtracts 1, stores it, and returns early on bgt. Otherwise it stores 0
+    to CurAnim, calls object_clearFlag with 0x40 and object_setFlag1 with the currently-moving bit.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5E9C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It then stores halfword 0xC to HitElement, and the C shows this also clears AttackElement. The
-    dispatcher refers to this function and picks its handler by the HitElement offset.
+  detail: It then stores halfword 0xC to HitElement, and the C shows this also clears AttackElement. The dispatcher
+    refers to this function and picks its handler by the HitElement offset.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80F5E9C
-  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_n_r11_ai4 1 2 3 6; scn_w4b_r11_erase 1 2 3 6
   predictions:
   - when: '1'
@@ -78,9 +76,9 @@ evidence:
     then: unchanged(BattleObject(r5).CurAnim, AIAttackVars(r7).HitElement)
     round: 1
   - when: signed(AIAttackVars(r7).StepTimer, 16) <= 1
-    then: arg(object_setFlag1, 0) != 0 and (arg(object_setFlag1, 0) & (arg(object_setFlag1, 0) - 1)) ==
-      0 and arg(object_setFlag1, 0) != 0x40 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1)
-      & arg(object_setFlag1, 0)) != 0
+    then: arg(object_setFlag1, 0) != 0 and (arg(object_setFlag1, 0) & (arg(object_setFlag1, 0) - 1)) == 0 and arg(object_setFlag1,
+      0) != 0x40 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1) & arg(object_setFlag1,
+      0)) != 0
     round: 1
 open_questions:
 - The context does not show what ObjectFlags1 bit 0x40 means or what the handler at offset 0xC does.
@@ -104,10 +102,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_endStepAndSetMovingAfterTimer_80F5E9C. Decrements the AI attack
-    StepTimer. Once it is no longer above 0, sets CurAnim to 0, clears ObjectFlags1 bit 0x40, sets the
-    currently-moving flag and writes halfword 0xC to HitElement, which the dispatcher uses as its handler
-    offset.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_endStepAndSetMovingAfterTimer_80F5E9C. Decrements the AI attack StepTimer. Once
+    it is no longer above 0, sets CurAnim to 0, clears ObjectFlags1 bit 0x40, sets the currently-moving flag and
+    writes halfword 0xC to HitElement, which the dispatcher uses as its handler offset.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

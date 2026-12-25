@@ -2,85 +2,82 @@ name: sub_80E9EFA
 address: '0x080E9EFA'
 kind: function
 status: confirmed
-summary: 'Proposed name: object_spawnType4Obj8BWithParent_80E9EFA. Spawns type 4 object 0x8B, stores the
-  entry r0 at ExtraVars+0, r1 at ExtraVars+8, r2 as Element, r6 in the damage word, r7 in the ChipID word
-  and the r5 object as RelatedObject1Ptr, copies that object''s alliance and flip, and returns the new
-  object.'
-details: 'Earlier reading by a model, judged not quite right: Spawns a type 4 child battle object and
-  copies the parent''s parameters, element, alliance flags and link pointer into it.
+summary: 'Proposed name: object_spawnType4Obj8BWithParent_80E9EFA. Spawns type 4 object 0x8B, stores the entry r0
+  at ExtraVars+0, r1 at ExtraVars+8, r2 as Element, r6 in the damage word, r7 in the ChipID word and the r5 object
+  as RelatedObject1Ptr, copies that object''s alliance and flip, and returns the new object.'
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 4 child battle object and copies the
+  parent''s parameters, element, alliance flags and link pointer into it.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: if that succeeds (no failed
-  spawn was recorded); returns 0 on failure.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: if that succeeds (no failed spawn was
+  recorded); returns 0 on failure.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80FF378 calls this routine, so it is a helper that another battle routine uses to create
-    a child object.
+  detail: sub_80FF378 calls this routine, so it is a helper that another battle routine uses to create a child object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9EFA|battleObject_spawnLinkedType4Child_80E9EFA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType4 with type 0x8b, then if the spawn succeeded it stores the saved r1,
-    r2 and r3 values into the new object and sets its related-object pointer to the calling object.
+  detail: It calls object_spawnType4 with type 0x8b, then if the spawn succeeded it stores the saved r1, r2 and
+    r3 values into the new object and sets its related-object pointer to the calling object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It also copies the parent's AllianceAndDirectionFlip, and the r6 and r7 values into the new
-    object's damage-counter and chip-ID fields.
+  detail: It also copies the parent's AllianceAndDirectionFlip, and the r6 and r7 values into the new object's damage-counter
+    and chip-ID fields.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'push {r0-r2,r5} then pop {r1-r3,r5} around object_spawnType4 moves the entry r0, r1, r2 into
-    r1, r2, r3 for the stores. mov r0, #0x8b selects the object. r1 to r4 reach object_spawnType4 unchanged
-    from the caller. mov r0, r5 then beq skips all stores when no object was spawned. AllianceAndDirectionFlip
-    is copied from [r5] with ldrh and strh.'
+  detail: 'push {r0-r2,r5} then pop {r1-r3,r5} around object_spawnType4 moves the entry r0, r1, r2 into r1, r2,
+    r3 for the stores. mov r0, #0x8b selects the object. r1 to r4 reach object_spawnType4 unchanged from the caller.
+    mov r0, r5 then beq skips all stores when no object was spawned. AllianceAndDirectionFlip is copied from [r5]
+    with ldrh and strh.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It pushes r0-r2 and r5 and pops them into r1-r3 and r5, so the stores of r1, r2 and r3 are the
-    entry r0, r1 and r2.
+  detail: It pushes r0-r2 and r5 and pops them into r1-r3 and r5, so the stores of r1, r2 and r3 are the entry r0,
+    r1 and r2.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E9EFA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is loaded with 0x8B before object_spawnType4. The new object in r5 is moved to r0, and all
-    stores are skipped when it is 0.
+  detail: r0 is loaded with 0x8B before object_spawnType4. The new object in r5 is moved to r0, and all stores are
+    skipped when it is 0.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The parent's AllianceAndDirectionFlip is copied, r5 is stored as RelatedObject1Ptr, and r6 and
-    r7 go to the damage and ChipID words.
+  detail: The parent's AllianceAndDirectionFlip is copied, r5 is stored as RelatedObject1Ptr, and r6 and r7 go to
+    the damage and ChipID words.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80E9EFA
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2; scn_n_r11_aie 1 2
   predictions:
   - when: '1'
     then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0x8B
     round: 1
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).ExtraWord60) == r0 and after(BattleObject(out(r0)).ExtraWord68)
-      == r1
+    then: after(BattleObject(out(r0)).ExtraWord60) == r0 and after(BattleObject(out(r0)).ExtraWord68) == r1
     round: 1
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
     round: 1
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xFFFF) and after(BattleObject(out(r0)).ChipID)
-      == (r7 & 0xFFFF)
+    then: after(BattleObject(out(r0)).Damage) == (r6 & 0xFFFF) and after(BattleObject(out(r0)).ChipID) == (r7 &
+      0xFFFF)
     round: 1
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
@@ -114,10 +111,14 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: object_spawnType4Obj8BWithParent_80E9EFA. Spawns type 4 object 0x8B and,
-    if that succeeds, stores the entry r0 at ExtraVars+0, r1 at ExtraVars+8, r2 as Element, r6 in the
-    damage word, r7 in the ChipID word, the r5 object as RelatedObject1Ptr, and copies that object''s
-    alliance and flip. Returns the new object or 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: object_spawnType4Obj8BWithParent_80E9EFA. Spawns type 4 object 0x8B and, if that succeeds,
+    stores the entry r0 at ExtraVars+0, r1 at ExtraVars+8, r2 as Element, r6 in the damage word, r7 in the ChipID
+    word, the r5 object as RelatedObject1Ptr, and copies that object''s alliance and flip. Returns the new object
+    or 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

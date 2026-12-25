@@ -2,33 +2,32 @@ name: sub_81312D8
 address: '0x081312D8'
 kind: function
 status: confirmed
-summary: 'Proposed name: unk2037780_getByteCWithBit15_81312D8. Returns the byte at offset 0xC of the RAM
-  record unk_2037780, ORed with 0x8000.'
-details: 'Earlier reading by a model, judged not quite right: Looks up a link record and returns its flag
-  byte at offset 0xC with bit 15 set.'
+summary: 'Proposed name: unk2037780_getByteCWithBit15_81312D8. Returns the byte at offset 0xC of the RAM record
+  unk_2037780, ORed with 0x8000.'
+details: 'Earlier reading by a model, judged not quite right: Looks up a link record and returns its flag byte at
+  offset 0xC with bit 15 set.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: e_linkMatchObjectUpdate calls this to get a value it then matches against the eLinkState global,
-    so the return value is a flag word for a looked-up record.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312D8|e_linkLookupRecordFlags_81312D8'
-    bn6f | grep -v '// symdb:'
+  detail: e_linkMatchObjectUpdate calls this to get a value it then matches against the eLinkState global, so the
+    return value is a flag word for a looked-up record.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312D8|e_linkLookupRecordFlags_81312D8' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls sub_81312EC to get a pointer, loads the byte at offset 0xC, ORs in 0x8000 (0x80 shifted
-    left by 8), and returns the result. The fixed bit 15 suggests a marker or valid flag added to the
-    record byte.
+  detail: It calls sub_81312EC to get a pointer, loads the byte at offset 0xC, ORs in 0x8000 (0x80 shifted left
+    by 8), and returns the result. The fixed bit 15 suggests a marker or valid flag added to the record byte.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl sub_81312EC returns &unk_2037780. ldrb r0,[r1,#0xc] reads the byte, then orr r0,r2 with r2
-    = 0x80 << 8. The only listed caller is e_linkMatchObjectUpdate.
+  detail: bl sub_81312EC returns &unk_2037780. ldrb r0,[r1,#0xc] reads the byte, then orr r0,r2 with r2 = 0x80 <<
+    8. The only listed caller is e_linkMatchObjectUpdate.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It calls sub_81312EC, loads a byte at offset 0xC from the returned address, and ORs it with
-    0x80 shifted left by 8. The readable C shows the same.
+  detail: It calls sub_81312EC, loads a byte at offset 0xC from the returned address, and ORs it with 0x80 shifted
+    left by 8. The readable C shows the same.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312D8' bn6f | grep -v '// symdb:'
@@ -40,12 +39,12 @@ evidence:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_81312D8
-  result: 2 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 2 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: link_random.a 0 1 2 3 4 5 6 7
   predictions:
   - when: '1'
@@ -79,3 +78,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

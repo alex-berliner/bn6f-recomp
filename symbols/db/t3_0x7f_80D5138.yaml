@@ -2,38 +2,38 @@ name: t3_0x7f_80D5138
 address: '0x080D5138'
 kind: function
 status: confirmed
-summary: 'Per-frame state machine for a battle object: it runs the handler for the current state (setup,
-  linger during owner deletion, or destroy) and advances the sprite while paused.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: draws the blind effect
-  for matching objects.
+summary: 'Per-frame state machine for a battle object: it runs the handler for the current state (setup, linger
+  during owner deletion, or destroy) and advances the sprite while paused.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: draws the blind effect for matching
+  objects.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function indexes a three-entry table with the object's CurState byte and calls the chosen
-    handler. The table holds e_initSidewaysMover, object_lingerDuringOwnerDeletion and object_genericDestroy,
-    so the states are setup, linger and destroy.
+  detail: The function indexes a three-entry table with the object's CurState byte and calls the chosen handler.
+    The table holds e_initSidewaysMover, object_lingerDuringOwnerDeletion and object_genericDestroy, so the states
+    are setup, linger and destroy.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the state handler returns, the function calls handleRenderBlindForSpecificObjectsMaybe_80169BE
-    and object_updateSpritePaused. Both run every frame regardless of the state.
+  detail: After the state handler returns, the function calls handleRenderBlindForSpecificObjectsMaybe_80169BE and
+    object_updateSpritePaused. Both run every frame regardless of the state.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame.
-    That confirms this is a per-frame routine, but the caller's own description (palette count bookkeeping)
-    does not show how it chooses which object to run.
+  detail: The only caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame. That confirms
+    this is a per-frame routine, but the caller's own description (palette count bookkeeping) does not show how
+    it chooses which object to run.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x7f_80D5138' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x7f_80D5138
-  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 4 117 136
   predictions:
   - when: BattleObject(r5).CurState == 4
@@ -55,8 +55,8 @@ evidence:
     then: after(BattleObject(r5).CurState) == 4
     round: 2
 open_questions:
-- What the blind render step targets, and whether the linger state is used by a specific enemy type, are
-  not visible here. The name carries only the address, so it does not say what kind of object this is.
+- What the blind render step targets, and whether the linger state is used by a specific enemy type, are not visible
+  here. The name carries only the address, so it does not say what kind of object this is.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -65,9 +65,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state machine for a battle object: it runs the handler for the current state
-    (setup, linger during owner deletion, or destroy), then draws the blind effect for matching objects
-    and advances the sprite while paused.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state machine for a battle object: it runs the handler for the current state (setup, linger during
+    owner deletion, or destroy), then draws the blind effect for matching objects and advances the sprite while
+    paused.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

@@ -3,72 +3,70 @@ address: '0x0810B3E4'
 kind: function
 status: confirmed
 summary: 'Proposed name: ai_swordyChooseAttack_810B3E4. If ai_scanActorsWithParam64 returns 0 and ai_checkPanelReachMask
-  passes, it sets attack 0xB. Otherwise it calls ai_swordyBeginAttack only if a check succeeds, such as
-  battle_getFrontPanelParamChecked or, failing that, ai_swordyTryStepOrFlipDir.'
-details: 'Earlier reading by a model, judged not quite right: Swordy AI choice step: attacks when the
-  panel ahead is reachable, otherwise picks a panel by team flag or steps or turns toward one, then starts
-  the attack.
+  passes, it sets attack 0xB. Otherwise it calls ai_swordyBeginAttack only if a check succeeds, such as battle_getFrontPanelParamChecked
+  or, failing that, ai_swordyTryStepOrFlipDir.'
+details: 'Earlier reading by a model, judged not quite right: Swordy AI choice step: attacks when the panel ahead
+  is reachable, otherwise picks a panel by team flag or steps or turns toward one, then starts the attack.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: ai_pickPanelByTeamFlag when
-  object flags have any of 0xA000; it configures an AI attack; the panel in front (which panel is checked).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: ai_pickPanelByTeamFlag when object flags
+  have any of 0xA000; it configures an AI attack; the panel in front (which panel is checked).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If no actors match the scan, it checks reachability of the panel in front. When reachable, it
-    configures the AI attack and sets attack 0xB through object_setAttack0.
+  detail: If no actors match the scan, it checks reachability of the panel in front. When reachable, it configures
+    the AI attack and sets attack 0xB through object_setAttack0.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the object flag has bits 0xA000 set, it picks a panel by team flag. Otherwise it checks the
-    front panel and, if needed, steps or flips direction with ai_swordyTryStepOrFlipDir. Each path ends
-    in ai_swordyBeginAttack when it succeeds.
+  detail: If the object flag has bits 0xA000 set, it picks a panel by team flag. Otherwise it checks the front panel
+    and, if needed, steps or flips direction with ai_swordyTryStepOrFlipDir. Each path ends in ai_swordyBeginAttack
+    when it succeeds.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_810B36C, dispatches to it as a Swordy handler. The Swordy prefix of its
-    callees supports this role.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B3E4|ai_swordyChooseApproachStep_810B3E4'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, sub_810B36C, dispatches to it as a Swordy handler. The Swordy prefix of its callees supports
+    this role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B3E4|ai_swordyChooseApproachStep_810B3E4' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: With scan result 0, r0 = front direction + PanelX and r1 = PanelY go to ai_checkPanelReachMask.
-    A nonzero result calls battle_configureAiAttack_810B6F0, then object_setAttack0 with r0 = 0xB. At
-    loc_810B40C, object_getFlag is tested against 0xA000. If set, only ai_pickPanelByTeamFlag decides
-    whether to reach ai_swordyBeginAttack. If the flags are clear, a nonzero battle_getFrontPanelParamChecked
-    goes to ai_swordyBeginAttack. Otherwise ai_swordyTryStepOrFlipDir must return nonzero, or the function
-    just returns.
+  detail: With scan result 0, r0 = front direction + PanelX and r1 = PanelY go to ai_checkPanelReachMask. A nonzero
+    result calls battle_configureAiAttack_810B6F0, then object_setAttack0 with r0 = 0xB. At loc_810B40C, object_getFlag
+    is tested against 0xA000. If set, only ai_pickPanelByTeamFlag decides whether to reach ai_swordyBeginAttack.
+    If the flags are clear, a nonzero battle_getFrontPanelParamChecked goes to ai_swordyBeginAttack. Otherwise ai_swordyTryStepOrFlipDir
+    must return nonzero, or the function just returns.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The front panel is PanelX plus the front direction, with the same PanelY. A nonzero reach mask
-    leads to battle_configureAiAttack_810B6F0 and object_setAttack0 with 0xB, then return.
+  detail: The front panel is PanelX plus the front direction, with the same PanelY. A nonzero reach mask leads to
+    battle_configureAiAttack_810B6F0 and object_setAttack0 with 0xB, then return.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B3E4' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The other path tests flags against 0xA000 and reaches ai_swordyBeginAttack only when the chosen
-    check returns nonzero.
+  detail: The other path tests flags against 0xA000 and reaches ai_swordyBeginAttack only when the chosen check
+    returns nonzero.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It is an entry in the version handler table off_810B3B4 used by sub_810B36C. The readable C
-    is only a stub, so the assembly is the evidence.
+  detail: It is an entry in the version handler table off_810B3B4 used by sub_810B36C. The readable C is only a
+    stub, so the assembly is the evidence.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_810B3E4
-  result: 5 predictions held on every call that met their condition (12 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; scn_st_r11_gs 1 2 3 4 9 10; scn_w5b_r11_life 2 3 4 5 20
   predictions:
   - when: result(ai_scanActorsWithParam64, 0) == 0 and calls(ai_checkPanelReachMask) >= 1 and result(ai_checkPanelReachMask,
@@ -82,13 +80,11 @@ evidence:
     then: (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0xA000) == 0
     round: 1
   - when: calls(ai_swordyTryStepOrFlipDir) >= 1
-    then: calls(battle_getFrontPanelParamChecked) >= 1 and result(battle_getFrontPanelParamChecked, 0)
-      == 0
+    then: calls(battle_getFrontPanelParamChecked) >= 1 and result(battle_getFrontPanelParamChecked, 0) == 0
     round: 1
   - when: calls(ai_swordyBeginAttack) >= 1
     then: (calls(ai_pickPanelByTeamFlag) > 0 and result(ai_pickPanelByTeamFlag, 0) != 0) or (calls(battle_getFrontPanelParamChecked)
-      > 0 and result(battle_getFrontPanelParamChecked, 0) != 0) or calls(ai_swordyTryStepOrFlipDir) >
-      0
+      > 0 and result(battle_getFrontPanelParamChecked, 0) != 0) or calls(ai_swordyTryStepOrFlipDir) > 0
     round: 1
 open_questions:
 - The context does not show what flags 0xA000 or attack 0xB stand for.
@@ -112,10 +108,14 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_swordyChooseAttack_810B3E4. If ai_scanActorsWithParam64 returns 0 and
-    the panel in front passes ai_checkPanelReachMask, it configures an AI attack and sets attack 0xB.
-    Otherwise it calls ai_swordyBeginAttack only if a check succeeds: ai_pickPanelByTeamFlag when object
-    flags have any of 0xA000, else battle_getFrontPanelParamChecked or, failing that, ai_swordyTryStepOrFlipDir.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_swordyChooseAttack_810B3E4. If ai_scanActorsWithParam64 returns 0 and the panel in front
+    passes ai_checkPanelReachMask, it configures an AI attack and sets attack 0xB. Otherwise it calls ai_swordyBeginAttack
+    only if a check succeeds: ai_pickPanelByTeamFlag when object flags have any of 0xA000, else battle_getFrontPanelParamChecked
+    or, failing that, ai_swordyTryStepOrFlipDir.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

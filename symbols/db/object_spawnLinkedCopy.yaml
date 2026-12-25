@@ -2,41 +2,39 @@ name: object_spawnLinkedCopy
 address: '0x080DB800'
 kind: function
 status: confirmed
-summary: 'Spawns object kind 0xB0 via object_spawnType3 and initializes it as a linked copy of the source
-  object (r5): panel X/Y and element come from r0, r1 and r2, RelatedObject1Ptr points back to the source,
-  AllianceAndDirectionFlip is copied from the source, an extra field is taken from r6, and flag 0x10 is
-  set in the header Flags.'
-interface: (r0 = panelX, r1 = panelY, r2 = element, r3-r4 = extra spawn args, r5 = source battle object)
-  -> r0 = new battle object, or unchanged/zero if spawn failed; Z flag from spawn success
-details: 'Uses a push {r0-r2,r5} / pop {r1-r3,r5} trick to shift the caller''s first three arguments into
-  r1-r3 so r0 can carry the object kind 0xB0 for object_spawnType3, which receives (0xB0, r1, r2, r3,
-  r4). If the spawn succeeds, the new object gets PanelX = caller r0, PanelY = caller r1, Element = caller
-  r2, RelatedObject1Ptr = the caller''s source object (r5), and copies AllianceAndDirectionFlip from that
-  source object. It then ORs 0x10 into the new object''s oObjectHeader_Flags, apparently marking it as
-  a linked/attached helper. The mov r0,r5 before the pop implies object_spawnType3 returns the spawned
-  object pointer in r5 (and the pop restores the caller''s original r5), leaving the new object pointer
-  as this function''s return value in r0. On spawn failure the beq skips all field writes entirely.
+summary: 'Spawns object kind 0xB0 via object_spawnType3 and initializes it as a linked copy of the source object
+  (r5): panel X/Y and element come from r0, r1 and r2, RelatedObject1Ptr points back to the source, AllianceAndDirectionFlip
+  is copied from the source, an extra field is taken from r6, and flag 0x10 is set in the header Flags.'
+interface: (r0 = panelX, r1 = panelY, r2 = element, r3-r4 = extra spawn args, r5 = source battle object) -> r0 =
+  new battle object, or unchanged/zero if spawn failed; Z flag from spawn success
+details: 'Uses a push {r0-r2,r5} / pop {r1-r3,r5} trick to shift the caller''s first three arguments into r1-r3
+  so r0 can carry the object kind 0xB0 for object_spawnType3, which receives (0xB0, r1, r2, r3, r4). If the spawn
+  succeeds, the new object gets PanelX = caller r0, PanelY = caller r1, Element = caller r2, RelatedObject1Ptr =
+  the caller''s source object (r5), and copies AllianceAndDirectionFlip from that source object. It then ORs 0x10
+  into the new object''s oObjectHeader_Flags, apparently marking it as a linked/attached helper. The mov r0,r5 before
+  the pop implies object_spawnType3 returns the spawned object pointer in r5 (and the pop restores the caller''s
+  original r5), leaving the new object pointer as this function''s return value in r0. On spawn failure the beq
+  skips all field writes entirely.
 
 
-  The summary before the check on recorded calls (2026-12-24): Spawns object kind 0xB0 via object_spawnType3,
-  then initializes it as a linked copy of the source object (r5): same panel X/Y, element, RelatedObject1Ptr
-  back to source, copies AllianceAndDirectionFlip, copies an extra field from r6, and sets flag 0x10 in
-  oObjectHeader_Flags. On spawn failure, all field writes are skipped.
+  The summary before the check on recorded calls (2026-12-24): Spawns object kind 0xB0 via object_spawnType3, then
+  initializes it as a linked copy of the source object (r5): same panel X/Y, element, RelatedObject1Ptr back to
+  source, copies AllianceAndDirectionFlip, copies an extra field from r6, and sets flag 0x10 in oObjectHeader_Flags.
+  On spawn failure, all field writes are skipped.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: On spawn failure all field
-  writes are skipped.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: On spawn failure all field writes are
+  skipped.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: push {r0-r2,r5} / pop {r1-r3,r5} shifts caller args so r1-r3 land in PanelX/PanelY/Element stores;
-    bl object_spawnType3 with r0=0xB0 spawns the object and its beq-gated failure path skips all field
-    writes; str r5,[r0,#oBattleObject_RelatedObject1Ptr] and the ldrh/strh of oBattleObject_AllianceAndDirectionFlip
-    tie the new object to the source object in r5; oObjectHeader_Flags |= 0x10 marks the spawned object
-    after initialization; mov r0,r5 before pop {r1-r3,r5} only coheres if object_spawnType3 returns the
-    new object in r5
+  detail: push {r0-r2,r5} / pop {r1-r3,r5} shifts caller args so r1-r3 land in PanelX/PanelY/Element stores; bl
+    object_spawnType3 with r0=0xB0 spawns the object and its beq-gated failure path skips all field writes; str
+    r5,[r0,#oBattleObject_RelatedObject1Ptr] and the ldrh/strh of oBattleObject_AllianceAndDirectionFlip tie the
+    new object to the source object in r5; oObjectHeader_Flags |= 0x10 marks the spawned object after initialization;
+    mov r0,r5 before pop {r1-r3,r5} only coheres if object_spawnType3 returns the new object in r5
   refs:
   - bn6f/asm/asm31.s:77703
   - 0x080BC13E sub_80BC13E
@@ -44,32 +42,30 @@ evidence:
   - 0x080F1F34 sub_80F1F34
   - 0x08003358 object_spawnType3
   reproduce: python3 tools/asmcat.py 0x080DB800
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the proposal: push/pop shifts args so r0=0xB0 goes to object_spawnType3, which
-    returns the spawned pointer in r0 and the beq skips init. However, the source object is r5 (saved/restored
-    via push/pop), and the RelatedObject1Ptr is set to r5 — not r5 in the sense described. Also DamageAndStaminaDamageCounterDisabler
-    is set to r6, not alliance). The proposed summary is largely correct, but the name ''battle_spawnLinkedObject''
-    is reasonable; ''object_spawnLinkedCopy'' may fit the ''object'' prefix better since this operates
-    on object kind 0xB0 specifically.; run wf investigate investigate-20261019-022109; proposed by Hyper
-    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the proposal: push/pop shifts args so r0=0xB0 goes to object_spawnType3, which returns the spawned pointer
+    in r0 and the beq skips init. However, the source object is r5 (saved/restored via push/pop), and the RelatedObject1Ptr
+    is set to r5 — not r5 in the sense described. Also DamageAndStaminaDamageCounterDisabler is set to r6, not alliance).
+    The proposed summary is largely correct, but the name ''battle_spawnLinkedObject'' is reasonable; ''object_spawnLinkedCopy''
+    may fit the ''object'' prefix better since this operates on object kind 0xB0 specifically.; run wf investigate
+    investigate-20261019-022109; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
+    (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_spawnLinkedCopy
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1; beastsp_r6 1; scn_bx_dust 1; scn_c12_1 1; scn_w4b_r2_dust_b 1; scn_w4b_r9_c121
-    1
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_bx_dust 1; scn_c12_1 1; scn_w4b_r2_dust_b 1; scn_w4b_r9_c121 1
   predictions:
   - when: '1'
     then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0xB0
     round: 2
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) ==
-      (r1 & 0xFF)
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xFF) and after(BattleObject(out(r0)).PanelY) == (r1 & 0xFF)
     round: 2
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Element) == (r2 & 0xFF)
@@ -90,14 +86,14 @@ evidence:
 open_questions:
 - exact meaning of object kind 0xB0 and of header flag 0x10
 - confirm object_spawnType3's return convention (object pointer in r5 vs r0) by reading its body
-- what callers 0x80BC13E/0x80EFC38/0x80F1F34 pass in r3-r4 and which gameplay object 0xB0 is (e.g. an
-  effect or clone body)
-- 'The code matches the proposal: push/pop shifts args so r0=0xB0 goes to object_spawnType3, which returns
-  the spawned pointer in r0 and the beq skips init. However, the source object is r5 (saved/restored via
-  push/pop), and the RelatedObject1Ptr is set to r5 — not r5 in the sense described. Also DamageAndStaminaDamageCounterDisabler
-  is set to r6, not alliance). The proposed summary is largely correct, but the name ''battle_spawnLinkedObject''
-  is reasonable; ''object_spawnLinkedCopy'' may fit the ''object'' prefix better since this operates on
-  object kind 0xB0 specifically.'
+- what callers 0x80BC13E/0x80EFC38/0x80F1F34 pass in r3-r4 and which gameplay object 0xB0 is (e.g. an effect or
+  clone body)
+- 'The code matches the proposal: push/pop shifts args so r0=0xB0 goes to object_spawnType3, which returns the spawned
+  pointer in r0 and the beq skips init. However, the source object is r5 (saved/restored via push/pop), and the
+  RelatedObject1Ptr is set to r5 — not r5 in the sense described. Also DamageAndStaminaDamageCounterDisabler is
+  set to r6, not alliance). The proposed summary is largely correct, but the name ''battle_spawnLinkedObject'' is
+  reasonable; ''object_spawnLinkedCopy'' may fit the ''object'' prefix better since this operates on object kind
+  0xB0 specifically.'
 sources:
 - wf investigate investigate-20261019-022109
 changes:
@@ -110,12 +106,15 @@ changes:
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns object kind 0xB0 via object_spawnType3, then initializes it as a linked copy of
-    the source object (r5): same panel X/Y, element, RelatedObject1Ptr back to source, copies AllianceAndDirectionFlip,
-    copies an extra field from r6, and sets flag 0x10 in oObjectHeader_Flags. On spawn failure, all field
-    writes are skipped.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns object kind 0xB0 via object_spawnType3, then initializes it as a linked copy of the source object
+    (r5): same panel X/Y, element, RelatedObject1Ptr back to source, copies AllianceAndDirectionFlip, copies an
+    extra field from r6, and sets flag 0x10 in oObjectHeader_Flags. On spawn failure, all field writes are skipped.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DB800

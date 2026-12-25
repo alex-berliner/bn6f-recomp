@@ -5,8 +5,7 @@ previous_names:
 - sub_80A91D4
 status: confirmed
 summary: 'Tornado: tests its caught flag byte_80A91EC[instance] (0xBE9 / 0xBEA / 0xBEB).'
-interface: r5 = the map object, r6 = eWeatherCompState (set by owMapObject_weatherTornado_80A8E74), r10
-  = toolkit
+interface: r5 = the map object, r6 = eWeatherCompState (set by owMapObject_weatherTornado_80A8E74), r10 = toolkit
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
@@ -14,12 +13,12 @@ evidence:
   reproduce: grep -n -A60 '^owMapObject_weatherTornado_isCaught_80A91D4:' bn6f/asm/asm29.s
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owMapObject_weatherTornado_isCaught_80A91D4
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -54,3 +53,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

@@ -2,26 +2,26 @@ name: t3_0x12_80C6946
 address: '0x080C6946'
 kind: function
 status: confirmed
-summary: Per-frame state dispatcher for battle object type 3, ID 0x12. It indexes a three-entry handler
-  table with the object's CurState byte and calls the init (spawn and collision setup), step (tick update),
-  or destroy handler for that state.
+summary: Per-frame state dispatcher for battle object type 3, ID 0x12. It indexes a three-entry handler table with
+  the object's CurState byte and calls the init (spawn and collision setup), step (tick update), or destroy handler
+  for that state.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads CurState from the object at r5, indexes a three-entry table of handlers, and
-    calls the chosen one. The table holds sub_80C6964 (spawn-time init), sub_80C69AC (per-tick update),
-    and object_genericDestroy (teardown), so the object has a simple init, step, destroy state machine.
+  detail: The routine loads CurState from the object at r5, indexes a three-entry table of handlers, and calls the
+    chosen one. The table holds sub_80C6964 (spawn-time init), sub_80C69AC (per-tick update), and object_genericDestroy
+    (teardown), so the object has a simple init, step, destroy state machine.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller, scene_perFrame_paletteGroupRecordInit_8003E98, is described as recording
-    a palette count. That description does not mention calling object handlers, so the caller link does
-    not clearly confirm the purpose here.
+  detail: The only listed caller, scene_perFrame_paletteGroupRecordInit_8003E98, is described as recording a palette
+    count. That description does not mention calling object handlers, so the caller link does not clearly confirm
+    the purpose here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x12_80C6946' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The routine loads CurState from the object (r5), uses it as the byte offset into the table
-    at off_80C6958, and calls the handler found there. The table holds three entries, in order: battle_objectInitSpawnCollision_80C6964,
+  detail: 'The routine loads CurState from the object (r5), uses it as the byte offset into the table at off_80C6958,
+    and calls the handler found there. The table holds three entries, in order: battle_objectInitSpawnCollision_80C6964,
     battle_object_stepTick_80C69AC, object_genericDestroy.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x12_80C6946' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
@@ -31,19 +31,19 @@ evidence:
     0, 4 and 8, one per 4-byte table entry. This is an inference from the code, not a confirmed fact.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The callee descriptions match the roles in the summary: spawn-time setup for init, per-tick
-    update with panel landing detection for step, and a generic destructor for destroy.'
+  detail: 'The callee descriptions match the roles in the summary: spawn-time setup for init, per-tick update with
+    panel landing detection for step, and a generic destructor for destroy.'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x12_80C6946
-  result: 5 predictions held on every call that met their condition (18 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 6; beastsp_r6 1 2 5; beastsp_r8 1 2 6; scn_n_r11_ai3 1 2 7; scn_n_r11_ai5 1 2
-    5; scn_w4b_bxa_dustf3 1 2 5
+  result: 5 predictions held on every call that met their condition (18 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 6; beastsp_r6 1 2 5; beastsp_r8 1 2 6; scn_n_r11_ai3 1 2 7; scn_n_r11_ai5 1 2 5; scn_w4b_bxa_dustf3
+    1 2 5
   predictions:
   - when: '1'
     then: calls(battle_objectInitSpawnCollision_80C6964) == (BattleObject(r5).CurState == 0)
@@ -61,8 +61,8 @@ evidence:
     then: calls(object_createCollisionData) == 0
     round: 2
 open_questions:
-- The game role of object 0x12 is not stated in the context. The caller description conflicts with the
-  dispatch code, so the real caller of this routine is still unknown.
+- The game role of object 0x12 is not stated in the context. The caller description conflicts with the dispatch
+  code, so the real caller of this routine is still unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -82,3 +82,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

@@ -1,0 +1,61 @@
+name: musicVoiceGroup_81573B4
+address: '0x081573B4'
+kind: data
+status: probable
+summary: 'Proposed name: musicVoiceGroup_81573B4. m4a voice group of song 0xDF: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: 12-byte parameter record for a battle effect, last
+  of the run of five effect records'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes contain a 0x9 and 0x3C tag, a 0x26 0x1 value, and a final 0x0F, which resembles the
+    other small records in the run.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81573B4|battleEffectParamBlockC_81573B4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81573B4:: / .byte 0x9, 0x3C, 0x0, 0x26, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0x / byte_81573C0:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF / byte_81573CC::'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D references it as the third of the final group, and dword_81B96D0 uses it after
+    a 0x800001 header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81573B4|battleEffectParamBlockC_81573B4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B96D0; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B96D4 in musicSongHeader_81B96D0. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81573B4
+  result: explained by the music walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_81573B4 -> musicVoiceGroup_81573B4
+  where: bn6f aabd5bb8
+  tool: tools/rename_symbol.py
+open_questions:
+- The meaning of the 0x26 0x1 pair and the other fields is not shown in the context.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_81573B4

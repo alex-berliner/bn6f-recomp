@@ -2,46 +2,45 @@ name: musicSong0CTrack1_819566C
 address: '0x0819566C'
 kind: data
 status: probable
-summary: 'Proposed name: musicSong0CTrack1_819566C. First sequence track of song entry dword_8195B40 (probably
-  music table entry 0x0C), stored as the first track pointer after the header word and the dword_81568BC
-  pointer.'
+summary: 'Proposed name: musicSong0CTrack1_819566C. First sequence track of song entry dword_8195B40 (probably music
+  table entry 0x0C), stored as the first track pointer after the header word and the dword_81568BC pointer.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: dword_8195B40 is a song header that lists byte_819566C first among its track pointers, after
-    the 0xA8140005 word and the voice group pointer dword_81568BC.
+  detail: dword_8195B40 is a song header that lists byte_819566C first among its track pointers, after the 0xA8140005
+    word and the voice group pointer dword_81568BC.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819566C|musicSong0CTrack1_819566C' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819566C|musicSong0CTrack1_819566C' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from dword_8195B40; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
-  detail: The block is 35 bytes and starts with volume, instrument and pan setup commands (0xBC, 0xBB,
-    0xBD, 0xBE, 0xBF, 0xC0), which fits the opening of a track.
+  detail: The block is 35 bytes and starts with volume, instrument and pan setup commands (0xBC, 0xBB, 0xBD, 0xBE,
+    0xBF, 0xC0), which fits the opening of a track.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(byte_819566C|musicSong0CTrack1_819566C)::' bn6f/data/dat37.s
-  result: 'definition and first lines: byte_819566C:: / .byte 0xBC, 0x0, 0xBB, 0x4D, 0x81, 0xBD, 0x4,
-    0x81, 0xBE, 0x / .byte 0x81, 0xBF, 0x14, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C,  / .byte 0xC3, 0xE, 0x81,
-    0xC5, 0x0, 0x81, 0xC4, 0x7, 0x81, 0x8 / .byte 0xCD, 0x8, 0x28, 0x81, 0x81'
+  result: 'definition and first lines: byte_819566C:: / .byte 0xBC, 0x0, 0xBB, 0x4D, 0x81, 0xBD, 0x4, 0x81, 0xBE,
+    0x / .byte 0x81, 0xBF, 0x14, 0x81, 0xC0, 0x40, 0x81, 0xC2, 0x1C,  / .byte 0xC3, 0xE, 0x81, 0xC5, 0x0, 0x81,
+    0xC4, 0x7, 0x81, 0x8 / .byte 0xCD, 0x8, 0x28, 0x81, 0x81'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: soundMusicSongHeader_8195B40 lists this label as the first track pointer after the header word
-    0xA8140005 and dword_81568BC. It is followed by byte_819580C and byte_81958EA as further tracks.
+  detail: soundMusicSongHeader_8195B40 lists this label as the first track pointer after the header word 0xA8140005
+    and dword_81568BC. It is followed by byte_819580C and byte_81958EA as further tracks.
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_819566C' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s'
 - method: caller-analysis
   date: '2026-12-10'
-  detail: The data opens with a keyshift and a tempo command (0xBC, 0xBB), which fits a first track that
-    sets the song tempo. The using function itself does not read these bytes in the context.
+  detail: The data opens with a keyshift and a tempo command (0xBC, 0xBB), which fits a first track that sets the
+    song tempo. The using function itself does not read these bytes in the context.
   refs:
   - bn6f/data/dat37.s
 open_questions:
-- The entry index of dword_8195B40 is inferred from the 8-byte table step after 0x58 (0x0B), not shown
-  directly. The exact song it belongs to is unknown.
+- The entry index of dword_8195B40 is inferred from the 8-byte table step after 0x58 (0x0B), not shown directly.
+  The exact song it belongs to is unknown.
 sources:
 - tools/name_data.py run 20261209-224539 (claude haiku; nothing run, so at most probable)
 changes:
@@ -54,8 +53,8 @@ changes:
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
 - date: '2026-12-10'
-  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the
-    label agree with the meaning'
+  what: 'status hypothesis -> probable: the referencing functions'' entries and the code''s use of the label agree
+    with the meaning'
   where: recomp (the commit of tools/name_data.py promote 20261210-114914)
   tool: tools/name_data.py promote
 - date: '2026-12-10'
@@ -66,5 +65,9 @@ changes:
   what: rename byte_819566C -> musicSong0CTrack1_819566C
   where: bn6f df10fdf9
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - byte_819566C

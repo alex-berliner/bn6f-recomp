@@ -2,27 +2,26 @@ name: sub_80D5CDC
 address: '0x080D5CDC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_hitPanelAtOffset_80D5CDC. Takes r0 as a selector of a panel adjacent
-  to the object, gets the object''s front direction, highlights that panel and spawns a collision region
-  there with the object''s Element and damage word; when Param1 is zero the hit setting passed is 0x1180003.'
-details: 'Earlier reading by a model, judged not quite right: Highlights the panel in front of the object
-  and spawns a collision region there with the object''s element and damage
+summary: 'Proposed name: battleObject_hitPanelAtOffset_80D5CDC. Takes r0 as a selector of a panel adjacent to the
+  object, gets the object''s front direction, highlights that panel and spawns a collision region there with the
+  object''s Element and damage word; when Param1 is zero the hit setting passed is 0x1180003.'
+details: 'Earlier reading by a model, judged not quite right: Highlights the panel in front of the object and spawns
+  a collision region there with the object''s element and damage
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: mirrors dx by its front direction;
-  the last hit setting is 3 if Param1 is nonzero; an index in r0 into 8 (dx, dy) offsets (which index
-  gives which offset).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: mirrors dx by its front direction; the
+  last hit setting is 3 if Param1 is nonzero; an index in r0 into 8 (dx, dy) offsets (which index gives which offset).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It gets the front direction, uses a direction offset table to find a target panel from the object's
-    panel X and Y, and calls object_highlightPanel on that panel.
+  detail: It gets the front direction, uses a direction offset table to find a target panel from the object's panel
+    X and Y, and calls object_highlightPanel on that panel.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It then loads the object's element and damage counter disabler, chooses a collision region type
-    value, and calls object_spawnCollisionRegion.
+  detail: It then loads the object's element and damage counter disabler, chooses a collision region type value,
+    and calls object_spawnCollisionRegion.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its only caller is sub_80D5C9A, which calls it on each early frame of the highlight phase.
@@ -31,35 +30,34 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: byte_80D5D24 is indexed by r0*2 and holds (1,0), (1,1), (0,1), (-1,1), (-1,0), (-1,-1), (0,-1),
-    (1,-1). dx is multiplied by the object_getFrontDirection result, then PanelX and PanelY are added.
-    object_highlightPanel gets that position. object_spawnCollisionRegion then gets it with r2 = Element,
-    r3 = 0, r4 = 0x705FF01, r6 = the word at DamageAndStaminaDamageCounterDisabler, and r7 = 0x1180003,
-    replaced by 3 when Param1 is nonzero.
+  detail: byte_80D5D24 is indexed by r0*2 and holds (1,0), (1,1), (0,1), (-1,1), (-1,0), (-1,-1), (0,-1), (1,-1).
+    dx is multiplied by the object_getFrontDirection result, then PanelX and PanelY are added. object_highlightPanel
+    gets that position. object_spawnCollisionRegion then gets it with r2 = Element, r3 = 0, r4 = 0x705FF01, r6 =
+    the word at DamageAndStaminaDamageCounterDisabler, and r7 = 0x1180003, replaced by 3 when Param1 is nonzero.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 times 2 indexes byte_80D5D24, which holds the 8 neighbour offsets. Only dx is multiplied
-    by the front direction, and dx and dy are added to PanelX and PanelY.
+  detail: r0 times 2 indexes byte_80D5D24, which holds the 8 neighbour offsets. Only dx is multiplied by the front
+    direction, and dx and dy are added to PanelX and PanelY.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5CDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The same panel goes to object_highlightPanel and then to object_spawnCollisionRegion with Element
-    in r2, the damage word in r6 and r7 set to 0x1180003, or 3 when Param1 is nonzero.
+  detail: The same panel goes to object_highlightPanel and then to object_spawnCollisionRegion with Element in r2,
+    the damage word in r6 and r7 set to 0x1180003, or 3 when Param1 is nonzero.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80D5CDC
-  result: 8 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bl_tom 1; scn_bo_r9_1 1 2; scn_c11_3 1; scn_w4b_r9_c113 1 2
   predictions:
   - when: '1'
@@ -69,12 +67,12 @@ evidence:
     then: calls(object_spawnCollisionRegion) == 1
     round: 1
   - when: calls(object_spawnCollisionRegion) > 0
-    then: BattleObject(r5).Element in [arg(object_spawnCollisionRegion, 2), arg(object_spawnCollisionRegion,
-      3), arg(object_spawnCollisionRegion, 4), arg(object_spawnCollisionRegion, 6)]
+    then: BattleObject(r5).Element in [arg(object_spawnCollisionRegion, 2), arg(object_spawnCollisionRegion, 3),
+      arg(object_spawnCollisionRegion, 4), arg(object_spawnCollisionRegion, 6)]
     round: 1
   - when: calls(object_spawnCollisionRegion) > 0
-    then: u32(r5 + 0x2c) in [arg(object_spawnCollisionRegion, 3), arg(object_spawnCollisionRegion, 4),
-      arg(object_spawnCollisionRegion, 6), arg(object_spawnCollisionRegion, 7)]
+    then: u32(r5 + 0x2c) in [arg(object_spawnCollisionRegion, 3), arg(object_spawnCollisionRegion, 4), arg(object_spawnCollisionRegion,
+      6), arg(object_spawnCollisionRegion, 7)]
     round: 1
   - when: calls(object_spawnCollisionRegion) > 0 and BattleObject(r5).Param1 == 0
     then: 0x1180003 in [arg(object_spawnCollisionRegion, 3), arg(object_spawnCollisionRegion, 4), arg(object_spawnCollisionRegion,
@@ -114,10 +112,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_hitPanelAtOffset_80D5CDC. Takes an index in r0 into 8 (dx,
-    dy) offsets around the object, mirrors dx by its front direction, highlights that panel and spawns
-    a collision region there with the object''s Element and damage word; the last hit setting is 0x1180003,
-    or 3 if Param1 is nonzero.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_hitPanelAtOffset_80D5CDC. Takes an index in r0 into 8 (dx, dy) offsets around
+    the object, mirrors dx by its front direction, highlights that panel and spawns a collision region there with
+    the object''s Element and damage word; the last hit setting is 0x1180003, or 3 if Param1 is nonzero.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

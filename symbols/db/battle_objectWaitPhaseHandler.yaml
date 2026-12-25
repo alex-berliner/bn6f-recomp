@@ -2,41 +2,38 @@ name: battle_objectWaitPhaseHandler
 address: '0x080DF488'
 kind: function
 status: confirmed
-summary: 'Battle-object phase handler: sets CurPhase=4, CurAnim=3, Timer=10 frames, then decrements Timer
-  each tick; when it expires, sets CurAction=0x10 and clears CurPhaseAndPhaseInitialized to advance to
-  the next handler.'
-interface: (r5 = battle object, uses oBattleObject_* fields) -> void; sets CurPhase/CurAnim/Timer on first
-  phase, decrements Timer and sets CurAction=0x10 when it reaches 0
-details: 'Reads oBattleObject_CurPhase from the object in r5. If phase is 0, it stores phase 4, animation
-  3, and a timer of 10 frames, then returns. On subsequent calls it decrements oBattleObject_Timer; when
-  it hits zero it writes CurAction=0x10 and clears oBattleObject_CurPhaseAndPhaseInitialized so the object''s
-  next handler runs. It is a pure state-machine step: a timed ''wait/pose'' phase before the object performs
-  action 0x10.'
+summary: 'Battle-object phase handler: sets CurPhase=4, CurAnim=3, Timer=10 frames, then decrements Timer each tick;
+  when it expires, sets CurAction=0x10 and clears CurPhaseAndPhaseInitialized to advance to the next handler.'
+interface: (r5 = battle object, uses oBattleObject_* fields) -> void; sets CurPhase/CurAnim/Timer on first phase,
+  decrements Timer and sets CurAction=0x10 when it reaches 0
+details: 'Reads oBattleObject_CurPhase from the object in r5. If phase is 0, it stores phase 4, animation 3, and
+  a timer of 10 frames, then returns. On subsequent calls it decrements oBattleObject_Timer; when it hits zero it
+  writes CurAction=0x10 and clears oBattleObject_CurPhaseAndPhaseInitialized so the object''s next handler runs.
+  It is a pure state-machine step: a timed ''wait/pose'' phase before the object performs action 0x10.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'asm: ldrb r0,[r5,#oBattleObject_CurPhase]; tst ... bne branches on phase==0 to set up the wait
-    state; asm: strb #4 CurPhase, strb #3 CurAnim, strh #0xa Timer = init a 10-frame wait with anim 3;
-    asm: ldrh Timer / sub #1 / strh / bgt = frame countdown each call; asm: on timeout stores #0x10 to
-    oBattleObject_CurAction and zeroes CurPhaseAndPhaseInitialized to hand control to the next handler'
+  detail: 'asm: ldrb r0,[r5,#oBattleObject_CurPhase]; tst ... bne branches on phase==0 to set up the wait state;
+    asm: strb #4 CurPhase, strb #3 CurAnim, strh #0xa Timer = init a 10-frame wait with anim 3; asm: ldrh Timer
+    / sub #1 / strh / bgt = frame countdown each call; asm: on timeout stores #0x10 to oBattleObject_CurAction and
+    zeroes CurPhaseAndPhaseInitialized to hand control to the next handler'
   refs:
   - bn6f/asm/asm31.s:86447
   reproduce: python3 tools/asmcat.py 0x080DF488
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The handler clears oBattleObject_CurPhaseAndPhaseInitialized (strh r0, [r5,#oBattleObject_CurPhaseAndPhaseInitialized]),
-    contradicting the claim that it ''clears oBattleObject_CurPhase''. Also the initial phase stored is
-    4, not what the proposal implies, and there is no animation 3 setup contradiction - that part is correct.
-    The action 0x10 transition is confirmed.; run wf investigate investigate-20261019-055111; proposed
-    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The handler
+    clears oBattleObject_CurPhaseAndPhaseInitialized (strh r0, [r5,#oBattleObject_CurPhaseAndPhaseInitialized]),
+    contradicting the claim that it ''clears oBattleObject_CurPhase''. Also the initial phase stored is 4, not what
+    the proposal implies, and there is no animation 3 setup contradiction - that part is correct. The action 0x10
+    transition is confirmed.; run wf investigate investigate-20261019-055111; proposed by Hyper glm-5.3-flash, revised
+    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectWaitPhaseHandler
-  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 3 10 13 23
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -61,9 +58,9 @@ open_questions:
 - no callers known, so which object(s) run this and what action 0x10 means for them is unconfirmed
 - what animation 3 visually represents for that object
 - The handler clears oBattleObject_CurPhaseAndPhaseInitialized (strh r0, [r5,#oBattleObject_CurPhaseAndPhaseInitialized]),
-  contradicting the claim that it 'clears oBattleObject_CurPhase'. Also the initial phase stored is 4,
-  not what the proposal implies, and there is no animation 3 setup contradiction - that part is correct.
-  The action 0x10 transition is confirmed.
+  contradicting the claim that it 'clears oBattleObject_CurPhase'. Also the initial phase stored is 4, not what
+  the proposal implies, and there is no animation 3 setup contradiction - that part is correct. The action 0x10
+  transition is confirmed.
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -79,5 +76,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DF488

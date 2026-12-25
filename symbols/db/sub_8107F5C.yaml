@@ -2,58 +2,58 @@ name: sub_8107F5C
 address: '0x08107F5C'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_getTierBytePair_8107F5C. Looks up the current AI difficulty tier in two adjacent
-  four-byte tables at byte_8107F78 and returns the two bytes in r0 and r1 (tiers 0 to 3: r0 = 0x14, 0x14,
-  0x10, 0x10; r1 = 0x0C, 0x0C, 0x08, 0x08).'
-details: 'Earlier reading by a model, judged not quite right: Returns a pair of tier based attack values,
-  one from each half of a shared table, for the enemy AI attack setup.'
+summary: 'Proposed name: ai_getTierBytePair_8107F5C. Looks up the current AI difficulty tier in two adjacent four-byte
+  tables at byte_8107F78 and returns the two bytes in r0 and r1 (tiers 0 to 3: r0 = 0x14, 0x14, 0x10, 0x10; r1 =
+  0x0C, 0x0C, 0x08, 0x08).'
+details: 'Earlier reading by a model, judged not quite right: Returns a pair of tier based attack values, one from
+  each half of a shared table, for the enemy AI attack setup.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_initAttackState is the only caller and its summary says it computes attack duration and boost,
-    which matches a function that returns two tier values.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107F5C|ai_getAttackDurationAndBoost_8107F5C'
-    bn6f | grep -v '// symdb:'
+  detail: ai_initAttackState is the only caller and its summary says it computes attack duration and boost, which
+    matches a function that returns two tier values.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107F5C|ai_getAttackDurationAndBoost_8107F5C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls sub_800FE28 twice on the same byte table, once at its start and once at offset 4, saves
-    the first result on the stack and returns the second in r1 while the first stays in r0.
+  detail: It calls sub_800FE28 twice on the same byte table, once at its start and once at offset 4, saves the first
+    result on the stack and returns the second in r1 while the first stays in r0.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The first bl passes byte_8107F78 and the result is pushed. The second passes the same address
-    plus 4, its result is moved to r1, and the first is popped into r0. byte_8107F78 holds 0x14, 0x14,
-    0x10, 0x10, 0x0C, 0x0C, 0x08, 0x08.
+  detail: The first bl passes byte_8107F78 and the result is pushed. The second passes the same address plus 4,
+    its result is moved to r1, and the first is popped into r0. byte_8107F78 holds 0x14, 0x14, 0x10, 0x10, 0x0C,
+    0x0C, 0x08, 0x08.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly calls sub_800FE28 on byte_8107F78 and then on byte_8107F78+4. It saves the first
-    result on the stack and returns it in r0, with the second in r1.
+  detail: The assembly calls sub_800FE28 on byte_8107F78 and then on byte_8107F78+4. It saves the first result on
+    the stack and returns it in r0, with the second in r1.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8107F5C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table bytes are 14 14 10 10 0C 0C 08 08. sub_800FE28 (probable) returns the table byte at
-    the AI difficulty tier for r5.
+  detail: The table bytes are 14 14 10 10 0C 0C 08 08. sub_800FE28 (probable) returns the table byte at the AI difficulty
+    tier for r5.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ai_initAttackState calls it during attack setup. The context does not show what each of the
-    two values is used for.
+  detail: ai_initAttackState calls it during attack setup. The context does not show what each of the two values
+    is used for.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8107F5C
-  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r10 1; beastsp_r11 1; scn_n_r11_ai18 1; scn_n_r4_ai18 1
   predictions:
   - when: '1'
@@ -70,12 +70,12 @@ evidence:
       0))
     round: 1
   - when: result(battle_getAiDifficultyTier_800FE36, 0) < 4
-    then: out(r0) == (0x14 if result(battle_getAiDifficultyTier_800FE36, 0) < 2 else 0x10) and out(r1)
-      == (0x0C if result(battle_getAiDifficultyTier_800FE36, 0) < 2 else 0x08)
+    then: out(r0) == (0x14 if result(battle_getAiDifficultyTier_800FE36, 0) < 2 else 0x10) and out(r1) == (0x0C
+      if result(battle_getAiDifficultyTier_800FE36, 0) < 2 else 0x08)
     round: 1
 open_questions:
-- The function does not show what the two values are used for. The tier range comes from sub_800FE28 and
-  is not shown here.
+- The function does not show what the two values are used for. The tier range comes from sub_800FE28 and is not
+  shown here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -99,3 +99,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

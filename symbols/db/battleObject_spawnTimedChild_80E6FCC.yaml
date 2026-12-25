@@ -2,25 +2,24 @@ name: battleObject_spawnTimedChild_80E6FCC
 address: '0x080E6FCC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnTimedChild_80E6FCC. On the first tick of a phase it starts
-  a 120-frame timer and spawns a child at the object''s panel. Later ticks count the timer down without
-  spawning again.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: when it runs out it
-  sets the action to 0xC and clears the phase.
+summary: 'Proposed name: battleObject_spawnTimedChild_80E6FCC. On the first tick of a phase it starts a 120-frame
+  timer and spawns a child at the object''s panel. Later ticks count the timer down without spawning again.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: when it runs out it sets the
+  action to 0xC and clears the phase.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When PhaseInitialized is zero, the code loads the timer with 0x78, calls sub_80B8BA0 with the
-    object's panel, element, and parent pointer, then sets PhaseInitialized to 4. Later calls decrement
-    the timer and, when it goes negative, write 0x0C to CurAction and reset the phase.
+  detail: When PhaseInitialized is zero, the code loads the timer with 0x78, calls sub_80B8BA0 with the object's
+    panel, element, and parent pointer, then sets PhaseInitialized to 4. Later calls decrement the timer and, when
+    it goes negative, write 0x0C to CurAction and reset the phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_80E6FA8, which has no description, so the caller gives only a weak hint
-    about the role.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6FCC|battleObject_spawnTimedChild_80E6FCC'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from sub_80E6FA8, which has no description, so the caller gives only a weak hint about the
+    role.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6FCC|battleObject_spawnTimedChild_80E6FCC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
@@ -32,30 +31,29 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Every tick the assembly decrements Timer. When the result goes negative (the timer was already
-    0), it stores 0xC to CurAction and clears CurPhaseAndPhaseInitialized. So the timer expires on the
-    121st tick, not the 120th.
+  detail: Every tick the assembly decrements Timer. When the result goes negative (the timer was already 0), it
+    stores 0xC to CurAction and clears CurPhaseAndPhaseInitialized. So the timer expires on the 121st tick, not
+    the 120th.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: sub_80E6FA8 calls this function as the third entry of its table, which is action 8. The dispatcher
-    and the spawn callee are both marked probable or hypothesis, so this rests on the assembly.
+  detail: sub_80E6FA8 calls this function as the third entry of its table, which is action 8. The dispatcher and
+    the spawn callee are both marked probable or hypothesis, so this rests on the assembly.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnTimedChild_80E6FCC
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2 3 121
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
-    then: after(BattleObject(r5).Timer) in [119, 120] and after(BattleObject(r5).PhaseInitialized) !=
-      0
+    then: after(BattleObject(r5).Timer) in [119, 120] and after(BattleObject(r5).PhaseInitialized) != 0
     round: 1
   - when: BattleObject(r5).PhaseInitialized == 0
     then: calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) >= 1
@@ -93,11 +91,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnTimedChild_80E6FCC. On the first tick of a phase it
-    starts a 120-frame timer and spawns a child at the object''s panel. Each tick counts the timer down,
-    and when it runs out it sets the action to 0xC and clears the phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnTimedChild_80E6FCC. On the first tick of a phase it starts a 120-frame
+    timer and spawns a child at the object''s panel. Each tick counts the timer down, and when it runs out it sets
+    the action to 0xC and clears the phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E6FCC

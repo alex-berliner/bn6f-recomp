@@ -2,53 +2,53 @@ name: aiAttack_spawnTetheredAuxObject_810E81E
 address: '0x0810E81E'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_spawnTetheredAuxObject_810E81E. Spawns auxiliary object 0x54 for the
-  attacker, copies the attacker''s alliance into the new object''s direction flip, calls sub_80C407C,
-  then clears the attacker''s byte at offset 0x74 and its ExtraVars+0x1c word.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the object is tethered;
-  sets a flag on the new object (only the call to sub_80C407C is tested).
+summary: 'Proposed name: aiAttack_spawnTetheredAuxObject_810E81E. Spawns auxiliary object 0x54 for the attacker,
+  copies the attacker''s alliance into the new object''s direction flip, calls sub_80C407C, then clears the attacker''s
+  byte at offset 0x74 and its ExtraVars+0x1c word.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the object is tethered; sets
+  a flag on the new object (only the call to sub_80C407C is tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine calls battle_spawnOwnedObject54 with the owner object, which spawns an auxiliary
-    object tethered to the owner. It stores the new object pointer in ExtraVars and copies the owner's
-    alliance into the new object's DirectionFlip field.
+  detail: The routine calls battle_spawnOwnedObject54 with the owner object, which spawns an auxiliary object tethered
+    to the owner. It stores the new object pointer in ExtraVars and copies the owner's alliance into the new object's
+    DirectionFlip field.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_8108F74 is the per-frame update for enemy and virus objects that indexes AI tables by
-    AIIndex. This routine is likely the setup step for one of those AI states.
+  detail: battle_8108F74 is the per-frame update for enemy and virus objects that indexes AI tables by AIIndex.
+    This routine is likely the setup step for one of those AI states.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E81E|aiAttack_spawnTetheredAuxObject_810E81E'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code calls battle_spawnOwnedObject54 with fixed arguments (0, 0, 0, 1 and 0x12D10), stores
-    the returned object pointer in the attacker's ExtraVars, then copies the attacker's alliance byte
-    into the new object's DirectionFlip. This matches the facing claim.
+  detail: The code calls battle_spawnOwnedObject54 with fixed arguments (0, 0, 0, 1 and 0x12D10), stores the returned
+    object pointer in the attacker's ExtraVars, then copies the attacker's alliance byte into the new object's DirectionFlip.
+    This matches the facing claim.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E81E' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After the spawn, r0 still holds the new object, so sub_80C407C runs on the spawned object. The
-    callee description says it sets the flag in extra variable slot 0x10, which the summary leaves out.
+  detail: After the spawn, r0 still holds the new object, so sub_80C407C runs on the spawned object. The callee
+    description says it sets the flag in extra variable slot 0x10, which the summary leaves out.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function ends by zeroing the attacker's byte at offset 0x74 and the word at ExtraVars+0x1c.
-    This is the clearing of related attack state that the summary describes.
+  detail: The function ends by zeroing the attacker's byte at offset 0x74 and the word at ExtraVars+0x1c. This is
+    the clearing of related attack state that the summary describes.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_8108F74 is the AI dispatcher that indexes the attack and hook tables, so calling this
-    from the AI path fits an attack-related name.
+  detail: battle_8108F74 is the AI dispatcher that indexes the attack and hook tables, so calling this from the
+    AI path fits an attack-related name.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_spawnTetheredAuxObject_810E81E
-  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r9 1; scn_battles1_virus2 1; scn_battles2_virus2 1
   predictions:
   - when: '1'
@@ -91,12 +91,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_spawnTetheredAuxObject_810E81E. Spawns a tethered auxiliary object
-    0x54 for the attacker, copies the attacker''s alliance into the new object''s direction flip, sets
-    a flag on the new object via sub_80C407C, then clears the attacker''s byte at offset 0x74 and its
-    ExtraVars+0x1c word.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_spawnTetheredAuxObject_810E81E. Spawns a tethered auxiliary object 0x54 for the
+    attacker, copies the attacker''s alliance into the new object''s direction flip, sets a flag on the new object
+    via sub_80C407C, then clears the attacker''s byte at offset 0x74 and its ExtraVars+0x1c word.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_810E81E

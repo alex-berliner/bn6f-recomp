@@ -2,55 +2,52 @@ name: stateMachine_setStateWordTo4_802B75C
 address: '0x0802B75C'
 kind: function
 status: confirmed
-summary: 'Proposed name: stateMachine_setStateWordTo4_802B75C. Stores 4 into the word at the state structure
-  address in r5 and returns 0 in r0.'
+summary: 'Proposed name: stateMachine_setStateWordTo4_802B75C. Stores 4 into the word at the state structure address
+  in r5 and returns 0 in r0.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's
-    commit says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp ccf17f17d; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: git log -1 --format=%h -S'Next sub_802B75C(' -- cport/src/game
   result: ccf17f17d
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only listed caller is stateMachine_updateAndDispatch_802B734, a per-frame dispatcher that
-    runs the handler for the current state. A function that writes a fixed state value fits a state transition
-    request.
+  detail: The only listed caller is stateMachine_updateAndDispatch_802B734, a per-frame dispatcher that runs the
+    handler for the current state. A function that writes a fixed state value fits a state transition request.
   refs:
   - cport/src/game/asm03_0_80299B6.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B75C|stateMachine_setStateWordTo4_802B75C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B75C|stateMachine_setStateWordTo4_802B75C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It stores the literal 4 to the address held in r5 and returns 0 in r0, with no other reads or
-    writes.
+  detail: It stores the literal 4 to the address held in r5 and returns 0 in r0, with no other reads or writes.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The assembly does mov r0 #4, then str r0 to [r5], then mov r0 #0, which matches the readable
-    C exactly.'
+  detail: 'The assembly does mov r0 #4, then str r0 to [r5], then mov r0 #0, which matches the readable C exactly.'
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802B75C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller stateMachine_updateAndDispatch_802B734 is a probable per-frame state dispatcher,
-    which fits a helper that writes a new state value and returns a status.
+  detail: The caller stateMachine_updateAndDispatch_802B734 is a probable per-frame state dispatcher, which fits
+    a helper that writes a new state value and returns a status.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check stateMachine_setStateWordTo4_802B75C
-  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1; scn_c12_1 1; scn_co_r11_own 1; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1
   predictions:
   - when: '1'
@@ -64,8 +61,8 @@ evidence:
     round: 1
 readable_c: cport/src/game/asm03_0_80299B6.c
 open_questions:
-- What state 4 means in the game, and whether the return value of zero is used by the caller, is not shown
-  in the context.
+- What state 4 means in the game, and whether the return value of zero is used by the caller, is not shown in the
+  context.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:
@@ -89,5 +86,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_802B75C

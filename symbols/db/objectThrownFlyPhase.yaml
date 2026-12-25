@@ -2,59 +2,57 @@ name: objectThrownFlyPhase
 address: '0x080D47C0'
 kind: function
 status: confirmed
-summary: Per-frame phase handler for a battle object thrown in an arc, integrating X/Y/Z with gravity
-  and on landing snapping to panel, setting panel type 4 and playing sound 0x90.
-interface: (r5 = battle object pointer, no args) -> updates object velocities/position/panel state; r0
-  clobbered, flags used for time-stop early-out
-details: 'On first run (PhaseInitialized==0) it reads Param3/Param4 as target panel column/row, calls
-  math_getThrowSpeeds with frame count 0x3C (60) and gravity dword 0xFFFFE000 (-0x2000/frame), stores
-  the resulting X/Y/Z velocities, sets Timer2=60, ExtraVars+0xC=1 (in-flight flag), and marks itself initialized
-  with phase value 4. Each subsequent frame, once Timer2 drops below 5 it sets collision region 1 via
-  object_setCollisionRegion (making the falling body collideable just before impact); it then decrements
-  Timer2 and while it is still positive integrates X/Y position and Z, subtracting 0x2000 from ZVelocity
-  each frame and syncing collision panels to the new position. When the timer underflows, the object has
-  reached its target: if the target panel is solid it snaps coordinates from panel coords, zeroes Z, sets
-  the panel type to 4 via object_setPanelType, plays sound effect 0x90, clears the in-flight flag, and
-  switches to CurAction 8 phase 0; if the panel is not solid it instead switches to CurAction 2 (abort/destroy
-  path) and returns. battle_isTimeStop freezes the whole routine when time-stop is active.
+summary: Per-frame phase handler for a battle object thrown in an arc, integrating X/Y/Z with gravity and on landing
+  snapping to panel, setting panel type 4 and playing sound 0x90.
+interface: (r5 = battle object pointer, no args) -> updates object velocities/position/panel state; r0 clobbered,
+  flags used for time-stop early-out
+details: 'On first run (PhaseInitialized==0) it reads Param3/Param4 as target panel column/row, calls math_getThrowSpeeds
+  with frame count 0x3C (60) and gravity dword 0xFFFFE000 (-0x2000/frame), stores the resulting X/Y/Z velocities,
+  sets Timer2=60, ExtraVars+0xC=1 (in-flight flag), and marks itself initialized with phase value 4. Each subsequent
+  frame, once Timer2 drops below 5 it sets collision region 1 via object_setCollisionRegion (making the falling
+  body collideable just before impact); it then decrements Timer2 and while it is still positive integrates X/Y
+  position and Z, subtracting 0x2000 from ZVelocity each frame and syncing collision panels to the new position.
+  When the timer underflows, the object has reached its target: if the target panel is solid it snaps coordinates
+  from panel coords, zeroes Z, sets the panel type to 4 via object_setPanelType, plays sound effect 0x90, clears
+  the in-flight flag, and switches to CurAction 8 phase 0; if the panel is not solid it instead switches to CurAction
+  2 (abort/destroy path) and returns. battle_isTimeStop freezes the whole routine when time-stop is active.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: toward a target panel; aborting
-  to CurAction 2 if the panel is not solid.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: toward a target panel; aborting to CurAction
+  2 if the panel is not solid.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'math_getThrowSpeeds called with r4=60 frames and r0=0xFFFFE000 gravity, results stored to oBattleObject_X/Y/ZVelocity
-    at 80D4806''s setup block; flight loop at 80D4848 adds X/Y/ZVelocity to position and subtracts 0x2000
-    from ZVelocity each frame, then object_setPanelsFromCoordinates + object_updateCollisionPanels; landing
-    branch at 80D481E: object_isCurrentPanelSolid, object_setCoordinatesFromPanels, Z=0, object_setPanelType(x,y,4),
-    PlaySoundEffect(0x90), CurAction=8; non-solid branch at 80D4806''s tail sets CurAction=2, CurPhaseAndPhaseInitialized=0
-    and returns without landing; first-entry guard on oBattleObject_PhaseInitialized and Timer2=0x3C countdown
-    confirm a one-shot 60-frame arc animation'
+    at 80D4806''s setup block; flight loop at 80D4848 adds X/Y/ZVelocity to position and subtracts 0x2000 from ZVelocity
+    each frame, then object_setPanelsFromCoordinates + object_updateCollisionPanels; landing branch at 80D481E:
+    object_isCurrentPanelSolid, object_setCoordinatesFromPanels, Z=0, object_setPanelType(x,y,4), PlaySoundEffect(0x90),
+    CurAction=8; non-solid branch at 80D4806''s tail sets CurAction=2, CurPhaseAndPhaseInitialized=0 and returns
+    without landing; first-entry guard on oBattleObject_PhaseInitialized and Timer2=0x3C countdown confirm a one-shot
+    60-frame arc animation'
   refs:
   - bn6f/asm/asm31.s:61849
   - 0x080005CC PlaySoundEffect
   - 0x0800A098 battle_isTimeStop
   - 0x0800E276 object_getCoordinatesForPanels
   reproduce: python3 tools/asmcat.py 0x080D47C0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary is largely correct (throws arc to target panel, gravity 0xFFFFE000, Timer2=0x3C, collision
-    region 1 when Timer2<5, snap+panel type 4+sound 0x90+in-flight cleared), but it omits object_updateCollisionPanels
-    and object_setPanelsFromCoordinates, and the integration runs unconditionally only while Timer2>=0.
-    The action switch on solid panel is to CurAction=8 (proposal says phase 8 / phase 0, fine), and on
-    non-solid to CurAction=2 with phase cleared. Name fits but objectThrownFlyPhase is the clearest with
-    the chosen prefix.; run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash,
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    is largely correct (throws arc to target panel, gravity 0xFFFFE000, Timer2=0x3C, collision region 1 when Timer2<5,
+    snap+panel type 4+sound 0x90+in-flight cleared), but it omits object_updateCollisionPanels and object_setPanelsFromCoordinates,
+    and the integration runs unconditionally only while Timer2>=0. The action switch on solid panel is to CurAction=8
+    (proposal says phase 8 / phase 0, fine), and on non-solid to CurAction=2 with phase cleared. Name fits but objectThrownFlyPhase
+    is the clearest with the chosen prefix.; run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash,
     revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check objectThrownFlyPhase
-  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_w4b_r9_tier 1 2 3 57 58 61
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and result(battle_isTimeStop, 0) == 0 and calls(PlaySoundEffect)
@@ -85,15 +83,14 @@ evidence:
     then: any_arg(object_setPanelType, 2, 4)
     round: 1
 open_questions:
-- Which attack/spawner creates this object (no callers known), so the identity of the thrown thing and
-  the meaning of panel type 4 and sound 0x90 are unconfirmed
+- Which attack/spawner creates this object (no callers known), so the identity of the thrown thing and the meaning
+  of panel type 4 and sound 0x90 are unconfirmed
 - What CurAction 2 vs 8 mean in the owning object's action table
-- The summary is largely correct (throws arc to target panel, gravity 0xFFFFE000, Timer2=0x3C, collision
-  region 1 when Timer2<5, snap+panel type 4+sound 0x90+in-flight cleared), but it omits object_updateCollisionPanels
-  and object_setPanelsFromCoordinates, and the integration runs unconditionally only while Timer2>=0.
-  The action switch on solid panel is to CurAction=8 (proposal says phase 8 / phase 0, fine), and on non-solid
-  to CurAction=2 with phase cleared. Name fits but objectThrownFlyPhase is the clearest with the chosen
-  prefix.
+- The summary is largely correct (throws arc to target panel, gravity 0xFFFFE000, Timer2=0x3C, collision region
+  1 when Timer2<5, snap+panel type 4+sound 0x90+in-flight cleared), but it omits object_updateCollisionPanels and
+  object_setPanelsFromCoordinates, and the integration runs unconditionally only while Timer2>=0. The action switch
+  on solid panel is to CurAction=8 (proposal says phase 8 / phase 0, fine), and on non-solid to CurAction=2 with
+  phase cleared. Name fits but objectThrownFlyPhase is the clearest with the chosen prefix.
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -106,11 +103,15 @@ changes:
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame phase handler for a battle object thrown in an arc toward a target panel, integrating
-    X/Y/Z with gravity and on landing snapping to panel, setting panel type 4, playing sound 0x90, or
-    aborting to CurAction 2 if the panel is not solid.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame phase handler for a battle object thrown in an arc toward a target panel, integrating X/Y/Z with
+    gravity and on landing snapping to panel, setting panel type 4, playing sound 0x90, or aborting to CurAction
+    2 if the panel is not solid.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D47C0

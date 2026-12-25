@@ -2,39 +2,39 @@ name: snakearmRelated_action0x4_80DEB94
 address: '0x080DEB94'
 kind: function
 status: confirmed
-summary: Snakearm phase that moves the object each frame and, when it ends, spawns a snakearm child object
-  and switches the object to action 8.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: sets its height from
-  a sine table; after a set number of steps.
+summary: Snakearm phase that moves the object each frame and, when it ends, spawns a snakearm child object and switches
+  the object to action 8.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: sets its height from a sine
+  table; after a set number of steps.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller listed is snakearmRelated_80DEB1C, which fits an action dispatcher calling one
-    of several numbered action handlers for the snakearm object.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_action0x4_80DEB94' bn6f | grep
-    -v '// symdb:'
+  detail: The only caller listed is snakearmRelated_80DEB1C, which fits an action dispatcher calling one of several
+    numbered action handlers for the snakearm object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_action0x4_80DEB94' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Each frame the function adds the X velocity to X, reads an angle from the sine table to set
-    Z, advances a step counter and an angle accumulator, and updates the animation index. When the step
-    counter reaches its limit, it spawns a child object, stores it in ExtraVars+0x14, plays a sound, and
-    sets CurAction to 8 with CurPhase 0. This is a timed move that hands over to the next action.
+  detail: Each frame the function adds the X velocity to X, reads an angle from the sine table to set Z, advances
+    a step counter and an angle accumulator, and updates the animation index. When the step counter reaches its
+    limit, it spawns a child object, stores it in ExtraVars+0x14, plays a sound, and sets CurAction to 8 with CurPhase
+    0. This is a timed move that hands over to the next action.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function ends by refreshing panel position and collision panels, which matches a battle
-    object that moves across the field.
+  detail: The function ends by refreshing panel position and collision panels, which matches a battle object that
+    moves across the field.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearmRelated_action0x4_80DEB94
-  result: 6 predictions held on every call that met their condition (11 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (11 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1 5 9 16; scn_c11_5 2 16; scn_c11_6 1 2 5 9 16
   predictions:
   - when: after(BattleObject(r5).CurAction) != 8
@@ -44,12 +44,12 @@ evidence:
     then: calls(object_setPanelsFromCoordinates) == 1 and calls(object_updateCollisionPanels) == 1
     round: 2
   - when: '1'
-    then: abs(signed(after(BattleObject(r5).ZCoord), 32) - signed(BattleObject(r5).ZCoord, 32)) < 0x200000
-      and abs(signed(after(BattleObject(r5).ZCoord), 32)) < 0x1000000
+    then: abs(signed(after(BattleObject(r5).ZCoord), 32) - signed(BattleObject(r5).ZCoord, 32)) < 0x200000 and abs(signed(after(BattleObject(r5).ZCoord),
+      32)) < 0x1000000
     round: 2
   - when: '1'
-    then: calls(spawnSnakearmRelatedObject_t1_0x1c_80BC998) == (1 if after(BattleObject(r5).CurAction)
-      == 8 else 0)
+    then: calls(spawnSnakearmRelatedObject_t1_0x1c_80BC998) == (1 if after(BattleObject(r5).CurAction) == 8 else
+      0)
     round: 2
   - when: calls(spawnSnakearmRelatedObject_t1_0x1c_80BC998) == 1
     then: after(BattleObject(r5).CurAction) == 8
@@ -58,8 +58,8 @@ evidence:
     then: unchanged(BattleObject(r5).CurAction)
     round: 2
 open_questions:
-- What the snakearm looks like in game and the exact attack name are not in the context. The meaning of
-  the value at ExtraVars+0x78 and the child spawned by 0x1c is not confirmed.
+- What the snakearm looks like in game and the exact attack name are not in the context. The meaning of the value
+  at ExtraVars+0x78 and the child spawned by 0x1c is not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -68,8 +68,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Swing phase of the snakearm: moves the object each frame, sets its height from a sine
-    table, and after a set number of steps spawns a child object and switches the object to action 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Swing phase of the snakearm: moves the object each frame, sets its height from a sine table, and after
+    a set number of steps spawns a child object and switches the object to action 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

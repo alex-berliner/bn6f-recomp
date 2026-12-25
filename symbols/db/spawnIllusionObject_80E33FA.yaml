@@ -2,42 +2,39 @@ name: spawnIllusionObject_80E33FA
 address: '0x080E33FA'
 kind: function
 status: confirmed
-summary: Spawns type 4 battle object 0x28 from a parent object. It links the new object to the parent,
-  copies the parent's alliance, stores two extra vars and sets header flag 4.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: 0x28-byte (only the
-  value 0x28 passed to the spawn is tested, not a size); as an illusion copy; If the spawn fails, it writes
-  nothing.
+summary: Spawns type 4 battle object 0x28 from a parent object. It links the new object to the parent, copies the
+  parent's alliance, stores two extra vars and sets header flag 4.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: 0x28-byte (only the value 0x28
+  passed to the spawn is tested, not a size); as an illusion copy; If the spawn fails, it writes nothing.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code sets r0 to 0x28, calls object_spawnType4, and returns early when the result is zero.
-    Otherwise it stores the parent pointer at oBattleObject_RelatedObject1Ptr, stores r6 and r7 as extra
-    vars, copies the parent's Alliance byte, and ORs 4 into the header flags.
+  detail: The code sets r0 to 0x28, calls object_spawnType4, and returns early when the result is zero. Otherwise
+    it stores the parent pointer at oBattleObject_RelatedObject1Ptr, stores r6 and r7 as extra vars, copies the
+    parent's Alliance byte, and ORs 4 into the header flags.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Eight listed callers have illusion, afterimage, decoy or trail-effect names, such as battle_spawnIllusionPair,
-    object_spawnAfterimage and spawn_flippedIllusion. They all create copies of a source battle object,
-    which matches the parent link and alliance copy.
+    object_spawnAfterimage and spawn_flippedIllusion. They all create copies of a source battle object, which matches
+    the parent link and alliance copy.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnIllusionObject_80E33FA' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnIllusionObject_80E33FA' bn6f | grep -v '// symdb:'
   result: '28 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check spawnIllusionObject_80E33FA
-  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 2 of 24 other functions
-  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122
-    1
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
     then: calls(object_spawnType4) == 1
@@ -59,8 +56,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31_80E0F02.c
 open_questions:
-- The meaning of header flag 4 and of the two extra vars is not in the context. The exact visual or gameplay
-  role of an illusion object is also unknown.
+- The meaning of header flag 4 and of the two extra vars is not in the context. The exact visual or gameplay role
+  of an illusion object is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -69,9 +66,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a 0x28-byte type 4 battle object as an illusion copy of a parent object. It links
-    the new object to the parent, copies the parent''s alliance, stores two extra vars and sets header
-    flag 4. If the spawn fails, it writes nothing.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a 0x28-byte type 4 battle object as an illusion copy of a parent object. It links the new object
+    to the parent, copies the parent''s alliance, stores two extra vars and sets header flag 4. If the spawn fails,
+    it writes nothing.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

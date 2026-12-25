@@ -2,41 +2,38 @@ name: object_wait30ThenGoToPhaseC
 address: '0x080BEB28'
 kind: function
 status: confirmed
-summary: Battle object phase handler that waits 30 frames on first entry (initializes timer to 0x1E and
-  PhaseInitialized to 4), then writes 0xC into oBattleObject_CurPhaseAndPhaseInitialized to transition
-  to phase 0xC.
+summary: Battle object phase handler that waits 30 frames on first entry (initializes timer to 0x1E and PhaseInitialized
+  to 4), then writes 0xC into oBattleObject_CurPhaseAndPhaseInitialized to transition to phase 0xC.
 interface: (r5 = battle object) -> void; sets oBattleObject_PhaseInitialized, oBattleObject_Timer, oBattleObject_CurPhaseAndPhaseInitialized
-details: On first run of the phase (PhaseInitialized == 0) it loads the timer with 30 (0x1E) and marks
-  the phase initialized with value 4. Each frame it decrements Timer; while the result is still positive
-  it returns. When the countdown reaches zero it writes 0xC to CurPhaseAndPhaseInitialized, which both
-  selects the next phase (0xC) and clears the initialized flag byte portion of that combined field, so
-  the next phase handler re-runs its own first-time setup.
+details: On first run of the phase (PhaseInitialized == 0) it loads the timer with 30 (0x1E) and marks the phase
+  initialized with value 4. Each frame it decrements Timer; while the result is still positive it returns. When
+  the countdown reaches zero it writes 0xC to CurPhaseAndPhaseInitialized, which both selects the next phase (0xC)
+  and clears the initialized flag byte portion of that combined field, so the next phase handler re-runs its own
+  first-time setup.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'mov r0,#0x1e; strh [r5,#oBattleObject_Timer] seeds a 30-frame wait only when PhaseInitialized
-    is zero; ldrh/sub #1/strh on Timer with bgt keeps the object in this phase until the count hits zero;
-    mov r0,#0xc; strh [r5,#oBattleObject_CurPhaseAndPhaseInitialized] transitions to phase 0xC with no
-    initialized flag set; mirrors the standard BN6 battle-object phase pattern: init-once block, per-frame
-    timer, phase-field write at loc_80BEB38'
+  detail: 'mov r0,#0x1e; strh [r5,#oBattleObject_Timer] seeds a 30-frame wait only when PhaseInitialized is zero;
+    ldrh/sub #1/strh on Timer with bgt keeps the object in this phase until the count hits zero; mov r0,#0xc; strh
+    [r5,#oBattleObject_CurPhaseAndPhaseInitialized] transitions to phase 0xC with no initialized flag set; mirrors
+    the standard BN6 battle-object phase pattern: init-once block, per-frame timer, phase-field write at loc_80BEB38'
   refs:
   - bn6f/asm/asm31.s:14685
   reproduce: python3 tools/asmcat.py 0x080BEB28
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The countdown-to-0xC behavior and PhaseInitialized=4 init match the asm (timer=0x1E, sub #1, bgt
-    return, then mov r0,#0xc / strh to CurPhaseAndPhaseInitialized). However, the detail that the 0xC
-    write ''clears the initialized flag byte portion'' is suspect: strh writes a halfword of 0x0C, which
-    sets bits 2-3 rather than clearing. The name is also a bit terse.; run wf investigate investigate-20261019-052112;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The countdown-to-0xC
+    behavior and PhaseInitialized=4 init match the asm (timer=0x1E, sub #1, bgt return, then mov r0,#0xc / strh
+    to CurPhaseAndPhaseInitialized). However, the detail that the 0xC write ''clears the initialized flag byte portion''
+    is suspect: strh writes a halfword of 0x0C, which sets bits 2-3 rather than clearing. The name is also a bit
+    terse.; run wf investigate investigate-20261019-052112; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
+    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_wait30ThenGoToPhaseC
-  result: 3 predictions held on every call that met their condition (12 different calls from 3 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 3 predictions held on every call that met their condition (12 different calls from 3 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c11_1 1 6 7 146; scn_c12_1 2 147; scn_w4b_r9_c121 1 2 6 7 146 147
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -49,13 +46,12 @@ evidence:
     then: after(u16(r5 + 10)) == 0xC
     round: 1
 open_questions:
-- no callers known, so which enemy/scene object uses this 30-frame wait and what phase 0xC does in that
-  object's state machine is unidentified; the semantic meaning of the 4 written to PhaseInitialized is
-  also unconfirmed
-- 'The countdown-to-0xC behavior and PhaseInitialized=4 init match the asm (timer=0x1E, sub #1, bgt return,
-  then mov r0,#0xc / strh to CurPhaseAndPhaseInitialized). However, the detail that the 0xC write ''clears
-  the initialized flag byte portion'' is suspect: strh writes a halfword of 0x0C, which sets bits 2-3
-  rather than clearing. The name is also a bit terse.'
+- no callers known, so which enemy/scene object uses this 30-frame wait and what phase 0xC does in that object's
+  state machine is unidentified; the semantic meaning of the 4 written to PhaseInitialized is also unconfirmed
+- 'The countdown-to-0xC behavior and PhaseInitialized=4 init match the asm (timer=0x1E, sub #1, bgt return, then
+  mov r0,#0xc / strh to CurPhaseAndPhaseInitialized). However, the detail that the 0xC write ''clears the initialized
+  flag byte portion'' is suspect: strh writes a halfword of 0x0C, which sets bits 2-3 rather than clearing. The
+  name is also a bit terse.'
 sources:
 - wf investigate investigate-20261019-052112
 changes:
@@ -71,5 +67,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BEB28

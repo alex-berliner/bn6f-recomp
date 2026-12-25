@@ -2,50 +2,48 @@ name: sub_80DE594
 address: '0x080DE594'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_objectTickSineMoveLeg_80DE594. Increments the timer at +0x62. While it
-  differs from the duration at +0x65, it adds X velocity, applies sine Y motion and updates the panels.
-  When they are equal, it flips the direction at +0x64, negates Y velocity, snaps X to the current panel,
-  clears the timer and sets action 0. Both paths then update the collision panels.'
-details: 'Earlier reading by a model, judged not quite right: Per-frame update that moves a battle object
-  across panels with a sine bobbing motion, and when its move ends it reverses direction and snaps back
-  to the panel.
+summary: 'Proposed name: battle_objectTickSineMoveLeg_80DE594. Increments the timer at +0x62. While it differs from
+  the duration at +0x65, it adds X velocity, applies sine Y motion and updates the panels. When they are equal,
+  it flips the direction at +0x64, negates Y velocity, snaps X to the current panel, clears the timer and sets action
+  0. Both paths then update the collision panels.'
+details: 'Earlier reading by a model, judged not quite right: Per-frame update that moves a battle object across
+  panels with a sine bobbing motion, and when its move ends it reverses direction and snaps back to the panel.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: it sets the animation from
-  the progress and direction +0x64.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: it sets the animation from the progress
+  and direction +0x64.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_updateCollisions dispatches by the object's current action each frame, and this routine
-    is one such per-frame action handler for a moving battle object.
+  detail: object_updateCollisions dispatches by the object's current action each frame, and this routine is one
+    such per-frame action handler for a moving battle object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE594|battleObject_tickBobbingPanelMove_80DE594'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each frame it advances a counter at +0x62 toward a limit at +0x65. While the counter is still
-    running it adds XVelocity to X, applies the sine-wave Y bob, and refreshes panel and collision state.
-    When the counter reaches the limit it flips the +0x64 flag, negates YVelocity, snaps X back to the
-    panel's pixel coordinates, and clears the current action.
+  detail: Each frame it advances a counter at +0x62 toward a limit at +0x65. While the counter is still running
+    it adds XVelocity to X, applies the sine-wave Y bob, and refreshes panel and collision state. When the counter
+    reaches the limit it flips the +0x64 flag, negates YVelocity, snaps X back to the panel's pixel coordinates,
+    and clears the current action.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callees object_sineWaveYMotion, object_setPanelsFromCoordinates, object_updateOccupiedPanel
-    and object_getCoordinatesForPanels all concern bobbing and panel position, which fits a panel-to-panel
-    movement.
+  detail: The callees object_sineWaveYMotion, object_setPanelsFromCoordinates, object_updateOccupiedPanel and object_getCoordinatesForPanels
+    all concern bobbing and panel position, which fits a panel-to-panel movement.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'While +0x62 differs from +0x65: CurAnim = sub_810FA4C(timer, duration) times +1 or -1 (by +0x64),
-    plus 2 or 6. Then X += XVelocity, object_sineWaveYMotion, object_setPanelsFromCoordinates and object_updateOccupiedPanel.
+  detail: 'While +0x62 differs from +0x65: CurAnim = sub_810FA4C(timer, duration) times +1 or -1 (by +0x64), plus
+    2 or 6. Then X += XVelocity, object_sineWaveYMotion, object_setPanelsFromCoordinates and object_updateOccupiedPanel.
     At loc_80DE5D8: +0x64 is eored with 1, YVelocity is negated, X is set from object_getCoordinatesForPanels(PanelX,
     PanelY), +0x62 = 0 and CurAction = 0. loc_80DE5FC calls object_updateCollisionPanels on both paths.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The running path computes CurAnim from the sub_810FA4C result, using two tables indexed by byte
-    +0x64. It then adds XVelocity to X and calls the sine motion and panel functions.
+  detail: The running path computes CurAnim from the sub_810FA4C result, using two tables indexed by byte +0x64.
+    It then adds XVelocity to X and calls the sine motion and panel functions.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE594' bn6f | grep -v '// symdb:'
@@ -63,21 +61,20 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80DE594
-  result: 10 predictions held on every call that met their condition (11 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 10 predictions held on every call that met their condition (11 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 10; scn_c11_3 1 2 10 20; scn_w4b_r9_c113 1 2 10 20
   predictions:
   - when: ((u8(r5 + 0x62) + 1) & 0xff) != u8(r5 + 0x65)
     then: after(u8(r5 + 0x62)) == ((u8(r5 + 0x62) + 1) & 0xff)
     round: 2
   - when: ((u8(r5 + 0x62) + 1) & 0xff) != u8(r5 + 0x65)
-    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) &
-      0xffffffff)
+    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff)
     round: 2
   - when: changed(BattleObject(r5).CurAnim)
     then: ((u8(r5 + 0x62) + 1) & 0xff) != u8(r5 + 0x65)
@@ -125,11 +122,14 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_objectTickSineMoveLeg_80DE594. Increments the timer at +0x62. While
-    it differs from the duration at +0x65, it sets the animation from the progress and direction +0x64,
-    adds X velocity, applies sine Y motion and updates the panels. When they are equal, it flips the direction,
-    negates Y velocity, snaps X to the current panel, clears the timer and sets action 0. Both paths then
-    update the collision panels.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_objectTickSineMoveLeg_80DE594. Increments the timer at +0x62. While it differs from
+    the duration at +0x65, it sets the animation from the progress and direction +0x64, adds X velocity, applies
+    sine Y motion and updates the panels. When they are equal, it flips the direction, negates Y velocity, snaps
+    X to the current panel, clears the timer and sets action 0. Both paths then update the collision panels.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

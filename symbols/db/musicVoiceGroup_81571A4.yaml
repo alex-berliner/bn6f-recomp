@@ -1,0 +1,80 @@
+name: musicVoiceGroup_81571A4
+address: '0x081571A4'
+kind: data
+status: confirmed
+summary: 'Proposed name: musicVoiceGroup_81571A4. m4a voice group of song 0xBA: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Second 12-byte raw-byte record in the run, like spriteRecordBytesA
+  but with 0x01 in its fifth byte.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D places this label between two word records, and dword_81B9024 uses it after a 0x800001
+    header, matching the other entries of the table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81571A4|spriteRecordBytesB_81571A4' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9024; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The bytes are 0x0C, 0x3C, 0x00, 0x00, 0x01, then zeros, 0x0F and 0x00. It is nearly identical
+    to byte_8157180, with only the fifth byte changed.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81571A4|spriteRecordBytesB_81571A4)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81571A4:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_81571B0:: / .word 0x3C08 / .word byte_816F4BC'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B9028 in dword_81B9024. 2 pointers lead to it; every one is followed and gives
+    it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81571A4
+  result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_r3_boss1 replayed with every value traced back to the ROM byte
+    it came from: song 0xBA plays: the player reads the records of voices 0 (all its tracks name) through
+    the header''s pointer, 12 bytes each.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_r3_boss1 && python3 tools/confirm_data.py check --route
+    scn_r3_boss1 byte_81571A4
+  result: 'confirmed by the rule for: voice group'
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_81571A4 -> musicVoiceGroup_81571A4
+  where: bn6f aabd5bb8
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_81571A4

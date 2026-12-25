@@ -2,77 +2,73 @@ name: sub_80D4C3A
 address: '0x080D4C3A'
 kind: function
 status: confirmed
-summary: 'Proposed name: object_setPanelAheadOfRelatedObject_80D4C3A. Sets this object''s PanelX and PanelY
-  to RelatedObject1''s panel, each offset by the sign (-1, 0 or +1) of the related object''s XVelocity
-  or YVelocity on that axis.'
-details: 'Earlier reading by a model, judged not quite right: Moves this object one panel in X and one
-  panel in Y, in the direction of the related object''s velocity, by copying that object''s panel position
-  and adding the velocity sign.
+summary: 'Proposed name: object_setPanelAheadOfRelatedObject_80D4C3A. Sets this object''s PanelX and PanelY to RelatedObject1''s
+  panel, each offset by the sign (-1, 0 or +1) of the related object''s XVelocity or YVelocity on that axis.'
+details: 'Earlier reading by a model, judged not quite right: Moves this object one panel in X and one panel in
+  Y, in the direction of the related object''s velocity, by copying that object''s panel position and adding the
+  velocity sign.
 
-  Earlier reading by a model, judged not quite right: Sets this object''s PanelX and PanelY to those of
-  RelatedObject1, each offset by the sign (-1, 0 or +1) of the related object''s XVelocity or YVelocity
-  on that axis.'
+  Earlier reading by a model, judged not quite right: Sets this object''s PanelX and PanelY to those of RelatedObject1,
+  each offset by the sign (-1, 0 or +1) of the related object''s XVelocity or YVelocity on that axis.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the related object pointer, then for X and Y takes the sign of the related object's velocity
-    (0 if zero, +1 if positive, -1 if negative) and adds it to that object's panel coordinate, storing
-    the result in this object's PanelX and PanelY.
+  detail: Reads the related object pointer, then for X and Y takes the sign of the related object's velocity (0
+    if zero, +1 if positive, -1 if negative) and adds it to that object's panel coordinate, storing the result in
+    this object's PanelX and PanelY.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callers are a spawn-state handler that gives a new object its collision data and a per-frame
-    projectile update that moves the object one step and refreshes collision, which matches stepping a
-    projectile across panels.
+  detail: Its callers are a spawn-state handler that gives a new object its collision data and a per-frame projectile
+    update that moves the object one step and refreshes collision, which matches stepping a projectile across panels.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4C3A|battleObject_stepPanelFromVelocity_80D4C3A'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r3, [r5,#oBattleObject_RelatedObject1Ptr]. For each axis, r1 is 0 if the velocity is zero,
-    1 if positive and -1 if negative. ldrb from [r3] PanelX or PanelY, add r0, r0, r1, then strb to [r5]
-    PanelX or PanelY.
+  detail: ldr r3, [r5,#oBattleObject_RelatedObject1Ptr]. For each axis, r1 is 0 if the velocity is zero, 1 if positive
+    and -1 if negative. ldrb from [r3] PanelX or PanelY, add r0, r0, r1, then strb to [r5] PanelX or PanelY.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r3 is loaded from [r5, RelatedObject1Ptr]. r1 is 0 if XVelocity is 0, 1 if it is greater than
-    0, else -1. PanelX of r3 plus r1 is stored to PanelX of r5. The same sequence repeats with YVelocity
-    and PanelY. A still axis keeps the related object's panel coordinate.
+  detail: r3 is loaded from [r5, RelatedObject1Ptr]. r1 is 0 if XVelocity is 0, 1 if it is greater than 0, else
+    -1. PanelX of r3 plus r1 is stored to PanelX of r5. The same sequence repeats with YVelocity and PanelY. A still
+    axis keeps the related object's panel coordinate.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly reads RelatedObject1Ptr, turns XVelocity into -1, 0 or +1, adds it to the related
-    PanelX and stores it in this object's PanelX. It does the same for Y, and the readable C agrees.
+  detail: The assembly reads RelatedObject1Ptr, turns XVelocity into -1, 0 or +1, adds it to the related PanelX
+    and stores it in this object's PanelX. It does the same for Y, and the readable C agrees.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D4C3A' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Both callers handle object collision setup or projectile updates. This fits placing an object
-    relative to a moving related object.
+  detail: Both callers handle object collision setup or projectile updates. This fits placing an object relative
+    to a moving related object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80D4C3A
-  result: 3 predictions held on every call that met their condition (10 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (10 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; scn_n_r11_ai5 1 2; scn_w4b_r9_c121 1 2 7; scn_w4b_r9_c122 1 2 7
   predictions:
   - when: '1'
-    then: after(BattleObject(r5).PanelX) == ((BattleObject(BattleObject(r5).RelatedObject1Ptr).PanelX
-      + (1 if signed(BattleObject(BattleObject(r5).RelatedObject1Ptr).XVelocity, 32) > 0 else (-1 if signed(BattleObject(BattleObject(r5).RelatedObject1Ptr).XVelocity,
-      32) < 0 else 0))) & 255)
+    then: after(BattleObject(r5).PanelX) == ((BattleObject(BattleObject(r5).RelatedObject1Ptr).PanelX + (1 if signed(BattleObject(BattleObject(r5).RelatedObject1Ptr).XVelocity,
+      32) > 0 else (-1 if signed(BattleObject(BattleObject(r5).RelatedObject1Ptr).XVelocity, 32) < 0 else 0))) &
+      255)
     round: 1
   - when: '1'
-    then: after(BattleObject(r5).PanelY) == ((BattleObject(BattleObject(r5).RelatedObject1Ptr).PanelY
-      + (1 if signed(BattleObject(BattleObject(r5).RelatedObject1Ptr).YVelocity, 32) > 0 else (-1 if signed(BattleObject(BattleObject(r5).RelatedObject1Ptr).YVelocity,
-      32) < 0 else 0))) & 255)
+    then: after(BattleObject(r5).PanelY) == ((BattleObject(BattleObject(r5).RelatedObject1Ptr).PanelY + (1 if signed(BattleObject(BattleObject(r5).RelatedObject1Ptr).YVelocity,
+      32) > 0 else (-1 if signed(BattleObject(BattleObject(r5).RelatedObject1Ptr).YVelocity, 32) < 0 else 0))) &
+      255)
     round: 1
   - when: '1'
     then: only(BattleObject(r5), PanelX, PanelY, PanelXY)
@@ -106,3 +102,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

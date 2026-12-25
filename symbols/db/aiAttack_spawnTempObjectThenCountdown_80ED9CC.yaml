@@ -2,59 +2,58 @@ name: aiAttack_spawnTempObjectThenCountdown_80ED9CC
 address: '0x080ED9CC'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_spawnTempObjectThenCountdown_80ED9CC. On its first run (AttackElement
-  is 0) it starts animation 0x0A, resets the counter time, spawns a type-1 subtype-5 temp attack object,
-  sets flag bit 22, sets AttackElement to 4 and leaves StepTimer at 0. On a later run with StepTimer expired
-  it sets ChargeCycles to 2 and HitElement to 4.'
+summary: 'Proposed name: aiAttack_spawnTempObjectThenCountdown_80ED9CC. On its first run (AttackElement is 0) it
+  starts animation 0x0A, resets the counter time, spawns a type-1 subtype-5 temp attack object, sets flag bit 22,
+  sets AttackElement to 4 and leaves StepTimer at 0. On a later run with StepTimer expired it sets ChargeCycles
+  to 2 and HitElement to 4.'
 details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: aiAttack_spawnTempObjectThenCountdown_80ED9CC.
-  On its first run (AttackElement is 0), it starts animation 0x0A, resets the counter time, spawns a type-1
-  subtype-5 temp attack object, sets flag bit 22, sets AttackElement to 4 and StepTimer to 1. On later
-  runs it counts StepTimer down, and when it passes zero it sets ChargeCycles to 2 and HitElement to 4.
+  On its first run (AttackElement is 0), it starts animation 0x0A, resets the counter time, spawns a type-1 subtype-5
+  temp attack object, sets flag bit 22, sets AttackElement to 4 and StepTimer to 1. On later runs it counts StepTimer
+  down, and when it passes zero it sets ChargeCycles to 2 and HitElement to 4.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: later runs keep counting StepTimer
-  down.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: later runs keep counting StepTimer down.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When oAIAttackVars_AttackElement is zero, the function sets animation 0x0A, resets the counter
-    time, spawns a type-1 subtype-5 attack object linked through the AI data pointer, sets flag bit 22,
-    and stores AttackElement 4 with StepTimer 1. The fallthrough path counts StepTimer down and, on expiry,
-    stores ChargeCycles 2 and HitElement 4.
+  detail: When oAIAttackVars_AttackElement is zero, the function sets animation 0x0A, resets the counter time, spawns
+    a type-1 subtype-5 attack object linked through the AI data pointer, sets flag bit 22, and stores AttackElement
+    4 with StepTimer 1. The fallthrough path counts StepTimer down and, on expiry, stores ChargeCycles 2 and HitElement
+    4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80ED9AE calls this function through the hit element jump table, so it is one of the per-element
-    attack step handlers.
+  detail: sub_80ED9AE calls this function through the hit element jump table, so it is one of the per-element attack
+    step handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED9CC|aiAttack_spawnTempObjectThenCountdown_80ED9CC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The first-run block calls object_setAnimation with 0x0A, object_setDefaultCounterTime, and spawn_t1_0x5_tempAttackObject_80B8E30
-    with the AI data pointer at +0x68, then object_setFlag1 with bit 22. It stores 4 to AttackElement
-    and 1 to StepTimer. This matches the summary.
+    with the AI data pointer at +0x68, then object_setFlag1 with bit 22. It stores 4 to AttackElement and 1 to StepTimer.
+    This matches the summary.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED9CC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After the first block it falls into the countdown at loc_80ED9FC. When the decremented timer
-    goes negative, it stores 2 to ChargeCycles and 4 to HitElement. Storing 4 to HitElement moves the
-    dispatcher on to offset 4, which is ai_barrageSpawnStep.
+  detail: After the first block it falls into the countdown at loc_80ED9FC. When the decremented timer goes negative,
+    it stores 2 to ChargeCycles and 4 to HitElement. Storing 4 to HitElement moves the dispatcher on to offset 4,
+    which is ai_barrageSpawnStep.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80ED9AE is the caller, and the offset-0 entry of its table is this function, so the dispatcher
-    runs it while HitElement is 0.
+  detail: sub_80ED9AE is the caller, and the offset-0 entry of its table is this function, so the dispatcher runs
+    it while HitElement is 0.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_spawnTempObjectThenCountdown_80ED9CC
-  result: 8 predictions held on every call that met their condition (8 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (8 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2; scn_c11_3 1 2; scn_c11_4 1 2; scn_w4b_r9_c114 1 2
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -104,12 +103,16 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_spawnTempObjectThenCountdown_80ED9CC. On its first run (AttackElement
-    is 0), it starts animation 0x0A, resets the counter time, spawns a type-1 subtype-5 temp attack object,
-    sets flag bit 22, sets AttackElement to 4 and StepTimer to 1. On later runs it counts StepTimer down,
-    and when it passes zero it sets ChargeCycles to 2 and HitElement to 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_spawnTempObjectThenCountdown_80ED9CC. On its first run (AttackElement is 0), it
+    starts animation 0x0A, resets the counter time, spawns a type-1 subtype-5 temp attack object, sets flag bit
+    22, sets AttackElement to 4 and StepTimer to 1. On later runs it counts StepTimer down, and when it passes zero
+    it sets ChargeCycles to 2 and HitElement to 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80ED9CC

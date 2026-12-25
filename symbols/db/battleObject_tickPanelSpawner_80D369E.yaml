@@ -2,58 +2,57 @@ name: battleObject_tickPanelSpawner_80D369E
 address: '0x080D369E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickPanelSpawner_80D369E. Per-frame update for a spawner object:
-  checks whether the battle is over, counts down a spawn delay and, when the delay expires, spawns the
-  next object from the panel list and resets the delay to 10 frames.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: when the battle is
-  over it sets CurAction to the finished action and clears the phase; and spawns remain.
+summary: 'Proposed name: battleObject_tickPanelSpawner_80D369E. Per-frame update for a spawner object: checks whether
+  the battle is over, counts down a spawn delay and, when the delay expires, spawns the next object from the panel
+  list and resets the delay to 10 frames.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: when the battle is over it sets
+  CurAction to the finished action and clears the phase; and spawns remain.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If battle_isBattleOver reports the battle has ended, the code sets CurAction to 2 and clears
-    the phase word. Otherwise it counts down ExtraVars+4 and, when that reaches zero, decrements Timer2
-    and calls battle_spawnObjectFromPanelList, then reloads the countdown to 10.
+  detail: If battle_isBattleOver reports the battle has ended, the code sets CurAction to 2 and clears the phase
+    word. Otherwise it counts down ExtraVars+4 and, when that reaches zero, decrements Timer2 and calls battle_spawnObjectFromPanelList,
+    then reloads the countdown to 10.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80D3654, which is unnamed, so the spawning role rests on the callee
-    name battle_spawnObjectFromPanelList.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D369E|battleObject_tickPanelSpawner_80D369E'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is sub_80D3654, which is unnamed, so the spawning role rests on the callee name
+    battle_spawnObjectFromPanelList.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D369E|battleObject_tickPanelSpawner_80D369E' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first branch calls battle_isBattleOver and, if the result is nonzero, stores 2 into CurAction
-    and 0 into CurPhaseAndPhaseInitialized, then returns 0. This matches the 'winds down once the battle
-    is over' part of the summary.
+  detail: The first branch calls battle_isBattleOver and, if the result is nonzero, stores 2 into CurAction and
+    0 into CurPhaseAndPhaseInitialized, then returns 0. This matches the 'winds down once the battle is over' part
+    of the summary.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D369E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The delay at ExtraVars+4 is decremented each frame and the function returns early while it is
-    nonzero. When it reaches zero, Timer2 (the spawns left) is checked and decremented, battle_spawnObjectFromPanelList
-    is called, and the delay is reloaded with 10. This matches the countdown and spawn behaviour.
+  detail: The delay at ExtraVars+4 is decremented each frame and the function returns early while it is nonzero.
+    When it reaches zero, Timer2 (the spawns left) is checked and decremented, battle_spawnObjectFromPanelList is
+    called, and the delay is reloaded with 10. This matches the countdown and spawn behaviour.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_spawnObjectFromPanelList is described as spawning an object at the next panel from a
-    list, which fits a panel-list spawner. The caller sub_80D3654 refers to this function, though its
-    own status is still unknown.
+  detail: battle_spawnObjectFromPanelList is described as spawning an object at the next panel from a list, which
+    fits a panel-list spawner. The caller sub_80D3654 refers to this function, though its own status is still unknown.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickPanelSpawner_80D369E
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1 2 3 11; scn_c11_4 1 2 3 11
   predictions:
   - when: '1'
@@ -94,12 +93,16 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickPanelSpawner_80D369E. Per-frame update for a spawner
-    object: when the battle is over it sets CurAction to the finished action and clears the phase. Otherwise
-    it counts down a spawn delay and, when the delay expires and spawns remain, spawns the next object
-    from the panel list and resets the delay to 10 frames.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickPanelSpawner_80D369E. Per-frame update for a spawner object: when the battle
+    is over it sets CurAction to the finished action and clears the phase. Otherwise it counts down a spawn delay
+    and, when the delay expires and spawns remain, spawns the next object from the panel list and resets the delay
+    to 10 frames.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D369E

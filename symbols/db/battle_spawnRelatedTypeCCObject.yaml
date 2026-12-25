@@ -2,22 +2,22 @@ name: battle_spawnRelatedTypeCCObject
 address: '0x080DEFD6'
 kind: function
 status: confirmed
-summary: Spawns a type-3 battle object of kind 0xCC linked to a given object, copying its position and
-  alliance and setting the given panel coords and offset-0x64 value, with Y lowered by one 16.16 fixed-point
-  unit (1/65536 pixel). Returns the new object.
-interface: (r5 = source battle object ptr, r0 = panelX, r1 = panelY, r2 = value for offset 0x64) -> r0
-  = new object ptr or 0; flags Z from spawn result
-details: 'Calls object_spawnType3 with kind 0xCC; if the spawn fails it returns immediately with r0 =
-  0. On success it stores the source object pointer (kept in r5 by the caller) into the new object''s
-  RelatedObject1Ptr, writes the caller''s r0/r1 into PanelX/PanelY and r2 as a halfword at 0x64. It then
-  copies the source''s Param2/Param3 into bytes 0x6E/0x6F, Param1 into byte 0x62, and copies AllianceAndDirectionFlip,
-  X, Z verbatim; Y is copied minus 1. The RelatedObject1Ptr link plus the Y-1 offset suggests a dependent
-  secondary object rendered just behind/above the source, but the kind 0xCC''s game role is unknown without
-  seeing the spawned object''s initializer or the caller.
+summary: Spawns a type-3 battle object of kind 0xCC linked to a given object, copying its position and alliance
+  and setting the given panel coords and offset-0x64 value, with Y lowered by one 16.16 fixed-point unit (1/65536
+  pixel). Returns the new object.
+interface: (r5 = source battle object ptr, r0 = panelX, r1 = panelY, r2 = value for offset 0x64) -> r0 = new object
+  ptr or 0; flags Z from spawn result
+details: 'Calls object_spawnType3 with kind 0xCC; if the spawn fails it returns immediately with r0 = 0. On success
+  it stores the source object pointer (kept in r5 by the caller) into the new object''s RelatedObject1Ptr, writes
+  the caller''s r0/r1 into PanelX/PanelY and r2 as a halfword at 0x64. It then copies the source''s Param2/Param3
+  into bytes 0x6E/0x6F, Param1 into byte 0x62, and copies AllianceAndDirectionFlip, X, Z verbatim; Y is copied minus
+  1. The RelatedObject1Ptr link plus the Y-1 offset suggests a dependent secondary object rendered just behind/above
+  the source, but the kind 0xCC''s game role is unknown without seeing the spawned object''s initializer or the
+  caller.
 
 
-  The summary before the check on recorded calls (2026-12-24): Spawns a type-3 battle object of kind 0xCC
-  linked to a given object, copying its position, panel coords and alliance, with Y lowered by 1 pixel.
+  The summary before the check on recorded calls (2026-12-24): Spawns a type-3 battle object of kind 0xCC linked
+  to a given object, copying its position, panel coords and alliance, with Y lowered by 1 pixel.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: returns 0 when the spawn fails.
@@ -26,29 +26,28 @@ details: 'Calls object_spawnType3 with kind 0xCC; if the spawn fails it returns 
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'mov r0,#0xCC; bl object_spawnType3 — creates the battle object and yields its ptr in r0, checked
-    by the following beq; str r5,[r0,#oBattleObject_RelatedObject1Ptr] — new object is linked back to
-    the caller-supplied source object; strb r1/r2 [r0,#PanelX/#PanelY] and strh r3,[r0,#0x64] — caller
-    args r0,r1,r2 (popped into r1-r3) are stored as panel coords and a halfword field; ldrh r3,[r5,#AllianceAndDirectionFlip];
-    strh ... ; ldr r1,[r5,#X]/[Y](sub #1)/[Z] — position and team are cloned from the source object, Y
-    decremented; Sole caller sub_80DED80 and the spawned object''s initializer are not shown, so the 0xCC
-    kind''s in-game meaning is unconfirmed'
+  detail: 'mov r0,#0xCC; bl object_spawnType3 — creates the battle object and yields its ptr in r0, checked by the
+    following beq; str r5,[r0,#oBattleObject_RelatedObject1Ptr] — new object is linked back to the caller-supplied
+    source object; strb r1/r2 [r0,#PanelX/#PanelY] and strh r3,[r0,#0x64] — caller args r0,r1,r2 (popped into r1-r3)
+    are stored as panel coords and a halfword field; ldrh r3,[r5,#AllianceAndDirectionFlip]; strh ... ; ldr r1,[r5,#X]/[Y](sub
+    #1)/[Z] — position and team are cloned from the source object, Y decremented; Sole caller sub_80DED80 and the
+    spawned object''s initializer are not shown, so the 0xCC kind''s in-game meaning is unconfirmed'
   refs:
   - bn6f/asm/asm31.s:85364
   - 0x080DED80 sub_80DED80
   - 0x08003358 object_spawnType3
   reproduce: python3 tools/asmcat.py 0x080DEFD6
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnRelatedTypeCCObject
-  result: 9 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1 2; scn_c11_5 1 2; scn_c11_6 1 2
   predictions:
   - when: '1'
@@ -62,8 +61,7 @@ evidence:
       == BattleObject(r5).ZCoord
     round: 2
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xff) and after(BattleObject(out(r0)).PanelY) ==
-      (r1 & 0xff)
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xff) and after(BattleObject(out(r0)).PanelY) == (r1 & 0xff)
     round: 2
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Alliance) == BattleObject(r5).Alliance
@@ -82,8 +80,8 @@ evidence:
     round: 2
 open_questions:
 - 'What object kind 0xCC is in-game: need the type-3 initializer dispatch or behavior of the spawned object'
-- What sub_80DED80 passes for r0/r1/r2 and why — would confirm whether the spawned object is a shadow,
-  afterimage or projectile marker
+- What sub_80DED80 passes for r0/r1/r2 and why — would confirm whether the spawned object is a shadow, afterimage
+  or projectile marker
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -96,10 +94,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a type-3 battle object of kind 0xCC linked to a given object, copying its position,
-    panel coords and alliance, with Y lowered by 1 pixel.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a type-3 battle object of kind 0xCC linked to a given object, copying its position, panel coords
+    and alliance, with Y lowered by 1 pixel.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DEFD6

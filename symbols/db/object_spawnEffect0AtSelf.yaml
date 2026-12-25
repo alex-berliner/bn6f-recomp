@@ -2,49 +2,49 @@ name: object_spawnEffect0AtSelf
 address: '0x080D11FC'
 kind: function
 status: confirmed
-summary: Reads the active battle object (r5) X/Y and spawns effect-type-0 via spawn_t1_0x0_EffectObject
-  with r0=0x10000 and r3=0x100000; returns the spawned pointer.
+summary: Reads the active battle object (r5) X/Y and spawns effect-type-0 via spawn_t1_0x0_EffectObject with r0=0x10000
+  and r3=0x100000; returns the spawned pointer.
 interface: (r5 = battle object) -> r0 = spawned effect object pointer or 0
 details: 'Takes the battle object implicitly in r5 (not set up here), reads oBattleObject_X and oBattleObject_YFraction,
-  and passes them as r1/r2 to spawn_t1_0x0_EffectObject along with packed constants r3=0x100002 (type-4
-  object, flags/effect subtype 2) and r0=0x10000 (effect type 0). Returns whatever the spawn wrapper returns,
-  i.e. the pointer to the new effect object. Quirk: uses r5 rather than a passed-in r0, so it can only
-  be called from contexts (like battle_objectThink) where r5 is the active object.'
+  and passes them as r1/r2 to spawn_t1_0x0_EffectObject along with packed constants r3=0x100002 (type-4 object,
+  flags/effect subtype 2) and r0=0x10000 (effect type 0). Returns whatever the spawn wrapper returns, i.e. the pointer
+  to the new effect object. Quirk: uses r5 rather than a passed-in r0, so it can only be called from contexts (like
+  battle_objectThink) where r5 is the active object.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r1,[r5,#oBattleObject_X] / ldr r2,[r5,#oBattleObject_YFraction]: position source is the
-    r5 battle object; r3=0x100002, r0=0x10000 packed constants fed to the spawn call; bl spawn_t1_0x0_EffectObject:
-    callee known to spawn type-4 effect object with effect type 0; caller 0x080D102E battle_objectThink
-    keeps r5 as the per-frame battle object'
+  detail: 'ldr r1,[r5,#oBattleObject_X] / ldr r2,[r5,#oBattleObject_YFraction]: position source is the r5 battle
+    object; r3=0x100002, r0=0x10000 packed constants fed to the spawn call; bl spawn_t1_0x0_EffectObject: callee
+    known to spawn type-4 effect object with effect type 0; caller 0x080D102E battle_objectThink keeps r5 as the
+    per-frame battle object'
   refs:
   - bn6f/asm/asm31.s:54259
   - 0x080D102E battle_objectThink
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   reproduce: python3 tools/asmcat.py 0x080D11FC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — r3 is built as 0x10<<0x10 = 0x100000, not 0x100002 as claimed; r4 holds 0x10002 but is never passed
-    to spawn_t1_0x0_EffectObject (only r0/r1/r2/r3 are). The r3=0x100000 value still represents a subtype/parameter
-    for the type-0 effect, but the proposal''s claim about packed constants is incorrect.; run wf investigate
-    investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — r3 is built
+    as 0x10<<0x10 = 0x100000, not 0x100002 as claimed; r4 holds 0x10002 but is never passed to spawn_t1_0x0_EffectObject
+    (only r0/r1/r2/r3 are). The r3=0x100000 value still represents a subtype/parameter for the type-0 effect, but
+    the proposal''s claim about packed constants is incorrect.; run wf investigate investigate-20261018-182231;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_spawnEffect0AtSelf
-  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
   predictions:
   - when: '1'
     then: calls(spawn_t1_0x0_EffectObject) == 1
     round: 2
   - when: '1'
-    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject,
-      2) == BattleObject(r5).YCoord
+    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject, 2) ==
+      BattleObject(r5).YCoord
     round: 2
   - when: '1'
     then: arg(spawn_t1_0x0_EffectObject, 0) == 0x10000
@@ -60,9 +60,9 @@ coverage:
 open_questions:
 - what effect type 0 looks like in game (needs effect-type table or a route where the effect is visible)
 - meaning of the packed constant fields in r0/r3 of the spawn wrapper
-- r3 is built as 0x10<<0x10 = 0x100000, not 0x100002 as claimed; r4 holds 0x10002 but is never passed
-  to spawn_t1_0x0_EffectObject (only r0/r1/r2/r3 are). The r3=0x100000 value still represents a subtype/parameter
-  for the type-0 effect, but the proposal's claim about packed constants is incorrect.
+- r3 is built as 0x10<<0x10 = 0x100000, not 0x100002 as claimed; r4 holds 0x10002 but is never passed to spawn_t1_0x0_EffectObject
+  (only r0/r1/r2/r3 are). The r3=0x100000 value still represents a subtype/parameter for the type-0 effect, but
+  the proposal's claim about packed constants is incorrect.
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -78,5 +78,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D11FC

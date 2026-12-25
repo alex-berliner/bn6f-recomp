@@ -4,9 +4,9 @@ kind: function
 status: confirmed
 summary: Returns the custom gauge (u16 at eStruct2035280+0x20, 0 to 0x4000).
 interface: () -> r0 = custom gauge
-details: 'Accessor for the custom gauge. The earlier reading took +0x20 for AIData.TotalDamageTaken, but
-  eStruct2035280 is not an AIData record: it is the battle HUD struct whose +0x20 ClearCustGauge, SetCustGauge
-  and AddCustGauge write. Callers: battle_isCustGaugeFull_800A21C (compares it with 0x4000) and battle_calcCustGaugeRamp.'
+details: 'Accessor for the custom gauge. The earlier reading took +0x20 for AIData.TotalDamageTaken, but eStruct2035280
+  is not an AIData record: it is the battle HUD struct whose +0x20 ClearCustGauge, SetCustGauge and AddCustGauge
+  write. Callers: battle_isCustGaugeFull_800A21C (compares it with 0x4000) and battle_calcCustGaugeRamp.'
 evidence:
 - method: readable-c
   date: '2026-10-20'
@@ -14,16 +14,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file leaves_farm_93.c
-    battle_getTotalDamageTakenForActor_801DFE4
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 93' --file leaves_farm_93.c battle_getTotalDamageTakenForActor_801DFE4
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function battle_getTotalDamageTakenForActor_801DFE4
 
     ./wf verify --function battle_getTotalDamageTakenForActor_801DFE4 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261020-105112-verify-4)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261020-105112-verify-4)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -44,9 +43,9 @@ evidence:
   reproduce: grep -l '^0801dfe4 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-10-20'
-  detail: 'eStruct2035280+0x20 is the custom gauge: ClearCustGauge (confirmed) zeroes it, SetCustGauge
-    clamps what it stores there to 0x4000, battle_fillCustGauge fills it with SetCustGauge(0x4000), and
-    battle_dispatchNextPhase adds 13 to it each frame the battle is not time-stopped.'
+  detail: 'eStruct2035280+0x20 is the custom gauge: ClearCustGauge (confirmed) zeroes it, SetCustGauge clamps what
+    it stores there to 0x4000, battle_fillCustGauge fills it with SetCustGauge(0x4000), and battle_dispatchNextPhase
+    adds 13 to it each frame the battle is not time-stopped.'
   refs:
   - bn6f/asm/asm00_2.s:32258
   - bn6f/asm/asm00_2.s:32189
@@ -56,12 +55,12 @@ evidence:
   result: 'ldrh r0, [eStruct2035280, #0x20]: the halfword the gauge setters write'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check GetCustGauge
-  result: 3 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_vm_1 1 2; scn_w4b_r2_m7_idle 1
   predictions:
   - when: '1'
@@ -94,6 +93,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_2_801B9E6.c
 coverage:
 - battlesweep

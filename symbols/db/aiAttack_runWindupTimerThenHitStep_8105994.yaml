@@ -2,51 +2,50 @@ name: aiAttack_runWindupTimerThenHitStep_8105994
 address: '0x08105994'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_runWindupTimerThenHitStep_8105994. Attack step: on the first call it
-  marks the attack active (AttackElement 4), sets the attack animation 0x17, plays sound 0x1C3 and arms
-  a 32-frame step timer. On later calls it counts the timer down and, when it runs out, sets HitElement
-  to 4.'
+summary: 'Proposed name: aiAttack_runWindupTimerThenHitStep_8105994. Attack step: on the first call it marks the
+  attack active (AttackElement 4), sets the attack animation 0x17, plays sound 0x1C3 and arms a 32-frame step timer.
+  On later calls it counts the timer down and, when it runs out, sets HitElement to 4.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_8105970 runs the step handler chosen by the attack's hit element, so this function is one
-    of those four step routines.
+  detail: sub_8105970 runs the step handler chosen by the attack's hit element, so this function is one of those
+    four step routines.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105994|aiAttack_runWindupTimerThenHitStep_8105994'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When AttackElement is zero it sets it to 4, sets the current animation to 0x17, plays a sound
-    effect, and loads StepTimer with 0x20. On later calls it decrements StepTimer and sets HitElement
-    to 4 once the timer is no longer positive.
+  detail: When AttackElement is zero it sets it to 4, sets the current animation to 0x17, plays a sound effect,
+    and loads StepTimer with 0x20. On later calls it decrements StepTimer and sets HitElement to 4 once the timer
+    is no longer positive.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly sets AttackElement to 4, writes CurAnim 0x17, calls PlaySoundEffect with 0xC4 +
-    0xFF (0x1C3), and stores 0x20 to StepTimer on the first call. The C matches this exactly.
+  detail: The assembly sets AttackElement to 4, writes CurAnim 0x17, calls PlaySoundEffect with 0xC4 + 0xFF (0x1C3),
+    and stores 0x20 to StepTimer on the first call. The C matches this exactly.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105994' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: On later calls the assembly decrements StepTimer, returns while the result is greater than zero,
-    and otherwise stores 4 to HitElement (strh). The C does the same with a signed compare.
+  detail: On later calls the assembly decrements StepTimer, returns while the result is greater than zero, and otherwise
+    stores 4 to HitElement (strh). The C does the same with a signed compare.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller aiAttack_runHitElementHandler_8105970 selects this routine by HitElement, which fits
-    a per-element attack step. PlaySoundEffect is confirmed and is the only named callee.
+  detail: The caller aiAttack_runHitElementHandler_8105970 selects this routine by HitElement, which fits a per-element
+    attack step. PlaySoundEffect is confirmed and is the only named callee.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_runWindupTimerThenHitStep_8105994
-  result: 6 predictions held on every call that met their condition (9 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (9 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 33; scn_c11_1 1 2 33; scn_w4b_bxa_dustf3 2 33; scn_w4p_cs5 1
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -93,5 +92,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8105994

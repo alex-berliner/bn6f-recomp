@@ -4,15 +4,14 @@ kind: function
 previous_names:
 - sub_80A9658
 status: confirmed
-summary: 'Proposed name: owMapObject_weatherTickCurrentState_80A9658. Weather map object (type 0x1D) update:
-  calls a state handler from off_80A966C chosen by the state byte [r5+8] (0: sub_80A9680, 4: sub_80A96C8,
-  8: sub_80A96F0).'
-details: 'Body (asm29.s:8559-8578): r6 = eWeatherCompState, r0 = off_80A966C[[r5+8]], bx lr — a plain
-  state dispatch with 4 states (one more than the type-0x1C update sub_80A9430).
+summary: 'Proposed name: owMapObject_weatherTickCurrentState_80A9658. Weather map object (type 0x1D) update: calls
+  a state handler from off_80A966C chosen by the state byte [r5+8] (0: sub_80A9680, 4: sub_80A96C8, 8: sub_80A96F0).'
+details: 'Body (asm29.s:8559-8578): r6 = eWeatherCompState, r0 = off_80A966C[[r5+8]], bx lr — a plain state dispatch
+  with 4 states (one more than the type-0x1C update sub_80A9430).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: state 12 calls sub_80A96FC;
-  ''long-calls''; ''comp'' (Mr. Weather comp).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: state 12 calls sub_80A96FC; ''long-calls'';
+  ''comp'' (Mr. Weather comp).
 
   '
 evidence:
@@ -20,13 +19,11 @@ evidence:
   date: '2026-10-13'
   detail: Body and dispatch table read directly.
   reproduce: awk 'index($0,"sub_80A9658:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm29.s
-  result: the body above (asm29.s:8559-8578) with off_80A966C = sub_80A9680+1, sub_80A96C8+1, sub_80A96F0+1,
-    sub_80A96FC+1
+  result: the body above (asm29.s:8559-8578) with off_80A966C = sub_80A9680+1, sub_80A96C8+1, sub_80A96F0+1, sub_80A96FC+1
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the state byte at offset +8 of the object, indexes the four-entry jump table off_80A966C,
-    and calls the chosen handler with r6 set to eWeatherCompState. The shape matches a per-frame state
-    dispatch.
+  detail: It loads the state byte at offset +8 of the object, indexes the four-entry jump table off_80A966C, and
+    calls the chosen handler with r6 set to eWeatherCompState. The shape matches a per-frame state dispatch.
   refs:
   - cport/src/game/asm29.c
 - method: assembly-reading
@@ -37,8 +34,8 @@ evidence:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: npc_clearOverworldNpcStateWord_8004702 is listed as a referrer, which fits an NPC object update
-    path that runs this dispatch each frame.
+  detail: npc_clearOverworldNpcStateWord_8004702 is listed as a referrer, which fits an NPC object update path that
+    runs this dispatch each frame.
   refs:
   - cport/src/game/asm29.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A9658|owMapObject_weatherTickCurrentState_80A9658'
@@ -46,12 +43,12 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm29.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owMapObject_weatherTickCurrentState_80A9658
-  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2 3 7 380 381; beastsp_r2b 1 2 3 7 596 597
   predictions:
   - when: u8(r5+8) == 0
@@ -67,8 +64,7 @@ evidence:
     then: u8(r5 + 1) == 0x1D
     round: 1
   - when: '1'
-    then: (u32(off_80A966C) & ~1) == (sub_80A9680 & ~1) and (u32(off_80A966C + 12) & ~1) == (sub_80A96FC
-      & ~1)
+    then: (u32(off_80A966C) & ~1) == (sub_80A9680 & ~1) and (u32(off_80A966C + 12) & ~1) == (sub_80A96FC & ~1)
     round: 1
 refs:
 - docs/vidsync/BN6F_SYMBOLS.md (section 9)
@@ -104,9 +100,13 @@ changes:
   where: bn6f 7a075eb4
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: owMapObject_weatherTickCurrentState_80A9658. Mr. Weather comp map object
-    (type 0x1D) update: long-calls one of 4 state handlers (off_80A966C = sub_80A9680, sub_80A96C8, sub_80A96F0,
-    sub_80A96FC) chosen by the state byte [r5+8].'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: owMapObject_weatherTickCurrentState_80A9658. Mr. Weather comp map object (type 0x1D) update:
+    long-calls one of 4 state handlers (off_80A966C = sub_80A9680, sub_80A96C8, sub_80A96F0, sub_80A96FC) chosen
+    by the state byte [r5+8].'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

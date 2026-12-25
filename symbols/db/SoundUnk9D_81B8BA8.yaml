@@ -66,5 +66,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Sound song header for music slot 0x9E with three track
   pointers: a count byte of 3, flag bytes, then three track data pointers.'

@@ -68,5 +68,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Sequence data for one track of a song, a list of track
   pointers and a song header, not a single named song.'

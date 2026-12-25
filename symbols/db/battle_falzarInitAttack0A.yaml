@@ -2,38 +2,37 @@ name: battle_falzarInitAttack0A
 address: '0x08105784'
 kind: function
 status: confirmed
-summary: 'Sets up the AI attack-vars block to begin Falzar enemy attack 0xA: it loads attack params via
-  battle_aiLoadAttackParams with argument 0, installs a panel-choose callback, takes duration and substep
-  from ai_readFalzarAttackTierParams_810565C, targets the opposing player and starts the attack through
-  object_setAttack0.'
-interface: (r0 = caller-set arg for battle_aiLoadAttackParams; r5 = battle object whose alliance is inverted
-  for targeting) -> r0 = 0xA into object_setAttack0; no meaningful return
+summary: 'Sets up the AI attack-vars block to begin Falzar enemy attack 0xA: it loads attack params via battle_aiLoadAttackParams
+  with argument 0, installs a panel-choose callback, takes duration and substep from ai_readFalzarAttackTierParams_810565C,
+  targets the opposing player and starts the attack through object_setAttack0.'
+interface: (r0 = caller-set arg for battle_aiLoadAttackParams; r5 = battle object whose alliance is inverted for
+  targeting) -> r0 = 0xA into object_setAttack0; no meaningful return
 details: 'Writes the AI difficulty tier into oAIAttackVars_AttackVariant, clears oAIAttackVars_HitElementFlags,
-  and installs sub_81064C4 as the oAIAttackVars_PanelChooseCallback. Calls battle_aiLoadAttackParams,
-  storing its four results as AttackDuration, AttackBoost2, TimerOrCycles, and SubStepIndex in the AI
-  attack-variable block. Sets oAIAttackVars_ScratchVar to 100 + r5 (r5 appears to be a coordinate/index
-  basis, possibly a panel position). Reads the object''s Alliance byte from [r5], flips it, and calls
-  battle_findPlayer to store the opposing player object in oAIAttackVars_TargetObjectPtr. Finally sets
-  attack 0xA via object_setAttack0, handing control to the attack animation/step handler.
+  and installs sub_81064C4 as the oAIAttackVars_PanelChooseCallback. Calls battle_aiLoadAttackParams, storing its
+  four results as AttackDuration, AttackBoost2, TimerOrCycles, and SubStepIndex in the AI attack-variable block.
+  Sets oAIAttackVars_ScratchVar to 100 + r5 (r5 appears to be a coordinate/index basis, possibly a panel position).
+  Reads the object''s Alliance byte from [r5], flips it, and calls battle_findPlayer to store the opposing player
+  object in oAIAttackVars_TargetObjectPtr. Finally sets attack 0xA via object_setAttack0, handing control to the
+  attack animation/step handler.
 
 
-  The summary before the check on recorded calls (2026-12-24): Sets up the AI attack-vars block to begin
-  Falzar enemy attack id 0xA (clear/init flags, install panel-choose callback, read duration/boost/timer/substep
-  from sub_810565C, store 100+r5 scratch, and switch target to the opposing player before triggering object_setAttack0).
+  The summary before the check on recorded calls (2026-12-24): Sets up the AI attack-vars block to begin Falzar
+  enemy attack id 0xA (clear/init flags, install panel-choose callback, read duration/boost/timer/substep from sub_810565C,
+  store 100+r5 scratch, and switch target to the opposing player before triggering object_setAttack0).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: reads boost from sub_810565C;
-  reads timer from sub_810565C (only tested as one of two alternatives); sets up its scratch values.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: reads boost from sub_810565C; reads
+  timer from sub_810565C (only tested as one of two alternatives); sets up its scratch values.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_*] stores into the AI attack-variable block across the whole body;
-    bl battle_aiLoadAttackParams then four stores to AttackDuration/AttackBoost2/TimerOrCycles/SubStepIndex;
-    ldrb r0,[r5,#oBattleObject_Alliance]; eor r0,#1; bl battle_findPlayer selects the opposing player
-    as target; mov r0,#0xa; bl object_setAttack0 starts attack id 0xA; caller sub_81054D8 is a Falzar
-    AI step that gates this call with RNG (GetPositiveSignedRNG & 0xF < 6)
+  detail: strb r0,[r7,#oAIAttackVars_*] stores into the AI attack-variable block across the whole body; bl battle_aiLoadAttackParams
+    then four stores to AttackDuration/AttackBoost2/TimerOrCycles/SubStepIndex; ldrb r0,[r5,#oBattleObject_Alliance];
+    eor r0,#1; bl battle_findPlayer selects the opposing player as target; mov r0,#0xa; bl object_setAttack0 starts
+    attack id 0xA; caller sub_81054D8 is a Falzar AI step that gates this call with RNG (GetPositiveSignedRNG &
+    0xF < 6)
   refs:
   - bn6f/asm/asm31.s:165524
   - 0x081054D8 sub_81054D8
@@ -41,22 +40,22 @@ evidence:
   - 0x0800FE36 battle_getAiDifficultyTier_800FE36
   - 0x080103BC battle_findPlayer
   reproduce: python3 tools/asmcat.py 0x08105784
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The proposal''s name and summary are otherwise accurate, but it misstates the call to battle_aiLoadAttackParams:
-    the code calls sub_810565C with r0=0 (and that function then calls battle_aiLoadAttackParams internally),
-    not battle_aiLoadAttackParams directly. The four stored values come from sub_810565C''s return registers.
-    Additionally, the caller''s gate (GetPositiveSignedRNG & 0xF < 6) is not an AI difficulty tier check
-    but a chance gate.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The proposal''s
+    name and summary are otherwise accurate, but it misstates the call to battle_aiLoadAttackParams: the code calls
+    sub_810565C with r0=0 (and that function then calls battle_aiLoadAttackParams internally), not battle_aiLoadAttackParams
+    directly. The four stored values come from sub_810565C''s return registers. Additionally, the caller''s gate
+    (GetPositiveSignedRNG & 0xF < 6) is not an AI difficulty tier check but a chance gate.; run wf investigate investigate-20261018-223614;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_falzarInitAttack0A
-  result: 9 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
@@ -76,8 +75,7 @@ evidence:
     then: any_arg(battle_findPlayer, 0, BattleObject(r5).Alliance ^ 1)
     round: 2
   - when: '1'
-    then: after(AIAttackVars(arg(object_setAttack0, 7)).TargetObjectPtr) == result(battle_findPlayer,
-      0)
+    then: after(AIAttackVars(arg(object_setAttack0, 7)).TargetObjectPtr) == result(battle_findPlayer, 0)
     round: 2
   - when: '1'
     then: after(AIAttackVars(arg(object_setAttack0, 7)).AttackDuration) in [result(ai_readFalzarAttackTierParams_810565C,
@@ -104,10 +102,9 @@ open_questions:
 - exact meaning of r5 (panel coordinate base for ScratchVar = 100 + r5?)
 - what the PanelChooseCallback sub_81064C4 picks and how attack 0xA behaves in-game
 - 'The proposal''s name and summary are otherwise accurate, but it misstates the call to battle_aiLoadAttackParams:
-  the code calls sub_810565C with r0=0 (and that function then calls battle_aiLoadAttackParams internally),
-  not battle_aiLoadAttackParams directly. The four stored values come from sub_810565C''s return registers.
-  Additionally, the caller''s gate (GetPositiveSignedRNG & 0xF < 6) is not an AI difficulty tier check
-  but a chance gate.'
+  the code calls sub_810565C with r0=0 (and that function then calls battle_aiLoadAttackParams internally), not
+  battle_aiLoadAttackParams directly. The four stored values come from sub_810565C''s return registers. Additionally,
+  the caller''s gate (GetPositiveSignedRNG & 0xF < 6) is not an AI difficulty tier check but a chance gate.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -124,11 +121,15 @@ changes:
   where: bn6f 8a6fba13
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets up the AI attack-vars block to begin Falzar enemy attack id 0xA (clear/init flags,
-    install panel-choose callback, read duration/boost/timer/substep from sub_810565C, store 100+r5 scratch,
-    and switch target to the opposing player before triggering object_setAttack0).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets up the AI attack-vars block to begin Falzar enemy attack id 0xA (clear/init flags, install panel-choose
+    callback, read duration/boost/timer/substep from sub_810565C, store 100+r5 scratch, and switch target to the
+    opposing player before triggering object_setAttack0).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8105784

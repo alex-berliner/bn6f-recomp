@@ -2,58 +2,56 @@ name: ai_spawnPanelAttackHit_80D07A0
 address: '0x080D07A0'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_spawnPanelAttackHit_80D07A0. Spawns type 3 battle object 0x61 on the given
-  panel with the given element and damage, copies the parent''s alliance and facing, and links the new
-  object back to the parent through RelatedObject1Ptr.'
+summary: 'Proposed name: ai_spawnPanelAttackHit_80D07A0. Spawns type 3 battle object 0x61 on the given panel with
+  the given element and damage, copies the parent''s alliance and facing, and links the new object back to the parent
+  through RelatedObject1Ptr.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: Three AI attack helpers (ai_woodAttackSpawnPanelHits, ai_hitPanelOffsetPattern, ai_attackSpawnPanelPattern)
     call it while looping over panel offsets, which fits spawning one hit per panel.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D07A0|ai_spawnPanelAttackHit_80D07A0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D07A0|ai_spawnPanelAttackHit_80D07A0' bn6f | grep
+    -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType3 with type 0x61, then stores the panel X, panel Y and element from
-    r1 to r3 into the new object. It copies the alliance and direction flip from the source object r5
-    and stores r5 as the related object pointer. It does nothing when the spawn fails.
+  detail: It calls object_spawnType3 with type 0x61, then stores the panel X, panel Y and element from r1 to r3
+    into the new object. It copies the alliance and direction flip from the source object r5 and stores r5 as the
+    related object pointer. It does nothing when the spawn fails.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly sets r0 to 0x61 and calls object_spawnType3, then moves the returned object (r5)
-    into r0. It stores the panel, element and alliance/facing fields, and then stores the damage word
-    from r6. This matches the C.
+  detail: The assembly sets r0 to 0x61 and calls object_spawnType3, then moves the returned object (r5) into r0.
+    It stores the panel, element and alliance/facing fields, and then stores the damage word from r6. This matches
+    the C.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D07A0' bn6f | grep -v '// symdb:'
   result: '8 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly stores the parent address (r5) into RelatedObject1Ptr. This is the link back to
-    the parent that the summary describes.
+  detail: The assembly stores the parent address (r5) into RelatedObject1Ptr. This is the link back to the parent
+    that the summary describes.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The summary calls object 0x61 an attack hit. The context does not show what type 0x61 is directly.
-    That label comes from the callers, which are AI attack routines that spawn panel hits, so it is an
-    inference.
+  detail: The summary calls object 0x61 an attack hit. The context does not show what type 0x61 is directly. That
+    label comes from the callers, which are AI attack routines that spawn panel hits, so it is an inference.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The summary omits the damage word, which the C and assembly both store. This is an omission,
-    not a contradiction.
+  detail: The summary omits the damage word, which the C and assembly both store. This is an omission, not a contradiction.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_spawnPanelAttackHit_80D07A0
-  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2; scn_hp_r11_bass 1 2; scn_w4b_r9_c111 1 2
   predictions:
   - when: '1'
@@ -102,5 +100,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D07A0

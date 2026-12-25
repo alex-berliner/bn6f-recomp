@@ -6,9 +6,9 @@ status: confirmed
 summary: Returns the D-pad direction the navi holds (1 up, 2 down, 4 right, 3 left; swapped through byte_800FAA4
   when object flag bit 15 is set), or 0 when none is held or object flag bit 12 blocks input.
 interface: (r5 = battle object) -> r0 = direction 0..4; clobbers r1, r2
-details: 'Tests oAIData_JoypadHeld for 0x40, 0x80, 0x10, 0x20 in that order. Callers: the movement/attack
-  steps of AIAttackJumptable 0x10, 0x11, 0x16, 0x1D, 0x1E, 0x33 and playerAI_sub_80F0354 (MegaMan''s forms);
-  no chip''s attack family uses those, so no chip steers through it.'
+details: 'Tests oAIData_JoypadHeld for 0x40, 0x80, 0x10, 0x20 in that order. Callers: the movement/attack steps
+  of AIAttackJumptable 0x10, 0x11, 0x16, 0x1D, 0x1E, 0x33 and playerAI_sub_80F0354 (MegaMan''s forms); no chip''s
+  attack family uses those, so no chip steers through it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-05'
@@ -16,19 +16,18 @@ evidence:
   refs:
   - bn6f/asm/asm00_2.s:2029
   - docs/reviews/chip-inputs.md
-  reproduce: python3 tools/chip_inputs.py --sites | grep -w playerObject_checkDirectionButtons_800FA54;
-    python3 tools/chip_inputs.py --readers | grep -w playerObject_checkDirectionButtons_800FA54
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w playerObject_checkDirectionButtons_800FA54; python3
+    tools/chip_inputs.py --readers | grep -w playerObject_checkDirectionButtons_800FA54
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check playerObject_checkDirectionButtons_800FA54
-  result: 7 predictions held on every call that met their condition (24 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 11379 32922 32979 33008 33072; beastsp_r4 6338; beastsp_r6 4102 4127 4192 4205 6338;
-    scn_n_r11_ai3 1 10 394 599 724; scn_st_r11_gs 1 13 19 76 401; scn_w4b_bxa_dustf3 3349; scn_w4b_r9_c122
-    13 19
+  result: 7 predictions held on every call that met their condition (24 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 11379 32922 32979 33008 33072; beastsp_r4 6338; beastsp_r6 4102 4127 4192 4205 6338; scn_n_r11_ai3
+    1 10 394 599 724; scn_st_r11_gs 1 13 19 76 401; scn_w4b_bxa_dustf3 3349; scn_w4b_r9_c122 13 19
   predictions:
   - when: CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0x9000 == 0 and AIData(BattleObject(r5).AIDataPtr).JoypadHeld
       & 0xF0 == 0x40
@@ -67,3 +66,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

@@ -2,49 +2,49 @@ name: ai_dispatchShotOrReleaseStep_80EFC1C
 address: '0x080EFC1C'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_dispatchShotOrReleaseStep_80EFC1C. Calls one attack step chosen by the HitElement
-  byte: offset 0 runs ai_stepShotAttack and offset 4 runs ai_releaseAttackObject.'
+summary: 'Proposed name: ai_dispatchShotOrReleaseStep_80EFC1C. Calls one attack step chosen by the HitElement byte:
+  offset 0 runs ai_stepShotAttack and offset 4 runs ai_releaseAttackObject.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads oAIAttackVars_HitElement and uses it to index a two-entry table of function pointers,
-    then calls the selected handler. The table holds ai_stepShotAttack and ai_releaseAttackObject.
+  detail: It loads oAIAttackVars_HitElement and uses it to index a two-entry table of function pointers, then calls
+    the selected handler. The table holds ai_stepShotAttack and ai_releaseAttackObject.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is nullsub_105, an empty stub in the AI attack jumptable region, so its exact
-    role there is unclear.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFC1C|ai_dispatchShotOrReleaseStep_80EFC1C'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller is nullsub_105, an empty stub in the AI attack jumptable region, so its exact role there
+    is unclear.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFC1C|ai_dispatchShotOrReleaseStep_80EFC1C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly loads HitElement as a byte, uses it as an offset into the two-entry table at off_80EFC30,
-    and calls the handler with mov lr, pc and bx r1. The readable C does the same thing with a byte offset
-    and a call to the handler address.
+    and calls the handler with mov lr, pc and bx r1. The readable C does the same thing with a byte offset and a
+    call to the handler address.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFC1C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table holds ai_stepShotAttack+1 at offset 0 and ai_releaseAttackObject+1 at offset 4. The
-    comment that 0 steps the shot attack and 4 releases the attack object matches this table.
+  detail: The table holds ai_stepShotAttack+1 at offset 0 and ai_releaseAttackObject+1 at offset 4. The comment
+    that 0 steps the shot attack and 4 releases the attack object matches this table.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The neighbour ai_stepShotAttack writes 4 to HitElement at the end of its step. That moves the
-    next call from the shot step to the release step, which fits the two-step sequence.
+  detail: The neighbour ai_stepShotAttack writes 4 to HitElement at the end of its step. That moves the next call
+    from the shot step to the release step, which fits the two-step sequence.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_dispatchShotOrReleaseStep_80EFC1C
-  result: 2 predictions held on every call that met their condition (11 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (11 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 6; beastsp_r2b 1; beastsp_r6 1 6; beastsp_r9 1 6; scn_bx_dust 1 6; scn_dc_5 1 6
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -79,5 +79,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EFC1C

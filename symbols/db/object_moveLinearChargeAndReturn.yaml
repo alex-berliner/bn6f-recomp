@@ -2,67 +2,64 @@ name: object_moveLinearChargeAndReturn
 address: '0x080CA408'
 kind: function
 status: confirmed
-summary: Per-frame state machine that drives a battle object through an X charge (phase 0), a Y sweep
-  (phase 1, kept within 0x40000 to 0x340000) and an X return (phase 2, direction reversed relative to
-  the Alliance-based charge), snapping pixel coordinates from panels on phase transitions and setting
-  panels from pixel coordinates otherwise.
+summary: Per-frame state machine that drives a battle object through an X charge (phase 0), a Y sweep (phase 1,
+  kept within 0x40000 to 0x340000) and an X return (phase 2, direction reversed relative to the Alliance-based charge),
+  snapping pixel coordinates from panels on phase transitions and setting panels from pixel coordinates otherwise.
 interface: (-, r5 = battle object) -> void; no return value
-details: 'State machine in oBattleObject_Param3 with a per-instance Timer. Phase 0: moves X by XVelocity
-  * frontDirection and stops at a horizontal limit selected by Param2 from two tables (0xFF9C0000/0xFFC40000/0xFFEC0000
-  moving left, 0x640000/0x3C0000/0x140000 moving right, i.e. travel spans of 100/60/20 in fixed point);
-  on reaching the limit sets Param3=1 and snaps panel coords from pixels. Phase 1: moves Y by YVelocity,
-  capping at 0x40000 (rising) or 0x340000 (sinking), then sets Param3=2. Phase 2: reverses horizontal
-  travel by calling object_getFlipDirection with Alliance^1, so the object returns opposite its facing,
-  then syncs panels from pixels. Each frame ends with object_updateCollisionPanels, and if the collision
-  record''s direction is nonzero calls sub_80CA510 (likely the impact/hit handler).
+details: 'State machine in oBattleObject_Param3 with a per-instance Timer. Phase 0: moves X by XVelocity * frontDirection
+  and stops at a horizontal limit selected by Param2 from two tables (0xFF9C0000/0xFFC40000/0xFFEC0000 moving left,
+  0x640000/0x3C0000/0x140000 moving right, i.e. travel spans of 100/60/20 in fixed point); on reaching the limit
+  sets Param3=1 and snaps panel coords from pixels. Phase 1: moves Y by YVelocity, capping at 0x40000 (rising) or
+  0x340000 (sinking), then sets Param3=2. Phase 2: reverses horizontal travel by calling object_getFlipDirection
+  with Alliance^1, so the object returns opposite its facing, then syncs panels from pixels. Each frame ends with
+  object_updateCollisionPanels, and if the collision record''s direction is nonzero calls sub_80CA510 (likely the
+  impact/hit handler).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: horizontal limit by Param2
-  table (phase 0).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: horizontal limit by Param2 table (phase
+  0).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrh/strh on oBattleObject_Timer plus Param3 cmp #2/#1 dispatch shows a phased movement state
-    machine; X movement uses object_getFrontDirection * XVelocity with limit tables off_80CA4B0/off_80CA4C0
-    indexed by Param2 (three selectable travel spans); Y phase clamps against dword_80CA4D0=0x40000 and
-    dword_80CA4D4=0x340000, flipping Param3 to 2 at the bound; Phase 2 negates travel via object_getFlipDirection(Alliance^1,
-    DirectionFlip), i.e. return pass; Tail calls object_setCoordinatesFromPanels/object_setPanelsFromCoordinates
-    and object_updateCollisionPanels, matching object-movement conventions'
+  detail: 'ldrh/strh on oBattleObject_Timer plus Param3 cmp #2/#1 dispatch shows a phased movement state machine;
+    X movement uses object_getFrontDirection * XVelocity with limit tables off_80CA4B0/off_80CA4C0 indexed by Param2
+    (three selectable travel spans); Y phase clamps against dword_80CA4D0=0x40000 and dword_80CA4D4=0x340000, flipping
+    Param3 to 2 at the bound; Phase 2 negates travel via object_getFlipDirection(Alliance^1, DirectionFlip), i.e.
+    return pass; Tail calls object_setCoordinatesFromPanels/object_setPanelsFromCoordinates and object_updateCollisionPanels,
+    matching object-movement conventions'
   refs:
   - bn6f/asm/asm31.s:39499
   - 0x0800E2CE object_getFlipDirection
   - 0x0800E2CA object_getFrontDirection
   - 0x0800E29C object_setCoordinatesFromPanels
   reproduce: python3 tools/asmcat.py 0x080CA408
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The state machine, table values (0xFF9C0000/0xFFC40000/0xFFEC0000 left; 0x640000/0x3C0000/0x140000
-    right), Y caps (0x40000/0x340000), Alliance^1 flip in phase 2, and collision-end handling all match
-    the asm. However the proposal states phase-0→1 transition ''snaps panel coords from pixels''; at loc_80CA494
-    the code calls object_setCoordinatesFromPanels (pixels FROM panels), the reverse. Normal per-frame
-    movement at loc_80CA49A does call object_setPanelsFromCoordinates (panels FROM pixels), so the proposal
-    conflates the two sync directions. The name and summary are accurate; only the phase-transition detail
-    needs correction.; run wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The state
+    machine, table values (0xFF9C0000/0xFFC40000/0xFFEC0000 left; 0x640000/0x3C0000/0x140000 right), Y caps (0x40000/0x340000),
+    Alliance^1 flip in phase 2, and collision-end handling all match the asm. However the proposal states phase-0→1
+    transition ''snaps panel coords from pixels''; at loc_80CA494 the code calls object_setCoordinatesFromPanels
+    (pixels FROM panels), the reverse. Normal per-frame movement at loc_80CA49A does call object_setPanelsFromCoordinates
+    (panels FROM pixels), so the proposal conflates the two sync directions. The name and summary are accurate;
+    only the phase-transition detail needs correction.; run wf investigate investigate-20261018-155607; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_moveLinearChargeAndReturn
-  result: 8 predictions held on every call that met their condition (24 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 48 50 67; beastsp_r6 1 2 21 28 29 31; scn_n_r11_ai18 52 71; scn_n_r11_ai3 1 2 20
-    21 23 28 29 31; scn_w4b_bxa_tom 42 44 46 60 186
+  result: 8 predictions held on every call that met their condition (24 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 48 50 67; beastsp_r6 1 2 21 28 29 31; scn_n_r11_ai18 52 71; scn_n_r11_ai3 1 2 20 21 23 28 29
+    31; scn_w4b_bxa_tom 42 44 46 60 186
   predictions:
   - when: BattleObject(r5).Param3 == 0 and after(BattleObject(r5).Param3) == 0
     then: changed(BattleObject(r5).XCoord) and unchanged(BattleObject(r5).YCoord)
     round: 2
   - when: after(BattleObject(r5).Param3) == BattleObject(r5).Param3 and changed(BattleObject(r5).YCoord)
-    then: unchanged(BattleObject(r5).XCoord) and 0x40000 <= abs(signed(after(BattleObject(r5).YCoord),
-      32)) <= 0x340000
+    then: unchanged(BattleObject(r5).XCoord) and 0x40000 <= abs(signed(after(BattleObject(r5).YCoord), 32)) <= 0x340000
     round: 2
   - when: after(BattleObject(r5).Param3) == BattleObject(r5).Param3 and BattleObject(r5).Param3 != 0
     then: changed(BattleObject(r5).XCoord) != changed(BattleObject(r5).YCoord)
@@ -89,12 +86,12 @@ coverage:
 open_questions:
 - What sub_80CA510 does on collision (probably the hit/impact step)
 - Which enemy/attack in the beastsp route uses this (Param2 range 0..2 selects travel span)
-- The state machine, table values (0xFF9C0000/0xFFC40000/0xFFEC0000 left; 0x640000/0x3C0000/0x140000 right),
-  Y caps (0x40000/0x340000), Alliance^1 flip in phase 2, and collision-end handling all match the asm.
-  However the proposal states phase-0→1 transition 'snaps panel coords from pixels'; at loc_80CA494 the
-  code calls object_setCoordinatesFromPanels (pixels FROM panels), the reverse. Normal per-frame movement
-  at loc_80CA49A does call object_setPanelsFromCoordinates (panels FROM pixels), so the proposal conflates
-  the two sync directions. The name and summary are accurate; only the phase-transition detail needs correction.
+- The state machine, table values (0xFF9C0000/0xFFC40000/0xFFEC0000 left; 0x640000/0x3C0000/0x140000 right), Y caps
+  (0x40000/0x340000), Alliance^1 flip in phase 2, and collision-end handling all match the asm. However the proposal
+  states phase-0→1 transition 'snaps panel coords from pixels'; at loc_80CA494 the code calls object_setCoordinatesFromPanels
+  (pixels FROM panels), the reverse. Normal per-frame movement at loc_80CA49A does call object_setPanelsFromCoordinates
+  (panels FROM pixels), so the proposal conflates the two sync directions. The name and summary are accurate; only
+  the phase-transition detail needs correction.
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -107,11 +104,15 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state machine that drives a battle object through X-charge (phase 0, horizontal
-    limit by Param2 table), Y-sweep (phase 1, capped at 0x40000/0x340000), and X-return (phase 2, flipped
-    via Alliance^1), snapping pixel coords from panels on phase transitions and panels from pixels otherwise.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state machine that drives a battle object through X-charge (phase 0, horizontal limit by Param2
+    table), Y-sweep (phase 1, capped at 0x40000/0x340000), and X-return (phase 2, flipped via Alliance^1), snapping
+    pixel coords from panels on phase transitions and panels from pixels otherwise.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CA408

@@ -3,57 +3,53 @@ address: '0x080F5028'
 kind: function
 status: confirmed
 summary: AI attack step that, on first call, reserves a target panel, sets CurAnim=4 and a flag with object_setFlag1,
-  calls sub_80F57DE, and arms StepTimer=3; on later calls it decrements StepTimer and stores HitElement=4
-  when it reaches 0.
+  calls sub_80F57DE, and arms StepTimer=3; on later calls it decrements StepTimer and stores HitElement=4 when it
+  reaches 0.
 interface: (r0-r3 scratch; r5 = battle object ptr, r7 = oAIAttackVars block) -> r0 = undefined; sets HasMoved/StepTimer/HitElement
   in the AI vars
-details: 'On the first invocation (AttackElement == 0) it marks the attack started by storing element
-  4, checks object_canMove, then indexes byte_80F5090 by alliance*8 to get a two-word callback pointer
-  and calls it with the target object ptr and the panel-choose callback from oAIAttackVars_PanelChooseCallback.
-  If the callback returns nonzero x/y panel coords (r0/r1), they are stored to oBattleObject_FuturePanelX/Y,
-  object_reservePanel claims the panel, OBJECT_FLAGS_CANNOT_SLIDE is set on the object, the anim is set
-  to 4, HasMoved=1, sub_80F57DE is called (probably to start the movement/effect), and StepTimer is set
-  to 3. On subsequent frames it just decrements StepTimer, and when it reaches 0 sets oAIAttackVars_HitElement
-  = 4 to apply the element on hit. If the object couldn''t move or no panel was chosen, HasMoved=0 and
-  object_exitAttackState aborts the attack.
+details: 'On the first invocation (AttackElement == 0) it marks the attack started by storing element 4, checks
+  object_canMove, then indexes byte_80F5090 by alliance*8 to get a two-word callback pointer and calls it with the
+  target object ptr and the panel-choose callback from oAIAttackVars_PanelChooseCallback. If the callback returns
+  nonzero x/y panel coords (r0/r1), they are stored to oBattleObject_FuturePanelX/Y, object_reservePanel claims
+  the panel, OBJECT_FLAGS_CANNOT_SLIDE is set on the object, the anim is set to 4, HasMoved=1, sub_80F57DE is called
+  (probably to start the movement/effect), and StepTimer is set to 3. On subsequent frames it just decrements StepTimer,
+  and when it reaches 0 sets oAIAttackVars_HitElement = 4 to apply the element on hit. If the object couldn''t move
+  or no panel was chosen, HasMoved=0 and object_exitAttackState aborts the attack.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: CANNOT_SLIDE (which flag is
-  set).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: CANNOT_SLIDE (which flag is set).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: byte_80F5090 is a table of function pointers indexed by Alliance<<3, called via 'mov lr,pc;
-    bx r1' with TargetObjectPtr and PanelChooseCallback; returned r0/r1 are stored straight into oBattleObject_FuturePanelX/Y
-    and passed to object_reservePanel; OBJECT_FLAGS_CANNOT_SLIDE via object_setFlag1 and anim 4 indicate
-    the object commits to a leap/lunge; StepTimer=3 then per-frame decrement ending in HitElement=4 is
-    the standard AI-attack windup→hit pattern; failure paths call object_exitAttackState after clearing
-    HasMoved
+  detail: byte_80F5090 is a table of function pointers indexed by Alliance<<3, called via 'mov lr,pc; bx r1' with
+    TargetObjectPtr and PanelChooseCallback; returned r0/r1 are stored straight into oBattleObject_FuturePanelX/Y
+    and passed to object_reservePanel; OBJECT_FLAGS_CANNOT_SLIDE via object_setFlag1 and anim 4 indicate the object
+    commits to a leap/lunge; StepTimer=3 then per-frame decrement ending in HitElement=4 is the standard AI-attack
+    windup→hit pattern; failure paths call object_exitAttackState after clearing HasMoved
   refs:
   - bn6f/asm/asm31.s:130038
   - 0x0800E5E2 object_canMove
   - 0x0801BB1C object_reservePanel
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x080F5028
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The function does match the proposal''s described logic — see AttackElement init at 0x080F5034,
-    panel-choose callback dispatch at 0x080F504A, reservePanel/anim=4/HasMoved=1/sub_80F57DE/StepTimer=3
-    at 0x080F5056-0x080F5070, and StepTimer countdown + HitElement=4 at 0x080F5072-0x080F507C. However
-    it is not specifically a leap; the ASCII pointer table byte_80F5090 (e.g. ''0x88,0x0F'' = 0x080F8810)
-    holds two-word callback structs per alliance, and CurAnim=4 alone doesn''t confirm ''leap''. The ''Step''
-    prefix in the proposed name conflates with the StepTimer counter, so ''ai_panelStep'' better fits
-    the actual behavior.; run wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The function
+    does match the proposal''s described logic — see AttackElement init at 0x080F5034, panel-choose callback dispatch
+    at 0x080F504A, reservePanel/anim=4/HasMoved=1/sub_80F57DE/StepTimer=3 at 0x080F5056-0x080F5070, and StepTimer
+    countdown + HitElement=4 at 0x080F5072-0x080F507C. However it is not specifically a leap; the ASCII pointer
+    table byte_80F5090 (e.g. ''0x88,0x0F'' = 0x080F8810) holds two-word callback structs per alliance, and CurAnim=4
+    alone doesn''t confirm ''leap''. The ''Step'' prefix in the proposed name conflates with the StepTimer counter,
+    so ''ai_panelStep'' better fits the actual behavior.; run wf investigate investigate-20261018-155607; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_panelStep
-  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_n_r11_ai3 1 2 3 4 5 8
   predictions:
   - when: calls(sub_80F57DE) >= 1
@@ -82,12 +78,12 @@ coverage:
 open_questions:
 - what attack/element id 4 represents here and what sub_80F57DE does (likely the actual move/effect starter)
 - which entities use this and what the alliance-indexed callbacks at byte_80F5090 choose
-- The function does match the proposal's described logic — see AttackElement init at 0x080F5034, panel-choose
-  callback dispatch at 0x080F504A, reservePanel/anim=4/HasMoved=1/sub_80F57DE/StepTimer=3 at 0x080F5056-0x080F5070,
-  and StepTimer countdown + HitElement=4 at 0x080F5072-0x080F507C. However it is not specifically a leap;
-  the ASCII pointer table byte_80F5090 (e.g. '0x88,0x0F' = 0x080F8810) holds two-word callback structs
-  per alliance, and CurAnim=4 alone doesn't confirm 'leap'. The 'Step' prefix in the proposed name conflates
-  with the StepTimer counter, so 'ai_panelStep' better fits the actual behavior.
+- The function does match the proposal's described logic — see AttackElement init at 0x080F5034, panel-choose callback
+  dispatch at 0x080F504A, reservePanel/anim=4/HasMoved=1/sub_80F57DE/StepTimer=3 at 0x080F5056-0x080F5070, and StepTimer
+  countdown + HitElement=4 at 0x080F5072-0x080F507C. However it is not specifically a leap; the ASCII pointer table
+  byte_80F5090 (e.g. '0x88,0x0F' = 0x080F8810) holds two-word callback structs per alliance, and CurAnim=4 alone
+  doesn't confirm 'leap'. The 'Step' prefix in the proposed name conflates with the StepTimer counter, so 'ai_panelStep'
+  better fits the actual behavior.
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -100,12 +96,16 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step that, on first call, picks a target panel via an alliance-indexed callback
-    (from byte_80F5090), reserves it, sets CurAnim=4 and CANNOT_SLIDE, calls sub_80F57DE, and arms StepTimer=3;
-    on later calls decrements StepTimer and stores HitElement=4 when it reaches 0.; taken out as wrong
-    against the assembly: via an alliance-indexed callback (from byte_80F5090)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step that, on first call, picks a target panel via an alliance-indexed callback (from byte_80F5090),
+    reserves it, sets CurAnim=4 and CANNOT_SLIDE, calls sub_80F57DE, and arms StepTimer=3; on later calls decrements
+    StepTimer and stores HitElement=4 when it reaches 0.; taken out as wrong against the assembly: via an alliance-indexed
+    callback (from byte_80F5090)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F5028

@@ -2,26 +2,24 @@ name: battle_spawnExtraVarsObject
 address: '0x080E11E0'
 kind: function
 status: confirmed
-summary: Spawns a battle object via object_spawnType4 with kind 0xA, then stores r7 into its ExtraVars
-  field and sets header flag bits 0x04|0x10 on it.
-interface: (r5 = spawn kind 0xA constant?, r7 = value for oBattleObject_ExtraVars) -> r0 = spawned battle
-  object pointer (or untouched on failure); flags set by callee's return test
-details: Calls object_spawnType4 with r0 = 0xA to create a battle object; on success it writes r7 into
-  the new object's oBattleObject_ExtraVars word and ORs 0x14 (bits 2 and 4) into oObjectHeader_Flags.
-  The beq after the call skips both stores when the spawn fails, so the callee's return/flags signal success.
-  The disassembly shows mov r0, r5 reading r5 that was never written in this listing (push/pop pair also
-  looks off), so the register setup likely comes from the caller or the listing is imperfect. Called from
-  battle_objectCountdownAndDestroy, suggesting it spawns a helper/effect object tied to a dying object,
-  carrying a pointer-like value in ExtraVars.
+summary: Spawns a battle object via object_spawnType4 with kind 0xA, then stores r7 into its ExtraVars field and
+  sets header flag bits 0x04|0x10 on it.
+interface: (r5 = spawn kind 0xA constant?, r7 = value for oBattleObject_ExtraVars) -> r0 = spawned battle object
+  pointer (or untouched on failure); flags set by callee's return test
+details: Calls object_spawnType4 with r0 = 0xA to create a battle object; on success it writes r7 into the new object's
+  oBattleObject_ExtraVars word and ORs 0x14 (bits 2 and 4) into oObjectHeader_Flags. The beq after the call skips
+  both stores when the spawn fails, so the callee's return/flags signal success. The disassembly shows mov r0, r5
+  reading r5 that was never written in this listing (push/pop pair also looks off), so the register setup likely
+  comes from the caller or the listing is imperfect. Called from battle_objectCountdownAndDestroy, suggesting it
+  spawns a helper/effect object tied to a dying object, carrying a pointer-like value in ExtraVars.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_spawnType4 with mov r0, #0xa shows it creates a battle object of the callee''s type
-    with parameter 0xA; str r7, [r0,#oBattleObject_ExtraVars] stores the caller-supplied r7 into the new
-    object''s extra-vars field; ldrb/orr #0x14/strb on oObjectHeader_Flags sets flag bits 0x04 and 0x10
-    on the spawned object; beq locret skips the field writes, so the spawn routine''s success status gates
-    them; caller battle_objectCountdownAndDestroy invokes it during object lifetime expiry, implying a
-    destroy-related spawn'
+  detail: 'bl object_spawnType4 with mov r0, #0xa shows it creates a battle object of the callee''s type with parameter
+    0xA; str r7, [r0,#oBattleObject_ExtraVars] stores the caller-supplied r7 into the new object''s extra-vars field;
+    ldrb/orr #0x14/strb on oObjectHeader_Flags sets flag bits 0x04 and 0x10 on the spawned object; beq locret skips
+    the field writes, so the spawn routine''s success status gates them; caller battle_objectCountdownAndDestroy
+    invokes it during object lifetime expiry, implying a destroy-related spawn'
   refs:
   - bn6f/asm/asm31.s:88251
   - 0x080D9C54 battle_objectCountdownAndDestroy
@@ -29,17 +27,17 @@ evidence:
   - 0x080152C8 sub_80152C8
   - 0x080033AC object_spawnType4
   reproduce: python3 tools/asmcat.py 0x080E11E0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnExtraVarsObject
-  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c111 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122
     1
   predictions:
@@ -59,12 +57,10 @@ coverage:
 - battlesweep
 - beastsp
 open_questions:
-- Exact meaning of the 0xA argument to object_spawnType4 (object variant/id) and what the 0x14 flag bits
-  do at runtime
-- What the r7 value stored in ExtraVars points to or encodes; callers sub_8015040/sub_80152C8 etc. are
-  unnamed
-- The mov r0, r5 / push-pop {r5,r7} sequence looks like a listing artifact; verifying the true register
-  usage needs the raw bytes
+- Exact meaning of the 0xA argument to object_spawnType4 (object variant/id) and what the 0x14 flag bits do at runtime
+- What the r7 value stored in ExtraVars points to or encodes; callers sub_8015040/sub_80152C8 etc. are unnamed
+- The mov r0, r5 / push-pop {r5,r7} sequence looks like a listing artifact; verifying the true register usage needs
+  the raw bytes
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -80,5 +76,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E11E0

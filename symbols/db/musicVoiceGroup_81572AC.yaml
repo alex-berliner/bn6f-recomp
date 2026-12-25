@@ -1,0 +1,60 @@
+name: musicVoiceGroup_81572AC
+address: '0x081572AC'
+kind: data
+status: probable
+summary: 'Proposed name: musicVoiceGroup_81572AC. m4a voice group of song 0xCC: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: A record in the same list, with the same layout as
+  the other 0xC records.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D lists it between byte_8157294 and dword_81572B8. dword_81B9340 wraps it with the
+    same 0x800001 header and neighbour pattern.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_81572AC|spriteListRecord_81572AC' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9340; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record starts with 0xC and 0x3C and ends with 0xF, matching byte_8157270.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_81572AC|spriteListRecord_81572AC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_81572AC:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_81572B8:: / .word 0x3C08 / .word byte_8172460'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B9344 in musicSongHeader_81B9340. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_81572AC
+  result: explained by the music walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_81572AC -> musicVoiceGroup_81572AC
+  where: bn6f aabd5bb8
+  tool: tools/rename_symbol.py
+open_questions:
+- What game data this list describes, since the context does not show the consuming code.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_81572AC

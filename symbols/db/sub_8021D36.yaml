@@ -2,9 +2,8 @@ name: sub_8021D36
 address: '0x08021D36'
 kind: function
 status: confirmed
-summary: 'Proposed name: initRamBuffers_8021D36. Zero-fills 0x40 bytes at 0x2000AF0, then copies 8 bytes
-  from TextScriptJap8021D88 to 0x2001184 and 0x200119C, and 8 bytes from byte_8021D8A to 0x20007D6 and
-  0x200083A.'
+summary: 'Proposed name: initRamBuffers_8021D36. Zero-fills 0x40 bytes at 0x2000AF0, then copies 8 bytes from TextScriptJap8021D88
+  to 0x2001184 and 0x200119C, and 8 bytes from byte_8021D8A to 0x20007D6 and 0x200083A.'
 interface: void sub_8021D36(void) // clobbers r0,r1,r2,lr; preserves r3; no inputs/outputs
 details: 'Clears a 0x40-byte region at unk_2000AF0 via ZeroFillByHalfword, then copies four 8-word (=32-byte)
 
@@ -17,15 +16,13 @@ details: 'Clears a 0x40-byte region at unk_2000AF0 via ZeroFillByHalfword, then 
   used by the dialogue system (spacing between the slots matches the small template sizes).
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
-  Earlier reading by a model, judged not quite right: Initialize the chat/text-script buffers in WRAM
-  by zeroing one region and copying four small template tables into it.
+  Earlier reading by a model, judged not quite right: Initialize the chat/text-script buffers in WRAM by zeroing
+  one region and copying four small template tables into it.
 
-  Earlier reading by a model, judged not quite right: Zeroes 0x40 bytes at 0x2000AF0, then copies 8 bytes
-  from TextScriptJap8021D88 to both 0x2001184 and 0x200119C, and 8 bytes from byte_8021D8A to both 0x20007D6
-  and 0x200083A.'
+  Earlier reading by a model, judged not quite right: Zeroes 0x40 bytes at 0x2000AF0, then copies 8 bytes from TextScriptJap8021D88
+  to both 0x2001184 and 0x200119C, and 8 bytes from byte_8021D8A to both 0x20007D6 and 0x200083A.'
 evidence:
 - method: readable-c
   date: '2026-10-11'
@@ -33,16 +30,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm02.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file
-    inbox_farm_old_2.c sub_8021D36
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file inbox_farm_old_2.c
+    sub_8021D36
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8021D36
 
     ./wf verify --function sub_8021D36 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261011-003240-verify-3)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261011-003240-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -59,68 +56,67 @@ evidence:
   result: 16/16 routes identical (verify run convert-20261011-003240-verify-3)
 - method: coverage
   date: '2026-10-11'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, fuzz, menus2, menus3, story1, story2,
-    story3, story4, story5, story6, story7, story8, story9, wander.'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, fuzz, menus2, menus3, story1, story2, story3, story4,
+    story5, story6, story7, story8, story9, wander.'
   reproduce: grep -l '^08021d36 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: initNewGameData_8004DF0 resets save-dependent state for a new save, which fits a one-time setup
-    of the text buffers.
+  detail: initNewGameData_8004DF0 resets save-dependent state for a new save, which fits a one-time setup of the
+    text buffers.
   refs:
   - cport/src/game/asm02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8021D36|chatbox_initTextScriptBuffers_8021D36'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8021D36|chatbox_initTextScriptBuffers_8021D36' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm02.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It zeroes a 0x40-byte region at unk_2000AF0 with ZeroFillByHalfword, then makes four CopyWords
-    calls that copy 8-word templates into WRAM slots 0x2001184, 0x200119C, 0x20007D6 and 0x200083A.
+  detail: It zeroes a 0x40-byte region at unk_2000AF0 with ZeroFillByHalfword, then makes four CopyWords calls that
+    copy 8-word templates into WRAM slots 0x2001184, 0x200119C, 0x20007D6 and 0x200083A.
   refs:
   - cport/src/game/asm02.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ZeroFillByHalfword is called with r0=unk_2000AF0 and r1=0x40. CopyWords is called four times
-    with r2=8. Its description says it takes a byte count, so each copy is 8 bytes, not 8 words. The only
-    listed caller is initNewGameData_8004DF0.
+  detail: ZeroFillByHalfword is called with r0=unk_2000AF0 and r1=0x40. CopyWords is called four times with r2=8.
+    Its description says it takes a byte count, so each copy is 8 bytes, not 8 words. The only listed caller is
+    initNewGameData_8004DF0.
   refs:
   - cport/src/game/asm02.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 = unk_2000AF0 and r1 = 0x40 go to ZeroFillByHalfword. Each of the four CopyWords calls sets
-    r2 = 8, and CopyWords takes a byte count. The source and destination pairs come from the literal loads
-    before each call. The only listed caller is initNewGameData_8004DF0, which resets save-dependent state
-    for a new save.
+  detail: r0 = unk_2000AF0 and r1 = 0x40 go to ZeroFillByHalfword. Each of the four CopyWords calls sets r2 = 8,
+    and CopyWords takes a byte count. The source and destination pairs come from the literal loads before each call.
+    The only listed caller is initNewGameData_8004DF0, which resets save-dependent state for a new save.
   refs:
   - cport/src/game/asm02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly shows one ZeroFillByHalfword call with r1=0x40 and four CopyWords calls with r2=8,
-    using these sources and destinations.
+  detail: The assembly shows one ZeroFillByHalfword call with r1=0x40 and four CopyWords calls with r2=8, using
+    these sources and destinations.
   refs:
   - cport/src/game/asm02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8021D36' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm02.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: CopyWords takes a byte count, so each copy is 8 bytes. The older details text and the C comment
-    saying 8 words (32 bytes) are wrong.
+  detail: CopyWords takes a byte count, so each copy is 8 bytes. The older details text and the C comment saying
+    8 words (32 bytes) are wrong.
   refs:
   - cport/src/game/asm02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller initNewGameData_8004DF0 resets state for a new save, which fits an initialisation
-    role. The context does not show what the buffers hold.
+  detail: The caller initNewGameData_8004DF0 resets state for a new save, which fits an initialisation role. The
+    context does not show what the buffers hold.
   refs:
   - cport/src/game/asm02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8021D36
-  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; title_mash_a 1
   predictions:
   - when: '1'
@@ -132,17 +128,16 @@ evidence:
       2, 8)
     round: 2
   - when: '1'
-    then: any_arg(CopyWords, 1, 0x200119C) and after(u32(0x200119C)) == u32(TextScriptJap8021D88) and
-      after(u32(0x20011A0)) == u32(TextScriptJap8021D88 + 4)
+    then: any_arg(CopyWords, 1, 0x200119C) and after(u32(0x200119C)) == u32(TextScriptJap8021D88) and after(u32(0x20011A0))
+      == u32(TextScriptJap8021D88 + 4)
     round: 2
   - when: '1'
-    then: after(u32(0x20007D6 + 2)) == u32(byte_8021D8A + 2) and after(u16(0x20007D6)) == u16(byte_8021D8A)
-      and after(u16(0x20007DC)) == u16(byte_8021D8A + 6)
+    then: after(u32(0x20007D6 + 2)) == u32(byte_8021D8A + 2) and after(u16(0x20007D6)) == u16(byte_8021D8A) and
+      after(u16(0x20007DC)) == u16(byte_8021D8A + 6)
     round: 2
   - when: '1'
-    then: after(u16(0x200083A)) == u16(byte_8021D8A) and after(u16(0x200083C)) == u16(byte_8021D8A + 2)
-      and after(u16(0x200083E)) == u16(byte_8021D8A + 4) and after(u16(0x2000840)) == u16(byte_8021D8A
-      + 6)
+    then: after(u16(0x200083A)) == u16(byte_8021D8A) and after(u16(0x200083C)) == u16(byte_8021D8A + 2) and after(u16(0x200083E))
+      == u16(byte_8021D8A + 4) and after(u16(0x2000840)) == u16(byte_8021D8A + 6)
     round: 2
 changes:
 - date: '2026-10-11'
@@ -177,6 +172,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm02.c
 coverage:
 - battle
@@ -197,8 +196,8 @@ coverage:
 - story9
 - wander
 open_questions:
-- The context does not show what the five RAM areas hold. byte_8021D8A, 0x20007D6 and 0x200083A are not
-  word aligned, so the addresses a word copy really reads and writes depend on CopyWords and the BIOS.
+- The context does not show what the five RAM areas hold. byte_8021D8A, 0x20007D6 and 0x200083A are not word aligned,
+  so the addresses a word copy really reads and writes depend on CopyWords and the BIOS.
 sources:
 - tools/wf run convert-20261011-003240
 - recomp 9b76b4c
@@ -213,8 +212,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:32133fa1db1cc991

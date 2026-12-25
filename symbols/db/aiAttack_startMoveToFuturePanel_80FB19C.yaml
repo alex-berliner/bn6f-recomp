@@ -2,37 +2,36 @@ name: aiAttack_startMoveToFuturePanel_80FB19C
 address: '0x080FB19C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_startMoveToFuturePanel_80FB19C. A two-phase AI attack step. On the first
-  call it starts the move to the future panel: it sets AttackElement to 4, sets the animation to 3, copies
-  the future panel coordinates into the current panel, removes the panel reservation, updates coordinates
-  and collision, clears flag 0x40, sets another flag, and arms a 10-tick step timer. On later calls it
-  counts the timer down and, when it expires, sets HitElement to 8.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the currently-moving
-  flag (which flag); to advance to the wait step.
+summary: 'Proposed name: aiAttack_startMoveToFuturePanel_80FB19C. A two-phase AI attack step. On the first call
+  it starts the move to the future panel: it sets AttackElement to 4, sets the animation to 3, copies the future
+  panel coordinates into the current panel, removes the panel reservation, updates coordinates and collision, clears
+  flag 0x40, sets another flag, and arms a 10-tick step timer. On later calls it counts the timer down and, when
+  it expires, sets HitElement to 8.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the currently-moving flag
+  (which flag); to advance to the wait step.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function copies oBattleObject_FuturePanelX/Y into PanelX/Y, calls object_removePanelReserve
-    and object_setCoordinatesFromPanels, and sets the CURRENTLY_MOVING flag. Together these move the object
-    from its old panel to its future panel.
+  detail: The function copies oBattleObject_FuturePanelX/Y into PanelX/Y, calls object_removePanelReserve and object_setCoordinatesFromPanels,
+    and sets the CURRENTLY_MOVING flag. Together these move the object from its old panel to its future panel.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is nonzero, the function counts down StepTimer and then sets HitElement to
-    8, so the step is a timed phase that hands off to the next attack step.
+  detail: When AttackElement is nonzero, the function counts down StepTimer and then sets HitElement to 8, so the
+    step is a timed phase that hands off to the next attack step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_80FB114, and it refers to this function, so the context does not
-    show more than that about where it fits in the sequence.
+  detail: The only listed caller is sub_80FB114, and it refers to this function, so the context does not show more
+    than that about where it fits in the sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB19C|aiAttack_startMoveToFuturePanel_80FB19C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is zero, the code sets it to 4, sets CurAnim to 3, copies FuturePanelX and
-    FuturePanelY into PanelX and PanelY, then calls object_removePanelReserve, object_setCoordinatesFromPanels
-    and object_updateCollisionPanels. This matches the summary's move steps.
+  detail: When AttackElement is zero, the code sets it to 4, sets CurAnim to 3, copies FuturePanelX and FuturePanelY
+    into PanelX and PanelY, then calls object_removePanelReserve, object_setCoordinatesFromPanels and object_updateCollisionPanels.
+    This matches the summary's move steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB19C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -41,20 +40,20 @@ evidence:
     and stores 10 into StepTimer, which matches the moving flag and short timer in the summary.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is nonzero, the code decrements StepTimer and, once it is no longer positive,
-    writes 8 to HitElement. This is the advance step, which sub_80FB114 then dispatches to ai_attackStepWaitByDuration.
+  detail: When AttackElement is nonzero, the code decrements StepTimer and, once it is no longer positive, writes
+    8 to HitElement. This is the advance step, which sub_80FB114 then dispatches to ai_attackStepWaitByDuration.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The release of the reservation happens after the panel copy, so the summary's order is slightly
-    loose, but the summary's overall description still holds.
+  detail: The release of the reservation happens after the panel copy, so the summary's order is slightly loose,
+    but the summary's overall description still holds.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_startMoveToFuturePanel_80FB19C
-  result: 10 predictions held on every call that met their condition (6 different calls from 1 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 10 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2b 1 2 3 11 12 22
   predictions:
   - when: calls(object_removePanelReserve) == 1
@@ -64,8 +63,8 @@ evidence:
     then: after(BattleObject(r5).CurAnim) == 3
     round: 1
   - when: calls(object_removePanelReserve) == 1
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY
     round: 1
   - when: calls(object_removePanelReserve) == 1
     then: calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels) == 1
@@ -90,8 +89,8 @@ evidence:
       & arg(object_setFlag1, 0) == arg(object_setFlag1, 0)
     round: 1
 open_questions:
-- The exact meaning of HitElement value 8 and the caller sub_80FB114 are not in the context, so the step
-  ordering is inferred from the code alone.
+- The exact meaning of HitElement value 8 and the caller sub_80FB114 are not in the context, so the step ordering
+  is inferred from the code alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -113,14 +112,17 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_startMoveToFuturePanel_80FB19C. A two-phase AI attack step. On
-    the first call it starts the move to the future panel: it sets AttackElement to 4, sets the animation
-    to 3, copies the future panel coordinates into the current panel, removes the panel reservation, updates
-    coordinates and collision, clears flag 0x40, sets the currently-moving flag, and arms a 10-tick step
-    timer. On later calls it counts the timer down and, when it expires, sets HitElement to 8 to advance
-    to the wait step.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_startMoveToFuturePanel_80FB19C. A two-phase AI attack step. On the first call it
+    starts the move to the future panel: it sets AttackElement to 4, sets the animation to 3, copies the future
+    panel coordinates into the current panel, removes the panel reservation, updates coordinates and collision,
+    clears flag 0x40, sets the currently-moving flag, and arms a 10-tick step timer. On later calls it counts the
+    timer down and, when it expires, sets HitElement to 8 to advance to the wait step.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FB19C

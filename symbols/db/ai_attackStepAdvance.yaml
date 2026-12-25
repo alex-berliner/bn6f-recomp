@@ -2,43 +2,43 @@ name: ai_attackStepAdvance
 address: '0x080FA144'
 kind: function
 status: confirmed
-summary: 'Enemy AI attack state step: initiates a lunge onto the reserved target panel, then counts down
-  a short timer before handing off to the next attack phase.'
-interface: (r5 = battle object, r7 = oAIAttackVars) -> void; sets AttackElement/StepTimer/HitElement in
-  r7 block, mutates object panel/flags
-details: 'Runs as a per-frame AI attack step. On entry with oAIAttackVars_AttackElement == 0 it starts
-  the move: sets AttackElement = 4, switches the object to anim 3, commits FuturePanelX/Y into PanelX/Y,
-  releases the reserved panel via object_removePanelReserve, recomputes pixel coordinates from panels,
-  syncs the collision record with facing (object_updateCollisionPanels), clears collision flag 0x40, and
-  sets the ''currently moving'' bit (1 << OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT) in ObjectFlags1, plus StepTimer
-  = 9. On later frames (AttackElement nonzero) it simply decrements StepTimer each frame; when it reaches
-  0 it writes HitElement = 8, signaling the attack state machine to advance to its next phase.'
+summary: 'Enemy AI attack state step: initiates a lunge onto the reserved target panel, then counts down a short
+  timer before handing off to the next attack phase.'
+interface: (r5 = battle object, r7 = oAIAttackVars) -> void; sets AttackElement/StepTimer/HitElement in r7 block,
+  mutates object panel/flags
+details: 'Runs as a per-frame AI attack step. On entry with oAIAttackVars_AttackElement == 0 it starts the move:
+  sets AttackElement = 4, switches the object to anim 3, commits FuturePanelX/Y into PanelX/Y, releases the reserved
+  panel via object_removePanelReserve, recomputes pixel coordinates from panels, syncs the collision record with
+  facing (object_updateCollisionPanels), clears collision flag 0x40, and sets the ''currently moving'' bit (1 <<
+  OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT) in ObjectFlags1, plus StepTimer = 9. On later frames (AttackElement nonzero)
+  it simply decrements StepTimer each frame; when it reaches 0 it writes HitElement = 8, signaling the attack state
+  machine to advance to its next phase.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne splits first-run init from per-frame countdown
-    (loc_80FA17C); init path copies FuturePanelX/Y to PanelX/Y then calls object_removePanelReserve, object_setCoordinatesFromPanels,
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne splits first-run init from per-frame countdown (loc_80FA17C);
+    init path copies FuturePanelX/Y to PanelX/Y then calls object_removePanelReserve, object_setCoordinatesFromPanels,
     object_updateCollisionPanels — a panel-commit move; object_setFlag1 with 1<<OBJECT_FLAGS_CURRENTLY_MOVING_1_BIT
-    and object_clearFlag 0x40 mark the object as in-motion; tail decrements oAIAttackVars_StepTimer and
-    writes oAIAttackVars_HitElement = 8 on expiry, a phase-advance signal; recorded routes battlesweep/chips
-    match an enemy AI attack routine; callee set is entirely battle-object/AI helpers
+    and object_clearFlag 0x40 mark the object as in-motion; tail decrements oAIAttackVars_StepTimer and writes oAIAttackVars_HitElement
+    = 8 on expiry, a phase-advance signal; recorded routes battlesweep/chips match an enemy AI attack routine; callee
+    set is entirely battle-object/AI helpers
   refs:
   - bn6f/asm/asm31.s:140132
   - 0x0801A15C object_clearFlag
   - 0x0801BB46 object_removePanelReserve
   - 0x0800E29C object_setCoordinatesFromPanels
   reproduce: python3 tools/asmcat.py 0x080FA144
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepAdvance
-  result: 8 predictions held on every call that met their condition (11 different calls from 2 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 8 predictions held on every call that met their condition (11 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2b 1 2 3 10 11; scn_battles1_virus 1 2 3 10 11 20
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -58,8 +58,7 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == AIAttackVars(r7).HitElement + 4
     round: 2
   - when: changed(AIAttackVars(r7).HitElement)
-    then: signed(after(AIAttackVars(r7).StepTimer), 16) <= 0 and after(AIAttackVars(r7).AttackElement)
-      == 0
+    then: signed(after(AIAttackVars(r7).StepTimer), 16) <= 0 and after(AIAttackVars(r7).AttackElement) == 0
     round: 2
   - when: '1'
     then: BattleObject(r5).Alliance == 1
@@ -89,5 +88,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FA144

@@ -2,56 +2,55 @@ name: aiAttack_tickWaitTimerStep_8103754
 address: '0x08103754'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickWaitTimerStep_8103754. A timed wait step: on first call it sets
-  AttackElement to 4 and loads StepTimer from TimerOrCycles. Each later call counts StepTimer down, and
-  when it reaches zero or below it writes 0x1C to HitElement and clears AttackElement.'
+summary: 'Proposed name: aiAttack_tickWaitTimerStep_8103754. A timed wait step: on first call it sets AttackElement
+  to 4 and loads StepTimer from TimerOrCycles. Each later call counts StepTimer down, and when it reaches zero or
+  below it writes 0x1C to HitElement and clears AttackElement.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call the AttackElement byte is 0, so the code sets it to 4 and copies TimerOrCycles
-    into StepTimer. On later calls it decrements StepTimer and, when the result is not positive, writes
-    0x1c to HitElement.
+  detail: On the first call the AttackElement byte is 0, so the code sets it to 4 and copies TimerOrCycles into
+    StepTimer. On later calls it decrements StepTimer and, when the result is not positive, writes 0x1c to HitElement.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_810359E, the same function that calls sub_81036F0, so this is
-    likely one of several timed steps in one attack script.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103754|aiAttack_tickWaitTimerStep_8103754'
-    bn6f | grep -v '// symdb:'
+  detail: The only listed caller is sub_810359E, the same function that calls sub_81036F0, so this is likely one
+    of several timed steps in one attack script.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103754|aiAttack_tickWaitTimerStep_8103754' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C first-call branch sets AttackElement to 4 and copies TimerOrCycles into StepTimer. The
-    assembly loads the byte at TimerOrCycles and stores it with strh into StepTimer, which matches.
+  detail: The C first-call branch sets AttackElement to 4 and copies TimerOrCycles into StepTimer. The assembly
+    loads the byte at TimerOrCycles and stores it with strh into StepTimer, which matches.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8103754' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The later-call branch decrements StepTimer and uses bgt to test whether it is still positive.
-    When it is not, the assembly stores 0x1C to HitElement, matching the C.
+  detail: The later-call branch decrements StepTimer and uses bgt to test whether it is still positive. When it
+    is not, the assembly stores 0x1C to HitElement, matching the C.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The same 0x1C value is written at the end of sub_81036F0, which suggests a shared hit-element
-    state, but this does not change the reading of this function.
+  detail: The same 0x1C value is written at the end of sub_81036F0, which suggests a shared hit-element state, but
+    this does not change the reading of this function.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only caller, sub_810359E, is the per-frame dispatcher for the attack step handlers, so this
-    step is consistent with a wait that the dispatcher runs each frame.
+  detail: The only caller, sub_810359E, is the per-frame dispatcher for the attack step handlers, so this step is
+    consistent with a wait that the dispatcher runs each frame.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_tickWaitTimerStep_8103754
-  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r5 1 2 3 27 28 54; beastsp_r6 1 2 3 27 28 54
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -99,5 +98,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8103754

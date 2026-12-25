@@ -2,12 +2,11 @@ name: navicust_clearPartListEntry_813BA48
 address: '0x0813BA48'
 kind: function
 status: confirmed
-summary: 'Proposed name: navicust_clearPartListEntry_813BA48. Clears one 8-byte entry, indexed by r0,
-  of the table at Toolkit.Unk2004190_Ptr: zeroes the halfword at +0 and the bytes at +3 to +6, leaving
-  +2 and +7 alone.'
+summary: 'Proposed name: navicust_clearPartListEntry_813BA48. Clears one 8-byte entry, indexed by r0, of the table
+  at Toolkit.Unk2004190_Ptr: zeroes the halfword at +0 and the bytes at +3 to +6, leaving +2 and +7 alone.'
 details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: navicust_clearPartListEntry_813BA48.
-  Clears one 8-byte entry of the toolkit''s part table: zeroes the halfword at +0 and the bytes at +3
-  to +6, leaving +1 and +2 alone.
+  Clears one 8-byte entry of the toolkit''s part table: zeroes the halfword at +0 and the bytes at +3 to +6, leaving
+  +1 and +2 alone.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: that the table is a part table.
@@ -16,59 +15,58 @@ details: 'The summary before the check on recorded calls (2026-12-24): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function scales its index argument by 8, adds it to the oToolkit_Unk2004190_Ptr base, then
-    writes zero to a halfword at +0 and to bytes at +3 through +6. This is a per-entry clear of a fixed-size
-    record.
+  detail: The function scales its index argument by 8, adds it to the oToolkit_Unk2004190_Ptr base, then writes
+    zero to a halfword at +0 and to bytes at +3 through +6. This is a per-entry clear of a fixed-size record.
 - method: caller-analysis
   date: '2026-12-11'
   detail: navicust_loadSelectedPartInfo rebuilds the parts list after reading a part cell, and submenu_updateScroll
-    rebuilds the chip/item list while refreshing the scroll window. Both are list-rebuild paths that would
-    need to clear stale entries first.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BA48|navicust_clearPartListEntry_813BA48'
-    bn6f | grep -v '// symdb:'
+    rebuilds the chip/item list while refreshing the scroll window. Both are list-rebuild paths that would need
+    to clear stale entries first.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BA48|navicust_clearPartListEntry_813BA48' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads the table pointer from the toolkit, multiplies the slot index by 8, adds
-    it to the table, then stores zero with strh at offset 0 and strb at offsets 3, 4, 5 and 6. The C matches
-    these offsets exactly.
+  detail: The assembly loads the table pointer from the toolkit, multiplies the slot index by 8, adds it to the
+    table, then stores zero with strh at offset 0 and strb at offsets 3, 4, 5 and 6. The C matches these offsets
+    exactly.
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813BA48' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm36.s, bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller navicust_loadSelectedPartInfo (probable) rebuilds the parts list right after looking
-    up a part, which fits clearing an entry before a rebuild.
+  detail: The caller navicust_loadSelectedPartInfo (probable) rebuilds the parts list right after looking up a part,
+    which fits clearing an entry before a rebuild.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller submenu_updateScroll (confirmed) rebuilds a chip and item list, so this routine may
-    also serve submenu lists. The name still fits the part list entries that the navicust callers use.
+  detail: The caller submenu_updateScroll (confirmed) rebuilds a chip and item list, so this routine may also serve
+    submenu lists. The name still fits the part list entries that the navicust callers use.
   refs:
   - cport/src/game/asm37_0.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_clearPartListEntry_813BA48
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1; beastsp_r8 1
   predictions:
   - when: '1'
     then: after(u16(Toolkit.Unk2004190_Ptr + r0 * 8)) == 0
     round: 2
   - when: '1'
-    then: after(u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 3)) == 0 and after(u8(Toolkit.Unk2004190_Ptr + r0
-      * 8 + 4)) == 0
+    then: after(u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 3)) == 0 and after(u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 4))
+      == 0
     round: 2
   - when: '1'
-    then: after(u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 5)) == 0 and after(u8(Toolkit.Unk2004190_Ptr + r0
-      * 8 + 6)) == 0
+    then: after(u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 5)) == 0 and after(u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 6))
+      == 0
     round: 2
   - when: '1'
     then: unchanged(u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 2), u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 7))
@@ -77,18 +75,16 @@ evidence:
     then: stores() <= 6
     round: 2
   - when: u16(Toolkit.Unk2004190_Ptr + r0 * 8) != 0
-    then: changed(u16(Toolkit.Unk2004190_Ptr + r0 * 8)) and after(u16(Toolkit.Unk2004190_Ptr + r0 * 8))
-      == 0
+    then: changed(u16(Toolkit.Unk2004190_Ptr + r0 * 8)) and after(u16(Toolkit.Unk2004190_Ptr + r0 * 8)) == 0
     round: 2
   - when: '1'
-    then: stores() == (u8(Toolkit.Unk2004190_Ptr + r0 * 8) != 0) + (u8(Toolkit.Unk2004190_Ptr + r0 * 8
-      + 1) != 0) + (u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 3) != 0) + (u8(Toolkit.Unk2004190_Ptr + r0 *
-      8 + 4) != 0) + (u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 5) != 0) + (u8(Toolkit.Unk2004190_Ptr + r0
-      * 8 + 6) != 0)
+    then: stores() == (u8(Toolkit.Unk2004190_Ptr + r0 * 8) != 0) + (u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 1) != 0)
+      + (u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 3) != 0) + (u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 4) != 0) + (u8(Toolkit.Unk2004190_Ptr
+      + r0 * 8 + 5) != 0) + (u8(Toolkit.Unk2004190_Ptr + r0 * 8 + 6) != 0)
     round: 2
 open_questions:
-- The exact meaning of each field in the 8-byte record is not known, and the index source inside the callers
-  is not confirmed.
+- The exact meaning of each field in the 8-byte record is not known, and the index source inside the callers is
+  not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -110,10 +106,14 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: navicust_clearPartListEntry_813BA48. Clears one 8-byte entry of the toolkit''s
-    part table: zeroes the halfword at +0 and the bytes at +3 to +6, leaving +1 and +2 alone.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: navicust_clearPartListEntry_813BA48. Clears one 8-byte entry of the toolkit''s part table:
+    zeroes the halfword at +0 and the bytes at +3 to +6, leaving +1 and +2 alone.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_813BA48

@@ -2,62 +2,61 @@ name: battle_drainPetNaviHp_808429C
 address: '0x0808429C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_drainPetNaviHp_808429C. Plays a sound effect and reduces the current PET
-  navi''s HP by 10 or 100.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the sound is the HP
-  drain sound; by 100 in one map group and by 10 elsewhere (which amount applies where); never going below
-  1 (clamp at low HP).
+summary: 'Proposed name: battle_drainPetNaviHp_808429C. Plays a sound effect and reduces the current PET navi''s
+  HP by 10 or 100.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the sound is the HP drain sound;
+  by 100 in one map group and by 10 elsewhere (which amount applies where); never going below 1 (clamp at low HP).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat21.c
   reproduce: git log -1 --format=%h -S'Next sub_808429C(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls PlaySoundEffect with 0x6B, reads the current and max HP of the equipped navi,
-    and picks a drain amount of 0x64 or 0x0A based on the game state byte at +4 being 0x85. It then sets
-    the new HP to 1 if the navi has that much HP or less, and otherwise subtracts the drain.
+  detail: The function calls PlaySoundEffect with 0x6B, reads the current and max HP of the equipped navi, and picks
+    a drain amount of 0x64 or 0x0A based on the game state byte at +4 being 0x85. It then sets the new HP to 1 if
+    the navi has that much HP or less, and otherwise subtracts the drain.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed caller CutsceneScriptNaviAffectedByMapAction_8083D04 refers to this routine, which
-    fits a navi being hurt by a map action during a cutscene.
+  detail: The listed caller CutsceneScriptNaviAffectedByMapAction_8083D04 refers to this routine, which fits a navi
+    being hurt by a map action during a cutscene.
   refs:
   - cport/src/game/dat21.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808429C|battle_drainPetNaviHp_808429C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808429C|battle_drainPetNaviHp_808429C' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_drainPetNaviHp_808429C
-  result: 3 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2; story6 1
   predictions:
   - when: '1'
     then: calls(PlaySoundEffect) == 1
     round: 1
   - when: u16(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x40) > 101
-    then: u16(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x40) - after(u16(Toolkit.NaviStatsPtr
-      + GameState.CurPETNavi * 0x64 + 0x40)) in [10, 100]
+    then: u16(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x40) - after(u16(Toolkit.NaviStatsPtr + GameState.CurPETNavi
+      * 0x64 + 0x40)) in [10, 100]
     round: 1
   - when: '1'
     then: after(u16(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x40)) >= 1
     round: 1
 readable_c: cport/src/game/dat21.c
 open_questions:
-- Whether the 0x85 map group check corresponds to a specific named map, and whether the cutscene caller
-  is the only user of this drain.
+- Whether the 0x85 map group check corresponds to a specific named map, and whether the cutscene caller is the only
+  user of this drain.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -70,10 +69,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_drainPetNaviHp_808429C. Plays the HP drain sound and reduces the
-    current PET navi''s HP, by 100 in one map group and by 10 elsewhere, never going below 1.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_drainPetNaviHp_808429C. Plays the HP drain sound and reduces the current PET navi''s
+    HP, by 100 in one map group and by 10 elsewhere, never going below 1.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_808429C

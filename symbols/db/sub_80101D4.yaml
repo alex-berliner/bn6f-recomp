@@ -2,31 +2,31 @@ name: sub_80101D4
 address: '0x080101D4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_object_setRelated2AnimByNaviStat2C_80101D4. If NaviStats byte 0x2C for
-  r5''s side is 0x0C, 0x12 to 0x16, or 0x18, writes the r0 argument to CurAnim of r5''s RelatedObject2
-  and sets its CurAnimCopy to 0xFF. Otherwise it does nothing.'
-details: 'Earlier reading by a model, judged not quite right: Looks up a navi stats byte for the object''s
-  alliance and, when it matches one of several listed values, sets the animation index on the related
-  object and clears its copy.'
+summary: 'Proposed name: battle_object_setRelated2AnimByNaviStat2C_80101D4. If NaviStats byte 0x2C for r5''s side
+  is 0x0C, 0x12 to 0x16, or 0x18, writes the r0 argument to CurAnim of r5''s RelatedObject2 and sets its CurAnimCopy
+  to 0xFF. Otherwise it does nothing.'
+details: 'Earlier reading by a model, judged not quite right: Looks up a navi stats byte for the object''s alliance
+  and, when it matches one of several listed values, sets the animation index on the related object and clears its
+  copy.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is the per-frame SnakeArm AI update, which uses this helper to drive the arm's
-    related object, so the function is a small animation-setting step for that object.
+  detail: The only caller is the per-frame SnakeArm AI update, which uses this helper to drive the arm's related
+    object, so the function is a small animation-setting step for that object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80101D4|battleObject_setRelatedAnimIfAllianceMatch_80101D4'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads a NaviStats byte at offset 0x2C for the object's alliance, tests it against 0x0C, 0x12
-    to 0x16 and 0x18, and on a match writes the argument r4 to RelatedObject2's CurAnim and 0xFF to CurAnimCopy.
+  detail: It reads a NaviStats byte at offset 0x2C for the object's alliance, tests it against 0x0C, 0x12 to 0x16
+    and 0x18, and on a match writes the argument r4 to RelatedObject2's CurAnim and 0xFF to CurAnimCopy.
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on battles1 (first executed at game frame 11930; null deterministic): return:0:
-    display_io@11931 x1236, sound_io@11931 x206; return:1: display_io@11931 x1236, sound_io@11931 x206;
-    skip: display_io@11931 x984, sound_io@11931 x164. Screenshots: no screenshots Verdict hypothesis:
-    Only display_io and sound_io registers differ and no screen change is listed, so the packet says nothing
-    about the proposed alliance-based animation setting.'
+  detail: 'interventions on battles1 (first executed at game frame 11930; null deterministic): return:0: display_io@11931
+    x1236, sound_io@11931 x206; return:1: display_io@11931 x1236, sound_io@11931 x206; skip: display_io@11931 x984,
+    sound_io@11931 x164. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io registers
+    differ and no screen change is listed, so the packet says nothing about the proposed alliance-based animation
+    setting.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_80101D4 --intervention return:0 --route battles1 --frames 120
@@ -34,9 +34,9 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r4, r0 saves the argument. mov r1, #0x2c then bl GetBattleNaviStatsByte_AllianceFromBattleObject
-    reads the byte. beq on 0x0C, blt below 0x12 returns, ble up to 0x16 proceeds, and bne on anything
-    but 0x18 returns. ldr r0, [r5,#oBattleObject_RelatedObject2Ptr], strb r4 to CurAnim, then strb 0xFF
-    to CurAnimCopy. The only listed caller is battle_object_aiSnakeArmUpdate_80ED154.'
+    reads the byte. beq on 0x0C, blt below 0x12 returns, ble up to 0x16 proceeds, and bne on anything but 0x18 returns.
+    ldr r0, [r5,#oBattleObject_RelatedObject2Ptr], strb r4 to CurAnim, then strb 0xFF to CurAnimCopy. The only listed
+    caller is battle_object_aiSnakeArmUpdate_80ED154.'
 - method: caller-analysis
   date: '2026-12-22'
   detail: r0 is saved in r4 and r1 is set to 0x2C before the call to GetBattleNaviStatsByte_AllianceFromBattleObject.
@@ -45,34 +45,32 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On a match it loads RelatedObject2Ptr from r5, stores r4 to CurAnim and stores 0xFF to CurAnimCopy.
-    The one listed caller is the SnakeArm AI update.
+  detail: On a match it loads RelatedObject2Ptr from r5, stores r4 to CurAnim and stores 0xFF to CurAnimCopy. The
+    one listed caller is the SnakeArm AI update.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80101D4
-  result: 4 predictions held on every call that met their condition (14 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1; beastsp_r2a 1 2; beastsp_r2b 1 2 3; beastsp_r3 1; scn_bx_tengu 6; scn_bx_tom 6;
-    scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 6 7; scn_w4b_bxa_tom 6; story8 1
+  result: 4 predictions held on every call that met their condition (14 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1 2; beastsp_r2b 1 2 3; beastsp_r3 1; scn_bx_tengu 6; scn_bx_tom 6; scn_w4b_bxa_dustf3
+    1; scn_w4b_bxa_tengu 6 7; scn_w4b_bxa_tom 6; story8 1
   predictions:
   - when: '1'
     then: calls(GetBattleNaviStatsByte_AllianceFromBattleObject) == 1 and arg(GetBattleNaviStatsByte_AllianceFromBattleObject,
       1) == 0x2C
     round: 2
-  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) in [0x0C, 0x12, 0x13, 0x14, 0x15,
-      0x16, 0x18]
+  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) in [0x0C, 0x12, 0x13, 0x14, 0x15, 0x16, 0x18]
     then: after(BattleObject(BattleObject(r5).RelatedObject2Ptr).CurAnim) == r0 & 0xFF
     round: 2
-  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) in [0x0C, 0x12, 0x13, 0x14, 0x15,
-      0x16, 0x18]
+  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) in [0x0C, 0x12, 0x13, 0x14, 0x15, 0x16, 0x18]
     then: after(BattleObject(BattleObject(r5).RelatedObject2Ptr).CurAnimCopy) == 0xFF
     round: 2
-  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) not in [0x0C, 0x12, 0x13, 0x14, 0x15,
-      0x16, 0x18]
+  - when: result(GetBattleNaviStatsByte_AllianceFromBattleObject, 0) not in [0x0C, 0x12, 0x13, 0x14, 0x15, 0x16,
+      0x18]
     then: stores() == 0
     round: 2
 open_questions:
@@ -101,3 +99,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

@@ -2,10 +2,9 @@ name: battle_tickSoulWeaponCursorSlots_8142BB6
 address: '0x08142BB6'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_tickSoulWeaponCursorSlots_8142BB6. Loops over the 20 eight-byte slots
-  at byte_2006670, calling scenarioEffect_isEntryRegistered for each slot with a nonzero id at +4. For
-  slots it acts on, it sets the byte at +6 to 4, spawns effect object type 0x13 at the slot''s cursor
-  camera position, and plays sound 0x6D.'
+summary: 'Proposed name: battle_tickSoulWeaponCursorSlots_8142BB6. Loops over the 20 eight-byte slots at byte_2006670,
+  calling scenarioEffect_isEntryRegistered for each slot with a nonzero id at +4. For slots it acts on, it sets
+  the byte at +6 to 4, spawns effect object type 0x13 at the slot''s cursor camera position, and plays sound 0x6D.'
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: that only slots scenarioEffect_isEntryRegistered
   accepts are acted on (the effect of its return value).
 
@@ -13,52 +12,52 @@ details: 'Read from the code, not shown by the recorded calls tested on 2026-12-
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller battle_chipLockoutExpiredSetState runs it once per frame when the chip lockout timer
-    expires, so it is a per-frame battle tick that acts on cursor state.
+  detail: The caller battle_chipLockoutExpiredSetState runs it once per frame when the chip lockout timer expires,
+    so it is a per-frame battle tick that acts on cursor state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142BB6|battle_tickSoulWeaponCursorSlots_8142BB6'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The loop runs 0x14 times over byte_2006670 with an 8-byte stride. Each active slot is tested
-    with sub_81421E8, then its state byte at +6 is set to 4, the cursor camera coordinates are fetched,
-    and an object of type 0x13 is allocated and a sound effect 0x6D is played.
+  detail: The loop runs 0x14 times over byte_2006670 with an 8-byte stride. Each active slot is tested with sub_81421E8,
+    then its state byte at +6 is set to 4, the cursor camera coordinates are fetched, and an object of type 0x13
+    is allocated and a sound effect 0x6D is played.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loops with r5 advancing by 8 and r4 counting to 0x14, so there are 20 slots. A
-    slot is skipped when the halfword at +4 is zero, which is the empty-slot test.
+  detail: The assembly loops with r5 advancing by 8 and r4 counting to 0x14, so there are 20 slots. A slot is skipped
+    when the halfword at +4 is zero, which is the empty-slot test.
   refs:
   - cport/src/game/asm37_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8142BB6' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: After the call to scenarioEffect_isEntryRegistered, beq skips the slot when the zero flag is
-    set. So only slots the check accepts go on to be triggered, which matches the C continue on z.
+  detail: After the call to scenarioEffect_isEntryRegistered, beq skips the slot when the zero flag is set. So only
+    slots the check accepts go on to be triggered, which matches the C continue on z.
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: For an accepted slot, the code stores 4 at byte +6, then calls GetSoulWeaponCursorCameraCoords
-    with the slot id, then map_allocObject with type 0x13, then PlaySoundEffect with 0x6D. The summary
-    omits the +6 state write, which is worth adding.
+  detail: For an accepted slot, the code stores 4 at byte +6, then calls GetSoulWeaponCursorCameraCoords with the
+    slot id, then map_allocObject with type 0x13, then PlaySoundEffect with 0x6D. The summary omits the +6 state
+    write, which is worth adding.
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller battle_chipLockoutExpiredSetState is described as a per-frame battle tick, which
-    supports the tick part of the name.
+  detail: The caller battle_chipLockoutExpiredSetState is described as a per-frame battle tick, which supports the
+    tick part of the name.
   refs:
   - cport/src/game/asm37_1.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_tickSoulWeaponCursorSlots_8142BB6
-  result: 9 predictions held on every call that met their condition (9 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (9 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 5 13; beastsp_r2b 1 3 4 16 30
   predictions:
   - when: '1'
@@ -74,8 +73,8 @@ evidence:
     then: after(u8(byte_2006670 + 14)) == 4
     round: 2
   - when: '1'
-    then: calls(GetSoulWeaponCursorCameraCoords) == calls(PlaySoundEffect) and calls(map_allocObject_8004822)
-      == calls(PlaySoundEffect)
+    then: calls(GetSoulWeaponCursorCameraCoords) == calls(PlaySoundEffect) and calls(map_allocObject_8004822) ==
+      calls(PlaySoundEffect)
     round: 2
   - when: calls(map_allocObject_8004822) >= 1
     then: after(u8(result(map_allocObject_8004822, 5) + 1)) == 0x13
@@ -85,21 +84,19 @@ evidence:
     round: 2
   - when: '1'
     then: calls(scenarioEffect_isEntryRegistered_81421E8) == (u16(byte_2006670+4) != 0) + (u16(byte_2006670+12)
-      != 0) + (u16(byte_2006670+20) != 0) + (u16(byte_2006670+28) != 0) + (u16(byte_2006670+36) != 0)
-      + (u16(byte_2006670+44) != 0) + (u16(byte_2006670+52) != 0) + (u16(byte_2006670+60) != 0) + (u16(byte_2006670+68)
-      != 0) + (u16(byte_2006670+76) != 0) + (u16(byte_2006670+84) != 0) + (u16(byte_2006670+92) != 0)
-      + (u16(byte_2006670+100) != 0) + (u16(byte_2006670+108) != 0) + (u16(byte_2006670+116) != 0) + (u16(byte_2006670+124)
-      != 0) + (u16(byte_2006670+132) != 0) + (u16(byte_2006670+140) != 0) + (u16(byte_2006670+148) !=
-      0) + (u16(byte_2006670+156) != 0)
+      != 0) + (u16(byte_2006670+20) != 0) + (u16(byte_2006670+28) != 0) + (u16(byte_2006670+36) != 0) + (u16(byte_2006670+44)
+      != 0) + (u16(byte_2006670+52) != 0) + (u16(byte_2006670+60) != 0) + (u16(byte_2006670+68) != 0) + (u16(byte_2006670+76)
+      != 0) + (u16(byte_2006670+84) != 0) + (u16(byte_2006670+92) != 0) + (u16(byte_2006670+100) != 0) + (u16(byte_2006670+108)
+      != 0) + (u16(byte_2006670+116) != 0) + (u16(byte_2006670+124) != 0) + (u16(byte_2006670+132) != 0) + (u16(byte_2006670+140)
+      != 0) + (u16(byte_2006670+148) != 0) + (u16(byte_2006670+156) != 0)
     round: 2
   - when: calls(map_allocObject_8004822) == 1 and result(map_allocObject_8004822, 5) != 0
-    then: after(u32(result(map_allocObject_8004822, 5) + 0xC)) == result(GetSoulWeaponCursorCameraCoords,
-      0) and after(u32(result(map_allocObject_8004822, 5) + 0x10)) == result(GetSoulWeaponCursorCameraCoords,
-      1)
+    then: after(u32(result(map_allocObject_8004822, 5) + 0xC)) == result(GetSoulWeaponCursorCameraCoords, 0) and
+      after(u32(result(map_allocObject_8004822, 5) + 0x10)) == result(GetSoulWeaponCursorCameraCoords, 1)
     round: 2
 open_questions:
-- The meaning of sub_81421E8 and the exact effect of object type 0x13 are not in the context, so the wording
-  of the effect is a guess.
+- The meaning of sub_81421E8 and the exact effect of object type 0x13 are not in the context, so the wording of
+  the effect is a guess.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -121,12 +118,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_tickSoulWeaponCursorSlots_8142BB6. Loops over the 20 eight-byte
-    slots at byte_2006670. For each slot with a nonzero id at +4 that scenarioEffect_isEntryRegistered
-    accepts, it sets the byte at +6 to 4, spawns effect object type 0x13 at the slot''s cursor camera
-    position, and plays sound 0x6D.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_tickSoulWeaponCursorSlots_8142BB6. Loops over the 20 eight-byte slots at byte_2006670.
+    For each slot with a nonzero id at +4 that scenarioEffect_isEntryRegistered accepts, it sets the byte at +6
+    to 4, spawns effect object type 0x13 at the slot''s cursor camera position, and plays sound 0x6D.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8142BB6

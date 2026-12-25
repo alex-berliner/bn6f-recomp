@@ -3,24 +3,22 @@ address: '0x0811A914'
 kind: function
 status: confirmed
 summary: Loads a word (0x20000000 or 0x40000000) from byte_811A938 using r0<<2 and stores it via sprite_setUnk0x2c
-  on the entity at eStructArr2008450 entry r1. Then returns the entity's first (status) byte with Z set
-  iff bit 0x8 is clear.
-interface: (r0 = selector indexed into byte_811A938 (word-sized), r1 = index into eStructArr2008450) ->
-  r0 = entry status byte; Z set iff bit 0x8 of that byte is clear
-details: Fetches the entry of the fixed 0x58-byte struct array at eStructArr2008450 given by r1, keeping
-  its pointer in r5. Uses r0<<2 to load a word from byte_811A938 (0x20000000 or 0x40000000 — likely hflip/vflip
-  or OAM attr bits) and stores it into field 0x2c of the sprite struct via sprite_setUnk0x2c. Then reads
-  the entry's first (status) byte and tests bit 0x8, returning with NZ flags from that test. The two table
-  entries suggest a binary choice such as facing direction. Exact meaning of the 0x8 status bit is not
-  shown here.
+  on the entity at eStructArr2008450 entry r1. Then returns the entity's first (status) byte with Z set iff bit
+  0x8 is clear.
+interface: (r0 = selector indexed into byte_811A938 (word-sized), r1 = index into eStructArr2008450) -> r0 = entry
+  status byte; Z set iff bit 0x8 of that byte is clear
+details: Fetches the entry of the fixed 0x58-byte struct array at eStructArr2008450 given by r1, keeping its pointer
+  in r5. Uses r0<<2 to load a word from byte_811A938 (0x20000000 or 0x40000000 — likely hflip/vflip or OAM attr
+  bits) and stores it into field 0x2c of the sprite struct via sprite_setUnk0x2c. Then reads the entry's first (status)
+  byte and tests bit 0x8, returning with NZ flags from that test. The two table entries suggest a binary choice
+  such as facing direction. Exact meaning of the 0x8 status bit is not shown here.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: lsl r4,r4,#2 + ldr r0,[r1,r4] indexes table byte_811A938 whose words are 0x20000000/0x40000000;
-    bl sprite_setUnk0x2c right after the table load writes the word into sprite field 0x2c; ldrb r0,[r5]
-    with r5 = entry pointer from getStructFrom2008450, then tst r0,#8 returns the status-bit test in flags;
-    Callers at 0x812C884/0x812D204/0x812E08C/0x812E910/0x812F628 cluster in the battle-code region, consistent
-    with per-entity sprite flip updates
+  detail: lsl r4,r4,#2 + ldr r0,[r1,r4] indexes table byte_811A938 whose words are 0x20000000/0x40000000; bl sprite_setUnk0x2c
+    right after the table load writes the word into sprite field 0x2c; ldrb r0,[r5] with r5 = entry pointer from
+    getStructFrom2008450, then tst r0,#8 returns the status-bit test in flags; Callers at 0x812C884/0x812D204/0x812E08C/0x812E910/0x812F628
+    cluster in the battle-code region, consistent with per-entity sprite flip updates
   refs:
   - bn6f/asm/asm32.s:26229
   - 0x0811A878 sub_811A878
@@ -29,37 +27,35 @@ evidence:
   - 0x080466C4 getStructFrom2008450
   - 0x08002FA6 sprite_setUnk0x2c
   reproduce: python3 tools/asmcat.py 0x0811A914
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The proposal''s mechanics match: r0 indexes byte_811A938 loaded as a word via lsl r4,#2 and ldr
-    r0,[r1,r4] (0x20000000 vs 0x40000000 — OAM attr bits, not ''flip''). r1 is the entity index passed
-    to getStructFrom2008450, whose first byte is returned via ldrb r0,[r5] then tst with bit 0x8. The
-    name ''battle_setSpriteFlipByIndex'' is misleading because the stored value is an OAM attribute word
-    (0x20000000/0x40000000), not a flip flag, and the function''s return is a status check, not a setter.;
-    run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The proposal''s
+    mechanics match: r0 indexes byte_811A938 loaded as a word via lsl r4,#2 and ldr r0,[r1,r4] (0x20000000 vs 0x40000000
+    — OAM attr bits, not ''flip''). r1 is the entity index passed to getStructFrom2008450, whose first byte is returned
+    via ldrb r0,[r5] then tst with bit 0x8. The name ''battle_setSpriteFlipByIndex'' is misleading because the stored
+    value is an OAM attribute word (0x20000000/0x40000000), not a flip flag, and the function''s return is a status
+    check, not a setter.; run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised
+    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity type
-    0x1E (off_804646C+0x78): every entity spawn goes through battle_initEmotionTableEntry_8046670 (r0
-    = type) or battle_spawnEStructRecordsFromTable_80465A0 (0xFF-terminated {type, slot, u16} records),
-    called only by bl (no word points at either); of the 83 call sites (constant r0, a literal table,
-    or a computed table resolved to its callers'' literal tables: types 5, 7, 8, 0x16, 0x1C, 0x20, 0x27
-    only), type 0x1E comes only from battle_spawnEStructsFromTablePair (byte_812C280), sub_812EDE4 (byte_812DADC)
-    and e_spawnStructsFromTable (byte_812F064), all under the PET Network (Comm) submenu states 0x10-0x48
-    (CommMenuJumpTable81291FC 0x20-0x30), which follow a made connection (submenu_waitCancelButton); no
-    entity handler writes a record''s type byte (+1) (python3 tools/never_run_roots.py --why battle_applyObjOamAttrByIndex;
-    docs/reviews/never-run-roots.md, Proofs (2026-12-05) group 4). A single player of the Falzar version
-    cannot run it, so it is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity type 0x1E (off_804646C+0x78):
+    every entity spawn goes through battle_initEmotionTableEntry_8046670 (r0 = type) or battle_spawnEStructRecordsFromTable_80465A0
+    (0xFF-terminated {type, slot, u16} records), called only by bl (no word points at either); of the 83 call sites
+    (constant r0, a literal table, or a computed table resolved to its callers'' literal tables: types 5, 7, 8,
+    0x16, 0x1C, 0x20, 0x27 only), type 0x1E comes only from battle_spawnEStructsFromTablePair (byte_812C280), sub_812EDE4
+    (byte_812DADC) and e_spawnStructsFromTable (byte_812F064), all under the PET Network (Comm) submenu states 0x10-0x48
+    (CommMenuJumpTable81291FC 0x20-0x30), which follow a made connection (submenu_waitCancelButton); no entity handler
+    writes a record''s type byte (+1) (python3 tools/never_run_roots.py --why battle_applyObjOamAttrByIndex; docs/reviews/never-run-roots.md,
+    Proofs (2026-12-05) group 4). A single player of the Falzar version cannot run it, so it is left out of the
+    coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why battle_applyObjOamAttrByIndex
   result: the referrers listed are the gates named in the detail
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_applyObjOamAttrByIndex
-  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_trade.a 0 1 2 3 4 5 6 7
   predictions:
   - when: '1'
@@ -75,18 +71,18 @@ evidence:
     then: out(Z) == ((out(r0) & 8) == 0)
     round: 1
   - when: r1 > 0
-    then: arg(sprite_setUnk0x2c, 5) > eStructArr2008450 and (arg(sprite_setUnk0x2c, 5) - eStructArr2008450)
-      % r1 == 0
+    then: arg(sprite_setUnk0x2c, 5) > eStructArr2008450 and (arg(sprite_setUnk0x2c, 5) - eStructArr2008450) % r1
+      == 0
     round: 1
 open_questions:
 - Whether 0x20000000/0x40000000 are hflip/vflip or other OAM attribute bits in field 0x2c
 - Meaning of status bit 0x8 in the 2008450 entry and how callers branch on the returned flags
 - Why r1 (table base) is still live at the sprite_setUnk0x2c call — its full argument contract needs checking
-- 'The proposal''s mechanics match: r0 indexes byte_811A938 loaded as a word via lsl r4,#2 and ldr r0,[r1,r4]
-  (0x20000000 vs 0x40000000 — OAM attr bits, not ''flip''). r1 is the entity index passed to getStructFrom2008450,
-  whose first byte is returned via ldrb r0,[r5] then tst with bit 0x8. The name ''battle_setSpriteFlipByIndex''
-  is misleading because the stored value is an OAM attribute word (0x20000000/0x40000000), not a flip
-  flag, and the function''s return is a status check, not a setter.'
+- 'The proposal''s mechanics match: r0 indexes byte_811A938 loaded as a word via lsl r4,#2 and ldr r0,[r1,r4] (0x20000000
+  vs 0x40000000 — OAM attr bits, not ''flip''). r1 is the entity index passed to getStructFrom2008450, whose first
+  byte is returned via ldrb r0,[r5] then tst with bit 0x8. The name ''battle_setSpriteFlipByIndex'' is misleading
+  because the stored value is an OAM attribute word (0x20000000/0x40000000), not a flip flag, and the function''s
+  return is a status check, not a setter.'
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -102,5 +98,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_811A914

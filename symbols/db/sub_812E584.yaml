@@ -2,28 +2,26 @@ name: sub_812E584
 address: '0x0812E584'
 kind: function
 status: confirmed
-summary: 'Proposed name: dispatchStateByte0C_812E584. State dispatcher: uses the byte at r5+0xC as a byte
-  offset into the handler table off_812E598 (sub_812AC14, sub_812E5A8, sub_812E61C, sub_812E6CC) and calls
-  that handler, as seen for offsets 0 (sub_812AC14) and 8 (sub_812E61C).'
-details: 'Earlier reading by a model, judged not quite right: State dispatcher: uses the byte at r5+0xC
-  as a byte offset into off_812E598 and calls that handler (0: sub_812AC14, 4: sub_812E5A8, 8: sub_812E61C,
-  12: sub_812E6CC).
+summary: 'Proposed name: dispatchStateByte0C_812E584. State dispatcher: uses the byte at r5+0xC as a byte offset
+  into the handler table off_812E598 (sub_812AC14, sub_812E5A8, sub_812E61C, sub_812E6CC) and calls that handler,
+  as seen for offsets 0 (sub_812AC14) and 8 (sub_812E61C).'
+details: 'Earlier reading by a model, judged not quite right: State dispatcher: uses the byte at r5+0xC as a byte
+  offset into off_812E598 and calls that handler (0: sub_812AC14, 4: sub_812E5A8, 8: sub_812E61C, 12: sub_812E6CC).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: byte value 4 leads to a call
-  of sub_812E5A8; byte value 0xC leads to a call of sub_812E6CC.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: byte value 4 leads to a call of sub_812E5A8;
+  byte value 0xC leads to a call of sub_812E6CC.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812E584 sits at 0x0812E584 in bn6f/data/dat34.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812E584 sits at 0x0812E584 in bn6f/data/dat34.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat34.s
   reproduce: grep -n -B3 -A6 -E '^sub_812E584::?' bn6f/data/dat34.s
-  result: 'definition and lines around it: thumb_func_end sub_812E440 /  / thumb_local_start / sub_812E584::
-    / push {lr} / ldr r0, stateDispatchTablePtr_812E594 // =off_812E'
+  result: 'definition and lines around it: thumb_func_end sub_812E440 /  / thumb_local_start / sub_812E584:: / push
+    {lr} / ldr r0, stateDispatchTablePtr_812E594 // =off_812E'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812DB10, off_812E598.
@@ -31,38 +29,38 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r1,[r5,#0xc]; ldr r0,[r0,r1]; bx r0, with r0 loaded from off_812E598. The handler at offset
-    4, sub_812E5A8, takes one NaviCust program, gives another, and then stores 8 to +0xC.
+  detail: ldrb r1,[r5,#0xc]; ldr r0,[r0,r1]; bx r0, with r0 loaded from off_812E598. The handler at offset 4, sub_812E5A8,
+    takes one NaviCust program, gives another, and then stores 8 to +0xC.
   refs:
   - cport/src/game/dat34.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r1,[r5,#0xc]; ldr r0,[r0,r1]; mov lr,pc; bx r0, with r0 first loaded with off_812E598.
-    off_812E598 holds sub_812AC14, sub_812E5A8, sub_812E61C and sub_812E6CC in that order.
+  detail: ldrb r1,[r5,#0xc]; ldr r0,[r0,r1]; mov lr,pc; bx r0, with r0 first loaded with off_812E598. off_812E598
+    holds sub_812AC14, sub_812E5A8, sub_812E61C and sub_812E6CC in that order.
   refs:
   - cport/src/game/dat34.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads off_812E598 through the pointer cell, reads the byte at r5+0xC, loads the
-    word at table plus that byte and calls it with bx.
+  detail: The assembly loads off_812E598 through the pointer cell, reads the byte at r5+0xC, loads the word at table
+    plus that byte and calls it with bx.
   refs:
   - cport/src/game/dat34.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E584' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat34.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds four Thumb pointers in the order sub_812AC14, sub_812E5A8, sub_812E61C, sub_812E6CC,
-    which gives offsets 0, 4, 8 and 0xC.
+  detail: The table holds four Thumb pointers in the order sub_812AC14, sub_812E5A8, sub_812E61C, sub_812E6CC, which
+    gives offsets 0, 4, 8 and 0xC.
   refs:
   - cport/src/game/dat34.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_812E584
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_program.a 0 1 2 3 4; link_program.b 0 1 2
   predictions:
   - when: u8(r5 + 0xc) == 0
@@ -72,9 +70,9 @@ evidence:
     then: calls(sub_812E61C) == 1 and calls(sub_812E5A8) == 0
     round: 1
   - when: '1'
-    then: u32(off_812E598) in [sub_812AC14, sub_812AC14 + 1] and u32(off_812E598 + 4) in [sub_812E5A8,
-      sub_812E5A8 + 1] and u32(off_812E598 + 8) in [sub_812E61C, sub_812E61C + 1] and u32(off_812E598
-      + 12) in [sub_812E6CC, sub_812E6CC + 1]
+    then: u32(off_812E598) in [sub_812AC14, sub_812AC14 + 1] and u32(off_812E598 + 4) in [sub_812E5A8, sub_812E5A8
+      + 1] and u32(off_812E598 + 8) in [sub_812E61C, sub_812E61C + 1] and u32(off_812E598 + 12) in [sub_812E6CC,
+      sub_812E6CC + 1]
     round: 1
 open_questions:
 - Which object or screen r5 points to is not shown.
@@ -102,9 +100,12 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: dispatchStateByte0C_812E584. State dispatcher: uses the byte at r5+0xC
-    as a byte offset into off_812E598 and calls that handler (0: sub_812AC14, 4: sub_812E5A8, 8: sub_812E61C,
-    0xC: sub_812E6CC).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: dispatchStateByte0C_812E584. State dispatcher: uses the byte at r5+0xC as a byte offset
+    into off_812E598 and calls that handler (0: sub_812AC14, 4: sub_812E5A8, 8: sub_812E61C, 0xC: sub_812E6CC).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

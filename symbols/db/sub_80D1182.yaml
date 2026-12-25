@@ -2,22 +2,21 @@ name: sub_80D1182
 address: '0x080D1182'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnType3Id65OnPanel_80D1182. Spawns type 3 object 0x65, gives
-  it panel (r0, r1), element r2, damage word r6, the caller''s object r5 as related object with its alliance
-  and facing, sets header flag 0x10, then runs battleObject_initPanelSpriteAndCollision_80D0FB0 on it.'
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+summary: 'Proposed name: battleObject_spawnType3Id65OnPanel_80D1182. Spawns type 3 object 0x65, gives it panel (r0,
+  r1), element r2, damage word r6, the caller''s object r5 as related object with its alliance and facing, sets
+  header flag 0x10, then runs battleObject_initPanelSpriteAndCollision_80D0FB0 on it.'
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: only if the spawn succeeds
-  (failure path never occurred).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: only if the spawn succeeds (failure
+  path never occurred).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_80D1182 sits at 0x080D1182 in bn6f/asm/asm31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_80D1182 sits at 0x080D1182 in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^sub_80D1182::?' bn6f/asm/asm31.s
@@ -32,34 +31,33 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: It calls object_spawnType3 with r0=0x65 and returns early if the resulting r5 is 0. It stores
-    PanelX, PanelY, Element, RelatedObject1Ptr and the damage word, copies the AllianceAndDirectionFlip
-    halfword from the caller's r5, ORs 0x10 into Flags, and calls the init routine with r5 set to the
-    new object. The caller's r5 is restored afterwards.
+  detail: It calls object_spawnType3 with r0=0x65 and returns early if the resulting r5 is 0. It stores PanelX,
+    PanelY, Element, RelatedObject1Ptr and the damage word, copies the AllianceAndDirectionFlip halfword from the
+    caller's r5, ORs 0x10 into Flags, and calls the init routine with r5 set to the new object. The caller's r5
+    is restored afterwards.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It calls object_spawnType3 with r0=0x65 and skips everything if the returned object pointer
-    is zero.
+  detail: It calls object_spawnType3 with r0=0x65 and skips everything if the returned object pointer is zero.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D1182' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It stores PanelX, PanelY, Element, RelatedObject1Ptr, the damage word and AllianceAndDirectionFlip,
-    ORs 0x10 into the header flags, then calls the init routine with r5 set to the new object.
+  detail: It stores PanelX, PanelY, Element, RelatedObject1Ptr, the damage word and AllianceAndDirectionFlip, ORs
+    0x10 into the header flags, then calls the init routine with r5 set to the new object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80D1182
-  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
   predictions:
   - when: '1'
@@ -79,21 +77,20 @@ evidence:
     then: after(BattleObject(result(object_spawnType3, 5)).RelatedObject1Ptr) == r5
     round: 1
   - when: result(object_spawnType3, 5) != 0
-    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance and
-      after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(result(object_spawnType3,
+      5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 1
   - when: result(object_spawnType3, 5) != 0
     then: (after(BattleObject(result(object_spawnType3, 5)).Flags) & 0x10) != 0
     round: 1
   - when: '1'
-    then: calls(battleObject_initPanelSpriteAndCollision_80D0FB0) == (result(object_spawnType3, 5) !=
-      0)
+    then: calls(battleObject_initPanelSpriteAndCollision_80D0FB0) == (result(object_spawnType3, 5) != 0)
     round: 1
 open_questions:
 - The context does not show what object 0x65 is in game terms or what header flag 0x10 does.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -112,10 +109,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnType3Id65OnPanel_80D1182. Spawns type 3 object 0x65
-    and, if that succeeds, gives it panel (r0, r1), element r2, damage word r6, the caller''s object r5
-    as related object with its alliance and facing, sets header flag 0x10, then runs battleObject_initPanelSpriteAndCollision_80D0FB0
-    on it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnType3Id65OnPanel_80D1182. Spawns type 3 object 0x65 and, if that succeeds,
+    gives it panel (r0, r1), element r2, damage word r6, the caller''s object r5 as related object with its alliance
+    and facing, sets header flag 0x10, then runs battleObject_initPanelSpriteAndCollision_80D0FB0 on it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

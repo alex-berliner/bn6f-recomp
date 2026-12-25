@@ -2,21 +2,21 @@ name: battleObject_waitFramesThenNextAction_80C1BC8
 address: '0x080C1BC8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_waitFramesThenNextAction_80C1BC8. Battle object action step that
-  waits 30 frames and then switches the object to action 0x10.'
+summary: 'Proposed name: battleObject_waitFramesThenNextAction_80C1BC8. Battle object action step that waits 30
+  frames and then switches the object to action 0x10.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1BC8(' -- cport/src/game
   result: 86fb34c85
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The action dispatcher battle_objectRunCurrentAction selects this handler through CurAction,
-    so it is a timed state of the battle object.
+  detail: The action dispatcher battle_objectRunCurrentAction selects this handler through CurAction, so it is a
+    timed state of the battle object.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1BC8|battleObject_waitFramesThenNextAction_80C1BC8'
@@ -24,18 +24,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first frame it sets PhaseInitialized to 4 and Timer to 0x1E. Each later frame it decrements
-    Timer, and when the timer reaches zero it stores 0x10 into CurAction and resets the phase.
+  detail: On the first frame it sets PhaseInitialized to 4 and Timer to 0x1E. Each later frame it decrements Timer,
+    and when the timer reaches zero it stores 0x10 into CurAction and resets the phase.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_waitFramesThenNextAction_80C1BC8
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c12_1 1 2 3 31; scn_w4b_r9_c121 1 2 3 31
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -65,5 +65,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C1BC8

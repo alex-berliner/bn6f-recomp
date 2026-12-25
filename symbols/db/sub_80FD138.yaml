@@ -2,40 +2,40 @@ name: sub_80FD138
 address: '0x080FD138'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_runScriptHandlerFromTable80FD154_80FD138. Calls a handler from table off_80FD154,
-  whose first entry is sub_80FD158, with r6 = AIData+0x80 and r7 = AIData+0xA0.'
-details: 'Earlier reading by a model, judged not quite right: Runs the BlastMan AI step for the object''s
-  current script state by looking up a handler in a small jump table.
+summary: 'Proposed name: ai_runScriptHandlerFromTable80FD154_80FD138. Calls a handler from table off_80FD154, whose
+  first entry is sub_80FD158, with r6 = AIData+0x80 and r7 = AIData+0xA0.'
+details: 'Earlier reading by a model, judged not quite right: Runs the BlastMan AI step for the object''s current
+  script state by looking up a handler in a small jump table.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: at byte offset AIState ScriptId;
-  a BlastMan AI step.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: at byte offset AIState ScriptId; a BlastMan
+  AI step.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80FCFD2 refers to this function, so it is one of the AI dispatch steps for the BlastMan
-    object from the same caller group as sub_80FD8D4.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD138|ai_blastManRunScriptStateStep_80FD138'
-    bn6f | grep -v '// symdb:'
+  detail: sub_80FCFD2 refers to this function, so it is one of the AI dispatch steps for the BlastMan object from
+    the same caller group as sub_80FD8D4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD138|ai_blastManRunScriptStateStep_80FD138' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the AI script id from the object's AI data (offset 0x80 from the AI data pointer),
-    indexes a two-word table, and calls the handler through a blx-style jump. The only table entry is
-    sub_80FD158, which the callee description identifies as the BlastMan AI step that rolls for an attack.
+  detail: It reads the AI script id from the object's AI data (offset 0x80 from the AI data pointer), indexes a
+    two-word table, and calls the handler through a blx-style jump. The only table entry is sub_80FD158, which the
+    callee description identifies as the BlastMan AI step that rolls for an attack.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r7 is loaded from the object's AIDataPtr, r6 = r7 + 0x80, then r7 is advanced by 0xA0. ldrb
-    r0, [r6, ScriptId]; ldr r1, [r1, r0]; mov lr, pc; bx r1. The table off_80FD154 holds sub_80FD158+1.
-    The neighbour description of sub_80FD158 calls it a BlastMan AI step.
+  detail: r7 is loaded from the object's AIDataPtr, r6 = r7 + 0x80, then r7 is advanced by 0xA0. ldrb r0, [r6, ScriptId];
+    ldr r1, [r1, r0]; mov lr, pc; bx r1. The table off_80FD154 holds sub_80FD158+1. The neighbour description of
+    sub_80FD158 calls it a BlastMan AI step.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It loads AIDataPtr, forms r6 = AIData+0x80 and r7 = AIData+0xA0, reads ScriptId from r6, loads
-    a word from off_80FD154 at that offset and calls it through bx r1.
+  detail: It loads AIDataPtr, forms r6 = AIData+0x80 and r7 = AIData+0xA0, reads ScriptId from r6, loads a word
+    from off_80FD154 at that offset and calls it through bx r1.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FD138' bn6f | grep -v '// symdb:'
@@ -47,12 +47,12 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80FD138
-  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 2; beastsp_r4 1; scn_r4_boss3 1
   predictions:
   - when: '1'
@@ -68,8 +68,8 @@ evidence:
     then: (u32(off_80FD154) & ~1) == (sub_80FD158 & ~1)
     round: 1
 open_questions:
-- The context does not show what values ScriptId takes here. The only referrer listed is an illusion spawn
-  function, and how it uses this address is not shown.
+- The context does not show what values ScriptId takes here. The only referrer listed is an illusion spawn function,
+  and how it uses this address is not shown.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -90,9 +90,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_runScriptHandlerFromTable80FD154_80FD138. Calls the handler from table
-    off_80FD154 at byte offset AIState ScriptId, with r6 = AIData+0x80 and r7 = AIData+0xA0; the one entry
-    shown is sub_80FD158, a BlastMan AI step.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_runScriptHandlerFromTable80FD154_80FD138. Calls the handler from table off_80FD154 at
+    byte offset AIState ScriptId, with r6 = AIData+0x80 and r7 = AIData+0xA0; the one entry shown is sub_80FD158,
+    a BlastMan AI step.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

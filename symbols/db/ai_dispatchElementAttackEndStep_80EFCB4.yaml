@@ -3,50 +3,50 @@ address: '0x080EFCB4'
 kind: function
 status: confirmed
 summary: 'Proposed name: ai_dispatchElementAttackEndStep_80EFCB4. Calls the attack handler picked by HitElement
-  (offset 0 is sub_80EFCD8, offset 4 is ai_attackEndTimerTick), then if the ScratchVar object exists,
-  writes the halfword 2 at its +0x20 offset.'
+  (offset 0 is sub_80EFCD8, offset 4 is ai_attackEndTimerTick), then if the ScratchVar object exists, writes the
+  halfword 2 at its +0x20 offset.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: It uses the same HitElement table dispatch as sub_80EFC1C, with sub_80EFCD8 and ai_attackEndTimerTick
-    as the two entries. After the call it writes 2 to halfword offset 0x20 of oAIAttackVars_ScratchVar
-    when that pointer is not null.
+    as the two entries. After the call it writes 2 to halfword offset 0x20 of oAIAttackVars_ScratchVar when that
+    pointer is not null.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is nullsub_105, the same empty jumptable stub that calls sub_80EFC1C, so the
-    two functions are probably paired as start and end steps.
+  detail: Its only caller is nullsub_105, the same empty jumptable stub that calls sub_80EFC1C, so the two functions
+    are probably paired as start and end steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFCB4|ai_dispatchElementAttackEndStep_80EFCB4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly loads HitElement as a byte, uses it as an offset into the two-entry table at off_80EFCD0,
-    and calls the handler. The readable C does the same, with the table holding sub_80EFCD8 at offset
-    0 and ai_attackEndTimerTick at offset 4.
+    and calls the handler. The readable C does the same, with the table holding sub_80EFCD8 at offset 0 and ai_attackEndTimerTick
+    at offset 4.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EFCB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After the handler returns, the code loads ScratchVar, skips the write when it is null, and otherwise
-    stores the halfword 2 at offset 0x20 of that object. The C sets the result to 2 in the same case.
+  detail: After the handler returns, the code loads ScratchVar, skips the write when it is null, and otherwise stores
+    the halfword 2 at offset 0x20 of that object. The C sets the result to 2 in the same case.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The meaning of the field at +0x20 is not known from this context. Calling it a state is a guess,
-    so the meaning only says it writes the value 2 there.
+  detail: The meaning of the field at +0x20 is not known from this context. Calling it a state is a guess, so the
+    meaning only says it writes the value 2 there.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_dispatchElementAttackEndStep_80EFCB4
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bx_dust 1 2 11 12; scn_dc_5 1 2 11 12
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -84,5 +84,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EFCB4

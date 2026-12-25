@@ -4,16 +4,16 @@ kind: function
 previous_names:
 - sub_8127ACC
 status: confirmed
-summary: 'Proposed name: emailMenu_runSubStateTick_8127ACC. Email menu tick: runs the sub-state handler
-  taken from off_8127AF8 by byte 2, then the common updates.'
-interface: (r5 = menu state) -> handler entered with r0 = handler, r1 = sub-state (sub_8127B94 reads r1);
-  then sub_81281E0, sub_8127F54, sub_8127FE4, sub_8128280, sub_80465BC, sub_80465F8
-details: 'Its r2/r3 at exit are what sprite_queueFramePieces leaves (compare=r5,r10,r11); the lifted original
-  shows the same (tools/verify/oracle.py --lifted), so difftest.cfg compares the rest.
+summary: 'Proposed name: emailMenu_runSubStateTick_8127ACC. Email menu tick: runs the sub-state handler taken from
+  off_8127AF8 by byte 2, then the common updates.'
+interface: (r5 = menu state) -> handler entered with r0 = handler, r1 = sub-state (sub_8127B94 reads r1); then sub_81281E0,
+  sub_8127F54, sub_8127FE4, sub_8128280, sub_80465BC, sub_80465F8
+details: 'Its r2/r3 at exit are what sprite_queueFramePieces leaves (compare=r5,r10,r11); the lifted original shows
+  the same (tools/verify/oracle.py --lifted), so difftest.cfg compares the rest.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: state 1 being an entry of
-  HandleEmailMenu81279F8''s table.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: state 1 being an entry of HandleEmailMenu81279F8''s
+  table.
 
   '
 evidence:
@@ -24,8 +24,8 @@ evidence:
   - bn6f/asm/asm33.s:8916
 - method: readable-c
   date: '2026-10-08'
-  detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks
-    (captured calls + random inputs), then reviewed against the assembly and integrated by Claude.
+  detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks (captured
+    calls + random inputs), then reviewed against the assembly and integrated by Claude.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: difftest
@@ -37,8 +37,7 @@ evidence:
   result: 'ok: 2000 trials, 0 failures, 2000 out-of-domain'
 - method: difftest
   date: '2026-10-08'
-  detail: Readable vs lifted on calls captured from the original (tools/convert/capture.sh on the recorded
-    routes).
+  detail: Readable vs lifted on calls captured from the original (tools/convert/capture.sh on the recorded routes).
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/story1.trace 0 9700 40 sub_8127ACC
 
     (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build/repro/snaps/sub_8127ACC sub_8127ACC)'
@@ -85,30 +84,30 @@ evidence:
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: HandleEmailMenu81279F8 calls this for email menu state 1, and the existing summary says its
-    table selects the sub-state handler.
+  detail: HandleEmailMenu81279F8 calls this for email menu state 1, and the existing summary says its table selects
+    the sub-state handler.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127ACC|emailMenu_runSubStateTick_8127ACC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127ACC|emailMenu_runSubStateTick_8127ACC' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: The byte at offset 2 of the object indexes the table off_8127AF8, whose entries are setFadeModeIfFading_8127B08,
-    submenu_HandleInput_8127B18, chatbox_completeCutsceneStep and sub_8127BE4. The function then runs
-    six common update calls.
+    submenu_HandleInput_8127B18, chatbox_completeCutsceneStep and sub_8127BE4. The function then runs six common
+    update calls.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check emailMenu_runSubStateTick_8127ACC
-  result: 7 predictions held on every call that met their condition (20 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 18 22; beastsp_r2b 1 18 19; beastsp_r6 1 18 24; scn_w4m_mail 1 18 44 45; story1
-    1 18 56; story2 32; story8 1 18 56
+  result: 7 predictions held on every call that met their condition (20 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 18 22; beastsp_r2b 1 18 19; beastsp_r6 1 18 24; scn_w4m_mail 1 18 44 45; story1 1 18 56; story2
+    32; story8 1 18 56
   predictions:
   - when: u8(r5 + 2) == 0
     then: calls(sub_8127B94) <= 1
@@ -145,8 +144,8 @@ changes:
   where: bn6f f5b08caa
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_misc.c to cport/src/game/asm33_81263D0.c by tools/layout.py (the
-    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_misc.c to cport/src/game/asm33_81263D0.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-10-13'
@@ -170,11 +169,15 @@ changes:
   where: bn6f 5dbc3a00
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: emailMenu_runSubStateTick_8127ACC. Email menu state 1 (HandleEmailMenu81279F8''s
-    table): run the sub-state handler (off_8127AF8 by byte 2), then the common updates.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: emailMenu_runSubStateTick_8127ACC. Email menu state 1 (HandleEmailMenu81279F8''s table):
+    run the sub-state handler (off_8127AF8 by byte 2), then the common updates.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - story1
@@ -223,10 +226,10 @@ signature:
   - 'r5: captures: 40 calls, struct sSubmenu'
   - 'r6: captures: 40 calls, int 0xfc00, 0xfc01'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
-  - 'model minimax/MiniMax-M3: upper lists r2/r4/r5/r6/r7; r5 read before write (and is sSubmenu per capture);
-    r10 is toolkit'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: upper lists r2/r4/r5/r6/r7; r5 read before write (and is sSubmenu per capture); r10
+    is toolkit'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:8b7d5cee203cc547

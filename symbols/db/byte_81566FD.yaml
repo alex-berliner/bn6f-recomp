@@ -47,6 +47,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 open_questions:
 - Whether the 0x53 and 0x04 fields carry a size or a mode, and what byte_81BE42C holds.
 sources:

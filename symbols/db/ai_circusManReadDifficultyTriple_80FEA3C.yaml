@@ -2,20 +2,19 @@ name: ai_circusManReadDifficultyTriple_80FEA3C
 address: '0x080FEA3C'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_circusManReadDifficultyTriple_80FEA3C. Reads three consecutive entries from
-  the constant table byte_80FEA68 (offsets 0, 4 and 8) through sub_800FE28, passing the caller''s r5 as
-  context, and returns them in r0, r1 and r2.'
-interface: int getRelatedParamTriple(int context /* r5 */) -> returns three values in r0, r1, r2; clobbers
-  flags and lr
-details: 'Loads the address of the byte table byte_80FEA68 (0x080FEA68) and calls sub_800FE28 three times,
-  once with table+0, once with table+4 and once with table+8, passing the caller''s r5 through as context
-  each time. Each call''s r0 result becomes one of the three return values (r0, r1, r2). The table holds
-  12 bytes: 0x0A,0x0A,0x0A,0x0A, 0x1E,0x1E, 0x14,0x14, 0x03,0x03,0x03,0x05, so the first bytes of the
-  three groups read are 0x0A (10), 0x1E (30) and 0x03 (3) - plausibly a set of related timing/count parameters
-  (e.g. short/long frame delays plus a repeat count), but the meaning of sub_800FE28''s lookup and of
-  the r5 context is not visible here. Note the table is addressed byte-wise yet at 4-byte strides, so
-  sub_800FE28 likely reads a single byte (or small field) per entry rather than a word. Uses push/pop
-  of r0/r1 around the middle call to shuffle the first result into r1.
+summary: 'Proposed name: ai_circusManReadDifficultyTriple_80FEA3C. Reads three consecutive entries from the constant
+  table byte_80FEA68 (offsets 0, 4 and 8) through sub_800FE28, passing the caller''s r5 as context, and returns
+  them in r0, r1 and r2.'
+interface: int getRelatedParamTriple(int context /* r5 */) -> returns three values in r0, r1, r2; clobbers flags
+  and lr
+details: 'Loads the address of the byte table byte_80FEA68 (0x080FEA68) and calls sub_800FE28 three times, once
+  with table+0, once with table+4 and once with table+8, passing the caller''s r5 through as context each time.
+  Each call''s r0 result becomes one of the three return values (r0, r1, r2). The table holds 12 bytes: 0x0A,0x0A,0x0A,0x0A,
+  0x1E,0x1E, 0x14,0x14, 0x03,0x03,0x03,0x05, so the first bytes of the three groups read are 0x0A (10), 0x1E (30)
+  and 0x03 (3) - plausibly a set of related timing/count parameters (e.g. short/long frame delays plus a repeat
+  count), but the meaning of sub_800FE28''s lookup and of the r5 context is not visible here. Note the table is
+  addressed byte-wise yet at 4-byte strides, so sub_800FE28 likely reads a single byte (or small field) per entry
+  rather than a word. Uses push/pop of r0/r1 around the middle call to shuffle the first result into r1.
 
   '
 evidence:
@@ -25,16 +24,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
-    sub_80FEA3C
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FEA3C
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80FEA3C
 
     ./wf verify --function sub_80FEA3C --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261020-142756-verify-1)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261020-142756-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -64,40 +62,39 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls sub_800FE28 three times on table offsets 0, 4 and 8 of byte_80FEA68, passing r5 through
-    each time. sub_800FE28 is a difficulty tier table lookup, so the three results are tier-indexed values.
+  detail: It calls sub_800FE28 three times on table offsets 0, 4 and 8 of byte_80FEA68, passing r5 through each
+    time. sub_800FE28 is a difficulty tier table lookup, so the three results are tier-indexed values.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The C fetches entries at tierTable + entry*4 for entry 0 to 2 and stores them in values[0..2].
-    The assembly calls sub_800FE28 at table+0, +4 and +8, which matches.
+  detail: The C fetches entries at tierTable + entry*4 for entry 0 to 2 and stores them in values[0..2]. The assembly
+    calls sub_800FE28 at table+0, +4 and +8, which matches.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FEA3C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly saves the first result on the stack and restores it into r0, with the second in
-    r1 and the third in r2. The return order is therefore r0 = first, r1 = second, r2 = third, as the
-    C shows.
+  detail: The assembly saves the first result on the stack and restores it into r0, with the second in r1 and the
+    third in r2. The return order is therefore r0 = first, r1 = second, r2 = third, as the C shows.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The only caller is aiCircusMan_setupStepAttackVars_80FEB64, which fits a function that supplies
-    setup values for an attack. The 'difficulty' part of the name depends on sub_800FE28 being a tier-table
-    lookup, which is still a hypothesis.
+  detail: The only caller is aiCircusMan_setupStepAttackVars_80FEB64, which fits a function that supplies setup
+    values for an attack. The 'difficulty' part of the name depends on sub_800FE28 being a tier-table lookup, which
+    is still a hypothesis.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_circusManReadDifficultyTriple_80FEA3C
-  result: 6 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 2; scn_n_r11_aie 1; scn_r4_boss2 1
   predictions:
   - when: '1'
@@ -114,12 +111,10 @@ evidence:
     then: arg(sub_800FE28, 5) == r5
     round: 1
   - when: '1'
-    then: out(r1) in [u8(byte_80FEA68 + 4), u8(byte_80FEA68 + 5), u8(byte_80FEA68 + 6), u8(byte_80FEA68
-      + 7)]
+    then: out(r1) in [u8(byte_80FEA68 + 4), u8(byte_80FEA68 + 5), u8(byte_80FEA68 + 6), u8(byte_80FEA68 + 7)]
     round: 1
   - when: '1'
-    then: out(r2) in [u8(byte_80FEA68 + 8), u8(byte_80FEA68 + 9), u8(byte_80FEA68 + 10), u8(byte_80FEA68
-      + 11)]
+    then: out(r2) in [u8(byte_80FEA68 + 8), u8(byte_80FEA68 + 9), u8(byte_80FEA68 + 10), u8(byte_80FEA68 + 11)]
     round: 1
 changes:
 - date: '2026-10-20'
@@ -150,16 +145,18 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
 - beastsp
 open_questions:
-- what sub_800FE28 actually does with the table pointer and the r5 context (plain byte read? indexed/scaling
-  lookup?)
+- what sub_800FE28 actually does with the table pointer and the r5 context (plain byte read? indexed/scaling lookup?)
 - which game system consumes the returned (10, 30, 3)-style triple
-- why the table is 12 bytes when only offsets 0, 4 and 8 are fetched here; other callers may use the remaining
-  entries
+- why the table is 12 bytes when only offsets 0, 4 and 8 are fetched here; other callers may use the remaining entries
 - whether r5 is a scene/battle context pointer or a small index
 sources:
 - tools/wf run convert-20261020-142756

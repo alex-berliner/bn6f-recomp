@@ -2,63 +2,63 @@ name: aiAttack_highlightPanelsInFront_80F99FC
 address: '0x080F99FC'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_highlightPanelsInFront_80F99FC. Highlights the three panels directly
-  ahead of the battle object in its facing direction, on the same row as the object.'
+summary: 'Proposed name: aiAttack_highlightPanelsInFront_80F99FC. Highlights the three panels directly ahead of
+  the battle object in its facing direction, on the same row as the object.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: A loop runs with a counter from 1 to 3. Each pass computes PanelX plus the facing direction
-    times the counter, then calls object_highlightPanel with that column and the object's PanelY.
+  detail: A loop runs with a counter from 1 to 3. Each pass computes PanelX plus the facing direction times the
+    counter, then calls object_highlightPanel with that column and the object's PanelY.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackChargePhase, a charge-phase handler, calls this function, which fits a warning highlight
-    shown during an attack charge.
+  detail: ai_attackChargePhase, a charge-phase handler, calls this function, which fits a warning highlight shown
+    during an attack charge.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F99FC|aiAttack_highlightPanelsInFront_80F99FC'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: A loop runs r4 from 1 to 3. Each pass calls object_getFrontDirection, multiplies it by r4, and
-    adds the object's PanelX. This gives panels 1 to 3 steps ahead in the facing direction.
+  detail: A loop runs r4 from 1 to 3. Each pass calls object_getFrontDirection, multiplies it by r4, and adds the
+    object's PanelX. This gives panels 1 to 3 steps ahead in the facing direction.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F99FC' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: PanelY is read from the object and passed unchanged, so all three highlighted panels stay on
-    the object's row.
+  detail: PanelY is read from the object and passed unchanged, so all three highlighted panels stay on the object's
+    row.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The loop starts at distance 1, so the panel the object stands on is not highlighted. Only the
-    three panels ahead are.
+  detail: The loop starts at distance 1, so the panel the object stands on is not highlighted. Only the three panels
+    ahead are.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee summary for object_highlightPanel says it highlights the panel the object stands
-    on, but this function passes it computed panel coordinates. The callee summary is probably loose wording,
-    and the call pattern is what matters here.
+  detail: The callee summary for object_highlightPanel says it highlights the panel the object stands on, but this
+    function passes it computed panel coordinates. The callee summary is probably loose wording, and the call pattern
+    is what matters here.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_highlightPanelsInFront_80F99FC
-  result: 4 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_n_r11_ai8 1
   predictions:
   - when: BattleObject(r5).PanelX >= 1 and BattleObject(r5).PanelX <= 6
     then: calls(object_highlightPanel) == 3
     round: 1
   - when: '1'
-    then: any_arg(object_highlightPanel, 0, BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
-      0), 32))
+    then: any_arg(object_highlightPanel, 0, BattleObject(r5).PanelX + signed(result(object_getFrontDirection, 0),
+      32))
     round: 1
   - when: BattleObject(r5).PanelX + 3 * signed(result(object_getFrontDirection, 0), 32) in [1,2,3,4,5,6]
     then: any_arg(object_highlightPanel, 0, BattleObject(r5).PanelX + 3 * signed(result(object_getFrontDirection,
@@ -93,5 +93,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F99FC

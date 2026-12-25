@@ -2,10 +2,10 @@ name: object_loadGfxAnimsIfEventFlagSet_8035640
 address: '0x08035640'
 kind: function
 status: confirmed
-summary: 'Proposed name: object_loadGfxAnimsIfEventFlagSet_8035640. Checks an event flag and, if it is
-  set, loads the GFX animations from off_8035688; if it is clear, changes nothing.'
-interface: void sub_8035640(u32* someStruct, ...); // r10 = ptr to a struct whose +0x3c points to a {u16
-  id, ...} blob; r2,r5,r7-r12 out; flags NZ/C/V clobbered
+summary: 'Proposed name: object_loadGfxAnimsIfEventFlagSet_8035640. Checks an event flag and, if it is set, loads
+  the GFX animations from off_8035688; if it is clear, changes nothing.'
+interface: void sub_8035640(u32* someStruct, ...); // r10 = ptr to a struct whose +0x3c points to a {u16 id, ...}
+  blob; r2,r5,r7-r12 out; flags NZ/C/V clobbered
 details: 'Walks the table at byte_8035670 which is an array of {u16 id, u16 event_flag} pairs terminated
 
   by an entry with id == 0. For each entry it compares the entry id against *(u16*)(r10+0x3c+4)
@@ -19,8 +19,7 @@ details: 'Walks the table at byte_8035670 which is an array of {u16 id, u16 even
   sprite graphics when a particular game event has been triggered.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).'
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).'
 evidence:
 - method: readable-c
   date: '2026-10-12'
@@ -36,8 +35,8 @@ evidence:
   reproduce: './wf capture --function sub_8035640
 
     ./wf verify --function sub_8035640 --snapshots build-snapshots'
-  result: 'captured calls: 5 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    299 out of domain (verify run convert-20261012-121941-verify-2)'
+  result: 'captured calls: 5 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 299 out of
+    domain (verify run convert-20261012-121941-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -58,14 +57,14 @@ evidence:
   reproduce: grep -l '^08035640 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function reads the info block at object+0x3C, walks a table of {u16 key, u16 event flag}
-    pairs until the key matches the u16 at info+4, and stops at a zero key.
+  detail: The function reads the info block at object+0x3C, walks a table of {u16 key, u16 event flag} pairs until
+    the key matches the u16 at info+4, and stops at a zero key.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When a matching entry is found, it calls TestEventFlag on that entry's flag and, if the flag
-    is set, calls LoadGFXAnims on a fixed animation list.
+  detail: When a matching entry is found, it calls TestEventFlag on that entry's flag and, if the flag is set, calls
+    LoadGFXAnims on a fixed animation list.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
@@ -78,50 +77,47 @@ evidence:
   result: '6 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/CyberAcademy/data.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story7 (first executed at game frame 7702; null deterministic): return:0:
-    display_io@7704 x912, sound_io@7704 x152; return:1: display_io@7704 x912, sound_io@7704 x152; skip:
-    display_io@7704 x1140, sound_io@7704 x190. Screenshots: no screenshots Verdict hypothesis: Only display_io
-    and sound_io register anchors differ for return:0, return:1 and skip, so nothing visible singles out
-    a GFX+animation bundle load gated by an event flag.'
+  detail: 'interventions on story7 (first executed at game frame 7702; null deterministic): return:0: display_io@7704
+    x912, sound_io@7704 x152; return:1: display_io@7704 x912, sound_io@7704 x152; skip: display_io@7704 x1140, sound_io@7704
+    x190. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register anchors differ for
+    return:0, return:1 and skip, so nothing visible singles out a GFX+animation bundle load gated by an event flag.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_8035640 --intervention skip --route story7 --frames 120
   result: 'skip: display_io@7704 x1140, sound_io@7704 x190'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The assembly loads the info pointer from r10 + 0x3C and compares each table key (ldrh at [r4])
-    with ldrh [r7, #4]. The loop stops on a zero key, which matches the C.'
+  detail: 'The assembly loads the info pointer from r10 + 0x3C and compares each table key (ldrh at [r4]) with ldrh
+    [r7, #4]. The loop stops on a zero key, which matches the C.'
   refs:
   - cport/src/game/asm03_1_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8035640' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/CyberAcademy/data.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: On a match it calls TestEventFlag with the entry's second u16. It calls LoadGFXAnims with the
-    address of off_8035688 only when the flag result is nonzero (beq skips the load on zero). The C matches
-    this.
+  detail: On a match it calls TestEventFlag with the entry's second u16. It calls LoadGFXAnims with the address
+    of off_8035688 only when the flag result is nonzero (beq skips the load on zero). The C matches this.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The only calls in the assembly are TestEventFlag and LoadGFXAnims, both confirmed. The neighbour
-    list also names navi_updateRealWorldMapFlag_80355EC, but no call to it appears in this code.
+  detail: The only calls in the assembly are TestEventFlag and LoadGFXAnims, both confirmed. The neighbour list
+    also names navi_updateRealWorldMapFlag_80355EC, but no call to it appears in this code.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The function has no callers in the context, so what the object is (a target or a character)
-    is not shown.
+  detail: The function has no callers in the context, so what the object is (a target or a character) is not shown.
   refs:
   - cport/src/game/asm03_1_0.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_loadGfxAnimsIfEventFlagSet_8035640
-  result: 5 predictions held on every call that met their condition (11 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (11 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 4 8 11; beastsp_r6 1; scn_w4m_bc 1; story5 1 4 14; story6 1; story8 1
   predictions:
   - when: '1'
@@ -169,14 +165,17 @@ changes:
   where: bn6f 8a6fba13
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: object_loadGfxAnimsIfEventFlagSet_8035640. Finds the table entry whose
-    key matches the u16 at offset 4 of the object''s info block (object + 0x3C). If that entry''s event
-    flag is set, it loads the GFX animations from off_8035688.; taken out as wrong against the assembly:
-    finds the table entry whose key matches the u16 at offset 4 of the object''s info block (object +
-    0x3C)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: object_loadGfxAnimsIfEventFlagSet_8035640. Finds the table entry whose key matches the u16
+    at offset 4 of the object''s info block (object + 0x3C). If that entry''s event flag is set, it loads the GFX
+    animations from off_8035688.; taken out as wrong against the assembly: finds the table entry whose key matches
+    the u16 at offset 4 of the object''s info block (object + 0x3C)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_0.c
 coverage:
 - fuzz
@@ -191,10 +190,10 @@ coverage:
 open_questions:
 - What is the type/owner of the struct at r10+0x3c? Likely a battle participant or chip/state block.
 - Is off_8035688 a single anim bank or a table of banks? The routine only ever passes its base.
-- How many entries does the table at byte_8035670 have, and which flag(s) gate the in-game sprites (e.g.
-  style-change Navi, Mega/Regal forms)?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- How many entries does the table at byte_8035670 have, and which flag(s) gate the in-game sprites (e.g. style-change
+  Navi, Mega/Regal forms)?
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261012-121941
 - recomp efe7331
@@ -216,8 +215,8 @@ signature:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness: nothing, but through a callee it could not narrow'
   - 'model minimax/MiniMax-M3: No upper-bound registers; r0 is a local loaded from table, not an argument.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:7ad0f6756d0ccb39

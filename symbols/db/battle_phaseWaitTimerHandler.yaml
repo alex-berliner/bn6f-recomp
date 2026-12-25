@@ -2,37 +2,37 @@ name: battle_phaseWaitTimerHandler
 address: '0x080BA490'
 kind: function
 status: confirmed
-summary: 'Battle-object action-phase handler: phase 0 sets up a timed phase (anim 0xD, 19-frame timer),
-  phase 4 counts it down and then ends the action by setting CurAction = 0xC.'
-interface: (r0 = battle object, used as r5 via prior register move not shown in snippet; only r5 read/written)
-  -> void; sets Z from phase test, no meaningful return value
-details: 'Takes the battle object in r5. If oBattleObject_CurPhase is 0 it initializes the phase: writes
-  phase 4, animation 0xD into oBattleObject_CurAnim, and a 19-frame countdown into oBattleObject_Timer.
-  Otherwise (phase 4 running) it decrements oBattleObject_Timer each call; when the counter reaches 0
-  it terminates the action by writing 0xC to oBattleObject_CurAction and clearing oBattleObject_CurPhaseAndPhaseInitialized,
-  which sends the object back to its normal action-dispatch state. The tst/bne on phase 0 vs nonzero is
-  the standard two-part (init/run) phase-handler shape; the exact meaning of anim 0xD and action 0xC depends
-  on which object uses this handler, which is unknown since no callers are identified.'
+summary: 'Battle-object action-phase handler: phase 0 sets up a timed phase (anim 0xD, 19-frame timer), phase 4
+  counts it down and then ends the action by setting CurAction = 0xC.'
+interface: (r0 = battle object, used as r5 via prior register move not shown in snippet; only r5 read/written) ->
+  void; sets Z from phase test, no meaningful return value
+details: 'Takes the battle object in r5. If oBattleObject_CurPhase is 0 it initializes the phase: writes phase 4,
+  animation 0xD into oBattleObject_CurAnim, and a 19-frame countdown into oBattleObject_Timer. Otherwise (phase
+  4 running) it decrements oBattleObject_Timer each call; when the counter reaches 0 it terminates the action by
+  writing 0xC to oBattleObject_CurAction and clearing oBattleObject_CurPhaseAndPhaseInitialized, which sends the
+  object back to its normal action-dispatch state. The tst/bne on phase 0 vs nonzero is the standard two-part (init/run)
+  phase-handler shape; the exact meaning of anim 0xD and action 0xC depends on which object uses this handler, which
+  is unknown since no callers are identified.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r5,#oBattleObject_CurPhase]; tst; bne — classic phase-0-init / phase-N-run handler
-    split; phase 0 branch stores phase 4, anim 0xD, and timer 0x13 — a fixed 19-frame wait is set up;
-    ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; strh; bgt — phase 4 is a frame countdown loop; on expiry
-    writes CurAction=0xC and zeroes CurPhaseAndPhaseInitialized — ends the action like other phase handlers
+  detail: ldrb r0,[r5,#oBattleObject_CurPhase]; tst; bne — classic phase-0-init / phase-N-run handler split; phase
+    0 branch stores phase 4, anim 0xD, and timer 0x13 — a fixed 19-frame wait is set up; ldrh r0,[r5,#oBattleObject_Timer];
+    sub r0,#1; strh; bgt — phase 4 is a frame countdown loop; on expiry writes CurAction=0xC and zeroes CurPhaseAndPhaseInitialized
+    — ends the action like other phase handlers
   refs:
   - bn6f/asm/asm31.s:4794
   reproduce: python3 tools/asmcat.py 0x080BA490
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_phaseWaitTimerHandler
-  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 3; scn_c12_1 20; scn_w4b_r9_c121 1 2 3 20
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -42,15 +42,14 @@ evidence:
     then: after(BattleObject(r5).Timer) in [19, 18]
     round: 1
   - when: BattleObject(r5).CurPhase == 4 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurAction)
-      == BattleObject(r5).CurAction
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
     round: 1
   - when: BattleObject(r5).CurPhase == 4 and after(BattleObject(r5).CurAction) != BattleObject(r5).CurAction
     then: after(BattleObject(r5).CurAction) == 0xC and BattleObject(r5).Timer <= 1
     round: 1
 open_questions:
-- No callers known, so which battle object/action this handler belongs to and what animation 0xD and action
-  0xC mean in game terms is unknown
+- No callers known, so which battle object/action this handler belongs to and what animation 0xD and action 0xC
+  mean in game terms is unknown
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -66,5 +65,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BA490

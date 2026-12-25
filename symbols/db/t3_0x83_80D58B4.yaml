@@ -2,47 +2,46 @@ name: t3_0x83_80D58B4
 address: '0x080D58B4'
 kind: function
 status: confirmed
-summary: 'Per-frame update for battle object type 0x83: calls the handler picked from a table by CurState
-  (battle_initSprite, object_frameUpdate or object_genericDestroy), then steps the sprite with object_updateSpritePaused.'
+summary: 'Per-frame update for battle object type 0x83: calls the handler picked from a table by CurState (battle_initSprite,
+  object_frameUpdate or object_genericDestroy), then steps the sprite with object_updateSpritePaused.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads CurState and uses it as an index into a three-entry table. The entries are
-    battle_initSprite, object_frameUpdate and object_genericDestroy. After the call, it always runs object_updateSpritePaused.
+  detail: The function reads CurState and uses it as an index into a three-entry table. The entries are battle_initSprite,
+    object_frameUpdate and object_genericDestroy. After the call, it always runs object_updateSpritePaused.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The index is used without scaling, so the state values must match the table offsets in the real
-    game. This detail is unverified.
+  detail: The index is used without scaling, so the state values must match the table offsets in the real game.
+    This detail is unverified.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller listed is scene_perFrame_paletteGroupRecordInit_8003E98. Its description (recording
-    a palette count) does not clearly relate to this object, so the link is weak.
+  detail: The only caller listed is scene_perFrame_paletteGroupRecordInit_8003E98. Its description (recording a
+    palette count) does not clearly relate to this object, so the link is weak.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x83_80D58B4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads a byte from the object at oBattleObject_CurState, uses it to index the table
-    at off_80D58CC, and calls the handler through bx r1. It then calls object_updateSpritePaused with
-    bl.
+  detail: The assembly loads a byte from the object at oBattleObject_CurState, uses it to index the table at off_80D58CC,
+    and calls the handler through bx r1. It then calls object_updateSpritePaused with bl.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x83_80D58B4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The table holds battle_initSprite, object_frameUpdate and object_genericDestroy, which match
-    the init, frame update and destroy roles in the existing summary and the callee descriptions.
+  detail: The table holds battle_initSprite, object_frameUpdate and object_genericDestroy, which match the init,
+    frame update and destroy roles in the existing summary and the callee descriptions.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x83_80D58B4
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 44
   predictions:
   - when: '1'
@@ -58,8 +57,8 @@ evidence:
     then: calls(object_updateSpritePaused) == 1 and arg(object_updateSpritePaused, 5) == r5
     round: 2
 open_questions:
-- The role of object 0x83 is unknown. It may be the visible effect or companion of the Doll Thunder spawned
-  with 0x82, but the context does not show this. The state index scaling also needs checking.
+- The role of object 0x83 is unknown. It may be the visible effect or companion of the Doll Thunder spawned with
+  0x82, but the context does not show this. The state index scaling also needs checking.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -79,3 +78,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

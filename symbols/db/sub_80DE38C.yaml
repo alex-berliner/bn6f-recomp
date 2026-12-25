@@ -2,33 +2,32 @@ name: sub_80DE38C
 address: '0x080DE38C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnEffect2AtGroundIfEnabled_80DE38C. When r0 is nonzero, calls
-  spawn_t1_0x0_EffectObject at r5''s X and Y with Z=0 and r4 = 2 (value seen when Alliance equals DirectionFlip).'
-details: 'Earlier reading by a model, judged not quite right: Spawns a type-0 effect object tagged with
-  a value taken from two bytes of the object, but only when the flag passed in r0 is set.
+summary: 'Proposed name: battleObject_spawnEffect2AtGroundIfEnabled_80DE38C. When r0 is nonzero, calls spawn_t1_0x0_EffectObject
+  at r5''s X and Y with Z=0 and r4 = 2 (value seen when Alliance equals DirectionFlip).'
+details: 'Earlier reading by a model, judged not quite right: Spawns a type-0 effect object tagged with a value
+  taken from two bytes of the object, but only when the flag passed in r0 is set.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: Otherwise does nothing; (Alliance
-  XOR DirectionFlip) << 8 when the two differ.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: Otherwise does nothing; (Alliance XOR
+  DirectionFlip) << 8 when the two differ.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_stepSlideMovement runs when a slide finishes and triggers an arrival action, and sub_80DE1F4
-    also calls this function, so it likely spawns a finish or arrival effect.
+  detail: battle_stepSlideMovement runs when a slide finishes and triggers an arrival action, and sub_80DE1F4 also
+    calls this function, so it likely spawns a finish or arrival effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DE38C|battleObject_spawnEffectIfFlagged_80DE38C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function returns at once when r0 is zero. Otherwise it builds a tag from the XOR of bytes
-    0x16 and 0x17, shifts it left by 8, ORs in 2, and calls spawn_t1_0x0_EffectObject.
+  detail: The function returns at once when r0 is zero. Otherwise it builds a tag from the XOR of bytes 0x16 and
+    0x17, shifts it left by 8, ORs in 2, and calls spawn_t1_0x0_EffectObject.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: tst r0,r0 and beq skip everything when r0 is 0. Bytes +0x16 and +0x17 are XORed, shifted left
-    8 and ORed with 2 into r4. r1 and r2 load +0x34 and +0x38, and r3 is set to 0. Callers are sub_80DE1F4
-    and battle_stepSlideMovement.
+  detail: tst r0,r0 and beq skip everything when r0 is 0. Bytes +0x16 and +0x17 are XORed, shifted left 8 and ORed
+    with 2 into r4. r1 and r2 load +0x34 and +0x38, and r3 is set to 0. Callers are sub_80DE1F4 and battle_stepSlideMovement.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -40,26 +39,26 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r1 and r2 are loaded from offsets 0x34 and 0x38, r3 is forced to 0, and r4 is 2 ORed with the
-    XOR of bytes 0x16 and 0x17 shifted left by 8.
+  detail: r1 and r2 are loaded from offsets 0x34 and 0x38, r3 is forced to 0, and r4 is 2 ORed with the XOR of bytes
+    0x16 and 0x17 shifted left by 8.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80DE38C
-  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_2 1 2; scn_c11_3 1 2; scn_w4b_r9_c113 1 2
   predictions:
   - when: r0 != 0
     then: calls(spawn_t1_0x0_EffectObject) == 1
     round: 1
   - when: r0 != 0
-    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject,
-      2) == BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject, 3) == 0
+    then: arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject, 2) ==
+      BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject, 3) == 0
     round: 1
   - when: r0 != 0
     then: arg(spawn_t1_0x0_EffectObject, 4) == (2 | ((BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip)
@@ -87,9 +86,12 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnEffect2AtGroundIfEnabled_80DE38C. If r0 is nonzero,
-    calls spawn_t1_0x0_EffectObject at r5''s X and Y with Z=0 and r4 = 2 | ((Alliance XOR DirectionFlip)
-    << 8). Otherwise does nothing.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnEffect2AtGroundIfEnabled_80DE38C. If r0 is nonzero, calls spawn_t1_0x0_EffectObject
+    at r5''s X and Y with Z=0 and r4 = 2 | ((Alliance XOR DirectionFlip) << 8). Otherwise does nothing.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

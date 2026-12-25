@@ -2,43 +2,42 @@ name: aiAttack_stepTimerTickOrEndAttack_8106E94
 address: '0x08106E94'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_stepTimerTickOrEndAttack_8106E94. Counts down the AI attack step timer.
-  In the first phase (AttackElement 0), when the timer expires it clears the animation, clears flag 0x40,
-  sets another object flag, reloads the timer from AttackDuration and moves to phase 4. In any other phase,
-  when the timer expires it ends the attack.'
+summary: 'Proposed name: aiAttack_stepTimerTickOrEndAttack_8106E94. Counts down the AI attack step timer. In the
+  first phase (AttackElement 0), when the timer expires it clears the animation, clears flag 0x40, sets another
+  object flag, reloads the timer from AttackDuration and moves to phase 4. In any other phase, when the timer expires
+  it ends the attack.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackDispatchByHitElement3 dispatches to this routine based on the element stored in the
-    AI attack vars, so it is one of the per-element attack step handlers.
+  detail: ai_attackDispatchByHitElement3 dispatches to this routine based on the element stored in the AI attack
+    vars, so it is one of the per-element attack step handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106E94|aiAttack_stepTimerTickOrEndAttack_8106E94'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is 0, the timer counts down. On expiry it clears the animation, clears a
-    flag, sets the currently-moving flag, reloads StepTimer from AttackDuration and sets AttackElement
-    to 4. When AttackElement is nonzero, the timer counts down and on expiry it calls object_exitAttackState,
-    which ends the attack.
+  detail: When AttackElement is 0, the timer counts down. On expiry it clears the animation, clears a flag, sets
+    the currently-moving flag, reloads StepTimer from AttackDuration and sets AttackElement to 4. When AttackElement
+    is nonzero, the timer counts down and on expiry it calls object_exitAttackState, which ends the attack.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is zero, the function decrements StepTimer and returns while it is still
-    positive. On expiry it writes 0 to CurAnim, clears 0x40, sets the CURRENTLY_MOVING_1 flag, reloads
-    StepTimer from AttackDuration and writes 4 to AttackElement.
+  detail: When AttackElement is zero, the function decrements StepTimer and returns while it is still positive.
+    On expiry it writes 0 to CurAnim, clears 0x40, sets the CURRENTLY_MOVING_1 flag, reloads StepTimer from AttackDuration
+    and writes 4 to AttackElement.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106E94' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is nonzero, the function decrements StepTimer and calls object_exitAttackState
-    on expiry, which is the attack-ending path named in the summary.
+  detail: When AttackElement is nonzero, the function decrements StepTimer and calls object_exitAttackState on expiry,
+    which is the attack-ending path named in the summary.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_stepTimerTickOrEndAttack_8106E94
-  result: 8 predictions held on every call that met their condition (7 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 8 predictions held on every call that met their condition (7 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_n_r11_ai17 1 2 3 4 5 19 22
   predictions:
   - when: AIAttackVars(r7).StepTimer > 1
@@ -64,9 +63,9 @@ evidence:
     then: calls(object_exitAttackState) == 1
     round: 1
   - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer == 1
-    then: arg(object_setFlag1, 0) != 0 and arg(object_setFlag1, 0) != 0x40 and (arg(object_setFlag1, 0)
-      & (arg(object_setFlag1, 0) - 1)) == 0 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1)
-      & arg(object_setFlag1, 0)) == arg(object_setFlag1, 0)
+    then: arg(object_setFlag1, 0) != 0 and arg(object_setFlag1, 0) != 0x40 and (arg(object_setFlag1, 0) & (arg(object_setFlag1,
+      0) - 1)) == 0 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1) & arg(object_setFlag1,
+      0)) == arg(object_setFlag1, 0)
     round: 1
 open_questions:
 - The exact game meaning of the movement phase and of the 0x40 flag is not stated in the context.
@@ -91,14 +90,17 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_stepTimerTickOrEndAttack_8106E94. Counts down the AI attack step
-    timer. In the first phase (AttackElement 0), when the timer expires it clears the animation, clears
-    flag 0x40, sets the currently-moving flag, reloads the timer from AttackDuration and moves to phase
-    4. In any other phase, when the timer expires it ends the attack.; taken out as wrong against the
-    assembly: that the flag set is the currently-moving flag (only some single bit other than 0x40 is
-    shown)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_stepTimerTickOrEndAttack_8106E94. Counts down the AI attack step timer. In the
+    first phase (AttackElement 0), when the timer expires it clears the animation, clears flag 0x40, sets the currently-moving
+    flag, reloads the timer from AttackDuration and moves to phase 4. In any other phase, when the timer expires
+    it ends the attack.; taken out as wrong against the assembly: that the flag set is the currently-moving flag
+    (only some single bit other than 0x40 is shown)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8106E94

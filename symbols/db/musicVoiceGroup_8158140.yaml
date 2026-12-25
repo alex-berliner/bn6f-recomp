@@ -1,0 +1,66 @@
+name: musicVoiceGroup_8158140
+address: '0x08158140'
+kind: data
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8158140. m4a voice group of song 0x1D1: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Twelve-byte record, likely a second frame or sprite
+  entry in the same set as its neighbours.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8156689 lists it in sequence with byte_8158134 and dword_815814C, so it belongs to the
+    same record run.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158140|spriteFrameRecordB_8158140' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156689, dword_81BCECC; line 1
+    is the definition'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: dword_81BCECC pairs it with a 0x800001 header word, mirroring the pattern used for the neighbouring
+    records.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 0x3C byte repeats the pattern of byte_8158134, which supports a shared record layout.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8158140|spriteFrameRecordB_8158140)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8158140:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x2, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_815814C:: / .word 0x3C00 / .word byte_8161670'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BCED0 in musicSongHeader_81BCECC. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8158140
+  result: explained by the music walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_8158140 -> musicVoiceGroup_8158140
+  where: bn6f aabd5bb8
+  tool: tools/rename_symbol.py
+open_questions:
+- The exact field layout and what the 0x800001 header selects.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8158140

@@ -2,9 +2,8 @@ name: sub_8119118
 address: '0x08119118'
 kind: function
 status: confirmed
-summary: 'Proposed name: struct2008450_setByte8To8IfInUse_8119118. Looks up entry r0 of the 0x58-byte
-  struct array at eStructArr2008450 through getStructFrom2008450 and writes 8 to the entry''s byte at
-  +8.'
+summary: 'Proposed name: struct2008450_setByte8To8IfInUse_8119118. Looks up entry r0 of the 0x58-byte struct array
+  at eStructArr2008450 through getStructFrom2008450 and writes 8 to the entry''s byte at +8.'
 interface: 'void sub_8119118(void);  // r0 in (forwarded to getStructFrom2008450), no return value
 
   '
@@ -12,28 +11,26 @@ details: '- Calls getStructFrom2008450 (takes r0, returns a pointer in r1 and Z 
 
   - On success, stores the byte 8 at offset 0x8 of the returned struct: ST8(R1 + 8, 8).
 
-  - The wide block of lookup tables / palettes / VRAM buffers that follows the function (off_8119128,
-  off_8119170, off_81191B4, off_8119208, off_8119228, off_811924C, off_8119304, off_8119330) is data only
-  — not part of this routine — and likely belongs to whichever subsystem owns the struct returned at 0x02008450
-  (the address embedded in the helper''s name).
+  - The wide block of lookup tables / palettes / VRAM buffers that follows the function (off_8119128, off_8119170,
+  off_81191B4, off_8119208, off_8119228, off_811924C, off_8119304, off_8119330) is data only — not part of this
+  routine — and likely belongs to whichever subsystem owns the struct returned at 0x02008450 (the address embedded
+  in the helper''s name).
 
-  - Quirks: uses `pop {pc}` to return, so the LR pushed at entry is the return address. No other side
-  effects observable from the code.
-
-
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
-
-  Earlier reading by a model, judged not quite right: Looks up a global struct via getStructFrom2008450
-  and, if present, writes 8 into its byte at offset 8 (a small "kick"/state set, possibly used after a
-  mini-game/event).
-
-  Earlier reading by a model, judged not quite right: Calls getStructFrom2008450 with the incoming r0
-  as index and, if that 0x58-byte entry''s first byte is nonzero, writes 8 to the entry''s byte at +8.
+  - Quirks: uses `pop {pc}` to return, so the LR pushed at entry is the return address. No other side effects observable
+  from the code.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: if the entry''s first byte
-  is nonzero (the case where it is zero was never run).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
+
+  Earlier reading by a model, judged not quite right: Looks up a global struct via getStructFrom2008450 and, if
+  present, writes 8 into its byte at offset 8 (a small "kick"/state set, possibly used after a mini-game/event).
+
+  Earlier reading by a model, judged not quite right: Calls getStructFrom2008450 with the incoming r0 as index and,
+  if that 0x58-byte entry''s first byte is nonzero, writes 8 to the entry''s byte at +8.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: if the entry''s first byte is nonzero
+  (the case where it is zero was never run).
 
   '
 evidence:
@@ -51,8 +48,8 @@ evidence:
   reproduce: './wf capture --function sub_8119118
 
     ./wf verify --function sub_8119118 --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    183 out of domain (verify run convert-20261011-205827-verify-3)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out of
+    domain (verify run convert-20261011-205827-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -73,14 +70,14 @@ evidence:
   reproduce: grep -l '^08119118 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls getStructFrom2008450, branches past the store if the lookup fails (Z flag
-    set), and otherwise writes the constant 8 to byte offset 8 of the returned struct.
+  detail: The function calls getStructFrom2008450, branches past the store if the lookup fails (Z flag set), and
+    otherwise writes the constant 8 to byte offset 8 of the returned struct.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: petNaviMenuFrame_812368C is the PET navi sub-menu per-frame handler and calls this routine,
-    which suggests the write marks a PET menu entry as selected or sent.
+  detail: petNaviMenuFrame_812368C is the PET navi sub-menu per-frame handler and calls this routine, which suggests
+    the write marks a PET menu entry as selected or sent.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119118|petNaviMenu_setLookedUpEntryState_8119118'
@@ -88,40 +85,40 @@ evidence:
   result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'bl getStructFrom2008450; beq skips to the return; otherwise mov r0, #8 and strb r0, [r1,#8].
-    The callee is described as returning the first byte of entry index in the 0x58-byte array at eStructArr2008450,
-    with flags set from that byte. The only listed caller is petNaviMenuFrame_812368C.'
+  detail: 'bl getStructFrom2008450; beq skips to the return; otherwise mov r0, #8 and strb r0, [r1,#8]. The callee
+    is described as returning the first byte of entry index in the 0x58-byte array at eStructArr2008450, with flags
+    set from that byte. The only listed caller is petNaviMenuFrame_812368C.'
   refs:
   - cport/src/game/asm32.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`bl getStructFrom2008450` receives the incoming r0 unchanged. `beq locret_8119124` skips the
-    write when the entry''s first byte is zero. `mov r0, #8` / `strb r0, [r1,#8]` stores 8 at offset 8
-    of the returned entry. The only listed caller is petNaviMenuFrame_812368C.'
+  detail: '`bl getStructFrom2008450` receives the incoming r0 unchanged. `beq locret_8119124` skips the write when
+    the entry''s first byte is zero. `mov r0, #8` / `strb r0, [r1,#8]` stores 8 at offset 8 of the returned entry.
+    The only listed caller is petNaviMenuFrame_812368C.'
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After bl getStructFrom2008450, beq skips the store when the first byte is zero. Otherwise strb
-    writes 8 to [r1,#8].
+  detail: After bl getStructFrom2008450, beq skips the store when the first byte is zero. Otherwise strb writes
+    8 to [r1,#8].
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8119118' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The confirmed callee gives the array, the 0x58-byte stride and the NZ flags taken from the first
-    byte. The code does not show what the byte at +8 means.
+  detail: The confirmed callee gives the array, the 0x58-byte stride and the NZ flags taken from the first byte.
+    The code does not show what the byte at +8 means.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8119118
-  result: 3 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: battles2 1; beastsp_r11 1; beastsp_r2b 1; beastsp_r6 1 2; beastsp_r9 1
   predictions:
   - when: u8(eStructArr2008450 + r0 * 0x58) != 0
@@ -163,12 +160,15 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: struct2008450_setByte8To8IfInUse_8119118. Looks up entry r0 of the 0x58-byte
-    struct array at eStructArr2008450 and, if the entry''s first byte is nonzero, writes 8 to its byte
-    at +8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: struct2008450_setByte8To8IfInUse_8119118. Looks up entry r0 of the 0x58-byte struct array
+    at eStructArr2008450 and, if the entry''s first byte is nonzero, writes 8 to its byte at +8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32.c
 coverage:
 - battles2
@@ -194,10 +194,10 @@ signature:
   - 'contract (lifter, refined): may read r0; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0'
   - 'r0: captures: 1 calls, int 0x0'
-  - 'model minimax/MiniMax-M3: Upper/lower match; r0 is forwarded to getStructFrom2008450 as its lookup
-    key, so it is the sole argument.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: Upper/lower match; r0 is forwarded to getStructFrom2008450 as its lookup key, so
+    it is the sole argument.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:ca3b4c3773753c80

@@ -2,49 +2,48 @@ name: battleObject_beastSpSelectStateAndEase_8118A2C
 address: '0x08118A2C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_beastSpSelectStateAndEase_8118A2C. Sets the object''s state to 1
-  if chatbox flag 0x80 is set and to 0x23 if it is clear, resets the animation index to 0, eases the linked
-  record toward its slot via submenu_easeLinkedRecordToSlot_8118AB0, and reloads the sprite animation
-  if the requested index differs from the loaded one.'
+summary: 'Proposed name: battleObject_beastSpSelectStateAndEase_8118A2C. Sets the object''s state to 1 if chatbox
+  flag 0x80 is set and to 0x23 if it is clear, resets the animation index to 0, eases the linked record toward its
+  slot via submenu_easeLinkedRecordToSlot_8118AB0, and reloads the sprite animation if the requested index differs
+  from the loaded one.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine tests flag 0x80 through chatbox_mask_eFlags2009F38. If the flag is set the state
-    byte becomes 1, otherwise it becomes 0x23, so the state is chosen by the flag.
+  detail: The routine tests flag 0x80 through chatbox_mask_eFlags2009F38. If the flag is set the state byte becomes
+    1, otherwise it becomes 0x23, so the state is chosen by the flag.
 - method: assembly-reading
   date: '2026-12-11'
   detail: After setting the state, the routine sets the animation index to 0, calls submenu_easeLinkedRecordToSlot_8118AB0,
     and reloads the animation only when the index differs from the stored value, the same pattern as sub_81189E0.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battleObject_dispatchSpriteUpdate_8118874 dispatches to this routine as one of the BeastSP sprite
-    handlers, so it is part of the same per-object sprite update family.
+  detail: battleObject_dispatchSpriteUpdate_8118874 dispatches to this routine as one of the BeastSP sprite handlers,
+    so it is part of the same per-object sprite update family.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118A2C|battleObject_beastSpSelectStateAndEase_8118A2C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code loads 1 into r4, tests flag 0x80 with chatbox_mask_eFlags2009F38, and branches past
-    the 0x23 load when the result is nonzero. So the flag being set keeps state 1, and clear gives 0x23.
-    The summary omits the value 1 and the flag polarity.
+  detail: The code loads 1 into r4, tests flag 0x80 with chatbox_mask_eFlags2009F38, and branches past the 0x23
+    load when the result is nonzero. So the flag being set keeps state 1, and clear gives 0x23. The summary omits
+    the value 1 and the flag polarity.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118A2C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code clears +0x0C to 0, calls submenu_easeLinkedRecordToSlot_8118AB0, then compares +0x0C
-    with +0x0D and calls the two sprite routines on a difference. This matches the summary's reset, ease
-    and reload steps.
+  detail: The code clears +0x0C to 0, calls submenu_easeLinkedRecordToSlot_8118AB0, then compares +0x0C with +0x0D
+    and calls the two sprite routines on a difference. This matches the summary's reset, ease and reload steps.
 - method: caller-analysis
   date: '2026-12-15'
   detail: There is no readable C, so this check rests on the assembly and the confirmed callee descriptions.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_beastSpSelectStateAndEase_8118A2C
-  result: 5 predictions held on every call that met their condition (10 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 2; beastsp_r2b 1 2; beastsp_r4 1 2; beastsp_r8 1 2; beastsp_r9 1 2
   predictions:
   - when: '1'
@@ -88,5 +87,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8118A2C

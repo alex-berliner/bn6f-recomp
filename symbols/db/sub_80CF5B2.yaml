@@ -2,27 +2,27 @@ name: sub_80CF5B2
 address: '0x080CF5B2'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnType0x56WithFlag10_80CF5B2. Calls battle_spawnType86WithAlliance
-  (spawns a type 0x56 battle object) and, if it returns a nonzero object, sets bit 0x10 in that object''s
-  header flags. r0 is left as the spawner returned it.'
-details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x56 battle object for the
-  alliance and sets bit 0x10 in its object flags when the spawn succeeds.'
+summary: 'Proposed name: battle_spawnType0x56WithFlag10_80CF5B2. Calls battle_spawnType86WithAlliance (spawns a
+  type 0x56 battle object) and, if it returns a nonzero object, sets bit 0x10 in that object''s header flags. r0
+  is left as the spawner returned it.'
+details: 'Earlier reading by a model, judged not quite right: Spawns a type 0x56 battle object for the alliance
+  and sets bit 0x10 in its object flags when the spawn succeeds.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls battle_spawnType86WithAlliance, tests the returned pointer, and on success
-    ORs 0x10 into the object header Flags byte. It does nothing else.
+  detail: The function calls battle_spawnType86WithAlliance, tests the returned pointer, and on success ORs 0x10
+    into the object header Flags byte. It does nothing else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_80E4220, and the callee is the spawn helper, so the wrapper's
-    job is spawn plus flag. The meaning of bit 0x10 is not given in the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF5B2|battle_spawnType86AndSetFlag10_80CF5B2'
-    bn6f | grep -v '// symdb:'
+  detail: The only listed caller is sub_80E4220, and the callee is the spawn helper, so the wrapper's job is spawn
+    plus flag. The meaning of bit 0x10 is not given in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF5B2|battle_spawnType86AndSetFlag10_80CF5B2' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: bl battle_spawnType86WithAlliance; tst r0, r0; beq to the return. ldrb r1,[r0,#oObjectHeader_Flags];
-    orr with 0x10; strb back. r0 is not changed after the call.
+  detail: bl battle_spawnType86WithAlliance; tst r0, r0; beq to the return. ldrb r1,[r0,#oObjectHeader_Flags]; orr
+    with 0x10; strb back. r0 is not changed after the call.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -35,18 +35,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The callee is described as spawning type 0x56, which is 86 in decimal. The C comment that says
-    type 0x86 is wrong.
+  detail: The callee is described as spawning type 0x56, which is 86 in decimal. The C comment that says type 0x86
+    is wrong.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80CF5B2
-  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2; scn_dc_5 1 2; scn_x_r11_2 1 2
   predictions:
   - when: '1'
@@ -83,3 +83,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

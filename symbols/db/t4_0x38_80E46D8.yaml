@@ -2,65 +2,63 @@ name: t4_0x38_80E46D8
 address: '0x080E46D8'
 kind: function
 status: confirmed
-summary: 'State dispatcher of a falling battle object, indexed by CurState: 0 runs the random launch init
-  (sub_80E46F8), which goes straight on into the fall step (object_fallToGroundAndFreeSelf); 4 runs the
-  fall to ground then free step.'
-details: 'Earlier reading by a model, judged not quite right: Runs one step of a removal sequence for
-  the battle object: a custom handler in state 0, a fall to the ground that frees the object in state
-  1, and an effect spawn that frees the object in state 2.
+summary: 'State dispatcher of a falling battle object, indexed by CurState: 0 runs the random launch init (sub_80E46F8),
+  which goes straight on into the fall step (object_fallToGroundAndFreeSelf); 4 runs the fall to ground then free
+  step.'
+details: 'Earlier reading by a model, judged not quite right: Runs one step of a removal sequence for the battle
+  object: a custom handler in state 0, a fall to the ground that frees the object in state 1, and an effect spawn
+  that frees the object in state 2.
 
 
-  The summary before the check on recorded calls (2026-12-24): State dispatcher of a falling sprite battle
-  object: CurState (0, 4 or 8) is a byte offset into a 3-entry table that calls the random launch init
-  (sub_80E46F8), the fall to ground then free step (object_fallToGroundAndFreeSelf) or the spawn effect
-  0 then free step (object_spawnEffect0AndFreeSelf).
+  The summary before the check on recorded calls (2026-12-24): State dispatcher of a falling sprite battle object:
+  CurState (0, 4 or 8) is a byte offset into a 3-entry table that calls the random launch init (sub_80E46F8), the
+  fall to ground then free step (object_fallToGroundAndFreeSelf) or the spawn effect 0 then free step (object_spawnEffect0AndFreeSelf).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: 8 runs the spawn effect 0
-  then free step (object_spawnEffect0AndFreeSelf).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: 8 runs the spawn effect 0 then free
+  step (object_spawnEffect0AndFreeSelf).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry table with oBattleObject_CurState. Entry 0 is sub_80E46F8,
-    entry 1 is object_fallToGroundAndFreeSelf, and entry 2 is object_spawnEffect0AndFreeSelf.
+  detail: The routine indexes a three-entry table with oBattleObject_CurState. Entry 0 is sub_80E46F8, entry 1 is
+    object_fallToGroundAndFreeSelf, and entry 2 is object_spawnEffect0AndFreeSelf.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, the same caller as the time freeze variants. The two callees
-    that have descriptions both free the object, which suggests an exit sequence.
+  detail: sub_80042A6 refers to this routine, the same caller as the time freeze variants. The two callees that
+    have descriptions both free the object, which suggests an exit sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x38_80E46D8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1, with r1 starting at off_80E46E8.
-    off_80E46E8 holds sub_80E46F8, object_fallToGroundAndFreeSelf and object_spawnEffect0AndFreeSelf.
-    The known meaning of sub_80E46F8 is the init of a randomly launched falling sprite.
+  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1, with r1 starting at off_80E46E8. off_80E46E8
+    holds sub_80E46F8, object_fallToGroundAndFreeSelf and object_spawnEffect0AndFreeSelf. The known meaning of sub_80E46F8
+    is the init of a randomly launched falling sprite.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly reads CurState, indexes off_80E46E8 with it as a byte offset, and calls the entry
-    with bx.
+  detail: The assembly reads CurState, indexes off_80E46E8 with it as a byte offset, and calls the entry with bx.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x38_80E46D8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds sub_80E46F8, object_fallToGroundAndFreeSelf and object_spawnEffect0AndFreeSelf.
-    The probable meaning of sub_80E46F8 is an init of a randomly launched falling sprite.
+  detail: The table holds sub_80E46F8, object_fallToGroundAndFreeSelf and object_spawnEffect0AndFreeSelf. The probable
+    meaning of sub_80E46F8 is an init of a randomly launched falling sprite.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x38_80E46D8
-  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 5 6; beastsp_r9 1 2 3 4
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -97,9 +95,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State dispatcher of a falling sprite battle object: CurState (0, 4 or 8) is a byte offset
-    into a 3-entry table that calls the random launch init (sub_80E46F8), the fall to ground then free
-    step (object_fallToGroundAndFreeSelf) or the spawn effect 0 then free step (object_spawnEffect0AndFreeSelf).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State dispatcher of a falling sprite battle object: CurState (0, 4 or 8) is a byte offset into a 3-entry
+    table that calls the random launch init (sub_80E46F8), the fall to ground then free step (object_fallToGroundAndFreeSelf)
+    or the spawn effect 0 then free step (object_spawnEffect0AndFreeSelf).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

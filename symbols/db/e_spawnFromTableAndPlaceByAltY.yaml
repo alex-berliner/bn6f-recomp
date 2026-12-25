@@ -2,29 +2,28 @@ name: e_spawnFromTableAndPlaceByAltY
 address: '0x0812EBD8'
 kind: function
 status: confirmed
-summary: Spawns eStruct records from the table passed in r0, then sets the indexed record's sprite y to
-  0x34 when the caller-supplied r2 equals 0x44, else 0x44.
-interface: (r0 = 0xFF-terminated (id,slot,param) spawn table, r1 = eStruct index into eStructArr2008450,
-  r2 = reference coordinate (0x44 or other)) -> r0 = clobbered; sets the struct's x/y via sprite_setCoordinates
-details: 'First calls the table spawner to create 0x58-byte type-9 eStruct records from the table at r0.
-  It then fetches the record at index r1 from eStructArr2008450 and skips positioning if it is not in
-  use (flag byte zero). Otherwise it compares r2 against 0x44: if r2==0x44 it uses y=0x34, otherwise y=0x44,
-  so the object is placed on the opposite of two fixed vertical positions. r4-r7 are preserved but unused.
-  The 0x34/0x44 constants are raw coordinate values passed straight to sprite_setCoordinates.
+summary: Spawns eStruct records from the table passed in r0, then sets the indexed record's sprite y to 0x34 when
+  the caller-supplied r2 equals 0x44, else 0x44.
+interface: (r0 = 0xFF-terminated (id,slot,param) spawn table, r1 = eStruct index into eStructArr2008450, r2 = reference
+  coordinate (0x44 or other)) -> r0 = clobbered; sets the struct's x/y via sprite_setCoordinates
+details: 'First calls the table spawner to create 0x58-byte type-9 eStruct records from the table at r0. It then
+  fetches the record at index r1 from eStructArr2008450 and skips positioning if it is not in use (flag byte zero).
+  Otherwise it compares r2 against 0x44: if r2==0x44 it uses y=0x34, otherwise y=0x44, so the object is placed on
+  the opposite of two fixed vertical positions. r4-r7 are preserved but unused. The 0x34/0x44 constants are raw
+  coordinate values passed straight to sprite_setCoordinates.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: (type 9); 0xFF-terminated
-  (id,slot,param) table; x is passed through from the stack; the case where the indexed record is not
-  in use.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: (type 9); 0xFF-terminated (id,slot,param)
+  table; x is passed through from the stack; the case where the indexed record is not in use.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: bl battle_spawnEStructRecordsFromTable_80465A0 consumes r0 as the spawn table; bl getStructFrom2008450
-    with r0=r6 (saved r1) and beq loc_812EBFE skips positioning when the entry is unused; cmp r0,#0x44
-    / beq + mov r1,#0x34 vs mov r1,#0x44 selects between exactly two Y values; bl sprite_setCoordinates
-    applies the chosen coordinate to the spawned struct
+    with r0=r6 (saved r1) and beq loc_812EBFE skips positioning when the entry is unused; cmp r0,#0x44 / beq + mov
+    r1,#0x34 vs mov r1,#0x44 selects between exactly two Y values; bl sprite_setCoordinates applies the chosen coordinate
+    to the spawned struct
   refs:
   - bn6f/asm/asm35.s:182
   - 0x0812EB92 sub_812EB92
@@ -34,36 +33,35 @@ evidence:
   - 0x080466C4 getStructFrom2008450
   - 0x0800307C sprite_setCoordinates
   reproduce: python3 tools/asmcat.py 0x0812EBD8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — Code agrees: callees match, r2 is saved to stack and compared against 0x44, swapping to 0x34 when
-    equal (and 0x44 otherwise). However, only the y coordinate (r1) is set while r0 (x) is loaded from
-    stack without comparison, so the summary''s claim about y=0x34 or 0x44 ''the opposite'' is correct
-    but overstates by referencing x; also ''e_spawnTableAndSetStructY'' is awkward — a clearer name reflects
-    the spawn-table + place pattern.; run wf investigate investigate-20261018-235109; proposed by Hyper
-    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — Code agrees:
+    callees match, r2 is saved to stack and compared against 0x44, swapping to 0x34 when equal (and 0x44 otherwise).
+    However, only the y coordinate (r1) is set while r0 (x) is loaded from stack without comparison, so the summary''s
+    claim about y=0x34 or 0x44 ''the opposite'' is correct but overstates by referencing x; also ''e_spawnTableAndSetStructY''
+    is awkward — a clearer name reflects the spawn-table + place pattern.; run wf investigate investigate-20261018-235109;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm)
-    submenu states 0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28,0x2C]), which follow a made connection:
-    the run code writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton
-    loc_8129FCE (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4
-    for the cable, eStruct200BC30 mode 0, needs the SIO multi-player library''s connected status, the
-    RFU library for the wireless adapter); every other 0x10-0x48 store is in a function of these states.
-    Runtime: beastsp_r11 at game frame 60928, PET > Comm > LINK CBL > NetBattle > save, the connect screen
-    sits in state 0xC for 3,000 frames twice and B returns to 8, never 0x10 (mgba_run --watch-writes 0x2009a31
-    1; docs/reviews/never-run-roots.md, Remaining groups) (python3 tools/never_run_roots.py --never build/repro/never.tsv
-    --why e_spawnFromTableAndPlaceByAltY). A single player of the Falzar version cannot run it, so it
-    is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm) submenu states
+    0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28,0x2C]), which follow a made connection: the run code writes
+    the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton loc_8129FCE
+    (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4 for the cable, eStruct200BC30
+    mode 0, needs the SIO multi-player library''s connected status, the RFU library for the wireless adapter); every
+    other 0x10-0x48 store is in a function of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm
+    > LINK CBL > NetBattle > save, the connect screen sits in state 0xC for 3,000 frames twice and B returns to
+    8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
+    tools/never_run_roots.py --never build/repro/never.tsv --why e_spawnFromTableAndPlaceByAltY). A single player
+    of the Falzar version cannot run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why e_spawnFromTableAndPlaceByAltY
   result: the referrers listed are the gates named in the detail
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check e_spawnFromTableAndPlaceByAltY
-  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: link_program.a 0 1 2 3 6; link_program.b 3 6
   predictions:
   - when: '1'
@@ -87,11 +85,10 @@ evidence:
 open_questions:
 - What object type the spawned records represent (depends on the caller's table contents)
 - Which coordinate axis (x or y) 0x34/0x44 selects inside sprite_setCoordinates
-- 'Code agrees: callees match, r2 is saved to stack and compared against 0x44, swapping to 0x34 when equal
-  (and 0x44 otherwise). However, only the y coordinate (r1) is set while r0 (x) is loaded from stack without
-  comparison, so the summary''s claim about y=0x34 or 0x44 ''the opposite'' is correct but overstates
-  by referencing x; also ''e_spawnTableAndSetStructY'' is awkward — a clearer name reflects the spawn-table
-  + place pattern.'
+- 'Code agrees: callees match, r2 is saved to stack and compared against 0x44, swapping to 0x34 when equal (and
+  0x44 otherwise). However, only the y coordinate (r1) is set while r0 (x) is loaded from stack without comparison,
+  so the summary''s claim about y=0x34 or 0x44 ''the opposite'' is correct but overstates by referencing x; also
+  ''e_spawnTableAndSetStructY'' is awkward — a clearer name reflects the spawn-table + place pattern.'
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -104,11 +101,15 @@ changes:
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns eStruct records (type 9) from a 0xFF-terminated (id,slot,param) table, then if
-    the indexed record is in use sets its sprite y to 0x34 when the caller-supplied r2 equals 0x44, else
-    0x44; x is passed through from the stack.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns eStruct records (type 9) from a 0xFF-terminated (id,slot,param) table, then if the indexed record
+    is in use sets its sprite y to 0x34 when the caller-supplied r2 equals 0x44, else 0x44; x is passed through
+    from the stack.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_812EBD8

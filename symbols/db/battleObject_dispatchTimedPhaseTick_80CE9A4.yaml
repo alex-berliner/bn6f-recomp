@@ -2,44 +2,42 @@ name: battleObject_dispatchTimedPhaseTick_80CE9A4
 address: '0x080CE9A4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchTimedPhaseTick_80CE9A4. Per-frame tick for a battle object.
-  If ExtraVars+8 is 2, it drops that value to 1 and skips the update. Otherwise it calls the handler for
-  the current phase from a two-entry table: phase 0 is battleResetObjectToAppearingPhase and phase 4 is
-  battle_objTimedCollisionTick.'
+summary: 'Proposed name: battleObject_dispatchTimedPhaseTick_80CE9A4. Per-frame tick for a battle object. If ExtraVars+8
+  is 2, it drops that value to 1 and skips the update. Otherwise it calls the handler for the current phase from
+  a two-entry table: phase 0 is battleResetObjectToAppearingPhase and phase 4 is battle_objTimedCollisionTick.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If ExtraVars+8 equals 2 the function stores 1 there and returns. Otherwise it indexes a two-entry
-    jump table by CurPhase, which leads to battleResetObjectToAppearingPhase for phase 0 and battle_objTimedCollisionTick
+  detail: If ExtraVars+8 equals 2 the function stores 1 there and returns. Otherwise it indexes a two-entry jump
+    table by CurPhase, which leads to battleResetObjectToAppearingPhase for phase 0 and battle_objTimedCollisionTick
     for phase 1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller battle_objectFrameTick is the per-frame tick for battle objects, and the two callees
-    are the phase handlers for reset and timed collision, so this function is the phase dispatcher for
-    that tick.
+  detail: Its caller battle_objectFrameTick is the per-frame tick for battle objects, and the two callees are the
+    phase handlers for reset and timed collision, so this function is the phase dispatcher for that tick.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE9A4|battleObject_dispatchTimedPhaseTick_80CE9A4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly compares ExtraVars+8 with 2, stores 1 there on a match, and returns. This is the
-    2-to-1 special case in the existing summary.
+  detail: The assembly compares ExtraVars+8 with 2, stores 1 there on a match, and returns. This is the 2-to-1 special
+    case in the existing summary.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CE9A4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The handler is loaded from off_80CE9C4 indexed by the byte CurPhase, and called with mov lr,
-    pc and bx r1. The table holds battleResetObjectToAppearingPhase at offset 0 and battle_objTimedCollisionTick
-    at offset 4, which matches the C comment.
+  detail: The handler is loaded from off_80CE9C4 indexed by the byte CurPhase, and called with mov lr, pc and bx
+    r1. The table holds battleResetObjectToAppearingPhase at offset 0 and battle_objTimedCollisionTick at offset
+    4, which matches the C comment.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The C wrapper sets R0 to the phase offset and R1 to the handler before the call, as the assembly
-    does. The callee summaries fit: battleResetObjectToAppearingPhase sets phase 4 and battle_objTimedCollisionTick
-    keeps the collision region active.'
+  detail: 'The C wrapper sets R0 to the phase offset and R1 to the handler before the call, as the assembly does.
+    The callee summaries fit: battleResetObjectToAppearingPhase sets phase 4 and battle_objTimedCollisionTick keeps
+    the collision region active.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -49,12 +47,12 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dispatchTimedPhaseTick_80CE9A4
-  result: 4 predictions held on every call that met their condition (8 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2; scn_n_r11_ai3 2; scn_n_r11_ai4 1 2; scn_n_r11_aie 1; scn_w5b_r9_yoyo 1 2
   predictions:
   - when: BattleObject(r5).ExtraWord68 == 2
@@ -95,5 +93,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CE9A4

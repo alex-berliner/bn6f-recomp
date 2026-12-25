@@ -2,44 +2,42 @@ name: battle_hoverBobObjectUpdate
 address: '0x08016B72'
 kind: function
 status: confirmed
-summary: 'Per-frame hover-bob update: on the first call (PhaseInitialized==0) it clears flag 0x100000,
-  nulls RelatedObject1Ptr, plays a sound effect and sets PhaseInitialized to 4; each frame it sets Z16
-  to oAIData_SavedZ16 plus a -6..+6 offset from the sine-like table byte_8016BDC. When object flag bit
-  31 is clear it plays a sound effect, moves PendingStateAction into the state/action/phase word, clears
-  PendingStateAction and restores Z16 to SavedZ16.'
+summary: 'Per-frame hover-bob update: on the first call (PhaseInitialized==0) it clears flag 0x100000, nulls RelatedObject1Ptr,
+  plays a sound effect and sets PhaseInitialized to 4; each frame it sets Z16 to oAIData_SavedZ16 plus a -6..+6
+  offset from the sine-like table byte_8016BDC. When object flag bit 31 is clear it plays a sound effect, moves
+  PendingStateAction into the state/action/phase word, clears PendingStateAction and restores Z16 to SavedZ16.'
 interface: (r5 = battle object, reads oBattleObject_AIDataPtr) -> r0 = void; flags not meaningful
-details: 'On the first invocation (PhaseInitialized == 0) it initializes the object: clears collision
-  flag 0x100000, runs battle_dispatchActorAIHandlers (3-entry behavior table), resets collision state,
-  nulls RelatedObject1Ptr, plays SFX 0x2D, and sets PhaseInitialized = 4. Every frame afterwards it reads
-  the collision data counter at offset 0x2C, takes ((counter >> 2) & 0x1F) as an index into byte_8016BDC
-  — a 32-entry symmetric wave of +6..-6 — and writes object Z = oAIData_SavedZ16 + wave, giving a smooth
-  vertical bob around the object''s saved Z. It then checks object flag bit 31 via object_getFlag; if
-  set it just returns (object inactive/removed). Otherwise it plays SFX 0x24 each frame, copies PendingStateAction
-  into CurStateActionPhaseAndPhaseInitialized, clears PendingStateAction, and restores Z to SavedZ16.
+details: 'On the first invocation (PhaseInitialized == 0) it initializes the object: clears collision flag 0x100000,
+  runs battle_dispatchActorAIHandlers (3-entry behavior table), resets collision state, nulls RelatedObject1Ptr,
+  plays SFX 0x2D, and sets PhaseInitialized = 4. Every frame afterwards it reads the collision data counter at offset
+  0x2C, takes ((counter >> 2) & 0x1F) as an index into byte_8016BDC — a 32-entry symmetric wave of +6..-6 — and
+  writes object Z = oAIData_SavedZ16 + wave, giving a smooth vertical bob around the object''s saved Z. It then
+  checks object flag bit 31 via object_getFlag; if set it just returns (object inactive/removed). Otherwise it plays
+  SFX 0x24 each frame, copies PendingStateAction into CurStateActionPhaseAndPhaseInitialized, clears PendingStateAction,
+  and restores Z to SavedZ16.
 
 
   The summary before the check on recorded calls (2026-12-24): Per-frame update that, on first call (PhaseInitialized==0),
   clears flag 0x100000, dispatches AI handlers (3-entry table), resets collision state, nulls RelatedObject1Ptr,
-  plays SFX 0x2D, and sets PhaseInitialized=4. Each frame it computes a Z offset from byte_8016BDC (a
-  32-entry -6..+6 sine-like table indexed by ((collisionCounter>>2)&0x1F)) added to oAIData_SavedZ16,
-  and stores it into object Z16. If object flag bit 31 is clear it plays SFX 0x24, copies PendingStateAction
-  into CurStateActionPhaseAndPhaseInitialized, clears PendingStateAction, and restores Z16 to SavedZ16.
+  plays SFX 0x2D, and sets PhaseInitialized=4. Each frame it computes a Z offset from byte_8016BDC (a 32-entry -6..+6
+  sine-like table indexed by ((collisionCounter>>2)&0x1F)) added to oAIData_SavedZ16, and stores it into object
+  Z16. If object flag bit 31 is clear it plays SFX 0x24, copies PendingStateAction into CurStateActionPhaseAndPhaseInitialized,
+  clears PendingStateAction, and restores Z16 to SavedZ16.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: dispatches AI handlers; resets
-  collision state.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: dispatches AI handlers; resets collision
+  state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'sub_8016B72 first-run block: object_clearFlag(0x100000), battle_dispatchActorAIHandlers, battle_resetCollisionState_80101C4,
-    PlaySoundEffect(0x2D), PhaseInitialized=4; byte_8016BDC is a 32-entry sine-like wave (+6..-6) indexed
-    by (collision field 0x2C >> 2) & 0x1F, added to oAIData_SavedZ16 and stored to oBattleObject_Z16;
-    flag check via object_getFlag bit 1<<31 early-returns before the per-frame PlaySoundEffect(0x24) and
-    state-action copy; PendingStateAction is moved to CurStateActionPhaseAndPhaseInitialized and zeroed,
-    then Z is reset to SavedZ16; all five callers are unidentified battle-side routines, consistent with
-    an object phase/state update handler'
+    PlaySoundEffect(0x2D), PhaseInitialized=4; byte_8016BDC is a 32-entry sine-like wave (+6..-6) indexed by (collision
+    field 0x2C >> 2) & 0x1F, added to oAIData_SavedZ16 and stored to oBattleObject_Z16; flag check via object_getFlag
+    bit 1<<31 early-returns before the per-frame PlaySoundEffect(0x24) and state-action copy; PendingStateAction
+    is moved to CurStateActionPhaseAndPhaseInitialized and zeroed, then Z is reset to SavedZ16; all five callers
+    are unidentified battle-side routines, consistent with an object phase/state update handler'
   refs:
   - bn6f/asm/asm00_2.s:17950
   - 0x08109F96 sub_8109F96
@@ -49,23 +47,22 @@ evidence:
   - 0x0800F3CC battle_dispatchActorAIHandlers
   - 0x080101C4 battle_resetCollisionState_80101C4
   reproduce: python3 tools/asmcat.py 0x08016B72
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The bob table byte_8016BDC ranges -6..+6 not ''a 32-entry symmetric wave'', and the SFX IDs are
-    0x2C not 0x2D (`mov r0,#0x2e; add r0,#0xff` = 0x12C... wait, 0x2e + 0xff = 0x12D low byte = 0x2D;
-    the AddNote-side gives 0x25+#0xff=0x24, confirming SFX 0x2D and 0x24 are right). Flag test checks
-    bit 31 (0x80000000), not ''object inactive''. The 32-entry claim is correct but the values are -6..+6
-    not ±6 step. Also `lsr r1,r1,#2` on the signed-halfword counter, so ''(counter>>2)&0x1F'' is approximately
-    right.; run wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised by
-    MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The bob
+    table byte_8016BDC ranges -6..+6 not ''a 32-entry symmetric wave'', and the SFX IDs are 0x2C not 0x2D (`mov
+    r0,#0x2e; add r0,#0xff` = 0x12C... wait, 0x2e + 0xff = 0x12D low byte = 0x2D; the AddNote-side gives 0x25+#0xff=0x24,
+    confirming SFX 0x2D and 0x24 are right). Flag test checks bit 31 (0x80000000), not ''object inactive''. The
+    32-entry claim is correct but the values are -6..+6 not ±6 step. Also `lsr r1,r1,#2` on the signed-halfword
+    counter, so ''(counter>>2)&0x1F'' is approximately right.; run wf investigate investigate-20261018-230610; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_hoverBobObjectUpdate
-  result: 9 predictions held on every call that met their condition (18 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (18 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_st2_r11_ed 1 2 3 10 291 300; scn_st2_r11_gn 1 2 3 64 249 399; scn_st2_r11_sw 1 2 272; scn_st_r11_ke
     1 2 246
   predictions:
@@ -84,8 +81,7 @@ evidence:
     then: after(BattleObject(r5).PhaseInitialized) == 4
     round: 2
   - when: (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0x80000000) != 0
-    then: abs(signed(after(BattleObject(r5).Z16) - after(AIData(BattleObject(r5).AIDataPtr).SavedZ16),
-      16)) <= 6
+    then: abs(signed(after(BattleObject(r5).Z16) - after(AIData(BattleObject(r5).AIDataPtr).SavedZ16), 16)) <= 6
     round: 2
   - when: '1'
     then: calls(PlaySoundEffect) == (BattleObject(r5).PhaseInitialized == 0) + ((CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1
@@ -99,25 +95,24 @@ evidence:
     then: after(BattleObject(r5).Z16) == after(AIData(BattleObject(r5).AIDataPtr).SavedZ16)
     round: 2
   - when: (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0x80000000) != 0
-    then: signed(after(BattleObject(r5).Z16) - after(AIData(BattleObject(r5).AIDataPtr).SavedZ16), 16)
-      in [s8(byte_8016BDC), s8(byte_8016BDC+1), s8(byte_8016BDC+2), s8(byte_8016BDC+3), s8(byte_8016BDC+4),
-      s8(byte_8016BDC+5), s8(byte_8016BDC+6), s8(byte_8016BDC+7), s8(byte_8016BDC+8), s8(byte_8016BDC+9),
-      s8(byte_8016BDC+10), s8(byte_8016BDC+11), s8(byte_8016BDC+12), s8(byte_8016BDC+13), s8(byte_8016BDC+14),
-      s8(byte_8016BDC+15), s8(byte_8016BDC+16), s8(byte_8016BDC+17), s8(byte_8016BDC+18), s8(byte_8016BDC+19),
-      s8(byte_8016BDC+20), s8(byte_8016BDC+21), s8(byte_8016BDC+22), s8(byte_8016BDC+23), s8(byte_8016BDC+24),
-      s8(byte_8016BDC+25), s8(byte_8016BDC+26), s8(byte_8016BDC+27), s8(byte_8016BDC+28), s8(byte_8016BDC+29),
-      s8(byte_8016BDC+30), s8(byte_8016BDC+31)]
+    then: signed(after(BattleObject(r5).Z16) - after(AIData(BattleObject(r5).AIDataPtr).SavedZ16), 16) in [s8(byte_8016BDC),
+      s8(byte_8016BDC+1), s8(byte_8016BDC+2), s8(byte_8016BDC+3), s8(byte_8016BDC+4), s8(byte_8016BDC+5), s8(byte_8016BDC+6),
+      s8(byte_8016BDC+7), s8(byte_8016BDC+8), s8(byte_8016BDC+9), s8(byte_8016BDC+10), s8(byte_8016BDC+11), s8(byte_8016BDC+12),
+      s8(byte_8016BDC+13), s8(byte_8016BDC+14), s8(byte_8016BDC+15), s8(byte_8016BDC+16), s8(byte_8016BDC+17), s8(byte_8016BDC+18),
+      s8(byte_8016BDC+19), s8(byte_8016BDC+20), s8(byte_8016BDC+21), s8(byte_8016BDC+22), s8(byte_8016BDC+23), s8(byte_8016BDC+24),
+      s8(byte_8016BDC+25), s8(byte_8016BDC+26), s8(byte_8016BDC+27), s8(byte_8016BDC+28), s8(byte_8016BDC+29), s8(byte_8016BDC+30),
+      s8(byte_8016BDC+31)]
     round: 2
 open_questions:
-- which enemy/object uses this update (callers sub_8109F96 etc. are unnamed) and what SFX 0x24/0x2D are,
-  to give it a more specific name
-- exact meaning of object flag bit 31 and of the collision counter at collision data offset 0x2C that
-  drives the bob phase
-- The bob table byte_8016BDC ranges -6..+6 not 'a 32-entry symmetric wave', and the SFX IDs are 0x2C not
-  0x2D (`mov r0,#0x2e; add r0,#0xff` = 0x12C... wait, 0x2e + 0xff = 0x12D low byte = 0x2D; the AddNote-side
-  gives 0x25+#0xff=0x24, confirming SFX 0x2D and 0x24 are right). Flag test checks bit 31 (0x80000000),
-  not 'object inactive'. The 32-entry claim is correct but the values are -6..+6 not ±6 step. Also `lsr
-  r1,r1,#2` on the signed-halfword counter, so '(counter>>2)&0x1F' is approximately right.
+- which enemy/object uses this update (callers sub_8109F96 etc. are unnamed) and what SFX 0x24/0x2D are, to give
+  it a more specific name
+- exact meaning of object flag bit 31 and of the collision counter at collision data offset 0x2C that drives the
+  bob phase
+- The bob table byte_8016BDC ranges -6..+6 not 'a 32-entry symmetric wave', and the SFX IDs are 0x2C not 0x2D (`mov
+  r0,#0x2e; add r0,#0xff` = 0x12C... wait, 0x2e + 0xff = 0x12D low byte = 0x2D; the AddNote-side gives 0x25+#0xff=0x24,
+  confirming SFX 0x2D and 0x24 are right). Flag test checks bit 31 (0x80000000), not 'object inactive'. The 32-entry
+  claim is correct but the values are -6..+6 not ±6 step. Also `lsr r1,r1,#2` on the signed-halfword counter, so
+  '(counter>>2)&0x1F' is approximately right.
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -130,14 +125,18 @@ changes:
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update that, on first call (PhaseInitialized==0), clears flag 0x100000, dispatches
-    AI handlers (3-entry table), resets collision state, nulls RelatedObject1Ptr, plays SFX 0x2D, and
-    sets PhaseInitialized=4. Each frame it computes a Z offset from byte_8016BDC (a 32-entry -6..+6 sine-like
-    table indexed by ((collisionCounter>>2)&0x1F)) added to oAIData_SavedZ16, and stores it into object
-    Z16. If object flag bit 31 is clear it plays SFX 0x24, copies PendingStateAction into CurStateActionPhaseAndPhaseInitialized,
-    clears PendingStateAction, and restores Z16 to SavedZ16.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update that, on first call (PhaseInitialized==0), clears flag 0x100000, dispatches AI handlers
+    (3-entry table), resets collision state, nulls RelatedObject1Ptr, plays SFX 0x2D, and sets PhaseInitialized=4.
+    Each frame it computes a Z offset from byte_8016BDC (a 32-entry -6..+6 sine-like table indexed by ((collisionCounter>>2)&0x1F))
+    added to oAIData_SavedZ16, and stores it into object Z16. If object flag bit 31 is clear it plays SFX 0x24,
+    copies PendingStateAction into CurStateActionPhaseAndPhaseInitialized, clears PendingStateAction, and restores
+    Z16 to SavedZ16.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8016B72

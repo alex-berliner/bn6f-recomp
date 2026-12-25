@@ -2,59 +2,58 @@ name: aiAttack_stepAnimWaitForHitFrame_811389E
 address: '0x0811389E'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_stepAnimWaitForHitFrame_811389E. Two-phase attack step for a battle
-  object. The first call sets the animation to 1, calls sub_80C00C2 with 7 on the object''s extra-var
-  pointer, and sets AttackElement to 1. Later calls wait for frame parameter bit 0x80. Then they set the
-  animation to 2, call sub_80C00C2 with 8, store 8 in HitElement, and reset AttackElement to 0.'
+summary: 'Proposed name: aiAttack_stepAnimWaitForHitFrame_811389E. Two-phase attack step for a battle object. The
+  first call sets the animation to 1, calls sub_80C00C2 with 7 on the object''s extra-var pointer, and sets AttackElement
+  to 1. Later calls wait for frame parameter bit 0x80. Then they set the animation to 2, call sub_80C00C2 with 8,
+  store 8 in HitElement, and reset AttackElement to 0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is 0, it sets CurAnim to 1, calls sub_80C00C2 with a value of 7, and moves
-    AttackElement to 1. When AttackElement is nonzero, it polls sprite_getFrameParameters for bit 0x80,
-    then sets CurAnim to 2, sets HitElement to 8, and clears AttackElement.
+  detail: When AttackElement is 0, it sets CurAnim to 1, calls sub_80C00C2 with a value of 7, and moves AttackElement
+    to 1. When AttackElement is nonzero, it polls sprite_getFrameParameters for bit 0x80, then sets CurAnim to 2,
+    sets HitElement to 8, and clears AttackElement.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_8113840, which is a state-driven attack routine, so this is one
-    phase of a multi-step attack sequence.
+  detail: Its only listed caller is sub_8113840, which is a state-driven attack routine, so this is one phase of
+    a multi-step attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811389E|aiAttack_stepAnimWaitForHitFrame_811389E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: When AttackElement is 0, the assembly sets CurAnim to 1, calls sub_80C00C2 with r1 = 7, and
-    writes 1 to AttackElement, then returns. AttackElement works as a phase flag.
+  detail: When AttackElement is 0, the assembly sets CurAnim to 1, calls sub_80C00C2 with r1 = 7, and writes 1 to
+    AttackElement, then returns. AttackElement works as a phase flag.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811389E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: When AttackElement is nonzero, the code calls sprite_getFrameParameters and tests bit 0x80.
-    If the bit is clear, the function returns early with r1 left at 0x80.
+  detail: When AttackElement is nonzero, the code calls sprite_getFrameParameters and tests bit 0x80. If the bit
+    is clear, the function returns early with r1 left at 0x80.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: When the bit is set, the assembly sets CurAnim to 2, calls sub_80C00C2 with r1 = 8, stores 8
-    in HitElement, and clears AttackElement. This matches the summary's arm-the-hit-element and end-of-step
-    description.
+  detail: When the bit is set, the assembly sets CurAnim to 2, calls sub_80C00C2 with r1 = 8, stores 8 in HitElement,
+    and clears AttackElement. This matches the summary's arm-the-hit-element and end-of-step description.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: sub_8113840 is listed as a caller that picks step handlers by hit element index, which fits
-    this function being one of those step handlers. The meaning of bit 0x80 is not confirmed by the context,
-    so calling it a hit frame is a guess.
+  detail: sub_8113840 is listed as a caller that picks step handlers by hit element index, which fits this function
+    being one of those step handlers. The meaning of bit 0x80 is not confirmed by the context, so calling it a hit
+    frame is a guess.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_stepAnimWaitForHitFrame_811389E
-  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 5 6 10; beastsp_r6 3 5 6
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -81,8 +80,8 @@ evidence:
       BattleObject(r5).ExtraWord7c, BattleObject(r5).ExtraWord80, BattleObject(r5).ExtraWord84, BattleObject(r5).ExtraWord88]
     round: 1
 open_questions:
-- The meaning of animation numbers 1 and 2, the value 7 or 8 passed to sub_80C00C2, and which attack this
-  belongs to are not shown.
+- The meaning of animation numbers 1 and 2, the value 7 or 8 passed to sub_80C00C2, and which attack this belongs
+  to are not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -107,5 +106,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_811389E

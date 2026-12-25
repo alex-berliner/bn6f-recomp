@@ -2,16 +2,16 @@ name: battle_stepForwardUntilOffEdge_80D73AC
 address: '0x080D73AC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_stepForwardUntilOffEdge_80D73AC. Adds the X velocity to the object''s
-  X each frame, refreshes its panel and collision position, and switches it to the destroy state once
-  its pixel X leaves the -0x96 to +0x96 range around the field centre.'
+summary: 'Proposed name: battle_stepForwardUntilOffEdge_80D73AC. Adds the X velocity to the object''s X each frame,
+  refreshes its panel and collision position, and switches it to the destroy state once its pixel X leaves the -0x96
+  to +0x96 range around the field centre.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_updateDestroyOnHit calls this routine as part of its per-frame update, so it is the movement
-    step for the object while it is alive.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D73AC|battle_stepForwardUntilOffEdge_80D73AC'
-    bn6f | grep -v '// symdb:'
+  detail: object_updateDestroyOnHit calls this routine as part of its per-frame update, so it is the movement step
+    for the object while it is alive.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D73AC|battle_stepForwardUntilOffEdge_80D73AC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
@@ -28,14 +28,14 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The arithmetic shifts X right by 16, adds 0x96, and compares unsigned with 0x96 * 2 using bls,
-    so the destroy branch runs only when the pixel X is outside the range on either side.
+  detail: The arithmetic shifts X right by 16, adds 0x96, and compares unsigned with 0x96 * 2 using bls, so the
+    destroy branch runs only when the pixel X is outside the range on either side.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On that branch it calls object_clearCollisionRegion and stores CUR_STATE_DESTROY in the state
-    field, matching the summary.
+  detail: On that branch it calls object_clearCollisionRegion and stores CUR_STATE_DESTROY in the state field, matching
+    the summary.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -46,12 +46,12 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_stepForwardUntilOffEdge_80D73AC
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_2 1 2 176 230
   predictions:
   - when: '1'
@@ -95,5 +95,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D73AC

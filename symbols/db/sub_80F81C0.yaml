@@ -2,84 +2,84 @@ name: sub_80F81C0
 address: '0x080F81C0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_pickRandomPanelTwoOrThreeColumnsBack_80F81C0. Picks a random panel passing
-  the r2/r3 checks among those 2 and 3 columns from r0''s object, against r5''s enemy direction, on the
-  same row. Returns X in r0 and Y in r1.'
-details: 'Earlier reading by a model, judged not quite right: Collects the panels two and three steps
-  behind the object, relative to its enemy facing, that pass a panel check, and picks one of them at random,
-  falling back to any other free panel when none pass.
+summary: 'Proposed name: battle_pickRandomPanelTwoOrThreeColumnsBack_80F81C0. Picks a random panel passing the r2/r3
+  checks among those 2 and 3 columns from r0''s object, against r5''s enemy direction, on the same row. Returns
+  X in r0 and Y in r1.'
+details: 'Earlier reading by a model, judged not quite right: Collects the panels two and three steps behind the
+  object, relative to its enemy facing, that pass a panel check, and picks one of them at random, falling back to
+  any other free panel when none pass.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: if neither passes, picks among
-  all passing panels except r5''s own; r0 = 0 if there is none.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: if neither passes, picks among all passing
+  panels except r5''s own; r0 = 0 if there is none.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_80F81C0(' -- cport/src/game
   result: f78f8d01
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls object_getEnemyDirection, negates it, and multiplies by 2 and then by 3 to
-    get the two offset panels. Each one is checked with object_checkPanelParameters and packed as col
-    | row<<4 into a local list.
+  detail: The function calls object_getEnemyDirection, negates it, and multiplies by 2 and then by 3 to get the
+    two offset panels. Each one is checked with object_checkPanelParameters and packed as col | row<<4 into a local
+    list.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the list is empty, it falls back to object_getPanelsExceptCurrentFiltered. Then it calls
-    GetPositiveSignedRNG and uses a modulo through the BIOS Div SWI to index the list.
+  detail: If the list is empty, it falls back to object_getPanelsExceptCurrentFiltered. Then it calls GetPositiveSignedRNG
+    and uses a modulo through the BIOS Div SWI to index the list.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_aiGetVersionedPair is a named AI parameter lookup in the same AI subsystem, which suggests
-    this is AI panel selection logic, though it is not a direct caller.
+  detail: battle_aiGetVersionedPair is a named AI parameter lookup in the same AI subsystem, which suggests this
+    is AI panel selection logic, though it is not a direct caller.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F81C0|ai_pickRandomPanelBehind_80F81C0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F81C0|ai_pickRandomPanelBehind_80F81C0' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: It reads PanelX and PanelY at r0+0x12 and +0x13, adds the negated object_getEnemyDirection times
-    2, then times 3, to X, and keeps each panel that passes object_checkPanelParameters. If the count
-    is 0 it calls object_getPanelsExceptCurrentFiltered. It takes GetPositiveSignedRNG modulo the count
-    (svc 6) and splits the chosen byte into X (low 3 bits) and Y (high nibble). An empty list gives r0=0.
+  detail: It reads PanelX and PanelY at r0+0x12 and +0x13, adds the negated object_getEnemyDirection times 2, then
+    times 3, to X, and keeps each panel that passes object_checkPanelParameters. If the count is 0 it calls object_getPanelsExceptCurrentFiltered.
+    It takes GetPositiveSignedRNG modulo the count (svc 6) and splits the chosen byte into X (low 3 bits) and Y
+    (high nibble). An empty list gives r0=0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The negated enemy direction is multiplied by 2 and then 3 and added to the object's PanelX.
-    Each panel on its PanelY that passes object_checkPanelParameters goes into a stack list.
+  detail: The negated enemy direction is multiplied by 2 and then 3 and added to the object's PanelX. Each panel
+    on its PanelY that passes object_checkPanelParameters goes into a stack list.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F81C0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: If the list is empty, object_getPanelsExceptCurrentFiltered fills it. The RNG value modulo the
-    count (svc 6) picks a byte, which is split into X (low bits) and Y (high nibble).
+  detail: If the list is empty, object_getPanelsExceptCurrentFiltered fills it. The RNG value modulo the count (svc
+    6) picks a byte, which is split into X (low bits) and Y (high nibble).
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80F81C0
-  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 5 6; beastsp_r6 1 2 3 10
   predictions:
-  - when: out(r0) != 0 and out(r1) == BattleObject(r0).PanelY and abs(out(r0) - BattleObject(r0).PanelX)
-      in [2, 3]
+  - when: out(r0) != 0 and out(r1) == BattleObject(r0).PanelY and abs(out(r0) - BattleObject(r0).PanelX) in [2,
+      3]
     then: signed((out(r0) - BattleObject(r0).PanelX) * result(object_getEnemyDirection, 0), 32) < 0
     round: 2
   - when: out(r0) != 0
@@ -114,10 +114,14 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_pickRandomPanelTwoOrThreeColumnsBack_80F81C0. Picks a random panel
-    that passes the r2/r3 checks among those 2 and 3 columns from r0''s object, against r5''s enemy direction,
-    on the same row. If neither passes, it picks among all passing panels except r5''s own. Returns X
-    in r0 and Y in r1, or r0 = 0 if there is none.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_pickRandomPanelTwoOrThreeColumnsBack_80F81C0. Picks a random panel that passes the
+    r2/r3 checks among those 2 and 3 columns from r0''s object, against r5''s enemy direction, on the same row.
+    If neither passes, it picks among all passing panels except r5''s own. Returns X in r0 and Y in r1, or r0 =
+    0 if there is none.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

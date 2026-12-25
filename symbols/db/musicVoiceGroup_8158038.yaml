@@ -1,0 +1,81 @@
+name: musicVoiceGroup_8158038
+address: '0x08158038'
+kind: data
+status: confirmed
+summary: 'Proposed name: musicVoiceGroup_8158038. m4a voice group of song 0x1BE: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Single 12-byte attribute record for a sprite part,
+  with leading 0x0C and 0x3C bytes and a 0x0F terminator.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8156645 uses byte_8158038 as its first pointer, ahead of dword_8158044 and dword_8158050.
+    dword_81BCB00 reads it as the data pointer after a 0x800001 header, which matches the part records
+    in the same group.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8158038|spritePartAttrTable_8158038' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156645, dword_81BCB00; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The 12 bytes have the same layout as each record in byte_8158014 (leading 0x0C, 0x3C, and a
+    trailing 0x0F), so it belongs to the same attribute family.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8158038|spritePartAttrTable_8158038)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8158038:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / dword_8158044:: / .word 0x3C00 / .word byte_81776F8'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BCB04 in dword_81BCB00. 2 pointers lead to it; every one is followed and gives
+    it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8158038
+  result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route scn_st2_r11_ed replayed with every value traced back to the ROM byte
+    it came from: song 0x1BE plays: the player reads the records of voices 0 (all its tracks name) through
+    the header''s pointer, 12 bytes each.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run scn_st2_r11_ed && python3 tools/confirm_data.py check --route
+    scn_st2_r11_ed byte_8158038
+  result: 'confirmed by the rule for: voice group'
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_8158038 -> musicVoiceGroup_8158038
+  where: bn6f aabd5bb8
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8158038

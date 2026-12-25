@@ -2,93 +2,87 @@ name: battleObject_stepFallAndLandArc_80DBDBC
 address: '0x080DBDBC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_stepFallAndLandArc_80DBDBC. Advances a falling battle object along
-  its arc each frame: it adds X velocity to X, increases the downward Z velocity and subtracts it from
-  Z, and when the object reaches the ground it sets CurAction to 4, spawns a landing effect, may crack
-  the panel and may shake the camera.'
+summary: 'Proposed name: battleObject_stepFallAndLandArc_80DBDBC. Advances a falling battle object along its arc
+  each frame: it adds X velocity to X, increases the downward Z velocity and subtracts it from Z, and when the object
+  reaches the ground it sets CurAction to 4, spawns a landing effect, may crack the panel and may shake the camera.'
 details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: battleObject_stepFallAndLandArc_80DBDBC.
-  Advances a battle object along its jump arc each frame: it adds X and Z velocity, applies gravity from
-  a table indexed by Param2, and when the object reaches the ground it sets CurAction to 4, spawns a landing
-  effect, may crack the panel and may shake the camera.
+  Advances a battle object along its jump arc each frame: it adds X and Z velocity, applies gravity from a table
+  indexed by Param2, and when the object reaches the ground it sets CurAction to 4, spawns a landing effect, may
+  crack the panel and may shake the camera.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: gravity comes from a table
-  indexed by Param2.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: gravity comes from a table indexed by
+  Param2.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It adds XVelocity to X, adds a per-Param2 table value to ZVelocity as gravity, and when Z drops
-    below zero it sets CurAction to 4 and zeroes Z.
+  detail: It adds XVelocity to X, adds a per-Param2 table value to ZVelocity as gravity, and when Z drops below
+    zero it sets CurAction to 4 and zeroes Z.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On landing it spawns an effect at the panel position with random jitter, spawns an element region,
-    reads panel flags, calls object_crackPanel depending on flags and a random bit, and calls camera_initShakeEffect_80302a8
+  detail: On landing it spawns an effect at the panel position with random jitter, spawns an element region, reads
+    panel flags, calls object_crackPanel depending on flags and a random bit, and calls camera_initShakeEffect_80302a8
     when flag 0x10 is set.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called only from sub_80DBDA0, which is the state dispatcher, so it is the arc-in-flight
-    state.
+  detail: It is called only from sub_80DBDA0, which is the state dispatcher, so it is the arc-in-flight state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBDBC|battleObject_stepFallAndLandArc_80DBDBC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly adds XVelocity to X and adds a gravity term (loaded from a table by Param2) to
-    ZVelocity, then subtracts ZVelocity from Z.
+  detail: The assembly adds XVelocity to X and adds a gravity term (loaded from a table by Param2) to ZVelocity,
+    then subtracts ZVelocity from Z.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DBDBC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: If Z stays nonnegative, the code stores the new Z and returns, so the object is still in the
-    air.
+  detail: If Z stays nonnegative, the code stores the new Z and returns, so the object is still in the air.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: On landing it sets CurAction to 4, resets the phase, and calls object_getCoordinatesForPanels
-    with AddRandomVarianceToTwoCoords for a landing position. Then it calls spawn_t1_0x0_EffectObject,
-    which spawns the landing effect.
+  detail: On landing it sets CurAction to 4, resets the phase, and calls object_getCoordinatesForPanels with AddRandomVarianceToTwoCoords
+    for a landing position. Then it calls spawn_t1_0x0_EffectObject, which spawns the landing effect.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: It calls battle_spawnObjectElementRegion and object_getPanelParameters. For Param2 zero it may
-    skip the crack based on flag 0x40 or a random bit. Otherwise it calls object_crackPanel.
+  detail: It calls battle_spawnObjectElementRegion and object_getPanelParameters. For Param2 zero it may skip the
+    crack based on flag 0x40 or a random bit. Otherwise it calls object_crackPanel.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: If the panel flags include 0x10, it calls camera_initShakeEffect_80302a8 with magnitude 1 and
-    duration 5. Finally it stores Z as 0.
+  detail: If the panel flags include 0x10, it calls camera_initShakeEffect_80302a8 with magnitude 1 and duration
+    5. Finally it stores Z as 0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The C wrapper calls falling_object_step, which is not in the context, so the check relies on
-    the assembly.
+  detail: The C wrapper calls falling_object_step, which is not in the context, so the check relies on the assembly.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_stepFallAndLandArc_80DBDBC
-  result: 9 predictions held on every call that met their condition (12 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (12 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 7 14; scn_c12_1 7 14; scn_w4b_r9_c121 1 2 7 14 70 77
   predictions:
   - when: '1'
     then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xFFFFFFFF
     round: 2
   - when: unchanged(BattleObject(r5).CurAction)
-    then: after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord - after(BattleObject(r5).ZVelocity))
-      & 0xFFFFFFFF
+    then: after(BattleObject(r5).ZCoord) == (BattleObject(r5).ZCoord - after(BattleObject(r5).ZVelocity)) & 0xFFFFFFFF
     round: 2
   - when: unchanged(BattleObject(r5).CurAction)
     then: signed(after(BattleObject(r5).ZVelocity), 32) > signed(BattleObject(r5).ZVelocity, 32)
@@ -103,8 +97,8 @@ evidence:
     then: calls(spawn_t1_0x0_EffectObject) >= 1
     round: 2
   - when: unchanged(BattleObject(r5).CurAction)
-    then: calls(object_crackPanel) + calls(camera_initShakeEffect_80302a8) + calls(spawn_t1_0x0_EffectObject)
-      == 0
+    then: calls(object_crackPanel) + calls(camera_initShakeEffect_80302a8) + calls(spawn_t1_0x0_EffectObject) ==
+      0
     round: 2
   - when: calls(object_crackPanel) > 0
     then: after(BattleObject(r5).CurAction) == 4 and arg(object_crackPanel, 0) & 0xFF == BattleObject(r5).PanelX
@@ -135,12 +129,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_stepFallAndLandArc_80DBDBC. Advances a battle object along
-    its jump arc each frame: it adds X and Z velocity, applies gravity from a table indexed by Param2,
-    and when the object reaches the ground it sets CurAction to 4, spawns a landing effect, may crack
-    the panel and may shake the camera.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_stepFallAndLandArc_80DBDBC. Advances a battle object along its jump arc each
+    frame: it adds X and Z velocity, applies gravity from a table indexed by Param2, and when the object reaches
+    the ground it sets CurAction to 4, spawns a landing effect, may crack the panel and may shake the camera.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DBDBC

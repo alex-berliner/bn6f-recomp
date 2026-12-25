@@ -2,35 +2,35 @@ name: battle_objectDelayStep
 address: '0x080B8F8E'
 kind: function
 status: confirmed
-summary: 'Battle-object action step: on first entry starts anim 0xA with a 20-frame timer, then when the
-  timer expires advances the object to action 0xC and resets its phase.'
+summary: 'Battle-object action step: on first entry starts anim 0xA with a 20-frame timer, then when the timer expires
+  advances the object to action 0xC and resets its phase.'
 interface: (r0 = unused/overwritten, r5 = battle object) -> r0 = scratch; no return value; updates oBattleObject
   fields in place
 details: 'r5 points to a battle object. If oBattleObject_CurPhase is 0 it initializes a delay: sets CurPhase=4,
-  CurAnim=0xA, and oBattleObject_Timer=0x14 (20 frames). On subsequent calls it decrements Timer; while
-  it is still positive it returns. When the timer reaches 0 it sets oBattleObject_CurAction=0xC and clears
-  CurPhaseAndPhaseInitialized=0, handing control back to the object''s action dispatcher. This is the
-  classic phase/timer state-step pattern used by battle object handlers.'
+  CurAnim=0xA, and oBattleObject_Timer=0x14 (20 frames). On subsequent calls it decrements Timer; while it is still
+  positive it returns. When the timer reaches 0 it sets oBattleObject_CurAction=0xC and clears CurPhaseAndPhaseInitialized=0,
+  handing control back to the object''s action dispatcher. This is the classic phase/timer state-step pattern used
+  by battle object handlers.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase] / tst r0,r0 — one-shot init branch on phase==0; strb #4
-    CurPhase, strb #0xA CurAnim, strh #0x14 Timer — starts anim 0xA with a 20-frame wait; ldrh Timer /
-    sub #1 / bgt — frame-countdown loop on later calls; strb #0xC CurAction and strh #0 CurPhaseAndPhaseInitialized
-    — exits to action 0xC with fresh phase'
+  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase] / tst r0,r0 — one-shot init branch on phase==0; strb #4 CurPhase,
+    strb #0xA CurAnim, strh #0x14 Timer — starts anim 0xA with a 20-frame wait; ldrh Timer / sub #1 / bgt — frame-countdown
+    loop on later calls; strb #0xC CurAction and strh #0 CurPhaseAndPhaseInitialized — exits to action 0xC with
+    fresh phase'
   refs:
   - bn6f/asm/asm31.s:1813
   reproduce: python3 tools/asmcat.py 0x080B8F8E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectDelayStep
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 2 3 21 22; scn_w4b_r9_c113 1 2 3 42
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -43,15 +43,14 @@ evidence:
     then: after(BattleObject(r5).CurAction) == 0xC
     round: 1
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
-    then: unchanged(BattleObject(r5).CurAction) and after(BattleObject(r5).Timer) == BattleObject(r5).Timer
-      - 1
+    then: unchanged(BattleObject(r5).CurAction) and after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
     round: 1
   - when: changed(BattleObject(r5).CurAction)
     then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 1
 open_questions:
-- Which object(s) use this step and which action 0xC follows — needs the caller's action table or dispatcher
-  to name it more specifically
+- Which object(s) use this step and which action 0xC follows — needs the caller's action table or dispatcher to
+  name it more specifically
 - What animation 0xA depicts (idle/custom-use pose?) — needs sprite data for that object
 sources:
 - wf investigate investigate-20261019-055111
@@ -68,5 +67,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B8F8E

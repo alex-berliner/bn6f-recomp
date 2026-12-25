@@ -2,30 +2,28 @@ name: battleObject_playSoundAndWaitThenAdvance_80D6FDC
 address: '0x080D6FDC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_playSoundAndWaitThenAdvance_80D6FDC. On its first frame (CurPhase
-  0) it sets CurPhase to 4, plays sound effect 0x181 through PlaySoundEffect, and sets Timer to 10. On
-  later frames it counts Timer down. When the timer goes below zero it sets CurAction to 4 and clears
-  CurPhaseAndPhaseInitialized.'
+summary: 'Proposed name: battleObject_playSoundAndWaitThenAdvance_80D6FDC. On its first frame (CurPhase 0) it sets
+  CurPhase to 4, plays sound effect 0x181 through PlaySoundEffect, and sets Timer to 10. On later frames it counts
+  Timer down. When the timer goes below zero it sets CurAction to 4 and clears CurPhaseAndPhaseInitialized.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 21f6d52a4; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 21f6d52a4; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80D6FDC(' -- cport/src/game
   result: 21f6d52a4
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When CurPhase is 0 it sets the phase to 4, calls PlaySoundEffect with 0x181, and loads Timer
-    with 10. On later frames it decrements Timer and, once it goes negative, sets CurAction to 4 and clears
-    the phase.
+  detail: When CurPhase is 0 it sets the phase to 4, calls PlaySoundEffect with 0x181, and loads Timer with 10.
+    On later frames it decrements Timer and, once it goes negative, sets CurAction to 4 and clears the phase.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only caller listed is object_processCollision, which is a per-frame collision update, so
-    the wait may be tied to a collision reaction, but that is not confirmed.
+  detail: The only caller listed is object_processCollision, which is a per-frame collision update, so the wait
+    may be tied to a collision reaction, but that is not confirmed.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6FDC|battleObject_playSoundAndWaitThenAdvance_80D6FDC'
@@ -33,39 +31,39 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The C and assembly agree on the first-frame branch: CurPhase is set to 4, the sound ID is 0x82
-    + 0xFF = 0x181, and Timer is set to 0xA (10).'
+  detail: 'The C and assembly agree on the first-frame branch: CurPhase is set to 4, the sound ID is 0x82 + 0xFF
+    = 0x181, and Timer is set to 0xA (10).'
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6FDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On later frames the assembly subtracts 1 from Timer and uses bge to skip the transition. That
-    branch is taken only when the result is negative, which matches the C check timer < 0.
+  detail: On later frames the assembly subtracts 1 from Timer and uses bge to skip the transition. That branch is
+    taken only when the result is negative, which matches the C check timer < 0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When the timer expires, CurAction is set to 4 and CurPhaseAndPhaseInitialized is cleared, so
-    the next action starts from its first phase. This matches the summary's switch to action 4.
+  detail: When the timer expires, CurAction is set to 4 and CurPhaseAndPhaseInitialized is cleared, so the next
+    action starts from its first phase. This matches the summary's switch to action 4.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only callee is PlaySoundEffect, which is confirmed. object_processCollision is listed as
-    a referrer with probable status and is described as dispatching per-action handlers, which fits this
-    function being one of them.
+  detail: The only callee is PlaySoundEffect, which is confirmed. object_processCollision is listed as a referrer
+    with probable status and is described as dispatching per-action handlers, which fits this function being one
+    of them.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_playSoundAndWaitThenAdvance_80D6FDC
-  result: 7 predictions held on every call that met their condition (15 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (15 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2 3 13 24; beastsp_r2b 1 2 12 13; beastsp_r6 1 2 3 12 13 24
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -91,8 +89,8 @@ evidence:
     round: 1
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The meaning of action 4 and of the sound 0x181 are not given in the context, so the game-level purpose
-  of the wait is unknown.
+- The meaning of action 4 and of the sound 0x181 are not given in the context, so the game-level purpose of the
+  wait is unknown.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:
@@ -116,5 +114,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D6FDC

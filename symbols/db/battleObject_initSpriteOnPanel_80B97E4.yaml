@@ -2,43 +2,42 @@ name: battleObject_initSpriteOnPanel_80B97E4
 address: '0x080B97E4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initSpriteOnPanel_80B97E4. Sets up a new battle object''s sprite:
-  places it on its panel, loads its sprite and shadow, starts animation 0 with palette 0, sets the facing,
-  and moves the object to the update state.'
+summary: 'Proposed name: battleObject_initSpriteOnPanel_80B97E4. Sets up a new battle object''s sprite: places it
+  on its panel, loads its sprite and shadow, starts animation 0 with palette 0, sets the facing, and moves the object
+  to the update state.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80B97E4(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_setCoordinatesFromPanels, then sprite_load with flags 0x80, category
-    8 and index 7, followed by sprite_loadAnimationData, sprite_hasShadow, sprite_setAnimation with 0,
-    sprite_setPalette with 0, and sprite_setFlip using object_getFlip. It finishes by writing CUR_STATE_UPDATE
-    to the state word.
+  detail: The function calls object_setCoordinatesFromPanels, then sprite_load with flags 0x80, category 8 and index
+    7, followed by sprite_loadAnimationData, sprite_hasShadow, sprite_setAnimation with 0, sprite_setPalette with
+    0, and sprite_setFlip using object_getFlip. It finishes by writing CUR_STATE_UPDATE to the state word.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller t1_0xa_80B97C0 is a per-frame state dispatcher that runs an unnamed handler in its
-    first state. This function runs once at setup and then hands the object to the update state.
+  detail: The caller t1_0xa_80B97C0 is a per-frame state dispatcher that runs an unnamed handler in its first state.
+    This function runs once at setup and then hands the object to the update state.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B97E4|battleObject_initSpriteOnPanel_80B97E4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B97E4|battleObject_initSpriteOnPanel_80B97E4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initSpriteOnPanel_80B97E4
-  result: 7 predictions held on every call that met their condition (5 different calls from 4 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c11_2 1 2; scn_c11_7 1; scn_dc_5 1; scn_x_r11_2 1
   predictions:
   - when: '1'
@@ -80,5 +79,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B97E4

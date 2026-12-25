@@ -4,30 +4,29 @@ kind: function
 previous_names:
 - sub_80A743C
 status: confirmed
-summary: Returns 1 if the overworld map object's X and Y (words at r5+0x0C and r5+0x10) both equal its
-  target X and Y (words at r5+0x18 and r5+0x1C), else 0; it tells whether the object is at its target
-  position. It only reads memory.
+summary: Returns 1 if the overworld map object's X and Y (words at r5+0x0C and r5+0x10) both equal its target X
+  and Y (words at r5+0x18 and r5+0x1C), else 0; it tells whether the object is at its target position. It only reads
+  memory.
 interface: '(r5 = BattleObject*) -> r0 = 0|1 ; side effects: none'
-details: "Pushes only lr. Default r0 = 0. Loads [r5+0x18] and [r5+0xc], compares; if unequal returns 0.\n\
-  \  Otherwise loads [r5+0x1c] and [r5+0x10], compares; if unequal returns 0.\n  Otherwise sets r0 = 1\
-  \ and returns via pop {pc}.\n  The offsets line up exactly with BattleObject.NextPanelX/NextPanelY at\
-  \ +0x14/+0x15 vs PanelX/PanelY at +0x12/+0x13 — but 0x18/0x1c and 0xc/0x10 are the FuturePanelXY/PanelXY\
-  \ u16 halves when read as bytes (FuturePanelXY at 0x14, PanelXY at 0x12), the ldr after a u16 load will\
-  \ pick up the high byte +1 position; effectively this is testing whether the object's current (PanelX,PanelY)\
-  \ already matches its (FuturePanelX,FuturePanelY), i.e. has the panel-swap finished.\n  Caller (sub_80A73A0)\
-  \ iterates battle objects; the captured r1,r2,r3 wildcards look like (damage, hit) data from the surrounding\
-  \ helper loop. Per returned 1, swaps are complete.\n  Likely used to gate panel-step animations or damage\
-  \ hit-frame application when the object is already on the destination panel.\n\nThe summary before the\
-  \ check on recorded calls (2026-12-24): Returns 1 if the battle object's two (FuturePanelX,FuturePanelY)\
-  \ pairs (r5+0x18/0x1c) match its (PanelX,PanelY) pair (r5+0xc/0x10), else 0\n"
+details: "Pushes only lr. Default r0 = 0. Loads [r5+0x18] and [r5+0xc], compares; if unequal returns 0.\n  Otherwise\
+  \ loads [r5+0x1c] and [r5+0x10], compares; if unequal returns 0.\n  Otherwise sets r0 = 1 and returns via pop\
+  \ {pc}.\n  The offsets line up exactly with BattleObject.NextPanelX/NextPanelY at +0x14/+0x15 vs PanelX/PanelY\
+  \ at +0x12/+0x13 — but 0x18/0x1c and 0xc/0x10 are the FuturePanelXY/PanelXY u16 halves when read as bytes (FuturePanelXY\
+  \ at 0x14, PanelXY at 0x12), the ldr after a u16 load will pick up the high byte +1 position; effectively this\
+  \ is testing whether the object's current (PanelX,PanelY) already matches its (FuturePanelX,FuturePanelY), i.e.\
+  \ has the panel-swap finished.\n  Caller (sub_80A73A0) iterates battle objects; the captured r1,r2,r3 wildcards\
+  \ look like (damage, hit) data from the surrounding helper loop. Per returned 1, swaps are complete.\n  Likely\
+  \ used to gate panel-step animations or damage hit-frame application when the object is already on the destination\
+  \ panel.\n\nThe summary before the check on recorded calls (2026-12-24): Returns 1 if the battle object's two\
+  \ (FuturePanelX,FuturePanelY) pairs (r5+0x18/0x1c) match its (PanelX,PanelY) pair (r5+0xc/0x10), else 0\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `mov r0, #0` then `mov r0, #1` only on the equal path - Two pairs compared: `[r5+0x18] vs
-    [r5+0xc]` and `[r5+0x1c] vs [r5+0x10]` - Bytes at 0x12/0x13 = PanelX/Y; 0x14/0x15 = FuturePanelX/Y;
-    with `ldr` (word) the +0x10 vs +0x18 effectively cover the u16 halves, so each comparison reads the
-    X then Y byte of the two packed u16 fields - Pure leaf: only `push {lr}` / `pop {pc}`, no callees,
-    no memory writes - Single caller sub_80A73A0 loops across battle objects'
+  detail: '- `mov r0, #0` then `mov r0, #1` only on the equal path - Two pairs compared: `[r5+0x18] vs [r5+0xc]`
+    and `[r5+0x1c] vs [r5+0x10]` - Bytes at 0x12/0x13 = PanelX/Y; 0x14/0x15 = FuturePanelX/Y; with `ldr` (word)
+    the +0x10 vs +0x18 effectively cover the u16 halves, so each comparison reads the X then Y byte of the two packed
+    u16 fields - Pure leaf: only `push {lr}` / `pop {pc}`, no callees, no memory writes - Single caller sub_80A73A0
+    loops across battle objects'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080A743C
@@ -43,13 +42,13 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_checkPanelMatch_80A743C
-  result: 3 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 72 73 202 204; beastsp_r2b 1 2 71 148 152 155
   predictions:
   - when: '1'
@@ -62,11 +61,11 @@ evidence:
     then: stores() == 0
     round: 2
 open_questions:
-- Exact alignment of how the u16 PanelXY/FuturePanelXY fields are read via `ldr r1,[r5+0xc]` (cross-field
-  read) needs confirmation against disassembly of callers — what is at r5+0xc/0xd/0xe/0xf on the real
-  object (the ldr grabs a word so it pulls PanelXY low byte + FuturePanelXY low byte into r1, then compares
-  same to r2 which is r5+0x10..0x13, i.e. word at 0x10 = FuturePanelXY,u16 padding/NextX part). The intended
-  semantic ("moved to destination panel?") is hypothesis until that struct path is verified.
+- Exact alignment of how the u16 PanelXY/FuturePanelXY fields are read via `ldr r1,[r5+0xc]` (cross-field read)
+  needs confirmation against disassembly of callers — what is at r5+0xc/0xd/0xe/0xf on the real object (the ldr
+  grabs a word so it pulls PanelXY low byte + FuturePanelXY low byte into r1, then compares same to r2 which is
+  r5+0x10..0x13, i.e. word at 0x10 = FuturePanelXY,u16 padding/NextX part). The intended semantic ("moved to destination
+  panel?") is hypothesis until that struct path is verified.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -79,8 +78,12 @@ changes:
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns 1 if the battle object''s two (FuturePanelX,FuturePanelY) pairs (r5+0x18/0x1c)
-    match its (PanelX,PanelY) pair (r5+0xc/0x10), else 0'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns 1 if the battle object''s two (FuturePanelX,FuturePanelY) pairs (r5+0x18/0x1c) match its (PanelX,PanelY)
+    pair (r5+0xc/0x10), else 0'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

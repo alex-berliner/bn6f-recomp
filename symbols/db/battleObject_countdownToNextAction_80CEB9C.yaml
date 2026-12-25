@@ -2,53 +2,49 @@ name: battleObject_countdownToNextAction_80CEB9C
 address: '0x080CEB9C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_countdownToNextAction_80CEB9C. When the object''s phase is 0, sets
-  the phase to 4 and starts a timer at 11. Each call decrements the timer. When it reaches zero or below,
-  sets the current action to 4 and clears the phase and phase-initialized halfword.'
+summary: 'Proposed name: battleObject_countdownToNextAction_80CEB9C. When the object''s phase is 0, sets the phase
+  to 4 and starts a timer at 11. Each call decrements the timer. When it reaches zero or below, sets the current
+  action to 4 and clears the phase and phase-initialized halfword.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On phase 0 the function sets the phase to 4 and loads the timer with 11. Each call then decrements
-    the timer. When the timer is no longer positive, it writes action 4 to CurAction and clears the phase
-    field.
+  detail: On phase 0 the function sets the phase to 4 and loads the timer with 11. Each call then decrements the
+    timer. When the timer is no longer positive, it writes action 4 to CurAction and clears the phase field.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80CEB66 uses this function as the entry at index 0 of its action table, so it is one of
-    the states of the object's action sequence, and it hands off to another action when its countdown
-    ends.
+  detail: sub_80CEB66 uses this function as the entry at index 0 of its action table, so it is one of the states
+    of the object's action sequence, and it hands off to another action when its countdown ends.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEB9C|battleObject_countdownToNextAction_80CEB9C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C matches the assembly. A zero CurPhase starts the state (phase 4, timer 0xB). The timer
-    is then decremented and the function returns while it stays above zero.
+  detail: The C matches the assembly. A zero CurPhase starts the state (phase 4, timer 0xB). The timer is then decremented
+    and the function returns while it stays above zero.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEB9C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When the timer is no longer positive, the function stores 4 to CurAction and writes 0 to the
-    CurPhaseAndPhaseInitialized halfword, which resets the phase. The 'switch to a new action and reset
-    its phase' part of the summary is accurate.
+  detail: When the timer is no longer positive, the function stores 4 to CurAction and writes 0 to the CurPhaseAndPhaseInitialized
+    halfword, which resets the phase. The 'switch to a new action and reset its phase' part of the summary is accurate.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The tick function that calls this one is a probable entry. It only supports the idea that this
-    is a per-frame wait routine. The unit 'frames' comes from the C comment and is not confirmed by the
-    assembly alone.
+  detail: The tick function that calls this one is a probable entry. It only supports the idea that this is a per-frame
+    wait routine. The unit 'frames' comes from the C comment and is not confirmed by the assembly alone.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_countdownToNextAction_80CEB9C
-  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 11 12 22; beastsp_r5 1 2 3 11 12 22
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -95,5 +91,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CEB9C

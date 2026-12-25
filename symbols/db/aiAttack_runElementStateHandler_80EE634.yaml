@@ -2,55 +2,54 @@ name: aiAttack_runElementStateHandler_80EE634
 address: '0x080EE634'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_runElementStateHandler_80EE634. Runs the AI attack step that matches
-  the current HitElement value, through a three-entry table covering attack animation init, the launch
-  step at sub_80EE66E, and the backstep tick.'
+summary: 'Proposed name: aiAttack_runElementStateHandler_80EE634. Runs the AI attack step that matches the current
+  HitElement value, through a three-entry table covering attack animation init, the launch step at sub_80EE66E,
+  and the backstep tick.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine loads oAIAttackVars_HitElement and uses it as an index into a three-entry pointer
-    table, then calls the selected handler. This is a standard per-state jump dispatch.
+  detail: The routine loads oAIAttackVars_HitElement and uses it as an index into a three-entry pointer table, then
+    calls the selected handler. This is a standard per-state jump dispatch.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees are an initializer (ai_initAttackAnim14), a setup routine (sub_80EE66E) and a backstep
-    tick (ai_attackBackstepTick). Together they describe one attack lifecycle selected by element.
+  detail: The callees are an initializer (ai_initAttackAnim14), a setup routine (sub_80EE66E) and a backstep tick
+    (ai_attackBackstepTick). Together they describe one attack lifecycle selected by element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE634|aiAttack_runElementStateHandler_80EE634'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is nullsub_105, an empty stub. It gives no extra evidence about purpose,
-    so the status stays at hypothesis.
+  detail: The only listed caller is nullsub_105, an empty stub. It gives no extra evidence about purpose, so the
+    status stays at hypothesis.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly reads oAIAttackVars_HitElement as a byte offset, loads the handler from the table
-    at off_80EE648, and calls it with mov lr, pc and bx r1. This is the same table dispatch pattern as
-    sub_80EE55E.
+  detail: The assembly reads oAIAttackVars_HitElement as a byte offset, loads the handler from the table at off_80EE648,
+    and calls it with mov lr, pc and bx r1. This is the same table dispatch pattern as sub_80EE55E.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE634' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The table holds ai_initAttackAnim14, sub_80EE66E and ai_attackBackstepTick. The C comment names
-    the same three phases: init animation, sub_80EE66E, and backstep tick.'
+  detail: 'The table holds ai_initAttackAnim14, sub_80EE66E and ai_attackBackstepTick. The C comment names the same
+    three phases: init animation, sub_80EE66E, and backstep tick.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80EE66E is still a hypothesis, so the launch phase in the summary depends on an unconfirmed
-    meaning. The dispatch itself is supported by the table and the probable callees.
+  detail: sub_80EE66E is still a hypothesis, so the launch phase in the summary depends on an unconfirmed meaning.
+    The dispatch itself is supported by the table and the probable callees.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_runElementStateHandler_80EE634
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1 2 3 4; scn_c11_4 1 2 3 4
   predictions:
   - when: '1'
@@ -63,8 +62,8 @@ evidence:
     then: calls(sub_80EE66E) == (AIAttackVars(r7).HitElement == 4)
     round: 2
 open_questions:
-- Whether the element index selects only attack phases or also a whole attack variant. The exact meaning
-  of element values 0, 1 and 2 is not shown.
+- Whether the element index selects only attack phases or also a whole attack variant. The exact meaning of element
+  values 0, 1 and 2 is not shown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -93,5 +92,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE634

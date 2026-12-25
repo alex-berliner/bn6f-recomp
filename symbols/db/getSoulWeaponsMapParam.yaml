@@ -2,22 +2,20 @@ name: getSoulWeaponsMapParam
 address: '0x0814278C'
 kind: function
 status: confirmed
-summary: Returns a per-map parameter byte (0x7,0xB,0xC,0xD,0xE,0x10,0x14,0x14) for the current SoulWeapons
-  map, using GetSoulWeaponsMapIndex as the lookup index.
-interface: (takes args passed through to GetSoulWeaponsMapIndex, likely r0 = map or weapon id) -> r0 =
-  byte_814279C[index]; flags from the ldrb
-details: Calls GetSoulWeaponsMapIndex to compute an index (0-7), then returns byte_814279C[index], an
-  8-entry table with values 0x7,0xB,0xC,0xD,0xE,0x10,0x14,0x14. The table likely holds an event/cutscene
-  or BBS-request parameter associated with each SoulWeapons map. It is a trivial lookup wrapper used by
-  soulWeapons_apply_8142510 and two small helpers at 0x814270A/0x8142734. No state is modified; it is
-  a pure getter.
+summary: Returns a per-map parameter byte (0x7,0xB,0xC,0xD,0xE,0x10,0x14,0x14) for the current SoulWeapons map,
+  using GetSoulWeaponsMapIndex as the lookup index.
+interface: (takes args passed through to GetSoulWeaponsMapIndex, likely r0 = map or weapon id) -> r0 = byte_814279C[index];
+  flags from the ldrb
+details: Calls GetSoulWeaponsMapIndex to compute an index (0-7), then returns byte_814279C[index], an 8-entry table
+  with values 0x7,0xB,0xC,0xD,0xE,0x10,0x14,0x14. The table likely holds an event/cutscene or BBS-request parameter
+  associated with each SoulWeapons map. It is a trivial lookup wrapper used by soulWeapons_apply_8142510 and two
+  small helpers at 0x814270A/0x8142734. No state is modified; it is a pure getter.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl GetSoulWeaponsMapIndex then ldrb r0,[r7,r0] with r7=byte_814279C: index-and-table lookup,
-    no writes; table bytes 7,0xB,0xC,0xD,0xE,0x10,0x14,0x14 look like small IDs/counters, one per SoulWeapons
-    map; caller soulWeapons_apply_8142510 ''drives the BBS request flag and value, and starts the matching
-    cutscene'', matching a per-map parameter use'
+  detail: 'bl GetSoulWeaponsMapIndex then ldrb r0,[r7,r0] with r7=byte_814279C: index-and-table lookup, no writes;
+    table bytes 7,0xB,0xC,0xD,0xE,0x10,0x14,0x14 look like small IDs/counters, one per SoulWeapons map; caller soulWeapons_apply_8142510
+    ''drives the BBS request flag and value, and starts the matching cutscene'', matching a per-map parameter use'
   refs:
   - bn6f/asm/asm37_1.s:1488
   - 0x08142510 soulWeapons_apply_8142510
@@ -25,26 +23,24 @@ evidence:
   - 0x08142734 sub_8142734
   - 0x081426CE GetSoulWeaponsMapIndex
   reproduce: python3 tools/asmcat.py 0x0814278C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code confirms the proposal: it calls GetSoulWeaponsMapIndex, uses the returned index to ldrb
-    from byte_814279C, and returns that byte (values 0x7,0xB,0xC,0xD,0xE,0x10,0x14,0x14). However, the
-    proposed name uses `soulWeapons` as a prefix, which is not in the allowed prefix list. The function
-    is a pure getter returning a per-map parameter, so it should use the `get` prefix.; run wf investigate
-    investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    confirms the proposal: it calls GetSoulWeaponsMapIndex, uses the returned index to ldrb from byte_814279C, and
+    returns that byte (values 0x7,0xB,0xC,0xD,0xE,0x10,0x14,0x14). However, the proposed name uses `soulWeapons`
+    as a prefix, which is not in the allowed prefix list. The function is a pure getter returning a per-map parameter,
+    so it should use the `get` prefix.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check getSoulWeaponsMapParam
-  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
-    then: calls(GetSoulWeaponsMapIndex) == 1 and out(r0) == u8(byte_814279C + result(GetSoulWeaponsMapIndex,
-      0))
+    then: calls(GetSoulWeaponsMapIndex) == 1 and out(r0) == u8(byte_814279C + result(GetSoulWeaponsMapIndex, 0))
     round: 1
   - when: '1'
     then: out(r0) in [7, 0xB, 0xC, 0xD, 0xE, 0x10, 0x14]
@@ -52,13 +48,13 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- exact meaning of the table values (cutscene id vs BBS request value vs spawn param) — would need to
-  see how sub_814270A/sub_8142734 or soulWeapons_apply consume the returned byte
+- exact meaning of the table values (cutscene id vs BBS request value vs spawn param) — would need to see how sub_814270A/sub_8142734
+  or soulWeapons_apply consume the returned byte
 - what argument GetSoulWeaponsMapIndex expects (map id vs weapon id)
-- 'The code confirms the proposal: it calls GetSoulWeaponsMapIndex, uses the returned index to ldrb from
-  byte_814279C, and returns that byte (values 0x7,0xB,0xC,0xD,0xE,0x10,0x14,0x14). However, the proposed
-  name uses `soulWeapons` as a prefix, which is not in the allowed prefix list. The function is a pure
-  getter returning a per-map parameter, so it should use the `get` prefix.'
+- 'The code confirms the proposal: it calls GetSoulWeaponsMapIndex, uses the returned index to ldrb from byte_814279C,
+  and returns that byte (values 0x7,0xB,0xC,0xD,0xE,0x10,0x14,0x14). However, the proposed name uses `soulWeapons`
+  as a prefix, which is not in the allowed prefix list. The function is a pure getter returning a per-map parameter,
+  so it should use the `get` prefix.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -74,5 +70,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_814278C

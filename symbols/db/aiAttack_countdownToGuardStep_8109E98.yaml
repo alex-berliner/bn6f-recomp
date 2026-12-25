@@ -2,42 +2,41 @@ name: aiAttack_countdownToGuardStep_8109E98
 address: '0x08109E98'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_countdownToGuardStep_8109E98. AI attack step: on the first call arms
-  the attack (AttackElement 1, animation 2, timer 0x22); each call counts the timer down, and at zero
-  sets animation 3, sets an object flag through object_setFlag1 and sets HitElement to 4.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: with the guard flag
-  (only that object_setFlag1 is called, not which flag).
+summary: 'Proposed name: aiAttack_countdownToGuardStep_8109E98. AI attack step: on the first call arms the attack
+  (AttackElement 1, animation 2, timer 0x22); each call counts the timer down, and at zero sets animation 3, sets
+  an object flag through object_setFlag1 and sets HitElement to 4.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: with the guard flag (only that
+  object_setFlag1 is called, not which flag).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_8109E98(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_aiAttackDispatch_8109E7A dispatches the AI attack step through a 3-entry handler table,
-    so this is one of the attack state handlers.
+  detail: battle_aiAttackDispatch_8109E7A dispatches the AI attack step through a 3-entry handler table, so this
+    is one of the attack state handlers.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109E98|aiAttack_countdownToGuardStep_8109E98'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109E98|aiAttack_countdownToGuardStep_8109E98' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On first entry it sets AttackElement to 1, CurAnim to 2 and StepTimer to 0x22. Each call decrements
-    StepTimer, and at zero it sets CurAnim to 3, calls object_setFlag1 with OBJECT_FLAGS_GUARD and sets
-    HitElement to 4.
+  detail: On first entry it sets AttackElement to 1, CurAnim to 2 and StepTimer to 0x22. Each call decrements StepTimer,
+    and at zero it sets CurAnim to 3, calls object_setFlag1 with OBJECT_FLAGS_GUARD and sets HitElement to 4.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly stores 1 to AttackElement, 2 to CurAnim and 0x22 to StepTimer when AttackElement
-    is 0, which matches the arming step in the C.
+  detail: The assembly stores 1 to AttackElement, 2 to CurAnim and 0x22 to StepTimer when AttackElement is 0, which
+    matches the arming step in the C.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109E98' bn6f | grep -v '// symdb:'
@@ -50,19 +49,19 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee object_setFlag1 is confirmed and the caller battle_aiAttackDispatch_8109E7A is confirmed,
-    so the function is a state step of the AI attack dispatcher.
+  detail: The callee object_setFlag1 is confirmed and the caller battle_aiAttackDispatch_8109E7A is confirmed, so
+    the function is a state step of the AI attack dispatcher.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_countdownToGuardStep_8109E98
-  result: 6 predictions held on every call that met their condition (12 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 3 67; beastsp_r2a 1 2 34; beastsp_r2b 1 3 67; beastsp_r6 1; scn_st_r11_ed 2 34
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -85,8 +84,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31_80EBE00.c
 open_questions:
-- The game meaning of the guard flag and the animation numbers is not given in the context, so the name
-  only describes the timer and guard steps.
+- The game meaning of the guard flag and the animation numbers is not given in the context, so the name only describes
+  the timer and guard steps.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -107,11 +106,15 @@ changes:
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_countdownToGuardStep_8109E98. AI attack step: on the first call
-    arms the attack (AttackElement 1, animation 2, timer 0x22); each call counts the timer down, and at
-    zero sets animation 3, calls object_setFlag1 with the guard flag and sets HitElement to 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_countdownToGuardStep_8109E98. AI attack step: on the first call arms the attack
+    (AttackElement 1, animation 2, timer 0x22); each call counts the timer down, and at zero sets animation 3, calls
+    object_setFlag1 with the guard flag and sets HitElement to 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8109E98

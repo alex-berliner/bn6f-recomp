@@ -2,30 +2,29 @@ name: aiAttack_dispatchHitElementStep_80ED25C
 address: '0x080ED25C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchHitElementStep_80ED25C. Dispatches the current attack step by
-  reading the HitElement byte from the AI attack vars and calling the handler at that offset in a two-entry
-  jump table (ai_attackStepSpawnColumnHit at 0, aiAttack_tickTimerAndExitWhenDone_80ECA0C at 4).'
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_80ED25C. Dispatches the current attack step by reading
+  the HitElement byte from the AI attack vars and calling the handler at that offset in a two-entry jump table (ai_attackStepSpawnColumnHit
+  at 0, aiAttack_tickTimerAndExitWhenDone_80ECA0C at 4).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads HitElement from the AI attack variables and uses it as an index into a two-entry table
-    of handler pointers, then calls the chosen handler with bx.
+  detail: It loads HitElement from the AI attack variables and uses it as an index into a two-entry table of handler
+    pointers, then calls the chosen handler with bx.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The two targets are ai_attackStepSpawnColumnHit and aiAttack_tickTimerAndExitWhenDone_80ECA0C,
-    so it is a dispatcher for the attack step states.
+  detail: The two targets are ai_attackStepSpawnColumnHit and aiAttack_tickTimerAndExitWhenDone_80ECA0C, so it is
+    a dispatcher for the attack step states.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: nullsub_105 sits at the start of the same AI attack jump table region, so this routine is part
-    of that attack state machine.
+  detail: nullsub_105 sits at the start of the same AI attack jump table region, so this routine is part of that
+    attack state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED25C|aiAttack_dispatchHitElementStep_80ED25C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads the table base, reads ldrb r0 from oAIAttackVars_HitElement, loads the word
-    at table+r0, and calls it with blx-style mov lr, pc / bx r1. This is an indirect call selected by
-    the HitElement byte.
+  detail: The assembly loads the table base, reads ldrb r0 from oAIAttackVars_HitElement, loads the word at table+r0,
+    and calls it with blx-style mov lr, pc / bx r1. This is an indirect call selected by the HitElement byte.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED25C' bn6f | grep -v '// symdb:'
@@ -38,32 +37,29 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The readable C performs the same steps: it reads attackVars->HitElement, loads the handler
-    from the table, and calls it through the guest address. Nothing else is done, so the function is a
-    pure dispatcher.'
+  detail: 'The readable C performs the same steps: it reads attackVars->HitElement, loads the handler from the table,
+    and calls it through the guest address. Nothing else is done, so the function is a pure dispatcher.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementStep_80ED25C
-  result: 2 predictions held on every call that met their condition (12 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (12 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1 2 17 18; scn_c11_7 1 2 17 18; scn_w4b_r9_c114 1 2 17 18
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
-    then: calls(ai_attackStepSpawnColumnHit) == 1 and calls(aiAttack_tickTimerAndExitWhenDone_80ECA0C)
-      == 0
+    then: calls(ai_attackStepSpawnColumnHit) == 1 and calls(aiAttack_tickTimerAndExitWhenDone_80ECA0C) == 0
     round: 1
   - when: AIAttackVars(r7).HitElement == 4
-    then: calls(aiAttack_tickTimerAndExitWhenDone_80ECA0C) == 1 and calls(ai_attackStepSpawnColumnHit)
-      == 0
+    then: calls(aiAttack_tickTimerAndExitWhenDone_80ECA0C) == 1 and calls(ai_attackStepSpawnColumnHit) == 0
     round: 1
 open_questions:
-- The caller that invokes this dispatcher is not listed beyond nullsub_105, so its place in the frame
-  loop is not confirmed.
+- The caller that invokes this dispatcher is not listed beyond nullsub_105, so its place in the frame loop is not
+  confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -88,5 +84,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80ED25C

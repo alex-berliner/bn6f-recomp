@@ -1,0 +1,63 @@
+name: musicVoiceGroup_8158110
+address: '0x08158110'
+kind: data
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8158110. m4a voice group of song 0x1CD: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: One info text entry: a 0x3C00 value, a pointer to the
+  text at byte_8184CC4, and a single 0xFF terminator byte. It is one of the twelve pointers in the info
+  text record block.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8156659 lists this label as the third of five consecutive record pointers, and dword_81BCE4C
+    uses it after a 0x800002 header word.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8158110|libInfoTextEntry_8158110' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156659, dword_81BCE4C; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The entry is about 9 bytes and ends in a single 0xFF byte instead of 0xFF00FF, so its layout
+    differs slightly from the two neighbouring entries.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8158110|libInfoTextEntry_8158110)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8158110:: / .word 0x3C00 / .word byte_8184CC4 / .byte 0xFF
+    / byte_8158119::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BCE50 in dword_81BCE4C. 2 pointers lead to it; every one is followed and gives
+    it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8158110
+  result: explained by the music walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename dword_8158110 -> musicVoiceGroup_8158110
+  where: bn6f aabd5bb8
+  tool: tools/rename_symbol.py
+open_questions:
+- Whether the shorter 0xFF terminator is a true layout difference or a data boundary artefact, and what
+  the 0x3C00 field means.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+previous_names:
+- dword_8158110

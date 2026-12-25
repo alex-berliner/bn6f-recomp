@@ -2,71 +2,66 @@ name: ai_stepMoveToPanel
 address: '0x080FC17C'
 kind: function
 status: confirmed
-summary: 'AI attack step that queues a move: it calls object_canMove, and when a panel is chosen it stores
-  it as FuturePanel, reserves it, sets a flag with object_setFlag1, CurAnim=4, StepTimer=3, HitElement=4
-  and AttackSucceeded=1. When no panel is reserved it exits the attack state with AttackSucceeded 0 and
-  returns 0.'
-interface: (r0 = battle object ptr (in r5 via caller convention), r7 = AI attack vars) -> r0 = 1 if a
-  move was queued else 0; sets oAIAttackVars_AttackSucceeded
+summary: 'AI attack step that queues a move: it calls object_canMove, and when a panel is chosen it stores it as
+  FuturePanel, reserves it, sets a flag with object_setFlag1, CurAnim=4, StepTimer=3, HitElement=4 and AttackSucceeded=1.
+  When no panel is reserved it exits the attack state with AttackSucceeded 0 and returns 0.'
+interface: (r0 = battle object ptr (in r5 via caller convention), r7 = AI attack vars) -> r0 = 1 if a move was queued
+  else 0; sets oAIAttackVars_AttackSucceeded
 details: 'First calls object_canMove; if the object is blocked it clears HasMoved and calls object_exitAttackState
-  to end the step. Otherwise it indexes byte_80FC1CC by Alliance*8 to load two per-alliance parameters
-  into r2/r3, then tail-invokes the callback stored at oAIAttackVars_PanelChooseCallback with r0 = oAIAttackVars_TargetObjectPtr;
-  the callback returns the chosen panel in r0 (x) and r1 (y), and returning 0 in r0 aborts like the canMove
-  failure. On success it stores the panel into oBattleObject_FuturePanelX/Y, claims it with object_reservePanel,
-  sets OBJECT_FLAGS_CANNOT_SLIDE via object_setFlag1 so the object can''t be pushed off, sets CurAnim
-  = 4 (a move/slide animation), loads oAIAttackVars_StepTimer = 3 and oAIAttackVars_AttackSucceeded =
-  1, and writes 4 to oAIAttackVars_HitElement. This is clearly one step in the AI attack step machine
-  driven by the oAIAttackVars fields.
+  to end the step. Otherwise it indexes byte_80FC1CC by Alliance*8 to load two per-alliance parameters into r2/r3,
+  then tail-invokes the callback stored at oAIAttackVars_PanelChooseCallback with r0 = oAIAttackVars_TargetObjectPtr;
+  the callback returns the chosen panel in r0 (x) and r1 (y), and returning 0 in r0 aborts like the canMove failure.
+  On success it stores the panel into oBattleObject_FuturePanelX/Y, claims it with object_reservePanel, sets OBJECT_FLAGS_CANNOT_SLIDE
+  via object_setFlag1 so the object can''t be pushed off, sets CurAnim = 4 (a move/slide animation), loads oAIAttackVars_StepTimer
+  = 3 and oAIAttackVars_AttackSucceeded = 1, and writes 4 to oAIAttackVars_HitElement. This is clearly one step
+  in the AI attack step machine driven by the oAIAttackVars fields.
 
 
-  The summary before the check on recorded calls (2026-12-24): AI attack step: calls object_canMove (exit
-  on fail), loads two per-alliance params from byte_80FC1CC into r2/r3, then calls oAIAttackVars_PanelChooseCallback
-  (r0=TargetObjectPtr, r2/r3=params); on non-zero return stores x/y to FuturePanel, reserves panel, sets
-  CANNOT_SLIDE, CurAnim=4, StepTimer=3, HasMoved=1, HitElement=4.
+  The summary before the check on recorded calls (2026-12-24): AI attack step: calls object_canMove (exit on fail),
+  loads two per-alliance params from byte_80FC1CC into r2/r3, then calls oAIAttackVars_PanelChooseCallback (r0=TargetObjectPtr,
+  r2/r3=params); on non-zero return stores x/y to FuturePanel, reserves panel, sets CANNOT_SLIDE, CurAnim=4, StepTimer=3,
+  HasMoved=1, HitElement=4.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: PanelChooseCallback given
-  TargetObjectPtr and two per-alliance params from byte_80FC1CC; failure of object_canMove prevents the
-  move; CANNOT_SLIDE (which flag is set).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: PanelChooseCallback given TargetObjectPtr
+  and two per-alliance params from byte_80FC1CC; failure of object_canMove prevents the move; CANNOT_SLIDE (which
+  flag is set).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl object_canMove + beq failure path that clears HasMoved and calls object_exitAttackState (steps
-    0x080FC17C-0x080FC1BC); ldr r1,[r7,#oAIAttackVars_PanelChooseCallback]; mov lr,pc; bx r1 — callback
-    returns panel x/y in r0/r1, stored into oBattleObject_FuturePanelX/Y; bl object_reservePanel then
-    mov r0,#OBJECT_FLAGS_CANNOT_SLIDE; bl object_setFlag1 — claims the destination panel and locks sliding;
-    CurAnim=4, StepTimer=3, HasMoved=1 written to oAIAttackVars — standard 'movement step taken' bookkeeping
-    of the AI attack sequencer; callee summaries (object_canMove, object_reservePanel, object_setFlag1,
-    object_exitAttackState) all match this interpretation
+  detail: bl object_canMove + beq failure path that clears HasMoved and calls object_exitAttackState (steps 0x080FC17C-0x080FC1BC);
+    ldr r1,[r7,#oAIAttackVars_PanelChooseCallback]; mov lr,pc; bx r1 — callback returns panel x/y in r0/r1, stored
+    into oBattleObject_FuturePanelX/Y; bl object_reservePanel then mov r0,#OBJECT_FLAGS_CANNOT_SLIDE; bl object_setFlag1
+    — claims the destination panel and locks sliding; CurAnim=4, StepTimer=3, HasMoved=1 written to oAIAttackVars
+    — standard 'movement step taken' bookkeeping of the AI attack sequencer; callee summaries (object_canMove, object_reservePanel,
+    object_setFlag1, object_exitAttackState) all match this interpretation
   refs:
   - bn6f/asm/asm31.s:144221
   - 0x0800E5E2 object_canMove
   - 0x0801BB1C object_reservePanel
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x080FC17C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The name and overall logic match: object_canMove guard, per-alliance table indexing into r2/r3,
-    callback via mov lr,pc;bx r1, FuturePanelX/Y store, reservePanel, CANNOT_SLIDE flag, CurAnim=4, StepTimer=3,
-    HasMoved=1, HitElement=4 all confirmed by asm. However the proposal says ''tail-invokes'' but the
-    code uses mov lr,pc;bx r1 (a normal call that returns). The interface claims ''r0 = 1 if a move was
-    queued else 0'' but the success path leaves r0=4 (from the HitElement store) at pop pc, and the failure
-    path''s r0 is whatever object_exitAttackState returns—not a clean 0. Also r2/r3 loaded from byte_80FC1CC
-    are passed as extra arguments to the callback, which the summary omits.; run wf investigate investigate-20261018-155607;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The name
+    and overall logic match: object_canMove guard, per-alliance table indexing into r2/r3, callback via mov lr,pc;bx
+    r1, FuturePanelX/Y store, reservePanel, CANNOT_SLIDE flag, CurAnim=4, StepTimer=3, HasMoved=1, HitElement=4
+    all confirmed by asm. However the proposal says ''tail-invokes'' but the code uses mov lr,pc;bx r1 (a normal
+    call that returns). The interface claims ''r0 = 1 if a move was queued else 0'' but the success path leaves
+    r0=4 (from the HitElement store) at pop pc, and the failure path''s r0 is whatever object_exitAttackState returns—not
+    a clean 0. Also r2/r3 loaded from byte_80FC1CC are passed as extra arguments to the callback, which the summary
+    omits.; run wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
+    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_stepMoveToPanel
-  result: 10 predictions held on every call that met their condition (11 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: scn_anti_r9_1 1; scn_pa_r9_2 3 4; scn_w4b_r9_c111 1 4; scn_w4b_r9_c121 1 2 3; scn_w4b_r9_c122
-    1 4 5
+  result: 10 predictions held on every call that met their condition (11 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: scn_anti_r9_1 1; scn_pa_r9_2 3 4; scn_w4b_r9_c111 1 4; scn_w4b_r9_c121 1 2 3; scn_w4b_r9_c122 1 4 5
   predictions:
   - when: after(AIAttackVars(r7).AttackSucceeded) == 1
     then: calls(object_reservePanel) == 1
@@ -103,17 +98,16 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- What byte_80FC1CC's per-alliance words (r2/r3 callback arguments, e.g. 0x10/0x0F8800A0 and 0x30/0x0F880080)
-  actually mean
-- Which step callback is normally installed in oAIAttackVars_PanelChooseCallback, and why HitElement is
-  set to 4 for a move (possibly a mislabeled oAIAttackVars field)
-- 'The name and overall logic match: object_canMove guard, per-alliance table indexing into r2/r3, callback
-  via mov lr,pc;bx r1, FuturePanelX/Y store, reservePanel, CANNOT_SLIDE flag, CurAnim=4, StepTimer=3,
-  HasMoved=1, HitElement=4 all confirmed by asm. However the proposal says ''tail-invokes'' but the code
-  uses mov lr,pc;bx r1 (a normal call that returns). The interface claims ''r0 = 1 if a move was queued
-  else 0'' but the success path leaves r0=4 (from the HitElement store) at pop pc, and the failure path''s
-  r0 is whatever object_exitAttackState returns—not a clean 0. Also r2/r3 loaded from byte_80FC1CC are
-  passed as extra arguments to the callback, which the summary omits.'
+- What byte_80FC1CC's per-alliance words (r2/r3 callback arguments, e.g. 0x10/0x0F8800A0 and 0x30/0x0F880080) actually
+  mean
+- Which step callback is normally installed in oAIAttackVars_PanelChooseCallback, and why HitElement is set to 4
+  for a move (possibly a mislabeled oAIAttackVars field)
+- 'The name and overall logic match: object_canMove guard, per-alliance table indexing into r2/r3, callback via
+  mov lr,pc;bx r1, FuturePanelX/Y store, reservePanel, CANNOT_SLIDE flag, CurAnim=4, StepTimer=3, HasMoved=1, HitElement=4
+  all confirmed by asm. However the proposal says ''tail-invokes'' but the code uses mov lr,pc;bx r1 (a normal call
+  that returns). The interface claims ''r0 = 1 if a move was queued else 0'' but the success path leaves r0=4 (from
+  the HitElement store) at pop pc, and the failure path''s r0 is whatever object_exitAttackState returns—not a clean
+  0. Also r2/r3 loaded from byte_80FC1CC are passed as extra arguments to the callback, which the summary omits.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -126,12 +120,15 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step: calls object_canMove (exit on fail), loads two per-alliance params from
-    byte_80FC1CC into r2/r3, then calls oAIAttackVars_PanelChooseCallback (r0=TargetObjectPtr, r2/r3=params);
-    on non-zero return stores x/y to FuturePanel, reserves panel, sets CANNOT_SLIDE, CurAnim=4, StepTimer=3,
-    HasMoved=1, HitElement=4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step: calls object_canMove (exit on fail), loads two per-alliance params from byte_80FC1CC into
+    r2/r3, then calls oAIAttackVars_PanelChooseCallback (r0=TargetObjectPtr, r2/r3=params); on non-zero return stores
+    x/y to FuturePanel, reserves panel, sets CANNOT_SLIDE, CurAnim=4, StepTimer=3, HasMoved=1, HitElement=4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FC17C

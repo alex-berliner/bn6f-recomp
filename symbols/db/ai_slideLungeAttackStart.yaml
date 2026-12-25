@@ -2,55 +2,54 @@ name: ai_slideLungeAttackStart
 address: '0x0810B090'
 kind: function
 status: confirmed
-summary: 'AI attack step: if the battle object can move, sets an object flag, packs PanelX|PanelY<<4 into
-  the AI attack vars, stores a value into HitElement, and calls ai_lungeTowardTargetPanel.'
-interface: (r0 = battle object ptr, r5 = object, r7 = AI attack vars) -> r0 = clobbered; sets CANNOT_SLIDE
-  flag on success
+summary: 'AI attack step: if the battle object can move, sets an object flag, packs PanelX|PanelY<<4 into the AI
+  attack vars, stores a value into HitElement, and calls ai_lungeTowardTargetPanel.'
+interface: (r0 = battle object ptr, r5 = object, r7 = AI attack vars) -> r0 = clobbered; sets CANNOT_SLIDE flag
+  on success
 details: 'First checks object_canMove for the current battle object. If it can move, ORs OBJECT_FLAGS_CANNOT_SLIDE
-  into its ObjectFlags1 (preventing further sliding while the lunge runs), packs the object''s PanelX
-  (low byte) and PanelY<<4 into oAIAttackVars_Unk_40 (presumably the lunge''s target/origin panel encoded
-  as one halfword), stores 4 into oAIAttackVars_HitElement as the attack''s element/property, and calls
-  ai_lungeTowardTargetPanel to dash to the target panel and reserve it. If the object cannot move, it
-  instead calls object_exitAttackState, abandoning the attack. r4/r6/r7 are caller-supplied pointers (object
-  and AI attack state) kept intact across the calls.
+  into its ObjectFlags1 (preventing further sliding while the lunge runs), packs the object''s PanelX (low byte)
+  and PanelY<<4 into oAIAttackVars_Unk_40 (presumably the lunge''s target/origin panel encoded as one halfword),
+  stores 4 into oAIAttackVars_HitElement as the attack''s element/property, and calls ai_lungeTowardTargetPanel
+  to dash to the target panel and reserve it. If the object cannot move, it instead calls object_exitAttackState,
+  abandoning the attack. r4/r6/r7 are caller-supplied pointers (object and AI attack state) kept intact across the
+  calls.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: otherwise calls object_exitAttackState
-  to abort (the object could always move); the flag set is specifically OBJECT_FLAGS_CANNOT_SLIDE; the
-  value stored into HitElement is specifically 4.
+  to abort (the object could always move); the flag set is specifically OBJECT_FLAGS_CANNOT_SLIDE; the value stored
+  into HitElement is specifically 4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_canMove / beq loc_810B0B2 branches to object_exitAttackState when movement is blocked;
-    bl object_setFlag1 with r0=OBJECT_FLAGS_CANNOT_SLIDE sets the no-slide flag before the lunge; PanelX/PanelY
-    of r5 packed (y<<4|x) into [r7,oAIAttackVars_Unk_40] as the lunge target data; strh #4 into [r7,oAIAttackVars_HitElement]
-    then bl ai_lungeTowardTargetPanel performs the dash; mirrors the shape of other ai attack-step handlers
-    in the callees list (ai_lungeTowardTargetPanel, object_exitAttackState)'
+  detail: 'bl object_canMove / beq loc_810B0B2 branches to object_exitAttackState when movement is blocked; bl object_setFlag1
+    with r0=OBJECT_FLAGS_CANNOT_SLIDE sets the no-slide flag before the lunge; PanelX/PanelY of r5 packed (y<<4|x)
+    into [r7,oAIAttackVars_Unk_40] as the lunge target data; strh #4 into [r7,oAIAttackVars_HitElement] then bl
+    ai_lungeTowardTargetPanel performs the dash; mirrors the shape of other ai attack-step handlers in the callees
+    list (ai_lungeTowardTargetPanel, object_exitAttackState)'
   refs:
   - bn6f/asm/asm31.s:175616
   - 0x0810B0B8 ai_lungeTowardTargetPanel
   - 0x0800E5E2 object_canMove
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x0810B090
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary and behavior match: object_canMove check, set FLAG on success, pack PanelX|PanelY<<4,
-    store 4 to HitElement, call ai_lungeTowardTargetPanel, else object_exitAttackState. However, the interface
-    claims r4 is used / preserved, but the push/pop is {r4,r6,r7,lr} and r4 is only a callee-clobbered
-    scratch that is not assigned anywhere in this routine; the meaningful pointers are r5 (object) and
-    r7 (AI vars). The summary is otherwise accurate.; run wf investigate investigate-20261018-182231;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    and behavior match: object_canMove check, set FLAG on success, pack PanelX|PanelY<<4, store 4 to HitElement,
+    call ai_lungeTowardTargetPanel, else object_exitAttackState. However, the interface claims r4 is used / preserved,
+    but the push/pop is {r4,r6,r7,lr} and r4 is only a callee-clobbered scratch that is not assigned anywhere in
+    this routine; the meaningful pointers are r5 (object) and r7 (AI vars). The summary is otherwise accurate.;
+    run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_slideLungeAttackStart
-  result: 7 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1 2; beastsp_r9 1; scn_nv_r2_tom2 1
   predictions:
   - when: '1'
@@ -72,22 +71,20 @@ evidence:
     then: calls(object_exitAttackState) == (1 if result(object_canMove, 0) == 0 else 0)
     round: 2
   - when: result(object_canMove, 0) != 0
-    then: arg(object_setFlag1, 0) != 0 and (arg(object_setFlag1, 0) & (arg(object_setFlag1, 0) - 1)) ==
-      0 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1) & arg(object_setFlag1,
-      0)) != 0
+    then: arg(object_setFlag1, 0) != 0 and (arg(object_setFlag1, 0) & (arg(object_setFlag1, 0) - 1)) == 0 and (after(CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1)
+      & arg(object_setFlag1, 0)) != 0
     round: 2
 coverage:
 - battlesweep
 - beastsp
 open_questions:
-- exact meaning of HitElement value 4 and of oAIAttackVars_Unk_40 (which panel it denotes) — would need
-  to see how ai_lungeTowardTargetPanel consumes these fields
+- exact meaning of HitElement value 4 and of oAIAttackVars_Unk_40 (which panel it denotes) — would need to see how
+  ai_lungeTowardTargetPanel consumes these fields
 - which AI/enemy uses this attack; no callers captured in the snapshots
-- 'The summary and behavior match: object_canMove check, set FLAG on success, pack PanelX|PanelY<<4, store
-  4 to HitElement, call ai_lungeTowardTargetPanel, else object_exitAttackState. However, the interface
-  claims r4 is used / preserved, but the push/pop is {r4,r6,r7,lr} and r4 is only a callee-clobbered scratch
-  that is not assigned anywhere in this routine; the meaningful pointers are r5 (object) and r7 (AI vars).
-  The summary is otherwise accurate.'
+- 'The summary and behavior match: object_canMove check, set FLAG on success, pack PanelX|PanelY<<4, store 4 to
+  HitElement, call ai_lungeTowardTargetPanel, else object_exitAttackState. However, the interface claims r4 is used
+  / preserved, but the push/pop is {r4,r6,r7,lr} and r4 is only a callee-clobbered scratch that is not assigned
+  anywhere in this routine; the meaningful pointers are r5 (object) and r7 (AI vars). The summary is otherwise accurate.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -100,11 +97,15 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step: if the battle object can move, sets OBJECT_FLAGS_CANNOT_SLIDE, packs
-    PanelX|PanelY<<4 into the AI attack vars, stores 4 into HitElement, and calls ai_lungeTowardTargetPanel;
-    otherwise calls object_exitAttackState to abort.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step: if the battle object can move, sets OBJECT_FLAGS_CANNOT_SLIDE, packs PanelX|PanelY<<4 into
+    the AI attack vars, stores 4 into HitElement, and calls ai_lungeTowardTargetPanel; otherwise calls object_exitAttackState
+    to abort.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_810B090

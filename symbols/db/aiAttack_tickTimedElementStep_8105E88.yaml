@@ -2,55 +2,53 @@ name: aiAttack_tickTimedElementStep_8105E88
 address: '0x08105E88'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickTimedElementStep_8105E88. Timed attack step: on first call it marks
-  the element as set, sets the battle object animation to 0x19, plays sound 0x193 and starts a 60 frame
-  timer. Later calls count the timer down and set HitElement to 4 when it runs out.'
+summary: 'Proposed name: aiAttack_tickTimedElementStep_8105E88. Timed attack step: on first call it marks the element
+  as set, sets the battle object animation to 0x19, plays sound 0x193 and starts a 60 frame timer. Later calls count
+  the timer down and set HitElement to 4 when it runs out.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackDispatchByHitElement dispatches the current attack step to this element-specific handler
-    based on HitElement, so it is one of the per-element AI step handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105E88|aiAttack_tickTimedElementStep_8105E88'
-    bn6f | grep -v '// symdb:'
+  detail: ai_attackDispatchByHitElement dispatches the current attack step to this element-specific handler based
+    on HitElement, so it is one of the per-element AI step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105E88|aiAttack_tickTimedElementStep_8105E88' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On first entry with AttackElement at zero it sets AttackElement to 4, sets the animation byte
-    to 0x19, plays a sound through PlaySoundEffect and loads StepTimer with 0x3C. Later calls decrement
-    StepTimer and, when it drops to zero or below, write 4 into HitElement.
+  detail: On first entry with AttackElement at zero it sets AttackElement to 4, sets the animation byte to 0x19,
+    plays a sound through PlaySoundEffect and loads StepTimer with 0x3C. Later calls decrement StepTimer and, when
+    it drops to zero or below, write 4 into HitElement.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The first-call branch (AttackElement == 0) stores 4 to AttackElement, writes 0x19 to CurAnim,
-    calls PlaySoundEffect with 0x94 + 0xFF (0x193) and stores 0x3C to StepTimer. This matches the summary's
-    first-entry behaviour.
+  detail: The first-call branch (AttackElement == 0) stores 4 to AttackElement, writes 0x19 to CurAnim, calls PlaySoundEffect
+    with 0x94 + 0xFF (0x193) and stores 0x3C to StepTimer. This matches the summary's first-entry behaviour.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105E88' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'Later calls do sub r0, #1 on StepTimer and return while the result is greater than zero (bgt).
-    Otherwise they store 4 to HitElement, which matches ''advances the hit element when the countdown
-    ends''.'
+  detail: 'Later calls do sub r0, #1 on StepTimer and return while the result is greater than zero (bgt). Otherwise
+    they store 4 to HitElement, which matches ''advances the hit element when the countdown ends''.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: PlaySoundEffect is confirmed as the sound-start wrapper, so the sound call fits the step's role.
-    The step is reached from ai_attackDispatchByHitElement, which dispatches on HitElement, so the step
-    is part of that dispatch chain.
+  detail: PlaySoundEffect is confirmed as the sound-start wrapper, so the sound call fits the step's role. The step
+    is reached from ai_attackDispatchByHitElement, which dispatches on HitElement, so the step is part of that dispatch
+    chain.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_tickTimedElementStep_8105E88
-  result: 6 predictions held on every call that met their condition (15 different calls from 6 routes
-    or scenarios); the set passes for 2 of 24 other functions
-  calls: beastsp_r2b 1 2 61; scn_c11_1 1 2 61; scn_w4b_bxa_dustf3 1 2 61; scn_w4p_cs2 1 2 61; scn_w4p_cs4
-    2 61; scn_w4p_cs5 1
+  result: 6 predictions held on every call that met their condition (15 different calls from 6 routes or scenarios);
+    the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2 61; scn_c11_1 1 2 61; scn_w4b_bxa_dustf3 1 2 61; scn_w4p_cs2 1 2 61; scn_w4p_cs4 2 61;
+    scn_w4p_cs5 1
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).AttackElement) == 4
@@ -96,5 +94,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8105E88

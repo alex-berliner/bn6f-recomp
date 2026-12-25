@@ -2,54 +2,52 @@ name: object_updatePanelHighlightWait
 address: '0x080D0E64'
 kind: function
 status: confirmed
-summary: Battle object update that waits 20 frames, highlighting the panel it stands on during the wait,
-  then ends with CurAction = 4.
+summary: Battle object update that waits 20 frames, highlighting the panel it stands on during the wait, then ends
+  with CurAction = 4.
 interface: (r5 = battle object) -> updates object's CurPhase/Timer/Timer2/CurAction fields; r0 clobbered
-details: 'This is a per-frame update handler for a battle object whose pointer lives in r5. On phase 0
-  it initializes: sets CurPhase to 4, Timer to 0x14 (20 frames) and Timer2 to 0. Afterwards it increments
-  Timer2 each frame and, every 8th frame (Timer2 bit 3 clear check via lsr #3), calls object_highlightPanel
-  with the object''s PanelX/PanelY, so the panel the object occupies keeps getting marked as highlighted.
-  When the 20-frame Timer counts down to 0, it stores 4 into CurAction and resets CurPhaseAndPhaseInitialized,
-  handing control back to the object''s action dispatcher. The structure is the standard oBattleObject
-  layout (CurPhase, Timer, Timer2, PanelX/PanelY, CurAction). The 20-frame wait plus repeated panel highlighting
-  suggests an effect object that claims its panel briefly (e.g. a trap or panel-state visual), but the
-  exact gameplay identity is not visible from this handler alone.
+details: 'This is a per-frame update handler for a battle object whose pointer lives in r5. On phase 0 it initializes:
+  sets CurPhase to 4, Timer to 0x14 (20 frames) and Timer2 to 0. Afterwards it increments Timer2 each frame and,
+  every 8th frame (Timer2 bit 3 clear check via lsr #3), calls object_highlightPanel with the object''s PanelX/PanelY,
+  so the panel the object occupies keeps getting marked as highlighted. When the 20-frame Timer counts down to 0,
+  it stores 4 into CurAction and resets CurPhaseAndPhaseInitialized, handing control back to the object''s action
+  dispatcher. The structure is the standard oBattleObject layout (CurPhase, Timer, Timer2, PanelX/PanelY, CurAction).
+  The 20-frame wait plus repeated panel highlighting suggests an effect object that claims its panel briefly (e.g.
+  a trap or panel-state visual), but the exact gameplay identity is not visible from this handler alone.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: highlighting periodically
-  (the interval or pattern).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: highlighting periodically (the interval
+  or pattern).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'loc init: strb #4,[r5,#oBattleObject_CurPhase]; strh #0x14,[r5,#oBattleObject_Timer] sets 20-frame
-    wait; lsr r0,#3 / bcs skip means object_highlightPanel is called every 8 frames while Timer2 counts;
-    object_highlightPanel(PanelX, PanelY) marks the object''s own panel as highlighted; on Timer expiry:
-    strb #4,[r5,#oBattleObject_CurAction]; strh #0,[r5,#oBattleObject_CurPhaseAndPhaseInitialized]; no
-    known callers; only callee is object_highlightPanel, confirming it is an object update step'
+  detail: 'loc init: strb #4,[r5,#oBattleObject_CurPhase]; strh #0x14,[r5,#oBattleObject_Timer] sets 20-frame wait;
+    lsr r0,#3 / bcs skip means object_highlightPanel is called every 8 frames while Timer2 counts; object_highlightPanel(PanelX,
+    PanelY) marks the object''s own panel as highlighted; on Timer expiry: strb #4,[r5,#oBattleObject_CurAction];
+    strh #0,[r5,#oBattleObject_CurPhaseAndPhaseInitialized]; no known callers; only callee is object_highlightPanel,
+    confirming it is an object update step'
   refs:
   - bn6f/asm/asm31.s:54750
   - 0x0800CBD8 object_highlightPanel
   reproduce: python3 tools/asmcat.py 0x080D0E64
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_updatePanelHighlightWait
-  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_x_r11_2 1 2 3 5 6 21
   predictions:
   - when: BattleObject(r5).CurPhase == 0
     then: after(BattleObject(r5).Timer) in [19, 20]
     round: 1
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurAction)
-      == BattleObject(r5).CurAction
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
     round: 1
   - when: calls(object_highlightPanel) >= 1
     then: arg(object_highlightPanel, 0) & 0xFF == BattleObject(r5).PanelX
@@ -61,8 +59,8 @@ evidence:
     then: after(BattleObject(r5).CurAction) == 4
     round: 1
 open_questions:
-- Which battle object or action uses this handler (needs the caller/dispatch table entry that assigns
-  CurAction/phase 4 to it)
+- Which battle object or action uses this handler (needs the caller/dispatch table entry that assigns CurAction/phase
+  4 to it)
 - What CurAction = 4 means for this object type, and what the panel highlight flag is used for downstream
 sources:
 - wf investigate investigate-20261019-030611
@@ -76,10 +74,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle object update that waits 20 frames while periodically highlighting the panel it
-    stands on, then ends with CurAction = 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle object update that waits 20 frames while periodically highlighting the panel it stands on, then
+    ends with CurAction = 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D0E64

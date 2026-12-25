@@ -1,0 +1,62 @@
+name: musicVoiceGroup_81570F0
+address: '0x081570F0'
+kind: data
+status: probable
+summary: 'Proposed name: musicVoiceGroup_81570F0. m4a voice group of song 0xAC: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: One entry of an indexed sound instrument set table.
+  Music track headers point at it to select their instrument set.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: The music track header at dword_81B8DC8 (music ID 0xAD) stores dword_81570F0 as its instrument
+    set pointer, next to the track script byte_81B8DA8.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81570F0|soundInstrumentSetRecord_81570F0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B8DC8; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record is three words (0x3C00, a pointer to byte_816AF2C, 0xFDFF). It sits in a run of same-format
+    records in byte_8155E8D, which suggests an indexed table.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_81570F0|soundInstrumentSetRecord_81570F0)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_81570F0:: / .word 0x3C00 / .word byte_816AF2C / .word 0xFDFF
+    / dword_81570FC::'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B8DCC in soundMusicTrackHeader_81B8DC8. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_81570F0
+  result: explained by the music walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename dword_81570F0 -> musicVoiceGroup_81570F0
+  where: bn6f aabd5bb8
+  tool: tools/rename_symbol.py
+open_questions:
+- The meaning of the 0x3C00 and 0xFDFF words is unknown. The record count and the link between the run
+  and the music IDs are not confirmed by the context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+previous_names:
+- dword_81570F0

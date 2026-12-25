@@ -2,47 +2,46 @@ name: battle_panelMarkerEffectTickWait_80E6180
 address: '0x080E6180'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_panelMarkerEffectTickWait_80E6180. Counts down a 10 frame wait, then sets
-  the object to phase 8, its next phase.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: for the panel marker
-  effect.
+summary: 'Proposed name: battle_panelMarkerEffectTickWait_80E6180. Counts down a 10 frame wait, then sets the object
+  to phase 8, its next phase.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: for the panel marker effect.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_panelMarkerEffectDispatchPhase calls this handler for the panel marker effect object
-    based on its current phase, so this is one phase of that effect.
+  detail: battle_panelMarkerEffectDispatchPhase calls this handler for the panel marker effect object based on its
+    current phase, so this is one phase of that effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6180|battle_panelMarkerEffectTickWait_80E6180'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets the timer to 10 and marks the phase initialized. Each frame it decrements
-    the timer, and when the timer runs out it sets the phase to 8.
+  detail: On first entry it sets the timer to 10 and marks the phase initialized. Each frame it decrements the timer,
+    and when the timer runs out it sets the phase to 8.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On the first frame, when PhaseInitialized is zero, the code sets Timer to 10 and PhaseInitialized
-    to 4. Each later call decrements Timer by one.
+  detail: On the first frame, when PhaseInitialized is zero, the code sets Timer to 10 and PhaseInitialized to 4.
+    Each later call decrements Timer by one.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6180' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When the decremented Timer is not greater than zero, the bgt branch is not taken and the code
-    writes 8 to CurPhaseAndPhaseInitialized. That ends the wait and moves the object on, which matches
-    the proposed behaviour. The panel marker context comes from the probable caller battle_panelMarkerEffectDispatchPhase.
+  detail: When the decremented Timer is not greater than zero, the bgt branch is not taken and the code writes 8
+    to CurPhaseAndPhaseInitialized. That ends the wait and moves the object on, which matches the proposed behaviour.
+    The panel marker context comes from the probable caller battle_panelMarkerEffectDispatchPhase.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_panelMarkerEffectTickWait_80E6180
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4b_r9_tier 1 2 3 10
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
@@ -80,10 +79,14 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_panelMarkerEffectTickWait_80E6180. Counts down a 10 frame wait
-    for the panel marker effect, then sets the object to phase 8, its next phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_panelMarkerEffectTickWait_80E6180. Counts down a 10 frame wait for the panel marker
+    effect, then sets the object to phase 8, its next phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E6180

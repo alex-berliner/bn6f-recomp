@@ -3,14 +3,14 @@ address: '0x080FD158'
 kind: function
 previous_names: []
 status: confirmed
-summary: BlastMan AI step that on each call starts one new action for the object, through object_setAttack0
-  or object_setAttack4, changing its CurAction, after reading the AI difficulty tier.
-details: 'Body: cmp r0,#3 (oAIState_Unk_05 counter), cmp r0,#2, then GetPositiveSignedRNG, mov r1,#0xF,
-  and r0,r1, cmp r0,#8 / blt attack path.
+summary: BlastMan AI step that on each call starts one new action for the object, through object_setAttack0 or object_setAttack4,
+  changing its CurAction, after reading the AI difficulty tier.
+details: 'Body: cmp r0,#3 (oAIState_Unk_05 counter), cmp r0,#2, then GetPositiveSignedRNG, mov r1,#0xF, and r0,r1,
+  cmp r0,#8 / blt attack path.
 
 
-  The summary before the check on recorded calls (2026-12-24): BlastMan AI step: guards on the move counter
-  (> 3) and an every-2nd-attack check, then rolls GetPositiveSignedRNG & 0xF < 8 to attack.
+  The summary before the check on recorded calls (2026-12-24): BlastMan AI step: guards on the move counter (> 3)
+  and an every-2nd-attack check, then rolls GetPositiveSignedRNG & 0xF < 8 to attack.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: Some paths draw from GetPositiveSignedRNG
@@ -25,15 +25,15 @@ evidence:
   result: bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#8 / blt at the cited lines
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80FD158
-  result: 5 predictions held on every call that met their condition (21 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r1 1 4 8 12; beastsp_r2b 2 4 8 12 24; beastsp_r4 1 4 12 24 36 48; scn_r4_boss3 1 4 8;
-    story7 4 12 24
+  result: 5 predictions held on every call that met their condition (21 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 4 8 12; beastsp_r2b 2 4 8 12 24; beastsp_r4 1 4 12 24 36 48; scn_r4_boss3 1 4 8; story7 4
+    12 24
   predictions:
   - when: '1'
     then: calls(object_setAttack0) + calls(object_setAttack4) == 1
@@ -63,8 +63,12 @@ changes:
   where: bn6f c60545b6
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: BlastMan AI step: guards on the move counter (> 3) and an every-2nd-attack check, then
-    rolls GetPositiveSignedRNG & 0xF < 8 to attack.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: BlastMan AI step: guards on the move counter (> 3) and an every-2nd-attack check, then rolls GetPositiveSignedRNG
+    & 0xF < 8 to attack.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

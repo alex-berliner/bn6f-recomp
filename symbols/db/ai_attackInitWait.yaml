@@ -2,20 +2,20 @@ name: ai_attackInitWait
 address: '0x080FB540'
 kind: function
 status: confirmed
-summary: 'AI attack state handler: on first call initializes the attack (sets AttackElement=4, CurAnim=0x17,
-  counter time 0x12, sound 0xFF) and spawns/configures the attack object via sub_80D59E2; subsequent calls
-  decrement StepTimer (0x23 frames) and on expiry write 0x14 into HitElement.'
-interface: (r5 = battle object, r7 = oAIAttackVars block) -> void; returns with r0=0x23, r1/r2/r3 = object
-  X/Y/Z and r4 = flip<<8+0x51 left for the caller
-details: 'On first invocation (AttackElement == 0) it commits to the attack: sets oAIAttackVars_AttackElement
-  = 4, sets the object''s CurAnim to 0x17, calls object_setCounterTime(0x12), and plays sound effect 0xFF.
-  It then calls sub_80D59E2 with the object''s PanelX/PanelY, the target panel X from oAIAttackVars_TargetPanelX
-  shifted into the upper byte of a word whose low byte is AiDifficultyTier, and oAIAttackVars_Damage —
-  configuring a spawned attack entity. It reads the object''s facing via object_getFlip and computes (flip<<8)+0x51
-  as an X position/offset, loads the object''s X/Y/Z into r1-r3, stores 0x23 (35) into StepTimer, and
-  returns. On later calls it decrements StepTimer each frame; when it hits zero it writes 0x14 into oAIAttackVars_HitElement,
-  marking the attack''s damage/hit phase. The leftover r0-r3/r4 values after return suggest the caller
-  uses them to finish spawning or positioning something.
+summary: 'AI attack state handler: on first call initializes the attack (sets AttackElement=4, CurAnim=0x17, counter
+  time 0x12, sound 0xFF) and spawns/configures the attack object via sub_80D59E2; subsequent calls decrement StepTimer
+  (0x23 frames) and on expiry write 0x14 into HitElement.'
+interface: (r5 = battle object, r7 = oAIAttackVars block) -> void; returns with r0=0x23, r1/r2/r3 = object X/Y/Z
+  and r4 = flip<<8+0x51 left for the caller
+details: 'On first invocation (AttackElement == 0) it commits to the attack: sets oAIAttackVars_AttackElement =
+  4, sets the object''s CurAnim to 0x17, calls object_setCounterTime(0x12), and plays sound effect 0xFF. It then
+  calls sub_80D59E2 with the object''s PanelX/PanelY, the target panel X from oAIAttackVars_TargetPanelX shifted
+  into the upper byte of a word whose low byte is AiDifficultyTier, and oAIAttackVars_Damage — configuring a spawned
+  attack entity. It reads the object''s facing via object_getFlip and computes (flip<<8)+0x51 as an X position/offset,
+  loads the object''s X/Y/Z into r1-r3, stores 0x23 (35) into StepTimer, and returns. On later calls it decrements
+  StepTimer each frame; when it hits zero it writes 0x14 into oAIAttackVars_HitElement, marking the attack''s damage/hit
+  phase. The leftover r0-r3/r4 values after return suggest the caller uses them to finish spawning or positioning
+  something.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: to start the hit phase.
@@ -24,34 +24,33 @@ details: 'On first invocation (AttackElement == 0) it commits to the attack: set
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]/tst + strb #4: first-entry gate that commits the
-    attack; mov r0,#0x17; strb [r5,#oBattleObject_CurAnim] + bl object_setCounterTime(0x12) + bl PlaySoundEffect(0xff):
-    attack startup; bl sub_80D59E2 with PanelX/PanelY, (TargetPanelX<<8)|AiDifficultyTier, Damage: spawns/parameterizes
-    the attack entity; bl object_getFlip; lsl r4,#8; add r4,#0x51: computes a flip-dependent X offset,
-    X/Y/Z loaded into r1-r3 before return; StepTimer-- / bgt, then strh #0x14 into oAIAttackVars_HitElement:
-    35-frame windup before the hit flag'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]/tst + strb #4: first-entry gate that commits the attack; mov
+    r0,#0x17; strb [r5,#oBattleObject_CurAnim] + bl object_setCounterTime(0x12) + bl PlaySoundEffect(0xff): attack
+    startup; bl sub_80D59E2 with PanelX/PanelY, (TargetPanelX<<8)|AiDifficultyTier, Damage: spawns/parameterizes
+    the attack entity; bl object_getFlip; lsl r4,#8; add r4,#0x51: computes a flip-dependent X offset, X/Y/Z loaded
+    into r1-r3 before return; StepTimer-- / bgt, then strh #0x14 into oAIAttackVars_HitElement: 35-frame windup
+    before the hit flag'
   refs:
   - bn6f/asm/asm31.s:143128
   - 0x080005CC PlaySoundEffect
   - 0x0800E456 object_getFlip
   - 0x0800E9DC object_setCounterTime
   reproduce: python3 tools/asmcat.py 0x080FB540
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary conflates sub_80D59E2''s arguments: r2 is oAIAttackVars_HitElementFlags, not a packaged
-    word of target X with difficulty tier (r3 is target X<<8 ORed with r4=AiDifficultyTier, so r4 is that
-    combined word, not r2). The HitElement write is strh not strb (0x14 implies 16-bit, contradicting
-    ''byte''). A small wording fix is warranted. The name ''ai_attackInitWait'' captures both the init
-    branch and the post-init wait/poll branch, which fits the two-branch structure.; run wf investigate
-    investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    conflates sub_80D59E2''s arguments: r2 is oAIAttackVars_HitElementFlags, not a packaged word of target X with
+    difficulty tier (r3 is target X<<8 ORed with r4=AiDifficultyTier, so r4 is that combined word, not r2). The
+    HitElement write is strh not strb (0x14 implies 16-bit, contradicting ''byte''). A small wording fix is warranted.
+    The name ''ai_attackInitWait'' captures both the init branch and the post-init wait/poll branch, which fits
+    the two-branch structure.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackInitWait
-  result: 11 predictions held on every call that met their condition (4 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 11 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 2 3 36 37
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -92,13 +91,13 @@ coverage:
 - chips
 open_questions:
 - What sub_80D59E2 spawns (its structure/summary) and how the caller consumes the returned r0-r4 values
-- What element 4 and HitElement value 0x14 correspond to in the game's element table, and which enemy/boss
-  uses this handler
-- 'The summary conflates sub_80D59E2''s arguments: r2 is oAIAttackVars_HitElementFlags, not a packaged
-  word of target X with difficulty tier (r3 is target X<<8 ORed with r4=AiDifficultyTier, so r4 is that
-  combined word, not r2). The HitElement write is strh not strb (0x14 implies 16-bit, contradicting ''byte'').
-  A small wording fix is warranted. The name ''ai_attackInitWait'' captures both the init branch and the
-  post-init wait/poll branch, which fits the two-branch structure.'
+- What element 4 and HitElement value 0x14 correspond to in the game's element table, and which enemy/boss uses
+  this handler
+- 'The summary conflates sub_80D59E2''s arguments: r2 is oAIAttackVars_HitElementFlags, not a packaged word of target
+  X with difficulty tier (r3 is target X<<8 ORed with r4=AiDifficultyTier, so r4 is that combined word, not r2).
+  The HitElement write is strh not strb (0x14 implies 16-bit, contradicting ''byte''). A small wording fix is warranted.
+  The name ''ai_attackInitWait'' captures both the init branch and the post-init wait/poll branch, which fits the
+  two-branch structure.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -115,12 +114,15 @@ changes:
   where: bn6f 9c652f19
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack state handler: on first call initializes the attack (sets AttackElement=4,
-    CurAnim=0x17, counter time 0x12, sound 0xFF) and spawns/configures the attack object via sub_80D59E2;
-    subsequent calls decrement StepTimer (0x23 frames) and on expiry write 0x14 into HitElement to start
-    the hit phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack state handler: on first call initializes the attack (sets AttackElement=4, CurAnim=0x17, counter
+    time 0x12, sound 0xFF) and spawns/configures the attack object via sub_80D59E2; subsequent calls decrement StepTimer
+    (0x23 frames) and on expiry write 0x14 into HitElement to start the hit phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FB540

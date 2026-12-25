@@ -2,11 +2,10 @@ name: t4_0x1a_80E21D8
 address: '0x080E21D8'
 kind: function
 status: confirmed
-summary: 'Update routine of type 4 battle object 0x1A: calls the handler for CurState (0 = reset timers
-  and enter update, 4 = periodic spawn or free).'
-details: 'Earlier reading by a model, judged not quite right: Simple state machine for a battle object:
-  it resets its timers and enters the update state first, runs one unknown middle state, and then frees
-  itself.
+summary: 'Update routine of type 4 battle object 0x1A: calls the handler for CurState (0 = reset timers and enter
+  update, 4 = periodic spawn or free).'
+details: 'Earlier reading by a model, judged not quite right: Simple state machine for a battle object: it resets
+  its timers and enters the update state first, runs one unknown middle state, and then frees itself.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: 8 = free the object.
@@ -19,19 +18,18 @@ evidence:
     state 1 calls sub_80E2208, and state 2 calls object_freeMemory.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Unlike its sibling routines, this one does not call any sprite update function after the state
-    handler.
+  detail: Unlike its sibling routines, this one does not call any sprite update function after the state handler.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, which fits a per-type dispatcher, but the context does not
-    show what type this is.
+  detail: sub_80042A6 refers to this routine, which fits a per-type dispatcher, but the context does not show what
+    type this is.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x1a_80E21D8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: CurState is read from r5 and used as a byte offset to load a handler from off_80E21EC, which
-    is then called. The table entries are battle_objectResetTimersToUpdateState, battleObject_tickPeriodicSpawnOrFree_80E2208
-    and object_freeMemory.
+  detail: CurState is read from r5 and used as a byte offset to load a handler from off_80E21EC, which is then called.
+    The table entries are battle_objectResetTimersToUpdateState, battleObject_tickPeriodicSpawnOrFree_80E2208 and
+    object_freeMemory.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
@@ -43,19 +41,19 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table entries are the timer reset, the periodic spawn or free routine (status probable)
-    and object_freeMemory (status confirmed), matching states 0, 4 and 8.
+  detail: The table entries are the timer reset, the periodic spawn or free routine (status probable) and object_freeMemory
+    (status confirmed), matching states 0, 4 and 8.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x1a_80E21D8
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 3 122
   predictions:
   - when: '1'
@@ -92,8 +90,12 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Update routine of type 4 battle object 0x1A: calls the handler for CurState (0 = reset
-    timers and enter update, 4 = periodic spawn or free, 8 = free the object).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Update routine of type 4 battle object 0x1A: calls the handler for CurState (0 = reset timers and enter
+    update, 4 = periodic spawn or free, 8 = free the object).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

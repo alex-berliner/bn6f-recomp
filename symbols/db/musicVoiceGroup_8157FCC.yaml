@@ -1,0 +1,61 @@
+name: musicVoiceGroup_8157FCC
+address: '0x08157FCC'
+kind: data
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8157FCC. m4a voice group of song 0x1B7: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: Sibling 24-byte descriptor to dword_8157FB4, pointing
+  at a different pair of graphics blobs with the same 0xFF00FF color key.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8156625 lists this label right after dword_8157FB4, and dword_81BC974 uses it as the first
+    pointer after a 0x800002 header, the same role as the earlier descriptor.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_8157FCC|battleEffectSpriteDescriptor_8157FCC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8156625, dword_81BC974; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The layout is identical to dword_8157FB4 with different graphics pointers (byte_817D37C and
+    byte_817D820), so the two are the same kind of record.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(dword_8157FCC|battleEffectSpriteDescriptor_8157FCC)::' bn6f/data/dat37.s
+  result: 'definition and first lines: dword_8157FCC:: / .word 0x3C00 / .word byte_817D37C / .byte 0xFF,
+    0x0, 0xFF, 0x0, 0x0, 0x3C, 0x0, 0x0 / .word byte_817D820'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BC978 in musicSongHeader_81BC974. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_8157FCC
+  result: explained by the music walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename dword_8157FCC -> musicVoiceGroup_8157FCC
+  where: bn6f aabd5bb8
+  tool: tools/rename_symbol.py
+open_questions:
+- Which two effect entries the pair of descriptors represents.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- dword_8157FCC

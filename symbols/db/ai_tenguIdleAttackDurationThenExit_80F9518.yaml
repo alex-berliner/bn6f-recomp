@@ -2,9 +2,8 @@ name: ai_tenguIdleAttackDurationThenExit_80F9518
 address: '0x080F9518'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_tenguIdleAttackDurationThenExit_80F9518. Holds the object in animation 0 for
-  the attack duration, counting down StepTimer from AttackDuration, then calls object_exitAttackState
-  to end the attack.'
+summary: 'Proposed name: ai_tenguIdleAttackDurationThenExit_80F9518. Holds the object in animation 0 for the attack
+  duration, counting down StepTimer from AttackDuration, then calls object_exitAttackState to end the attack.'
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: TenguMan.
 
   '
@@ -17,37 +16,37 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On entry it sets animation 0 and loads the timer from AttackDuration. Each later tick counts
-    the timer down, and when it expires the routine calls object_exitAttackState, which ends the attack.
+  detail: On entry it sets animation 0 and loads the timer from AttackDuration. Each later tick counts the timer
+    down, and when it expires the routine calls object_exitAttackState, which ends the attack.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first call sets AttackElement to 4, sets CurAnim to 0 (the idle pose) and loads StepTimer
-    from AttackDuration. This matches 'holds in idle pose for the attack duration'.
+  detail: The first call sets AttackElement to 4, sets CurAnim to 0 (the idle pose) and loads StepTimer from AttackDuration.
+    This matches 'holds in idle pose for the attack duration'.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9518' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Later calls decrement StepTimer and call object_exitAttackState only once it is no longer positive.
-    The C and assembly agree on this branch, so the 'then ends the attack' part is supported.
+  detail: Later calls decrement StepTimer and call object_exitAttackState only once it is no longer positive. The
+    C and assembly agree on this branch, so the 'then ends the attack' part is supported.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee object_exitAttackState is described as ending the current AI attack by setting animation
-    0 and clearing attack data. This supports the exit step, though its status is only probable.
+  detail: The callee object_exitAttackState is described as ending the current AI attack by setting animation 0
+    and clearing attack data. This supports the exit step, though its status is only probable.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_tenguIdleAttackDurationThenExit_80F9518
-  result: 4 predictions held on every call that met their condition (11 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (11 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 2 3 21 22 42; scn_n_r11_ai8 1 2 3 21 22 42
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -87,11 +86,14 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_tenguIdleAttackDurationThenExit_80F9518. Holds the TenguMan in animation
-    0 for the attack duration, counting down StepTimer from AttackDuration, then calls object_exitAttackState
-    to end the attack.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_tenguIdleAttackDurationThenExit_80F9518. Holds the TenguMan in animation 0 for the attack
+    duration, counting down StepTimer from AttackDuration, then calls object_exitAttackState to end the attack.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F9518

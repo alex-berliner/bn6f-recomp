@@ -2,51 +2,51 @@ name: sub_80BADB4
 address: '0x080BADB4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_runTimedAnimPhase_80BADB4. Timed phase of a battle object''s action that
-  runs for 20 frames. It sets the animation to 8 when 5 frames remain, then moves the object to action
-  0x18 when the timer runs out.'
+summary: 'Proposed name: battle_runTimedAnimPhase_80BADB4. Timed phase of a battle object''s action that runs for
+  20 frames. It sets the animation to 8 when 5 frames remain, then moves the object to action 0x18 when the timer
+  runs out.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BADB4(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On its first call it sets PhaseInitialized to 4 and Timer to 0x14 (20 frames). On each later
-    call it decrements Timer.
+  detail: On its first call it sets PhaseInitialized to 4 and Timer to 0x14 (20 frames). On each later call it decrements
+    Timer.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When Timer reaches 5 it writes animation 8 to CurAnim. When Timer reaches 0 it writes action
-    0x18 to CurAction and clears the phase.
+  detail: When Timer reaches 5 it writes animation 8 to CurAnim. When Timer reaches 0 it writes action 0x18 to CurAction
+    and clears the phase.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_80BAB00, which has no name yet, so the game-level purpose of the
-    phase is not confirmed.
+  detail: The only listed caller is sub_80BAB00, which has no name yet, so the game-level purpose of the phase is
+    not confirmed.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BADB4|battle_runTimedAnimPhase_80BADB4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BADB4|battle_runTimedAnimPhase_80BADB4' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: On the first frame the assembly sets PhaseInitialized to 4 and Timer to 0x14 (20), then returns,
-    as the C does.
+  detail: On the first frame the assembly sets PhaseInitialized to 4 and Timer to 0x14 (20), then returns, as the
+    C does.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BADB4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Each later frame decrements Timer and compares it with 5. When it equals 5 the code jumps to
-    loc_80BADDE, which stores 8 to CurAnim and returns.
+  detail: Each later frame decrements Timer and compares it with 5. When it equals 5 the code jumps to loc_80BADDE,
+    which stores 8 to CurAnim and returns.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
@@ -57,12 +57,12 @@ evidence:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80BADB4
-  result: 4 predictions held on every call that met their condition (9 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (9 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1; scn_c11_5 1 2; scn_c12_1 21; scn_w4b_r9_c121 1 2 16 21; scn_x_r11_2 16
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -79,8 +79,7 @@ evidence:
     round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
-- What the animation change and the follow-up action 0x18 mean in game terms, and what sub_80BAB00 does,
-  is unknown.
+- What the animation change and the follow-up action 0x18 mean in game terms, and what sub_80BAB00 does, is unknown.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -100,3 +99,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

@@ -2,49 +2,46 @@ name: aiAttack_tickRecoverAndExitState_80EE7A0
 address: '0x080EE7A0'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickRecoverAndExitState_80EE7A0. Runs the post-attack recovery countdown:
-  the first pass arms a 6-frame timer, later passes count it down, and when it runs out it clears the
-  related and temp attack object pointers and calls object_exitAttackState to end the attack.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: on the first pass
-  it decrements a counter on the temp attack object.
+summary: 'Proposed name: aiAttack_tickRecoverAndExitState_80EE7A0. Runs the post-attack recovery countdown: the
+  first pass arms a 6-frame timer, later passes count it down, and when it runs out it clears the related and temp
+  attack object pointers and calls object_exitAttackState to end the attack.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: on the first pass it decrements
+  a counter on the temp attack object.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first pass it decrements the temp attack object counter, sets the step timer to 6, and
-    sets the element to 4. It then counts the timer down, and when the timer goes negative it clears RelatedObject1Ptr
-    and TempAttackObjectPtr and calls object_exitAttackState.
+  detail: On the first pass it decrements the temp attack object counter, sets the step timer to 6, and sets the
+    element to 4. It then counts the timer down, and when the timer goes negative it clears RelatedObject1Ptr and
+    TempAttackObjectPtr and calls object_exitAttackState.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80EE6FC calls this function as the last phase of the same sequence that includes sub_80EE71C
-    and sub_80EE748.
+  detail: sub_80EE6FC calls this function as the last phase of the same sequence that includes sub_80EE71C and sub_80EE748.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE7A0|aiAttack_tickRecoverAndExitState_80EE7A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is zero, the code decrements the byte at +0x10 of the temp attack object,
-    sets StepTimer to 6, and sets AttackElement to 4. This is the first recovery pass.
+  detail: When AttackElement is zero, the code decrements the byte at +0x10 of the temp attack object, sets StepTimer
+    to 6, and sets AttackElement to 4. This is the first recovery pass.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE7A0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Each call decrements StepTimer. When the result goes negative, the code zeroes RelatedObject1Ptr
-    and TempAttackObjectPtr, then calls object_exitAttackState. This matches the claim that it clears
-    the pointers and ends the attack state.
+  detail: Each call decrements StepTimer. When the result goes negative, the code zeroes RelatedObject1Ptr and TempAttackObjectPtr,
+    then calls object_exitAttackState. This matches the claim that it clears the pointers and ends the attack state.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_exitAttackState is described as ending the current AI attack, which supports the exit
-    step.
+  detail: object_exitAttackState is described as ending the current AI attack, which supports the exit step.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_tickRecoverAndExitState_80EE7A0
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_6 1 2 3 7
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -63,13 +60,12 @@ evidence:
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0
     then: calls(object_exitAttackState) == 1
     round: 1
-  - when: AIAttackVars(r7).AttackElement == 0 and AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr
-      != 0
+  - when: AIAttackVars(r7).AttackElement == 0 and AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr != 0
     then: not only(BattleObject(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr), Flags)
     round: 1
 open_questions:
-- The attack ID and the meaning of the timer value 6 are not confirmed. The end of the callee list was
-  cut off in the context, so other callees are unknown.
+- The attack ID and the meaning of the timer value 6 are not confirmed. The end of the callee list was cut off in
+  the context, so other callees are unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -91,12 +87,15 @@ changes:
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_tickRecoverAndExitState_80EE7A0. Runs the post-attack recovery
-    countdown: on the first pass it decrements a counter on the temp attack object and arms a 6-frame
-    timer. When the timer runs out it clears the related and temp attack pointers and calls object_exitAttackState
-    to end the attack.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_tickRecoverAndExitState_80EE7A0. Runs the post-attack recovery countdown: on the
+    first pass it decrements a counter on the temp attack object and arms a 6-frame timer. When the timer runs out
+    it clears the related and temp attack pointers and calls object_exitAttackState to end the attack.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE7A0

@@ -2,49 +2,49 @@ name: aiAttack_snapToTargetPanelAndArmHit_810893C
 address: '0x0810893C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_snapToTargetPanelAndArmHit_810893C. Counts down StepTimer. When it runs
-  out, it sets CurAnim to 3, moves the object onto its target panel, recomputes its pixel position and
-  collision panels, resets StepTimer to 3 and arms HitElement to 0x1C.'
+summary: 'Proposed name: aiAttack_snapToTargetPanelAndArmHit_810893C. Counts down StepTimer. When it runs out, it
+  sets CurAnim to 3, moves the object onto its target panel, recomputes its pixel position and collision panels,
+  resets StepTimer to 3 and arms HitElement to 0x1C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: aiAttack_dispatchHitElementStep_810874A dispatches to this routine by the HitElement byte, so
-    it is one step of a hit-element attack sequence.
+  detail: aiAttack_dispatchHitElementStep_810874A dispatches to this routine by the HitElement byte, so it is one
+    step of a hit-element attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810893C|aiAttack_snapToTargetPanelAndArmHit_810893C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The routine counts down StepTimer and returns early while it is positive. On expiry it copies
-    the target panel X and Y from the AI attack vars into the object's panel fields, then calls object_setCoordinatesFromPanels
-    and object_updateCollisionPanels to move it there. It sets CurAnim to 3, reloads StepTimer with 3,
-    and sets HitElement to 0x1c for the next step.
+  detail: The routine counts down StepTimer and returns early while it is positive. On expiry it copies the target
+    panel X and Y from the AI attack vars into the object's panel fields, then calls object_setCoordinatesFromPanels
+    and object_updateCollisionPanels to move it there. It sets CurAnim to 3, reloads StepTimer with 3, and sets
+    HitElement to 0x1c for the next step.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: StepTimer is decremented first. The branch to locret is taken while the result is greater than
-    zero, so the body runs only when the timer has run out.
+  detail: StepTimer is decremented first. The branch to locret is taken while the result is greater than zero, so
+    the body runs only when the timer has run out.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810893C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine copies TargetPanelX and TargetPanelY into the object's PanelX and PanelY. This is
-    the snap to the target panel.
+  detail: The routine copies TargetPanelX and TargetPanelY into the object's PanelX and PanelY. This is the snap
+    to the target panel.
 - method: caller-analysis
   date: '2026-12-15'
   detail: It calls object_setCoordinatesFromPanels to recompute pixel coordinates and object_updateCollisionPanels
     to sync the collision record and facing. Both are confirmed and match the snap step.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It sets HitElement to 0x1C at the end, which arms the next hit element as the summary says.
-    The timer is reloaded to 3, which is a short delay the summary does not mention.
+  detail: It sets HitElement to 0x1C at the end, which arms the next hit element as the summary says. The timer
+    is reloaded to 3, which is a short delay the summary does not mention.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_snapToTargetPanelAndArmHit_810893C
-  result: 6 predictions held on every call that met their condition (8 different calls from 4 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r10 1 3; beastsp_r11 1 3; scn_n_r11_ai18 1 2 3; scn_w4m_cs_ug 2
   predictions:
   - when: AIAttackVars(r7).StepTimer > 1 and AIAttackVars(r7).StepTimer < 0x8000
@@ -55,8 +55,8 @@ evidence:
     then: after(BattleObject(r5).CurAnim) == 3
     round: 1
   - when: AIAttackVars(r7).StepTimer == 1
-    then: after(BattleObject(r5).PanelX) == AIAttackVars(r7).TargetPanelX and after(BattleObject(r5).PanelY)
-      == AIAttackVars(r7).TargetPanelY
+    then: after(BattleObject(r5).PanelX) == AIAttackVars(r7).TargetPanelX and after(BattleObject(r5).PanelY) ==
+      AIAttackVars(r7).TargetPanelY
     round: 1
   - when: AIAttackVars(r7).StepTimer == 1
     then: calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels) == 1
@@ -93,5 +93,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_810893C

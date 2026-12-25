@@ -2,34 +2,33 @@ name: battle_waitPhaseTimerThenEndPhase
 address: '0x080BD960'
 kind: function
 status: confirmed
-summary: Battle-object phase handler that waits 20 frames, then ends the phase by setting CurAction=8
-  and clearing the phase state.
+summary: Battle-object phase handler that waits 20 frames, then ends the phase by setting CurAction=8 and clearing
+  the phase state.
 interface: (r5 = battle object; no args in r0-r3) -> void; advances object state when timer expires
-details: Uses r5 as the battle object. On first invocation (PhaseInitialized==0) it stores PhaseInitialized=4
-  and Timer=0x14 (20 frames) and returns. On subsequent calls it decrements Timer each frame; when it
-  reaches zero it sets CurAction=8 and clears CurPhaseAndPhaseInitialized=0, moving the object's state
-  machine to the next action/phase. PhaseInitialized value 4 presumably marks this as a timer-wait phase
-  type.
+details: Uses r5 as the battle object. On first invocation (PhaseInitialized==0) it stores PhaseInitialized=4 and
+  Timer=0x14 (20 frames) and returns. On subsequent calls it decrements Timer each frame; when it reaches zero it
+  sets CurAction=8 and clears CurPhaseAndPhaseInitialized=0, moving the object's state machine to the next action/phase.
+  PhaseInitialized value 4 presumably marks this as a timer-wait phase type.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb/tst of oBattleObject_PhaseInitialized gates one-time init: PhaseInitialized=4, Timer=0x14
-    (asm lines 3-8); per-frame Timer decrement with bgt early return (asm lines 11-13); on expiry: CurAction=8
-    and CurPhaseAndPhaseInitialized=0, the standard phase-end transition (asm lines 14-17); no r0-r3 args
-    used and no calls made; pure r5-object state machine step'
+  detail: 'ldrb/tst of oBattleObject_PhaseInitialized gates one-time init: PhaseInitialized=4, Timer=0x14 (asm lines
+    3-8); per-frame Timer decrement with bgt early return (asm lines 11-13); on expiry: CurAction=8 and CurPhaseAndPhaseInitialized=0,
+    the standard phase-end transition (asm lines 14-17); no r0-r3 args used and no calls made; pure r5-object state
+    machine step'
   refs:
   - bn6f/asm/asm31.s:12266
   reproduce: python3 tools/asmcat.py 0x080BD960
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_waitPhaseTimerThenEndPhase
-  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 21; scn_w4b_r9_c111 1 2 3 21
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -45,8 +44,8 @@ evidence:
     then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 1
 open_questions:
-- which phase/action this handler belongs to (what action id 8 means and which object type uses it) —
-  no callers known to confirm context
+- which phase/action this handler belongs to (what action id 8 means and which object type uses it) — no callers
+  known to confirm context
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -62,5 +61,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BD960

@@ -2,72 +2,72 @@ name: beastsp_clearObjectState_8135938
 address: '0x08135938'
 kind: function
 status: confirmed
-summary: 'Proposed name: beastsp_clearObjectState_8135938. Clears the byte at r5+0x13 of the submenu state
-  object to 0, and first stores 0x14 to the state byte at r5+0x02 when the byte at r5+0x0D is non-zero.'
+summary: 'Proposed name: beastsp_clearObjectState_8135938. Clears the byte at r5+0x13 of the submenu state object
+  to 0, and first stores 0x14 to the state byte at r5+0x02 when the byte at r5+0x0D is non-zero.'
 details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: beastsp_clearObjectState_8135938.
-  Clears the state byte at +0x13 of a battle object to 0, and first stores 0x14 to the type byte at +0x02
-  when the byte at +0x0D is non-zero.
+  Clears the state byte at +0x13 of a battle object to 0, and first stores 0x14 to the type byte at +0x02 when the
+  byte at +0x0D is non-zero.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm36.c
   reproduce: git log -1 --format=%h -S'Next sub_8135938(' -- cport/src/game
   result: afdc958c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine tests the byte at +0x0D and, if it is non-zero, stores 0x14 at +0x02. It then always
-    stores 0 at +0x13.
+  detail: The routine tests the byte at +0x0D and, if it is non-zero, stores 0x14 at +0x02. It then always stores
+    0 at +0x13.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is beastsp_dispatchHandler_81357C4, which dispatches a beast-sp battle
-    update handler. That suggests the object is a beast-sp object, but the caller does not name the fields.
+  detail: The only listed caller is beastsp_dispatchHandler_81357C4, which dispatches a beast-sp battle update handler.
+    That suggests the object is a beast-sp object, but the caller does not name the fields.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135938|beastsp_clearObjectState_8135938'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135938|beastsp_clearObjectState_8135938' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads the byte at [r5+0xd], tests it, and skips the store when it is zero. When
-    it is non-zero, it stores 0x14 to [r5+0x2].
+  detail: The assembly loads the byte at [r5+0xd], tests it, and skips the store when it is zero. When it is non-zero,
+    it stores 0x14 to [r5+0x2].
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135938' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The function then always stores 0 to [r5+0x13] before returning, so the clear step runs whether
-    or not the conditional store happened.
+  detail: The function then always stores 0 to [r5+0x13] before returning, so the clear step runs whether or not
+    the conditional store happened.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The readable C matches this order of operations. The field name PanelY for +0x13 comes from
-    the C label and is not confirmed by the assembly alone.
+  detail: The readable C matches this order of operations. The field name PanelY for +0x13 comes from the C label
+    and is not confirmed by the assembly alone.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is beastsp_dispatchHandler_81357C4, which is described as a beast-sp battle
-    update dispatcher. That fits a helper that resets object state.
+  detail: Its only caller is beastsp_dispatchHandler_81357C4, which is described as a beast-sp battle update dispatcher.
+    That fits a helper that resets object state.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check beastsp_clearObjectState_8135938
-  result: 5 predictions held on every call that met their condition (10 different calls from 5 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 5 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r1 1 6; beastsp_r2a 1 6; beastsp_r2b 1 6; beastsp_r6 1 6; beastsp_r8 1 6
   predictions:
   - when: '1'
@@ -108,10 +108,14 @@ changes:
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: beastsp_clearObjectState_8135938. Clears the state byte at +0x13 of a
-    battle object to 0, and first stores 0x14 to the type byte at +0x02 when the byte at +0x0D is non-zero.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: beastsp_clearObjectState_8135938. Clears the state byte at +0x13 of a battle object to 0,
+    and first stores 0x14 to the type byte at +0x02 when the byte at +0x0D is non-zero.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8135938

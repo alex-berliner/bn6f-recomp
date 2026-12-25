@@ -2,58 +2,57 @@ name: aiAttack_beginWindupAnimation_80EF208
 address: '0x080EF208'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_beginWindupAnimation_80EF208. Starts the attack windup. On first entry
-  it sets animation 0x17, resets the counter timer, sets two object flags, and moves AttackElement to
-  4. On later calls it waits for a frame parameter bit 0x80, then sets animation 0x18, sets StepTimer
-  to 0x5F, and sets HitElement to 4.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: one of the two object
-  flags is CANNOT_SLIDE.
+summary: 'Proposed name: aiAttack_beginWindupAnimation_80EF208. Starts the attack windup. On first entry it sets
+  animation 0x17, resets the counter timer, sets two object flags, and moves AttackElement to 4. On later calls
+  it waits for a frame parameter bit 0x80, then sets animation 0x18, sets StepTimer to 0x5F, and sets HitElement
+  to 4.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: one of the two object flags
+  is CANNOT_SLIDE.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is zero, it calls object_setAnimation with 0x17, object_setDefaultCounterTime,
-    and object_setFlag1 with the unk bit 22 and CANNOT_SLIDE flags, then sets AttackElement to 4.
+  detail: When AttackElement is zero, it calls object_setAnimation with 0x17, object_setDefaultCounterTime, and
+    object_setFlag1 with the unk bit 22 and CANNOT_SLIDE flags, then sets AttackElement to 4.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Otherwise it reads sprite_getFrameParameters and tests bit 0x80. If set, it sets animation 0x18,
-    loads StepTimer with 0x5F, and sets HitElement to 4.
+  detail: Otherwise it reads sprite_getFrameParameters and tests bit 0x80. If set, it sets animation 0x18, loads
+    StepTimer with 0x5F, and sets HitElement to 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80EF1EC calls this function as one of its two state handlers, so it is an early step of
-    the attack's state sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF208|aiAttack_beginWindupAnimation_80EF208'
-    bn6f | grep -v '// symdb:'
+  detail: sub_80EF1EC calls this function as one of its two state handlers, so it is an early step of the attack's
+    state sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF208|aiAttack_beginWindupAnimation_80EF208' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The AttackElement zero branch calls object_setAnimation(0x17), object_setDefaultCounterTime,
-    and object_setFlag1 twice (bit 22 and CANNOT_SLIDE). Then it stores 4 in AttackElement. This is the
-    windup start.
+  detail: The AttackElement zero branch calls object_setAnimation(0x17), object_setDefaultCounterTime, and object_setFlag1
+    twice (bit 22 and CANNOT_SLIDE). Then it stores 4 in AttackElement. This is the windup start.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EF208' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The other branch calls sprite_getFrameParameters and tests bit 0x80. Only when that bit is set
-    does it switch to animation 0x18, arm StepTimer, and set HitElement to 4. This is the wait for a frame
-    trigger, and it hands off to the next state.
+  detail: The other branch calls sprite_getFrameParameters and tests bit 0x80. Only when that bit is set does it
+    switch to animation 0x18, arm StepTimer, and set HitElement to 4. This is the wait for a frame trigger, and
+    it hands off to the next state.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Setting HitElement to 4 here matches the dispatch table in sub_80EF282, where HitElement 4 selects
-    aiAttack_tickStepTimerAndExit_80ED998. The handoff is consistent across the two functions.
+  detail: Setting HitElement to 4 here matches the dispatch table in sub_80EF282, where HitElement 4 selects aiAttack_tickStepTimerAndExit_80ED998.
+    The handoff is consistent across the two functions.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The meaning of bit 0x80 as a frame trigger depends on what sprite_getFrameParameters returns.
-    The callee description only says it returns an attribute byte, so this reading is an inference.
+  detail: The meaning of bit 0x80 as a frame trigger depends on what sprite_getFrameParameters returns. The callee
+    description only says it returns an attribute byte, so this reading is an inference.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_beginWindupAnimation_80EF208
-  result: 9 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4b_bxa_tom 1 3 10 11 20
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -82,8 +81,8 @@ evidence:
     round: 1
   - when: AIAttackVars(r7).AttackElement == 0
     then: calls(object_setFlag1) == 2 or (calls(object_setFlag1) == 1 and (arg(object_setFlag1, 0) & (arg(object_setFlag1,
-      0) - 1)) != 0 and ((arg(object_setFlag1, 0) & (arg(object_setFlag1, 0) - 1)) & ((arg(object_setFlag1,
-      0) & (arg(object_setFlag1, 0) - 1)) - 1)) == 0)
+      0) - 1)) != 0 and ((arg(object_setFlag1, 0) & (arg(object_setFlag1, 0) - 1)) & ((arg(object_setFlag1, 0) &
+      (arg(object_setFlag1, 0) - 1)) - 1)) == 0)
     round: 1
 open_questions:
 - The meaning of animation IDs 0x17 and 0x18 and of the frame flag 0x80 is not given in the context.
@@ -108,12 +107,16 @@ changes:
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_beginWindupAnimation_80EF208. Starts the attack windup. On first
-    entry it sets animation 0x17, resets the counter timer, sets two object flags (including CANNOT_SLIDE),
-    and moves AttackElement to 4. On later calls it waits for a frame parameter bit 0x80, then sets animation
-    0x18, sets StepTimer to 0x5F, and sets HitElement to 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_beginWindupAnimation_80EF208. Starts the attack windup. On first entry it sets
+    animation 0x17, resets the counter timer, sets two object flags (including CANNOT_SLIDE), and moves AttackElement
+    to 4. On later calls it waits for a frame parameter bit 0x80, then sets animation 0x18, sets StepTimer to 0x5F,
+    and sets HitElement to 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EF208

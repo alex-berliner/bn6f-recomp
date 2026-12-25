@@ -2,12 +2,12 @@ name: Comps2_UnkFunction_806ff08
 address: '0x0806FF08'
 kind: function
 status: confirmed
-summary: Sets story flag 0x8E and clears story flag 0x8F, then runs the handler for the current map number
-  from a jump table. Only maps 0, 1 and 8 have real handlers, which can swap the two flags back so that
-  0x8F is set and 0x8E clear; the other maps' handlers do nothing.
-details: 'The summary before the check on recorded calls (2026-12-24): Sets story flag 0x8E and clears
-  story flag 0x8F, then runs the handler for the current map number from a 16 entry jump table. Only maps
-  0, 1 and 8 have real handlers, and the rest do nothing.
+summary: Sets story flag 0x8E and clears story flag 0x8F, then runs the handler for the current map number from
+  a jump table. Only maps 0, 1 and 8 have real handlers, which can swap the two flags back so that 0x8F is set and
+  0x8E clear; the other maps' handlers do nothing.
+details: 'The summary before the check on recorded calls (2026-12-24): Sets story flag 0x8E and clears story flag
+  0x8F, then runs the handler for the current map number from a 16 entry jump table. Only maps 0, 1 and 8 have real
+  handlers, and the rest do nothing.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: the jump table has 16 entries.
@@ -16,35 +16,33 @@ details: 'The summary before the check on recorded calls (2026-12-24): Sets stor
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls SetEventFlagFromImmediate with EVENT_8E and ClearEventFlagFromImmediate with
-    EVENT_8F. It then reads the map number, shifts it by 2, and calls the handler stored at jt_806FF34
-    + map*4, passing the saved r0 and r1.
+  detail: The function calls SetEventFlagFromImmediate with EVENT_8E and ClearEventFlagFromImmediate with EVENT_8F.
+    It then reads the map number, shifts it by 2, and calls the handler stored at jt_806FF34 + map*4, passing the
+    saved r0 and r1.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: In the jump table, entry 0 is ow_swapStoryFlags, entry 1 is sub_806FF94, entry 8 is sub_806FFBC,
-    and all other entries are nullsub_27. This matches the comment that only maps 0, 1 and 8 do real work.
+  detail: In the jump table, entry 0 is ow_swapStoryFlags, entry 1 is sub_806FF94, entry 8 is sub_806FFBC, and all
+    other entries are nullsub_27. This matches the comment that only maps 0, 1 and 8 do real work.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80343B0 refers to this function. The context does not show what it passes in or how it uses
-    the result.
+  detail: sub_80343B0 refers to this function. The context does not show what it passes in or how it uses the result.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps2_UnkFunction_806ff08' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'Comps2_UnkFunction_806ff08' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/Comps2/loader.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check Comps2_UnkFunction_806ff08
-  result: 9 predictions held on every call that met their condition (13 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (13 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1 4 7; beastsp_r2b 1 2 3 4; beastsp_r6 1 2 3 6; beastsp_r9 1
   predictions:
   - when: '1'
@@ -76,8 +74,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/loader.c
 open_questions:
-- What story events 0x8E and 0x8F represent is not stated. It is also unknown what sub_806FF94 and sub_806FFBC
-  do, and what sub_80343B0 expects from this function.
+- What story events 0x8E and 0x8F represent is not stated. It is also unknown what sub_806FF94 and sub_806FFBC do,
+  and what sub_80343B0 expects from this function.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -86,8 +84,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets story flag 0x8E and clears story flag 0x8F, then runs the handler for the current
-    map number from a 16 entry jump table. Only maps 0, 1 and 8 have real handlers, and the rest do nothing.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets story flag 0x8E and clears story flag 0x8F, then runs the handler for the current map number from
+    a 16 entry jump table. Only maps 0, 1 and 8 have real handlers, and the rest do nothing.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

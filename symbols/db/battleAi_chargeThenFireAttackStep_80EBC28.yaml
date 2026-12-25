@@ -4,14 +4,13 @@ kind: function
 previous_names:
 - sub_80EBC28
 status: confirmed
-summary: 'AI charged-attack step (state in an AIAttackVars table): arms the attack (animation, temp attack
-  object, flag) on entry and fires the hit object with SFX 0xAE at about tick 0xF.'
+summary: 'AI charged-attack step (state in an AIAttackVars table): arms the attack (animation, temp attack object,
+  flag) on entry and fires the hit object with SFX 0xAE at about tick 0xF.'
 details: 'Keyed on oAIAttackVars_Unk_01. Entry: object_setAnimation + object_setDefaultCounterTime, battle_getAiIndexFlag_80EBD68,
-  spawn_t1_0x5_tempAttackObject_80B8E30, object_setFlag1(...). Wind-up: at counter 8/4 branches position
-  the charge visuals - getBattleArmPositionMaybe_8018810 + spawnIllusionObject_80E33FA (param 0x34 variants)
-  on both sides via object_getFlip/sub_800F2AA. At counter 0xF: PlaySoundEffect(0xAE) and battle_SpawnAndInitObjectType3_80C4FFE
-  (the damaging hit object, direction from object_getFrontDirection). At 0x1D the step ends (next AIAttackVars
-  state).
+  spawn_t1_0x5_tempAttackObject_80B8E30, object_setFlag1(...). Wind-up: at counter 8/4 branches position the charge
+  visuals - getBattleArmPositionMaybe_8018810 + spawnIllusionObject_80E33FA (param 0x34 variants) on both sides
+  via object_getFlip/sub_800F2AA. At counter 0xF: PlaySoundEffect(0xAE) and battle_SpawnAndInitObjectType3_80C4FFE
+  (the damaging hit object, direction from object_getFrontDirection). At 0x1D the step ends (next AIAttackVars state).
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: ends after 0x1D frames.
@@ -20,9 +19,9 @@ details: 'Keyed on oAIAttackVars_Unk_01. Entry: object_setAnimation + object_set
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: 'Body read line by line: the entry arming (animation + temp attack object + flag), the 8/4 counter
-    branches with getBattleArmPositionMaybe_8018810 + spawnIllusionObject_80E33FA, the 0xF tick with SFX
-    0xAE and battle_SpawnAndInitObjectType3_80C4FFE, and the 0x1D end.'
+  detail: 'Body read line by line: the entry arming (animation + temp attack object + flag), the 8/4 counter branches
+    with getBattleArmPositionMaybe_8018810 + spawnIllusionObject_80E33FA, the 0xF tick with SFX 0xAE and battle_SpawnAndInitObjectType3_80C4FFE,
+    and the 0x1D end.'
   refs:
   - bn6f/asm/asm31.s
   reproduce: 'python3 tools/asmcat.py 0x080EBC28
@@ -31,23 +30,22 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battles1, battles2, battlesweep, beastsp, fuzz, menus2, story2, story4, story5,
-    story6, story8, story9'
+  detail: 'Executed by: battles1, battles2, battlesweep, beastsp, fuzz, menus2, story2, story4, story5, story6,
+    story8, story9'
   reproduce: 'grep -l ''^080ebc28 '' tools/traces/coverage/*.prof
 
     '
-  result: battles1, battles2, battlesweep, beastsp, fuzz, menus2, story2, story4, story5, story6, story8,
-    story9
+  result: battles1, battles2, battlesweep, beastsp, fuzz, menus2, story2, story4, story5, story6, story8, story9
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleAi_chargeThenFireAttackStep_80EBC28
-  result: 5 predictions held on every call that met their condition (19 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r6 1 17 30; scn_w4b_bxa_dustf3 1 2 10 17; scn_w4b_r9_c121 1 17 30; scn_w4b_r9_c122 1
-    2 10 17; story8 1 2 10 17 30
+  result: 5 predictions held on every call that met their condition (19 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r6 1 17 30; scn_w4b_bxa_dustf3 1 2 10 17; scn_w4b_r9_c121 1 17 30; scn_w4b_r9_c122 1 2 10 17; story8
+    1 2 10 17 30
   predictions:
   - when: any_arg(PlaySoundEffect, 0, 0xAE)
     then: AIAttackVars(r7).StepTimer in [0xE, 0xF, 0x10]
@@ -83,10 +81,14 @@ changes:
   where: bn6f 4daef61b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI charged-attack step (state in an AIAttackVars table): arms the attack (animation,
-    temp attack object, flag) on entry, spawns charge visuals at the arm during the wind-up, fires the
-    hit object with SFX 0xAE at tick 0xF, ends after 0x1D frames.; taken out as wrong against the assembly:
-    spawns charge visuals at the arm during the wind-up'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI charged-attack step (state in an AIAttackVars table): arms the attack (animation, temp attack object,
+    flag) on entry, spawns charge visuals at the arm during the wind-up, fires the hit object with SFX 0xAE at tick
+    0xF, ends after 0x1D frames.; taken out as wrong against the assembly: spawns charge visuals at the arm during
+    the wind-up'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

@@ -48,6 +48,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 open_questions:
 - Whether this is a sample, a periodic wave or an envelope, and the playback rate, are not shown.
 sources:

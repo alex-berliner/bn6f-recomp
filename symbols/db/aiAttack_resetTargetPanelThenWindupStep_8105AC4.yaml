@@ -3,24 +3,24 @@ address: '0x08105AC4'
 kind: function
 status: confirmed
 summary: 'Proposed name: aiAttack_resetTargetPanelThenWindupStep_8105AC4. On the first frame, sets AttackElement
-  to 4, starts animation 0x17 and sound 0x1C3, and loads a 32 frame timer. Later frames count the timer
-  down and set HitElement to 4 when it runs out.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: clears TargetPanelX
-  and TargetPanelY to 0 (they were never nonzero on entry).
+  to 4, starts animation 0x17 and sound 0x1C3, and loads a 32 frame timer. Later frames count the timer down and
+  set HitElement to 4 when it runs out.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: clears TargetPanelX and TargetPanelY
+  to 0 (they were never nonzero on entry).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackDispatchStep dispatches Falzar attack step handlers from a function table, and this
-    routine is one of those steps.
+  detail: ai_attackDispatchStep dispatches Falzar attack step handlers from a function table, and this routine is
+    one of those steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105AC4|aiAttack_resetTargetPanelThenWindupStep_8105AC4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It has the same timer and hit element logic as sub_8105994, with the addition that it zeroes
-    TargetPanelX and TargetPanelY on the first frame.
+  detail: It has the same timer and hit element logic as sub_8105994, with the addition that it zeroes TargetPanelX
+    and TargetPanelY on the first frame.
 - method: caller-analysis
   date: '2026-12-15'
   detail: On first entry the code stores 4 to AttackElement, then stores 0 to both TargetPanelX and TargetPanelY.
@@ -29,22 +29,21 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The same first-frame block writes 0x17 to CurAnim, calls PlaySoundEffect with 0x1C3, and stores
-    0x20 (32) to StepTimer. The later-frame countdown and HitElement store to 4 match sub_8105994 exactly.
+  detail: The same first-frame block writes 0x17 to CurAnim, calls PlaySoundEffect with 0x1C3, and stores 0x20 (32)
+    to StepTimer. The later-frame countdown and HitElement store to 4 match sub_8105994 exactly.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackDispatchStep is listed as the caller, which dispatches step handlers from a function
-    table. It is only probable, so this supports the role but not strongly.
+  detail: ai_attackDispatchStep is listed as the caller, which dispatches step handlers from a function table. It
+    is only probable, so this supports the role but not strongly.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_resetTargetPanelThenWindupStep_8105AC4
-  result: 7 predictions held on every call that met their condition (15 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r2b 1 2 33; scn_c11_1 1 2 33; scn_w4b_bxa_dustf3 1 2 33; scn_w4p_cs2 1 2 33; scn_w4p_cs5
-    1 2 33
+  result: 7 predictions held on every call that met their condition (15 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 2 33; scn_c11_1 1 2 33; scn_w4b_bxa_dustf3 1 2 33; scn_w4p_cs2 1 2 33; scn_w4p_cs5 1 2 33
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).AttackElement) == 4
@@ -68,8 +67,7 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == 4
     round: 1
 open_questions:
-- Why the target panel is reset to 0,0 at this step, and the meaning of animation 0x17, are not shown
-  in this context.
+- Why the target panel is reset to 0,0 at this step, and the meaning of animation 0x17, are not shown in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -91,12 +89,15 @@ changes:
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_resetTargetPanelThenWindupStep_8105AC4. On the first frame, sets
-    AttackElement to 4, clears TargetPanelX and TargetPanelY to 0, starts animation 0x17 and sound 0x1C3,
-    and loads a 32 frame timer. Later frames count the timer down and set HitElement to 4 when it runs
-    out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_resetTargetPanelThenWindupStep_8105AC4. On the first frame, sets AttackElement
+    to 4, clears TargetPanelX and TargetPanelY to 0, starts animation 0x17 and sound 0x1C3, and loads a 32 frame
+    timer. Later frames count the timer down and set HitElement to 4 when it runs out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8105AC4

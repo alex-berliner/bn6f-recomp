@@ -5,29 +5,26 @@ previous_names:
 - sub_8146BF4
 status: confirmed
 summary: Returns 1 when the comms-busy flag at dword_2010CC0->byte0 is 0 or 1, else 0
-interface: () -> r0 = bool (0/1); NZCV set from `cmp r0,#1` and the final `mov r0,#0` vs `mov r0,#1` (the
-  listed nz/c/v are an artefact of the ldr-merged-then-cmp sequence); no side effects besides reading
-  EWRAM pointer
-details: "- Loads the EWRAM pointer dword_2010CC0, dereferences it, and reads the first byte.\n  - If\
-  \ the byte equals 1, returns 1; if it equals 0, returns 1 as well (beq loc_8146C04 / bne loc_8146C0C\
-  \ after `cmp r0,#0`).\n  - Otherwise falls through to loc_8146C0C, returning 0.\n  - So in practice\
-  \ the function returns 1 for {0,1} and 0 for everything else (>=2).\n  - Uses a Thumb `push {lr}` /\
-  \ `pop {r1}` / `bx r1` tail-return idiom (no local stack).\n  - Single caller sub_803C59C, which passes\
-  \ r0=0xE0 / r1=0x90; those args are unused inside, consistent with a global-state probe.\n  - `dword_2010CC0`\
-  \ is not declared in the supplied struct definitions; from context (called by a comms/game subsystem,\
-  \ captured at story2 snapshots with r2=0x0200f389 which lives near other EWRAM comms data) it looks\
-  \ like a small comms-busy/state struct.\n"
+interface: () -> r0 = bool (0/1); NZCV set from `cmp r0,#1` and the final `mov r0,#0` vs `mov r0,#1` (the listed
+  nz/c/v are an artefact of the ldr-merged-then-cmp sequence); no side effects besides reading EWRAM pointer
+details: "- Loads the EWRAM pointer dword_2010CC0, dereferences it, and reads the first byte.\n  - If the byte equals\
+  \ 1, returns 1; if it equals 0, returns 1 as well (beq loc_8146C04 / bne loc_8146C0C after `cmp r0,#0`).\n  -\
+  \ Otherwise falls through to loc_8146C0C, returning 0.\n  - So in practice the function returns 1 for {0,1} and\
+  \ 0 for everything else (>=2).\n  - Uses a Thumb `push {lr}` / `pop {r1}` / `bx r1` tail-return idiom (no local\
+  \ stack).\n  - Single caller sub_803C59C, which passes r0=0xE0 / r1=0x90; those args are unused inside, consistent\
+  \ with a global-state probe.\n  - `dword_2010CC0` is not declared in the supplied struct definitions; from context\
+  \ (called by a comms/game subsystem, captured at story2 snapshots with r2=0x0200f389 which lives near other EWRAM\
+  \ comms data) it looks like a small comms-busy/state struct.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldr r0, off_8146C08 // =dword_2010CC0` and `ldr r0,[r0]; ldrb r0,[r0]` at the function head
-    show it dereferences an EWRAM pointer-to-pointer. - `cmp r0,#1` then `beq loc_8146C04` (returns 1)
-    and `cmp r0,#0` then `bne loc_8146C0C` (returns 0) — so {0,1} -> 1, anything else -> 0. - `loc_8146C0C:
-    mov r0,#0` and `loc_8146C0E: pop {r1}; bx r1` show the single-byte Tail return and no callee-saved
-    registers are touched. - Captured calls always return r0=0 with -ZC- flags (the `mov r0,#1` branch
-    was never taken in the recorded snapshots, so the value at dword_2010CC0 was always >=2 in story2).
-    - All 40 captures show identical r0=0xE0 / r1=0x90 entry args that are ignored inside, consistent
-    with a global-state probe called from one hot site.'
+  detail: '- `ldr r0, off_8146C08 // =dword_2010CC0` and `ldr r0,[r0]; ldrb r0,[r0]` at the function head show it
+    dereferences an EWRAM pointer-to-pointer. - `cmp r0,#1` then `beq loc_8146C04` (returns 1) and `cmp r0,#0` then
+    `bne loc_8146C0C` (returns 0) — so {0,1} -> 1, anything else -> 0. - `loc_8146C0C: mov r0,#0` and `loc_8146C0E:
+    pop {r1}; bx r1` show the single-byte Tail return and no callee-saved registers are touched. - Captured calls
+    always return r0=0 with -ZC- flags (the `mov r0,#1` branch was never taken in the recorded snapshots, so the
+    value at dword_2010CC0 was always >=2 in story2). - All 40 captures show identical r0=0xE0 / r1=0x90 entry args
+    that are ignored inside, consistent with a global-state probe called from one hot site.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08146BF4
@@ -36,23 +33,22 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
+    story4, story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^08146bf4 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
-    story4, story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check library_isCommsBusy_8146BF4
-  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 1 of 24 other functions
-  calls: scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 5835; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4p_cs2
-    4952
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 5835; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4p_cs2 4952
   predictions:
   - when: '1'
     then: out(r0) == (u8(u32(dword_2010CC0)) <= 1)
@@ -61,9 +57,9 @@ evidence:
     then: stores() == 0
     round: 1
 open_questions:
-- What dword_2010CC0 actually points to (the field semantics) — without a struct definition this is the
-  unknown. Identifying its owner struct would let us drop the `library_` prefix in favour of a subsystem
-  name (e.g. `comm_` or `bbs_`).
+- What dword_2010CC0 actually points to (the field semantics) — without a struct definition this is the unknown.
+  Identifying its owner struct would let us drop the `library_` prefix in favour of a subsystem name (e.g. `comm_`
+  or `bbs_`).
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -79,6 +75,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 stamp:
   rom: rom:8208d83922fc2939
   range: 0x08146BF4-0x08146C20

@@ -2,38 +2,37 @@ name: sprite_skipTileDescriptor2_3006F42
 address: '0x03006F42'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_skipTileDescriptor2_3006F42. Returns the tile descriptor pointer advanced
-  by 2 bytes (r0 + 2).'
+summary: 'Proposed name: sprite_skipTileDescriptor2_3006F42. Returns the tile descriptor pointer advanced by 2 bytes
+  (r0 + 2).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only adds 2 to r0 and returns, so it is a fixed pointer step over a descriptor
-    stream.
+  detail: The function only adds 2 to r0 and returns, so it is a fixed pointer step over a descriptor stream.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_queueTileGrid reads tile descriptors from a static table and calls this helper, which
-    fits a stepping routine for that table.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F42|sprite_skipTileDescriptor2_3006F42'
-    bn6f | grep -v '// symdb:'
+  detail: sprite_queueTileGrid reads tile descriptors from a static table and calls this helper, which fits a stepping
+    routine for that table.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F42|sprite_skipTileDescriptor2_3006F42' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The whole body is ''add r0, #2'' followed by ''mov pc, lr'', so the function takes a pointer
-    in r0 and returns it moved forward by 2. Nothing else is read or written.'
+  detail: 'The whole body is ''add r0, #2'' followed by ''mov pc, lr'', so the function takes a pointer in r0 and
+    returns it moved forward by 2. Nothing else is read or written.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006F42' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm38.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sprite_queueTileGrid is listed as a caller, which fits a helper that steps through a tile descriptor
-    table while building a grid of sprites.
+  detail: sprite_queueTileGrid is listed as a caller, which fits a helper that steps through a tile descriptor table
+    while building a grid of sprites.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_skipTileDescriptor2_3006F42
-  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_w4m_bc 1; story8 1
   predictions:
   - when: '1'
@@ -43,8 +42,8 @@ evidence:
     then: stores() == 0
     round: 1
 open_questions:
-- The exact size of a descriptor entry and the meaning of the 2-byte step are not shown in the context.
-  The sub_3006A5E caller has no description.
+- The exact size of a descriptor entry and the meaning of the 2-byte step are not shown in the context. The sub_3006A5E
+  caller has no description.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -69,5 +68,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_3006F42

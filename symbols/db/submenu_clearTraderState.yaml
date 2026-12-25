@@ -2,50 +2,47 @@ name: submenu_clearTraderState
 address: '0x0804A2E8'
 kind: function
 status: confirmed
-summary: 'Zero-fills the submenu state buffers: the 0x58-byte block at 0x200AC80 and the toolkit''s 0x80-byte
-  submenu structure.'
+summary: 'Zero-fills the submenu state buffers: the 0x58-byte block at 0x200AC80 and the toolkit''s 0x80-byte submenu
+  structure.'
 interface: () -> r0,r1 clobbered; zeroes eS200AC80 (0x58 bytes) and toolkit->SubmenuPtr buffer (0x80 bytes)
-details: 'The function takes no real arguments: it zero-fills the static 0x58-byte buffer eS200AC80, then
-  reads the toolkit pointer from register r10, loads its SubmenuPtr field, and zero-fills the 0x80-byte
-  submenu structure it points to. ZeroFillByWord is used for both fills, leaving r0/r1 intact between
-  calls. This resets menu cursor/scroll/list state so the BugFrag chip-trader submenu starts fresh; the
-  caller ow_bugfragTraderExchange invokes it right before deducting 10 bugfrags and opening the ChipTrader
-  text script. The r5 push is vestigial — r5 is never used.
+details: 'The function takes no real arguments: it zero-fills the static 0x58-byte buffer eS200AC80, then reads
+  the toolkit pointer from register r10, loads its SubmenuPtr field, and zero-fills the 0x80-byte submenu structure
+  it points to. ZeroFillByWord is used for both fills, leaving r0/r1 intact between calls. This resets menu cursor/scroll/list
+  state so the BugFrag chip-trader submenu starts fresh; the caller ow_bugfragTraderExchange invokes it right before
+  deducting 10 bugfrags and opening the ChipTrader text script. The r5 push is vestigial — r5 is never used.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: chip-trader; before the BugFrag
-  chip trader opens.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: chip-trader; before the BugFrag chip
+  trader opens.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldr r0, off_804A300 (=eS200AC80) + mov r1,#0x58 then bl ZeroFillByWord: clears a fixed 0x58-byte
-    buffer; mov r0,r10; ldr r0,[r0,#oToolkit_SubmenuPtr]; mov r1,#0x80; bl ZeroFillByWord: clears the
-    toolkit''s submenu structure; only non-trivial caller 0x0809A078 ow_bugfragTraderExchange runs this
-    immediately before opening the ChipTrader script; callee ZeroFillByWord is the standard word-wise
-    zero-fill, matching an init/clear role'
+  detail: 'ldr r0, off_804A300 (=eS200AC80) + mov r1,#0x58 then bl ZeroFillByWord: clears a fixed 0x58-byte buffer;
+    mov r0,r10; ldr r0,[r0,#oToolkit_SubmenuPtr]; mov r1,#0x80; bl ZeroFillByWord: clears the toolkit''s submenu
+    structure; only non-trivial caller 0x0809A078 ow_bugfragTraderExchange runs this immediately before opening
+    the ChipTrader script; callee ZeroFillByWord is the standard word-wise zero-fill, matching an init/clear role'
   refs:
   - bn6f/asm/asm03_2.s:7326
   - 0x0809A078 ow_bugfragTraderExchange
   - 0x0804A2CC sub_804A2CC
   - 0x080008E0 ZeroFillByWord
   reproduce: python3 tools/asmcat.py 0x0804A2E8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_clearTraderState
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 4 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 4 of 24 other functions
   calls: beastsp_r8 1 2; beastsp_r9 1 2
   predictions:
   - when: '1'
-    then: after(u32(0x200AC80)) == 0 and after(u32(0x200AC80 + 0x2C)) == 0 and after(u32(0x200AC80 + 0x54))
-      == 0
+    then: after(u32(0x200AC80)) == 0 and after(u32(0x200AC80 + 0x2C)) == 0 and after(u32(0x200AC80 + 0x54)) == 0
     round: 1
   - when: '1'
     then: after(u32(Toolkit.SubmenuPtr)) == 0 and after(u32(Toolkit.SubmenuPtr + 0x40)) == 0 and after(u32(Toolkit.SubmenuPtr
@@ -73,10 +70,14 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Zero-fills the chip-trader submenu state buffers (the 0x58-byte block at 0x200AC80 and
-    the toolkit''s 0x80-byte submenu structure) before the BugFrag chip trader opens.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Zero-fills the chip-trader submenu state buffers (the 0x58-byte block at 0x200AC80 and the toolkit''s 0x80-byte
+    submenu structure) before the BugFrag chip trader opens.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_804A2E8

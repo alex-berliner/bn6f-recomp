@@ -2,22 +2,20 @@ name: sub_80FF3C4
 address: '0x080FF3C4'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_retargetPanelStep_80FF3C4. AI attack step: on the first run it sets
-  the byte AttackElement to 4 and StepTimer from SubStepIndex. When the timer runs out it decrements TimerOrCycles;
-  if that is nonzero and the target object''s panel is valid, it copies the panel to TargetPanelX/Y and
-  stores halfword 0x18 at HitElement (next step 0x18).'
-details: 'Earlier reading by a model, judged not quite right: Counts down a step timer and, when it runs
-  out, moves the attack to the next valid target panel or ends the step.
+summary: 'Proposed name: aiAttack_retargetPanelStep_80FF3C4. AI attack step: on the first run it sets the byte AttackElement
+  to 4 and StepTimer from SubStepIndex. When the timer runs out it decrements TimerOrCycles; if that is nonzero
+  and the target object''s panel is valid, it copies the panel to TargetPanelX/Y and stores halfword 0x18 at HitElement
+  (next step 0x18).'
+details: 'Earlier reading by a model, judged not quite right: Counts down a step timer and, when it runs out, moves
+  the attack to the next valid target panel or ends the step.
 
-  Earlier reading by a model, judged not quite right: AI attack step: first sets a timer from SubStepIndex.
-  When it runs out, decrements TimerOrCycles and, if nonzero and the target object''s panel is inside
-  the grid, copies that panel to TargetPanelX/Y, otherwise sets AttackStepIndex to 1; either way it then
-  selects the jump step (0x18).
+  Earlier reading by a model, judged not quite right: AI attack step: first sets a timer from SubStepIndex. When
+  it runs out, decrements TimerOrCycles and, if nonzero and the target object''s panel is inside the grid, copies
+  that panel to TargetPanelX/Y, otherwise sets AttackStepIndex to 1; either way it then selects the jump step (0x18).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: otherwise it sets AttackStepIndex
-  to 1; stores 0x18 at HitElement in both cases (the case where the count reaches zero or the panel is
-  invalid).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: otherwise it sets AttackStepIndex to
+  1; stores 0x18 at HitElement in both cases (the case where the count reaches zero or the panel is invalid).
 
   '
 evidence:
@@ -29,34 +27,34 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It decrements StepTimer each frame and, when the timer expires, decrements TimerOrCycles and
-    calls object_isValidPanel on the target panel before storing new target panel coordinates.
+  detail: It decrements StepTimer each frame and, when the timer expires, decrements TimerOrCycles and calls object_isValidPanel
+    on the target panel before storing new target panel coordinates.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the target panel is not valid or the cycle count reaches zero, it sets AttackStepIndex to
-    1, which reads as ending the step.
+  detail: If the target panel is not valid or the cycle count reaches zero, it sets AttackStepIndex to 1, which
+    reads as ending the step.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: If AttackElement is 0, it stores 4 there and copies SubStepIndex to StepTimer. Later calls decrement
-    StepTimer and return while it stays above 0. TimerOrCycles is decremented. If nonzero, object_isValidPanel
-    is called on bytes +0x12 and +0x13 of TargetObjectPtr, and valid coordinates are stored to TargetPanelX/Y.
-    A zero count or invalid panel stores 1 to AttackStepIndex. Both paths reach strh 0x18 to HitElement,
-    which also clears AttackElement. Offset 0x18 in off_80FF25C is aiAttack_jumpArcAndLandTick_80FF42E.
+  detail: If AttackElement is 0, it stores 4 there and copies SubStepIndex to StepTimer. Later calls decrement StepTimer
+    and return while it stays above 0. TimerOrCycles is decremented. If nonzero, object_isValidPanel is called on
+    bytes +0x12 and +0x13 of TargetObjectPtr, and valid coordinates are stored to TargetPanelX/Y. A zero count or
+    invalid panel stores 1 to AttackStepIndex. Both paths reach strh 0x18 to HitElement, which also clears AttackElement.
+    Offset 0x18 in off_80FF25C is aiAttack_jumpArcAndLandTick_80FF42E.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: A zero AttackElement byte is set to 4 and StepTimer takes SubStepIndex. Later runs return while
-    the decremented StepTimer is greater than zero. Bytes +0x12 and +0x13 of TargetObjectPtr go to object_isValidPanel
-    and are stored to TargetPanelX and TargetPanelY if the result is nonzero. A zero TimerOrCycles or
-    an invalid panel reaches loc_80FF400, which writes 1 to AttackStepIndex. Both paths reach loc_80FF404,
-    which stores halfword 0x18 to HitElement.
+  detail: A zero AttackElement byte is set to 4 and StepTimer takes SubStepIndex. Later runs return while the decremented
+    StepTimer is greater than zero. Bytes +0x12 and +0x13 of TargetObjectPtr go to object_isValidPanel and are stored
+    to TargetPanelX and TargetPanelY if the result is nonzero. A zero TimerOrCycles or an invalid panel reaches
+    loc_80FF400, which writes 1 to AttackStepIndex. Both paths reach loc_80FF404, which stores halfword 0x18 to
+    HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A zero AttackElement takes the setup path. Later calls decrement StepTimer and return while
-    it is still above 0.
+  detail: A zero AttackElement takes the setup path. Later calls decrement StepTimer and return while it is still
+    above 0.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FF3C4' bn6f | grep -v '// symdb:'
@@ -69,34 +67,33 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Both paths reach loc_80FF404, which stores 0x18 as a halfword. This sets the step byte that
-    sub_80FF248 uses to pick a handler and clears AttackElement.
+  detail: Both paths reach loc_80FF404, which stores 0x18 as a halfword. This sets the step byte that sub_80FF248
+    uses to pick a handler and clears AttackElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80FF3C4
-  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 3 13
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).AttackElement) == 4
     round: 1
   - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).SubStepIndex > 1
-    then: after(AIAttackVars(r7).StepTimer) in [AIAttackVars(r7).SubStepIndex, AIAttackVars(r7).SubStepIndex
-      - 1]
+    then: after(AIAttackVars(r7).StepTimer) in [AIAttackVars(r7).SubStepIndex, AIAttackVars(r7).SubStepIndex - 1]
     round: 1
   - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
     then: after(AIAttackVars(r7).TimerOrCycles) == (AIAttackVars(r7).TimerOrCycles - 1) & 0xFF
     round: 1
   - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1 and AIAttackVars(r7).TimerOrCycles
       > 1 and changed(AIAttackVars(r7).TargetPanelX)
-    then: after(AIAttackVars(r7).TargetPanelX) >= 1 and after(AIAttackVars(r7).TargetPanelX) <= 6 and
-      after(AIAttackVars(r7).TargetPanelY) >= 1 and after(AIAttackVars(r7).TargetPanelY) <= 3
+    then: after(AIAttackVars(r7).TargetPanelX) >= 1 and after(AIAttackVars(r7).TargetPanelX) <= 6 and after(AIAttackVars(r7).TargetPanelY)
+      >= 1 and after(AIAttackVars(r7).TargetPanelY) <= 3
     round: 1
   - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1
     then: after(u16(r7)) == 0x18
@@ -104,8 +101,8 @@ evidence:
   - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1 and AIAttackVars(r7).TimerOrCycles
       > 1 and BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX in [1,2,3,4,5,6] and BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
       in [1,2,3]
-    then: after(AIAttackVars(r7).TargetPanelX) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX
-      and after(AIAttackVars(r7).TargetPanelY) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
+    then: after(AIAttackVars(r7).TargetPanelX) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX and after(AIAttackVars(r7).TargetPanelY)
+      == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
     round: 1
   - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer == 1 and AIAttackVars(r7).TimerOrCycles
       > 1
@@ -137,11 +134,14 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_retargetPanelStep_80FF3C4. AI attack step: on the first run it
-    sets the byte AttackElement to 4 and StepTimer from SubStepIndex. When the timer runs out it decrements
-    TimerOrCycles. If that is nonzero and the target object''s panel is valid, it copies the panel to
-    TargetPanelX/Y, otherwise it sets AttackStepIndex to 1. In both cases it then stores halfword 0x18
-    at HitElement (next step 0x18).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_retargetPanelStep_80FF3C4. AI attack step: on the first run it sets the byte AttackElement
+    to 4 and StepTimer from SubStepIndex. When the timer runs out it decrements TimerOrCycles. If that is nonzero
+    and the target object''s panel is valid, it copies the panel to TargetPanelX/Y, otherwise it sets AttackStepIndex
+    to 1. In both cases it then stores halfword 0x18 at HitElement (next step 0x18).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

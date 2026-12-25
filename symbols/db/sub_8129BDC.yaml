@@ -2,54 +2,54 @@ name: sub_8129BDC
 address: '0x08129BDC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_waitSlotsThenFadeAndRunScript_8129BDC. Returns early if byte +7 is nonzero
-  behind either pointer at unk_20251A0 (bit 31 masked off). Otherwise it clears bit 31 in both words,
-  sets the r5 object''s byte +3 to 8, calls SetScreenFade(8, 0x10) and chatbox_runObjectScriptFromTable_812B3B4,
-  then clears bit 0 of byte +0x1B.'
-details: 'Earlier reading by a model, judged not quite right: Finishes the opponent battle menu close
-  by clearing the reserved slot tags, starting a fade, running a script and clearing the active flag.'
+summary: 'Proposed name: battle_waitSlotsThenFadeAndRunScript_8129BDC. Returns early if byte +7 is nonzero behind
+  either pointer at unk_20251A0 (bit 31 masked off). Otherwise it clears bit 31 in both words, sets the r5 object''s
+  byte +3 to 8, calls SetScreenFade(8, 0x10) and chatbox_runObjectScriptFromTable_812B3B4, then clears bit 0 of
+  byte +0x1B.'
+details: 'Earlier reading by a model, judged not quite right: Finishes the opponent battle menu close by clearing
+  the reserved slot tags, starting a fade, running a script and clearing the active flag.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_aiMenuRunPhaseStep_8129A98 is the phase dispatcher that calls this function, so it is
-    likely the final phase of the same menu sequence.
+  detail: battle_aiMenuRunPhaseStep_8129A98 is the phase dispatcher that calls this function, so it is likely the
+    final phase of the same menu sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129BDC|battle_aiMenuCompleteCloseAndReset_8129BDC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first checks the record byte at offset 7 in the unk_20251A0 slots and returns early if any
-    is set. Otherwise it clears the 0x80000000 tag in those slots, sets the phase byte to 8, starts fade
-    8, calls sub_812B3B4 and clears bit 0 of the flag byte at offset 0x1b.
+  detail: It first checks the record byte at offset 7 in the unk_20251A0 slots and returns early if any is set.
+    Otherwise it clears the 0x80000000 tag in those slots, sets the phase byte to 8, starts fade 8, calls sub_812B3B4
+    and clears bit 0 of the flag byte at offset 0x1b.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The first loop loads each word at unk_20251A0, bics 0x80000000, reads [r0,#7] and branches
-    to the exit if it is nonzero. The second loop stores both words back with bit 31 cleared. Then come
-    strb 8 to [r5,#3], the two calls, and bic #1 on [r5,#0x1b].'
+  detail: 'The first loop loads each word at unk_20251A0, bics 0x80000000, reads [r0,#7] and branches to the exit
+    if it is nonzero. The second loop stores both words back with bit 31 cleared. Then come strb 8 to [r5,#3], the
+    two calls, and bic #1 on [r5,#0x1b].'
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The first loop covers offsets 0 and 4, clears bit 31 of each loaded pointer and exits if the
-    byte at +7 is nonzero.
+  detail: The first loop covers offsets 0 and 4, clears bit 31 of each loaded pointer and exits if the byte at +7
+    is nonzero.
   refs:
   - cport/src/game/asm33_81263D0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129BDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The second loop stores both words back with bit 31 cleared. Then come the store of 8 to [r5,#3],
-    the two calls and the bic of bit 0 in [r5,#0x1b].
+  detail: The second loop stores both words back with bit 31 cleared. Then come the store of 8 to [r5,#3], the two
+    calls and the bic of bit 0 in [r5,#0x1b].
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8129BDC
-  result: 6 predictions held on every call that met their condition (7 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (7 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_compare.b 0 1 2 3 4 5 6
   predictions:
   - when: u8((u32(unk_20251A0)&0x7fffffff)+7)!=0 or u8((u32(unk_20251A0+4)&0x7fffffff)+7)!=0
@@ -95,3 +95,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

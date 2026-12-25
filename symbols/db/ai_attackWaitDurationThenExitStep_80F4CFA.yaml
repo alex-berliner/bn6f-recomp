@@ -2,59 +2,58 @@ name: ai_attackWaitDurationThenExitStep_80F4CFA
 address: '0x080F4CFA'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_attackWaitDurationThenExitStep_80F4CFA. On its first frame it marks the attack
-  as started, sets animation 0 and loads the step timer with the attack duration. On later frames it counts
-  the timer down and ends the attack through object_exitAttackState when the timer runs out.'
+summary: 'Proposed name: ai_attackWaitDurationThenExitStep_80F4CFA. On its first frame it marks the attack as started,
+  sets animation 0 and loads the step timer with the attack duration. On later frames it counts the timer down and
+  ends the attack through object_exitAttackState when the timer runs out.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first run it sets the animation to 0, loads the step timer from oAIAttackVars_AttackDuration,
-    and sets the element to 4. Later runs count the timer down.
+  detail: On the first run it sets the animation to 0, loads the step timer from oAIAttackVars_AttackDuration, and
+    sets the element to 4. Later runs count the timer down.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer runs out it calls object_exitAttackState, which ends the current AI attack and
-    clears its invincibility and hit-element data.
+  detail: When the timer runs out it calls object_exitAttackState, which ends the current AI attack and clears its
+    invincibility and hit-element data.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It shares the dispatcher sub_80F4C24 with sub_80F4CB4, so it is one step of the same attack
-    sequence.
+  detail: It shares the dispatcher sub_80F4C24 with sub_80F4CB4, so it is one step of the same attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4CFA|ai_attackWaitDurationThenExitStep_80F4CFA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: When AttackElement is zero, the assembly stores 4 into AttackElement, stores 0 into CurAnim
-    and copies AttackDuration into StepTimer. This is the first-frame setup.
+  detail: When AttackElement is zero, the assembly stores 4 into AttackElement, stores 0 into CurAnim and copies
+    AttackDuration into StepTimer. This is the first-frame setup.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4CFA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Later frames decrement StepTimer and branch to object_exitAttackState only when the result is
-    not greater than zero (bgt). That is the expiry condition the meaning names.
+  detail: Later frames decrement StepTimer and branch to object_exitAttackState only when the result is not greater
+    than zero (bgt). That is the expiry condition the meaning names.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The value 4 used as the started marker is the same one sub_80F4F88 writes to AttackElement,
-    so the two steps share one convention for the attack state.
+  detail: The value 4 used as the started marker is the same one sub_80F4F88 writes to AttackElement, so the two
+    steps share one convention for the attack state.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller aiAttack_runHitElementStepHandler_80F4C24 is a step dispatcher, which fits this being
-    one step of an attack sequence.
+  detail: The caller aiAttack_runHitElementStepHandler_80F4C24 is a step dispatcher, which fits this being one step
+    of an attack sequence.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackWaitDurationThenExitStep_80F4CFA
-  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_n_r11_ai3 1 2 3 37 45
   predictions:
   - when: changed(AIAttackVars(r7).StepTimer) and after(AIAttackVars(r7).StepTimer) != ((AIAttackVars(r7).StepTimer
@@ -103,5 +102,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F4CFA

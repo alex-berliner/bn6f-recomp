@@ -2,43 +2,41 @@ name: battle_hitElementDispatch
 address: '0x080ECD28'
 kind: function
 status: confirmed
-summary: Dispatches to an element-specific handler based on the AI attack's HitElement, a jump-table offset
-  of 0 or 4, and returns whatever that handler returns.
-interface: (r7 = AI attack vars struct; r0 = element index read from [r7,#oAIAttackVars_HitElement]) ->
-  jumps to handler; returns whatever handler returns
-details: 'Loads a byte from the AI attack vars struct at offset oAIAttackVars_HitElement and uses it to
-  index off_80ECD3C, a two-entry thumb pointer table (sub_80ECD44 for index 0, sub_80ECDD6 for index 1).
-  It performs a long-call by setting lr = pc and doing ''bx r1'', so the handler returns directly to this
-  function''s caller via ''pop {pc}''. Only two element values are supported; any other index would read
-  garbage from beyond the table. Nothing else is known because no callers and no handler summaries are
-  available.
+summary: Dispatches to an element-specific handler based on the AI attack's HitElement, a jump-table offset of 0
+  or 4, and returns whatever that handler returns.
+interface: (r7 = AI attack vars struct; r0 = element index read from [r7,#oAIAttackVars_HitElement]) -> jumps to
+  handler; returns whatever handler returns
+details: 'Loads a byte from the AI attack vars struct at offset oAIAttackVars_HitElement and uses it to index off_80ECD3C,
+  a two-entry thumb pointer table (sub_80ECD44 for index 0, sub_80ECDD6 for index 1). It performs a long-call by
+  setting lr = pc and doing ''bx r1'', so the handler returns directly to this function''s caller via ''pop {pc}''.
+  Only two element values are supported; any other index would read garbage from beyond the table. Nothing else
+  is known because no callers and no handler summaries are available.
 
 
-  The summary before the check on recorded calls (2026-12-24): Dispatches to an element-specific handler
-  based on the AI attack''s HitElement (0/1).
+  The summary before the check on recorded calls (2026-12-24): Dispatches to an element-specific handler based on
+  the AI attack''s HitElement (0/1).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0, [r7,#oAIAttackVars_HitElement] feeds the table index (asm line 3); off_80ECD3C holds
-    exactly two thumb targets: sub_80ECD44+1 and sub_80ECDD6+1; mov lr, pc / bx r1 is the standard thumb
-    long-call, so handlers return past ''pop {pc}''; no callers are known, so the game context of the
-    dispatch is unverified'
+  detail: 'ldrb r0, [r7,#oAIAttackVars_HitElement] feeds the table index (asm line 3); off_80ECD3C holds exactly
+    two thumb targets: sub_80ECD44+1 and sub_80ECDD6+1; mov lr, pc / bx r1 is the standard thumb long-call, so handlers
+    return past ''pop {pc}''; no callers are known, so the game context of the dispatch is unverified'
   refs:
   - bn6f/asm/asm31.s:116270
   reproduce: python3 tools/asmcat.py 0x080ECD28
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_hitElementDispatch
-  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r9 1 2; scn_w4b_bxa_dustf3 1 2 31 32
   predictions:
   - when: '1'
@@ -71,9 +69,13 @@ changes:
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches to an element-specific handler based on the AI attack''s HitElement (0/1).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches to an element-specific handler based on the AI attack''s HitElement (0/1).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80ECD28

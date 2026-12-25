@@ -2,26 +2,25 @@ name: ai_spawnSweepHitbox
 address: '0x08103966'
 kind: function
 status: confirmed
-summary: Spawns a collision region (hitbox) for the AI attack variant given by the 1-based index in r0,
-  using a panel column from the per-alliance byte table dword_8103A04 and the packed hitbox word at index
-  r0-1 of byte_8103990. It forwards the Damage word (damage plus extra damage halfwords) and a constant
-  3 to object_spawnCollisionRegion and returns its result.
+summary: Spawns a collision region (hitbox) for the AI attack variant given by the 1-based index in r0, using a
+  panel column from the per-alliance byte table dword_8103A04 and the packed hitbox word at index r0-1 of byte_8103990.
+  It forwards the Damage word (damage plus extra damage halfwords) and a constant 3 to object_spawnCollisionRegion
+  and returns its result.
 interface: (r0 = 1-based attack variant index, r5 = battle object, r7 = AI attack vars) -> r0 = object_spawnCollisionRegion
-  result; r1 = x from alliance table, r2 = y, r3 = 0, r4 = packed hitbox params from byte_8103990[r0-1],
-  r6 = Damage, r7 = 3
+  result; r1 = x from alliance table, r2 = y, r3 = 0, r4 = packed hitbox params from byte_8103990[r0-1], r6 = Damage,
+  r7 = 3
 details: 'Decrements r0 and uses it (x4) to index a table of four packed words at byte_8103990 ({0x12,0xFF,0x5,0x7},
   {0x13,...}, {0x1F,...}, {0x22,...}), which is passed in r4 to object_spawnCollisionRegion. Reads oBattleObject_Alliance
-  from r5, doubles it, and fetches a two-byte coordinate pair from the per-alliance table at dword_8103A04,
-  passing the bytes as r1/r2. Reads oAIAttackVars_Damage and oAIAttackVars_HitElementFlags from the r7
-  AI-attack struct; Damage goes to the callee in r6 and a constant 3 (from dword_81039A0) in r7, with
-  r3 = 0. The InitFlag byte is loaded but apparently only to preserve/refresh it via the struct pointer
-  convention. Given the ''battlesweep'' route, this is the hitbox-spawn step of a multi-panel sweep attack
-  with up to four variants selected by the caller.
+  from r5, doubles it, and fetches a two-byte coordinate pair from the per-alliance table at dword_8103A04, passing
+  the bytes as r1/r2. Reads oAIAttackVars_Damage and oAIAttackVars_HitElementFlags from the r7 AI-attack struct;
+  Damage goes to the callee in r6 and a constant 3 (from dword_81039A0) in r7, with r3 = 0. The InitFlag byte is
+  loaded but apparently only to preserve/refresh it via the struct pointer convention. Given the ''battlesweep''
+  route, this is the hitbox-spawn step of a multi-panel sweep attack with up to four variants selected by the caller.
 
 
-  The summary before the check on recorded calls (2026-12-24): Spawns a collision region (hitbox) for
-  an AI sweeping attack variant, using a per-alliance coordinate from dword_8103A04 and a packed hitbox
-  parameter from byte_8103990, then forwards Damage and a constant 3 to object_spawnCollisionRegion.
+  The summary before the check on recorded calls (2026-12-24): Spawns a collision region (hitbox) for an AI sweeping
+  attack variant, using a per-alliance coordinate from dword_8103A04 and a packed hitbox parameter from byte_8103990,
+  then forwards Damage and a constant 3 to object_spawnCollisionRegion.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: for a sweeping attack.
@@ -30,34 +29,32 @@ details: 'Decrements r0 and uses it (x4) to index a table of four packed words a
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: lsl r6,r6,#2 + ldr r4,[r4,r6] selects one of four 4-byte entries in byte_8103990, passed to
-    the spawn call in r4; oBattleObject_Alliance*2 indexes dword_8103A04 for a 2-byte x/y pair passed
-    in r1/r2; ldr r6,[r7,#oAIAttackVars_Damage] and r7=dword_81039A0(=3) supply damage and a constant
-    to object_spawnCollisionRegion; sole caller sub_8103286 runs on the battlesweep route, matching an
-    AI attack spawning its hitbox; callee object_spawnCollisionRegion confirms this is hitbox/collision-region
-    creation
+  detail: lsl r6,r6,#2 + ldr r4,[r4,r6] selects one of four 4-byte entries in byte_8103990, passed to the spawn
+    call in r4; oBattleObject_Alliance*2 indexes dword_8103A04 for a 2-byte x/y pair passed in r1/r2; ldr r6,[r7,#oAIAttackVars_Damage]
+    and r7=dword_81039A0(=3) supply damage and a constant to object_spawnCollisionRegion; sole caller sub_8103286
+    runs on the battlesweep route, matching an AI attack spawning its hitbox; callee object_spawnCollisionRegion
+    confirms this is hitbox/collision-region creation
   refs:
   - bn6f/asm/asm31.s:160776
   - 0x08103286 sub_8103286
   - 0x080C536A object_spawnCollisionRegion
   reproduce: python3 tools/asmcat.py 0x08103966
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — Interface is mostly right but the alliance lookup reads r5+oBattleObject_Alliance, doubles it, and
-    combines two bytes from dword_8103A04 into r1/r2 as claimed. r3=0 and r7=3 match. However r2 is loaded
-    from [r1,#1] which is the second byte, and the proposal''s coordinate ordering (r1=x,r2=y) isn''t
-    certain from the code. The byte_8103990 table holds four 4-byte packed words used as the hitbox params
-    in r4. The role as a sweep hitbox spawner is well-supported by the ''battlesweep'' route.; run wf
-    investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
-    by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — Interface
+    is mostly right but the alliance lookup reads r5+oBattleObject_Alliance, doubles it, and combines two bytes
+    from dword_8103A04 into r1/r2 as claimed. r3=0 and r7=3 match. However r2 is loaded from [r1,#1] which is the
+    second byte, and the proposal''s coordinate ordering (r1=x,r2=y) isn''t certain from the code. The byte_8103990
+    table holds four 4-byte packed words used as the hitbox params in r4. The role as a sweep hitbox spawner is
+    well-supported by the ''battlesweep'' route.; run wf investigate investigate-20261018-203615; proposed by Hyper
+    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_spawnSweepHitbox
-  result: 7 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -73,8 +70,7 @@ evidence:
     then: arg(object_spawnCollisionRegion, 3) == 0
     round: 2
   - when: '1'
-    then: arg(object_spawnCollisionRegion, 6) == AIAttackVars(r7).Damage + (AIAttackVars(r7).ExtraDamage
-      << 16)
+    then: arg(object_spawnCollisionRegion, 6) == AIAttackVars(r7).Damage + (AIAttackVars(r7).ExtraDamage << 16)
     round: 2
   - when: '1'
     then: arg(object_spawnCollisionRegion, 7) == 3
@@ -88,11 +84,11 @@ open_questions:
 - exact field meanings of the byte_8103990 entries (id/element/width/height?) and object_spawnCollisionRegion's
   full argument convention (which of r4/r6/r7 it consumes)
 - what dword_8103A04's per-alliance coordinate table points at and why the constant 3 is passed in r7
-- Interface is mostly right but the alliance lookup reads r5+oBattleObject_Alliance, doubles it, and combines
-  two bytes from dword_8103A04 into r1/r2 as claimed. r3=0 and r7=3 match. However r2 is loaded from [r1,#1]
-  which is the second byte, and the proposal's coordinate ordering (r1=x,r2=y) isn't certain from the
-  code. The byte_8103990 table holds four 4-byte packed words used as the hitbox params in r4. The role
-  as a sweep hitbox spawner is well-supported by the 'battlesweep' route.
+- Interface is mostly right but the alliance lookup reads r5+oBattleObject_Alliance, doubles it, and combines two
+  bytes from dword_8103A04 into r1/r2 as claimed. r3=0 and r7=3 match. However r2 is loaded from [r1,#1] which is
+  the second byte, and the proposal's coordinate ordering (r1=x,r2=y) isn't certain from the code. The byte_8103990
+  table holds four 4-byte packed words used as the hitbox params in r4. The role as a sweep hitbox spawner is well-supported
+  by the 'battlesweep' route.
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -105,11 +101,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a collision region (hitbox) for an AI sweeping attack variant, using a per-alliance
-    coordinate from dword_8103A04 and a packed hitbox parameter from byte_8103990, then forwards Damage
-    and a constant 3 to object_spawnCollisionRegion.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a collision region (hitbox) for an AI sweeping attack variant, using a per-alliance coordinate from
+    dword_8103A04 and a packed hitbox parameter from byte_8103990, then forwards Damage and a constant 3 to object_spawnCollisionRegion.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8103966

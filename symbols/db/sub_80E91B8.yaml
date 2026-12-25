@@ -2,16 +2,16 @@ name: sub_80E91B8
 address: '0x080E91B8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnType4Object7CFromParent_80E91B8. Spawns type-4 object 0x7C, sets
-  its panel X, Y and element from r0-r2, links the r5 object as parent, copies the parent''s alliance
-  and direction flip, stores r6 and r7 in the damage and chip ID words, copies the new object''s Param1
-  byte to its +0x60, and returns it in r0.'
-details: 'Earlier reading by a model, judged not quite right: Spawns a type-4 child object at given panel
-  coordinates and copies alliance, damage counter, chip id and parameter from the parent object.
+summary: 'Proposed name: battle_spawnType4Object7CFromParent_80E91B8. Spawns type-4 object 0x7C, sets its panel
+  X, Y and element from r0-r2, links the r5 object as parent, copies the parent''s alliance and direction flip,
+  stores r6 and r7 in the damage and chip ID words, copies the new object''s Param1 byte to its +0x60, and returns
+  it in r0.'
+details: 'Earlier reading by a model, judged not quite right: Spawns a type-4 child object at given panel coordinates
+  and copies alliance, damage counter, chip id and parameter from the parent object.
 
-  Earlier reading by a model, judged not quite right: Spawns type-4 object 0x7C (the time-freeze object)
-  with panel X, Y and element from r0-r2; sets its parent to r5, copies the parent''s alliance, stores
-  r6 and r7 in its damage and chip ID words, copies Param1 to +0x60, and returns it or 0.
+  Earlier reading by a model, judged not quite right: Spawns type-4 object 0x7C (the time-freeze object) with panel
+  X, Y and element from r0-r2; sets its parent to r5, copies the parent''s alliance, stores r6 and r7 in its damage
+  and chip ID words, copies Param1 to +0x60, and returns it or 0.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: 0 if the spawn fails.
@@ -24,8 +24,8 @@ evidence:
     on the new object.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Copies AllianceAndDirectionFlip, DamageAndStaminaDamageCounterDisabler, ChipID and Param1 from
-    the parent into the new object, so it works as a linked child spawner.
+  detail: Copies AllianceAndDirectionFlip, DamageAndStaminaDamageCounterDisabler, ChipID and Param1 from the parent
+    into the new object, so it works as a linked child spawner.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its caller sub_802CCAE is a referrer with no description, so the caller adds little detail.
@@ -34,53 +34,51 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'mov r0, #0x7c; bl object_spawnType4; mov r0, r5; beq skips all the writes when no object was
-    spawned. It stores PanelX, PanelY, Element, RelatedObject1Ptr = r5, the parent''s AllianceAndDirectionFlip,
-    r6 at DamageAndStaminaDamageCounterDisabler and r7 at ChipID, then copies the byte at Param1 to offset
-    0x60. The handler t4_0x7c_80E9120 is described as the dispatcher for a time-freeze battle object,
-    which matches type 4 and id 0x7C.'
+  detail: 'mov r0, #0x7c; bl object_spawnType4; mov r0, r5; beq skips all the writes when no object was spawned.
+    It stores PanelX, PanelY, Element, RelatedObject1Ptr = r5, the parent''s AllianceAndDirectionFlip, r6 at DamageAndStaminaDamageCounterDisabler
+    and r7 at ChipID, then copies the byte at Param1 to offset 0x60. The handler t4_0x7c_80E9120 is described as
+    the dispatcher for a time-freeze battle object, which matches type 4 and id 0x7C.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`mov r0, #0x7c; bl object_spawnType4; mov r0, r5; pop {r1-r3,r5}; beq`: the new object goes
-    to r0, the saved r0-r2 and r5 come back, and a zero object skips all writes. strb to PanelX, PanelY
-    and Element, str r5 to RelatedObject1Ptr, ldrh/strh of the parent''s AllianceAndDirectionFlip, str
-    r6 and r7, then Param1 is copied to offset 0x60.'
+  detail: '`mov r0, #0x7c; bl object_spawnType4; mov r0, r5; pop {r1-r3,r5}; beq`: the new object goes to r0, the
+    saved r0-r2 and r5 come back, and a zero object skips all writes. strb to PanelX, PanelY and Element, str r5
+    to RelatedObject1Ptr, ldrh/strh of the parent''s AllianceAndDirectionFlip, str r6 and r7, then Param1 is copied
+    to offset 0x60.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0-r2 and r5 are pushed, object_spawnType4 is called with 0x7C, and they are popped into r1-r3
-    and r5. r0 takes the new object, and beq skips all writes if it is 0.
+  detail: r0-r2 and r5 are pushed, object_spawnType4 is called with 0x7C, and they are popped into r1-r3 and r5.
+    r0 takes the new object, and beq skips all writes if it is 0.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E91B8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The stores write PanelX, PanelY, Element, RelatedObject1Ptr, AllianceAndDirectionFlip, the r6
-    and r7 words, and the byte at +0x60. The Param1 byte is read from the new object (r0), not from the
-    parent.
+  detail: The stores write PanelX, PanelY, Element, RelatedObject1Ptr, AllianceAndDirectionFlip, the r6 and r7 words,
+    and the byte at +0x60. The Param1 byte is read from the new object (r0), not from the parent.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80E91B8
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1; scn_c11_5 1; scn_pa_r9_2 1; scn_sb_r11_1 1; scn_w4b_r9_c114 1; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
     then: calls(object_spawnType4) == 1 and arg(object_spawnType4, 0) == 0x7C
     round: 2
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == r0 & 0xFF and after(BattleObject(out(r0)).PanelY) ==
-      r1 & 0xFF and after(BattleObject(out(r0)).Element) == r2 & 0xFF
+    then: after(BattleObject(out(r0)).PanelX) == r0 & 0xFF and after(BattleObject(out(r0)).PanelY) == r1 & 0xFF
+      and after(BattleObject(out(r0)).Element) == r2 & 0xFF
     round: 2
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
@@ -90,8 +88,7 @@ evidence:
       == BattleObject(r5).DirectionFlip
     round: 2
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).Damage) == r6 & 0xFFFF and after(BattleObject(out(r0)).ChipID) ==
-      r7 & 0xFFFF
+    then: after(BattleObject(out(r0)).Damage) == r6 & 0xFFFF and after(BattleObject(out(r0)).ChipID) == r7 & 0xFFFF
     round: 2
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).ExtraWord60) == after(BattleObject(out(r0)).Param1)
@@ -125,10 +122,14 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_spawnType4Object7CFromParent_80E91B8. Spawns type-4 object 0x7C.
-    On success it sets the panel X, Y and element from r0-r2, links the r5 object as parent, copies the
-    parent''s alliance and direction flip, stores r6 and r7 in the damage and chip ID words, copies the
-    new object''s Param1 byte to its +0x60, and returns it in r0 (0 if the spawn fails).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_spawnType4Object7CFromParent_80E91B8. Spawns type-4 object 0x7C. On success it sets
+    the panel X, Y and element from r0-r2, links the r5 object as parent, copies the parent''s alliance and direction
+    flip, stores r6 and r7 in the damage and chip ID words, copies the new object''s Param1 byte to its +0x60, and
+    returns it in r0 (0 if the spawn fails).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

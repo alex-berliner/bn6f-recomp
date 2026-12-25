@@ -2,28 +2,27 @@ name: battleObject_spawnOnRelatedDefeat_80C1182
 address: '0x080C1182'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnOnRelatedDefeat_80C1182. When the related object''s HP reaches
-  zero, spawns a linked object, sets a 0x20 frame timer and switches the object to action 8.'
+summary: 'Proposed name: battleObject_spawnOnRelatedDefeat_80C1182. When the related object''s HP reaches zero,
+  spawns a linked object, sets a 0x20 frame timer and switches the object to action 8.'
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1182(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the HP of the related object. If it is nonzero, it returns that HP. If it
-    is zero, it calls battle_spawnLinkedObject_80E1A6A, stores 0x20 into the object's Timer and stores
-    8 into its CurAction.
+  detail: The function reads the HP of the related object. If it is nonzero, it returns that HP. If it is zero,
+    it calls battle_spawnLinkedObject_80E1A6A, stores 0x20 into the object's Timer and stores 8 into its CurAction.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_spawnLinkedObject_80E1A6A is documented as spawning a type-0x11 object cross-linked to
-    a parent, which matches the spawn step. sub_80C1094 is the only listed caller and it has no description.
+  detail: battle_spawnLinkedObject_80E1A6A is documented as spawning a type-0x11 object cross-linked to a parent,
+    which matches the spawn step. sub_80C1094 is the only listed caller and it has no description.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1182|battleObject_spawnOnRelatedDefeat_80C1182'
@@ -31,12 +30,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnOnRelatedDefeat_80C1182
-  result: 4 predictions held on every call that met their condition (11 different calls from 4 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 4 predictions held on every call that met their condition (11 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2b 1 119 145; beastsp_r4 1 345; beastsp_r6 1 2 78 257; scn_st2_r11_ed 1 3021
   predictions:
   - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP == 0
@@ -71,5 +70,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C1182

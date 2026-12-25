@@ -4,39 +4,39 @@ kind: function
 status: confirmed
 summary: Spawns 4 child objects, including objects of type 200, for a battle object.
 interface: (r5 = battle object ptr) -> void; reads byte_80DE3F4[Param1*4 .. Param1*4+3]
-details: 'Looks up a 4-byte table at byte_80DE3F4 indexed by oBattleObject_Param1, then loops 4 times
-  calling battle_spawnObject200AtPanel with each table byte as r3, passing the parent''s PanelX, PanelY,
-  and Param1. Likely places the 4 child objects in a small pattern around the variant. math_sinTable is
-  adjacent in the data section but not referenced by the code.
+details: 'Looks up a 4-byte table at byte_80DE3F4 indexed by oBattleObject_Param1, then loops 4 times calling battle_spawnObject200AtPanel
+  with each table byte as r3, passing the parent''s PanelX, PanelY, and Param1. Likely places the 4 child objects
+  in a small pattern around the variant. math_sinTable is adjacent in the data section but not referenced by the
+  code.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: around a battle object variant
-  (placement of the children); using a per-variant 4-byte offset table.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: around a battle object variant (placement
+  of the children); using a per-variant 4-byte offset table.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
-  detail: Loop r2=0..3 spawns exactly 4 children (loc_80DE7D4, cmp r2,#4); r3 each iteration = byte_80DE3F4
-    + Param1*4 + i, the per-variant offset/direction; Caller spawn_battleObjectVariant calls it right
-    after object_presentCollisionData and initPanelMotion, as part of finalizing the variant spawn; battle_spawnObject200AtPanel
-    takes PanelX/PanelY from r5, confirming children are placed around the parent; Param1 is forwarded
-    as an argument, so children inherit the variant id
+  detail: Loop r2=0..3 spawns exactly 4 children (loc_80DE7D4, cmp r2,#4); r3 each iteration = byte_80DE3F4 + Param1*4
+    + i, the per-variant offset/direction; Caller spawn_battleObjectVariant calls it right after object_presentCollisionData
+    and initPanelMotion, as part of finalizing the variant spawn; battle_spawnObject200AtPanel takes PanelX/PanelY
+    from r5, confirming children are placed around the parent; Param1 is forwarded as an argument, so children inherit
+    the variant id
   refs:
   - bn6f/asm/asm31.s:87261
   - 0x080DE430 spawn_battleObjectVariant
   - 0x080DE2F0 battle_spawnObject200AtPanel
   reproduce: python3 tools/asmcat.py 0x080DE7C8
-  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-023329'
+  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-023329'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check spawn_battleObjectVariantChildren
-  result: 2 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1; scn_c11_3 1 2; scn_w4b_r9_c113 1 2
   predictions:
   - when: '1'
@@ -47,8 +47,8 @@ evidence:
       0, 200)
     round: 1
 open_questions:
-- What the 4 table bytes actually represent (offsets? direction indices passed to sinTable?) — math_sinTable
-  is in the data area but not directly referenced here
+- What the 4 table bytes actually represent (offsets? direction indices passed to sinTable?) — math_sinTable is
+  in the data area but not directly referenced here
 - What object 200 is and what role the 4 children play in the variant effect
 sources:
 - wf investigate investigate-20261021-023329
@@ -62,10 +62,13 @@ changes:
   where: bn6f 19aae262
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns 4 child objects (type 200) around a battle object variant, using a per-variant
-    4-byte offset table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns 4 child objects (type 200) around a battle object variant, using a per-variant 4-byte offset table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DE7C8

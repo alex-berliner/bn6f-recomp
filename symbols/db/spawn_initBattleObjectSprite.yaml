@@ -2,65 +2,61 @@ name: spawn_initBattleObjectSprite
 address: '0x080E3FFC'
 kind: function
 status: confirmed
-summary: 'Initializes a battle object''s sprite: syncs PanelX/PanelY from world coords, calls sprite_load
-  with r0=0x80, r1=0x10, r2=0x2A, sets animation 6 and palette 0, disables the shadow, marks the sprite-loaded
-  flag (bit1 of the object header flags), applies object_getFlip, and sets the object state to CUR_STATE_UPDATE.'
-interface: (r0 = battle object header) -> r0 = CUR_STATE_UPDATE stored to object state; r0 return value
-  unspecified
-details: 'r5 holds the object (ObjectHeader/BattleObject) pointer set before the shown code. It first
-  calls object_setPanelsFromCoordinates to sync PanelX/PanelY with the object''s world position, then
-  sprite_load with what appear to be resource id arguments (0x10, 0x2A, 0x80) and sprite_loadAnimationData.
-  sprite_noShadow clears the shadow-render flag; oObjectHeader_Flags gets bit 1 (0x2) ORed in. Animation
-  index 6 is written to both oBattleObject_CurAnim and CurAnimCopy and passed to sprite_setAnimation,
-  then sprite_loadAnimationData runs again, palette 0 and the flip from object_getFlip/sprite_setFlip
-  are applied, and the state field is set to CUR_STATE_UPDATE so the object''s normal update logic takes
-  over.
+summary: 'Initializes a battle object''s sprite: syncs PanelX/PanelY from world coords, calls sprite_load with r0=0x80,
+  r1=0x10, r2=0x2A, sets animation 6 and palette 0, disables the shadow, marks the sprite-loaded flag (bit1 of the
+  object header flags), applies object_getFlip, and sets the object state to CUR_STATE_UPDATE.'
+interface: (r0 = battle object header) -> r0 = CUR_STATE_UPDATE stored to object state; r0 return value unspecified
+details: 'r5 holds the object (ObjectHeader/BattleObject) pointer set before the shown code. It first calls object_setPanelsFromCoordinates
+  to sync PanelX/PanelY with the object''s world position, then sprite_load with what appear to be resource id arguments
+  (0x10, 0x2A, 0x80) and sprite_loadAnimationData. sprite_noShadow clears the shadow-render flag; oObjectHeader_Flags
+  gets bit 1 (0x2) ORed in. Animation index 6 is written to both oBattleObject_CurAnim and CurAnimCopy and passed
+  to sprite_setAnimation, then sprite_loadAnimationData runs again, palette 0 and the flip from object_getFlip/sprite_setFlip
+  are applied, and the state field is set to CUR_STATE_UPDATE so the object''s normal update logic takes over.
 
 
-  The summary before the check on recorded calls (2026-12-24): Initializes a battle object''s sprite:
-  syncs PanelX/PanelY from world coords, sprite_load(0x10,0x2A,0x80), animation 6, palette 0, no shadow,
-  marks sprite-loaded flag (bit1 of oObjectHeader_Flags), applies object_getFlip, and sets state to CUR_STATE_UPDATE.
+  The summary before the check on recorded calls (2026-12-24): Initializes a battle object''s sprite: syncs PanelX/PanelY
+  from world coords, sprite_load(0x10,0x2A,0x80), animation 6, palette 0, no shadow, marks sprite-loaded flag (bit1
+  of oObjectHeader_Flags), applies object_getFlip, and sets state to CUR_STATE_UPDATE.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: bl object_setPanelsFromCoordinates immediately repositions the object on the battle grid; sprite_load
-    with (0x10, 0x2A, 0x80) followed by two sprite_loadAnimationData calls loads and re-syncs the sprite;
-    ldrb/orr 0x2/strb on oObjectHeader_Flags plus sprite_noShadow configure render flags; mov r0,#6 stored
-    to both oBattleObject_CurAnim and CurAnimCopy then bl sprite_setAnimation fixes the initial animation;
-    final 'mov r0,#CUR_STATE_UPDATE; str r0,[r5,state]' transitions the object into its update phase
+    with (0x10, 0x2A, 0x80) followed by two sprite_loadAnimationData calls loads and re-syncs the sprite; ldrb/orr
+    0x2/strb on oObjectHeader_Flags plus sprite_noShadow configure render flags; mov r0,#6 stored to both oBattleObject_CurAnim
+    and CurAnimCopy then bl sprite_setAnimation fixes the initial animation; final 'mov r0,#CUR_STATE_UPDATE; str
+    r0,[r5,state]' transitions the object into its update phase
   refs:
   - bn6f/asm/asm31.s:95224
   - 0x0800E456 object_getFlip
   - 0x0800E2AC object_setPanelsFromCoordinates
   - 0x080026E4 sprite_load
   reproduce: python3 tools/asmcat.py 0x080E3FFC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The proposed name fits the code (it initializes/spawns the battle object''s sprite and sets CUR_STATE_UPDATE),
-    and the summary captures most details correctly. However, it omits sprite_setPalette and the final
-    state write target: str r0, [r5,#oBattleObject_CurStateActionPhaseAndInitialized] (with CUR_STATE_UPDATE
-    = 1). Also, bit 1 (0x2) being ORed into oObjectHeader_Flags isn''t really a ''flip'' flag — it likely
-    marks the sprite as initialized/loaded. Minor wording fix.; run wf investigate investigate-20261018-223614;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The proposed
+    name fits the code (it initializes/spawns the battle object''s sprite and sets CUR_STATE_UPDATE), and the summary
+    captures most details correctly. However, it omits sprite_setPalette and the final state write target: str r0,
+    [r5,#oBattleObject_CurStateActionPhaseAndInitialized] (with CUR_STATE_UPDATE = 1). Also, bit 1 (0x2) being ORed
+    into oObjectHeader_Flags isn''t really a ''flip'' flag — it likely marks the sprite as initialized/loaded. Minor
+    wording fix.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
+    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check spawn_initBattleObjectSprite
-  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; scn_nv_r2_tom2 1 2
   predictions:
   - when: '1'
     then: calls(object_setPanelsFromCoordinates) == 1
     round: 2
   - when: '1'
-    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and
-      arg(sprite_load, 2) == 0x2A
+    then: calls(sprite_load) == 1 and arg(sprite_load, 0) == 0x80 and arg(sprite_load, 1) == 0x10 and arg(sprite_load,
+      2) == 0x2A
     round: 2
   - when: '1'
     then: arg(sprite_setAnimation, 0) == 6 and after(BattleObject(r5).CurAnim) == 6
@@ -84,10 +80,10 @@ open_questions:
 - Which specific enemy/object this spawns (id 0x2A resource and animation 6 not identified)
 - No callers known, so the exact spawn context and object type are unconfirmed
 - 'The proposed name fits the code (it initializes/spawns the battle object''s sprite and sets CUR_STATE_UPDATE),
-  and the summary captures most details correctly. However, it omits sprite_setPalette and the final state
-  write target: str r0, [r5,#oBattleObject_CurStateActionPhaseAndInitialized] (with CUR_STATE_UPDATE =
-  1). Also, bit 1 (0x2) being ORed into oObjectHeader_Flags isn''t really a ''flip'' flag — it likely
-  marks the sprite as initialized/loaded. Minor wording fix.'
+  and the summary captures most details correctly. However, it omits sprite_setPalette and the final state write
+  target: str r0, [r5,#oBattleObject_CurStateActionPhaseAndInitialized] (with CUR_STATE_UPDATE = 1). Also, bit 1
+  (0x2) being ORed into oObjectHeader_Flags isn''t really a ''flip'' flag — it likely marks the sprite as initialized/loaded.
+  Minor wording fix.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -100,11 +96,15 @@ changes:
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a battle object''s sprite: syncs PanelX/PanelY from world coords, sprite_load(0x10,0x2A,0x80),
-    animation 6, palette 0, no shadow, marks sprite-loaded flag (bit1 of oObjectHeader_Flags), applies
-    object_getFlip, and sets state to CUR_STATE_UPDATE.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a battle object''s sprite: syncs PanelX/PanelY from world coords, sprite_load(0x10,0x2A,0x80),
+    animation 6, palette 0, no shadow, marks sprite-loaded flag (bit1 of oObjectHeader_Flags), applies object_getFlip,
+    and sets state to CUR_STATE_UPDATE.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E3FFC

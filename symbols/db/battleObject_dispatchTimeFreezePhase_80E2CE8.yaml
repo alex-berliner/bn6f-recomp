@@ -2,51 +2,49 @@ name: battleObject_dispatchTimeFreezePhase_80E2CE8
 address: '0x080E2CE8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchTimeFreezePhase_80E2CE8. Runs the phase handler for the
-  current CurPhase of a battle object, choosing among sub_80E2D08, battle_panelEffectTickHandler and battle_objectPhaseWait60Frames
+summary: 'Proposed name: battleObject_dispatchTimeFreezePhase_80E2CE8. Runs the phase handler for the current CurPhase
+  of a battle object, choosing among sub_80E2D08, battle_panelEffectTickHandler and battle_objectPhaseWait60Frames
   by a byte index into a three-entry table.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller sub_80E2CC4 invokes this function as the middle step of the time-freeze action table,
-    so it is the phase level below that dispatcher.
+  detail: The caller sub_80E2CC4 invokes this function as the middle step of the time-freeze action table, so it
+    is the phase level below that dispatcher.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2CE8|battleObject_dispatchTimeFreezePhase_80E2CE8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function indexes a three-entry pointer table with oBattleObject_CurPhase. The entries are
-    sub_80E2D08, battle_panelEffectTickHandler, and battle_objectPhaseWait60Frames, which are the same
-    kind of phase dispatch pattern as the caller.
+  detail: The function indexes a three-entry pointer table with oBattleObject_CurPhase. The entries are sub_80E2D08,
+    battle_panelEffectTickHandler, and battle_objectPhaseWait60Frames, which are the same kind of phase dispatch
+    pattern as the caller.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The C and assembly both read CurPhase from the battle object, index the table at off_80E2CFC
-    with it, and call the handler. The table has three entries: sub_80E2D08, battle_panelEffectTickHandler
-    and battle_objectPhaseWait60Frames.'
+  detail: 'The C and assembly both read CurPhase from the battle object, index the table at off_80E2CFC with it,
+    and call the handler. The table has three entries: sub_80E2D08, battle_panelEffectTickHandler and battle_objectPhaseWait60Frames.'
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2CE8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C comment says the table is the one used by sub_80E2D08, battle_panelEffectTickHandler and
-    battle_objectPhaseWait60Frames, which matches the three entries. The middle-step role depends on the
-    dispatcher sub_80E2CC4 calling it for the middle action.
+  detail: The C comment says the table is the one used by sub_80E2D08, battle_panelEffectTickHandler and battle_objectPhaseWait60Frames,
+    which matches the three entries. The middle-step role depends on the dispatcher sub_80E2CC4 calling it for the
+    middle action.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_dispatchTimeFreezePhase_80E2CE8
-  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1; scn_pg_r9_1 1 2 3 64 65 125; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
-    then: calls(sub_80E2D08) + calls(battle_panelEffectTickHandler) + calls(battle_objectPhaseWait60Frames)
-      == 1
+    then: calls(sub_80E2D08) + calls(battle_panelEffectTickHandler) + calls(battle_objectPhaseWait60Frames) == 1
     round: 1
   - when: BattleObject(r5).CurPhase == 0
     then: calls(sub_80E2D08) == 1
@@ -58,8 +56,7 @@ evidence:
     then: calls(battle_objectPhaseWait60Frames) == 1
     round: 1
 open_questions:
-- The phase numbering and what sub_80E2D08 checks for are not fully known, so the exact phase sequence
-  is uncertain.
+- The phase numbering and what sub_80E2D08 checks for are not fully known, so the exact phase sequence is uncertain.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -84,5 +81,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E2CE8

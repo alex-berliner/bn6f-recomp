@@ -2,42 +2,41 @@ name: battle_setupSceneOnEventF5_809A950
 address: '0x0809A950'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_setupSceneOnEventF5_809A950. If event flag F5 is set, it resets the object
-  state byte at +4 to 0, spawns the records from table byte_809A898 and returns 0. It returns 1 when F5
-  is clear.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the three table
-  entries from the object''s values at +0x7c and +0x80; places sprite ID range 3 at (-0x30, 0x58).
+summary: 'Proposed name: battle_setupSceneOnEventF5_809A950. If event flag F5 is set, it resets the object state
+  byte at +4 to 0, spawns the records from table byte_809A898 and returns 0. It returns 1 when F5 is clear.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the three table entries
+  from the object''s values at +0x7c and +0x80; places sprite ID range 3 at (-0x30, 0x58).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm28_0.c
   reproduce: git log -1 --format=%h -S'Next sub_809A950(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It tests event flag F5 first and returns 1 if clear. If set, it clears the state byte at object+4,
-    spawns eStruct records from a table, sets three table entries from the object's two stored values,
-    and moves sprite ID range 3 to a fixed position.
+  detail: It tests event flag F5 first and returns 1 if clear. If set, it clears the state byte at object+4, spawns
+    eStruct records from a table, sets three table entries from the object's two stored values, and moves sprite
+    ID range 3 to a fixed position.
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its listed caller is get_bugfragTraderCost, a trader menu routine, which suggests this is a
-    menu scene setup gated on story progress. That link is weak and the caller only refers to it.
+  detail: Its listed caller is get_bugfragTraderCost, a trader menu routine, which suggests this is a menu scene
+    setup gated on story progress. That link is weak and the caller only refers to it.
   refs:
   - cport/src/game/asm28_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A950|battle_setupSceneOnEventF5_809A950'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A950|battle_setupSceneOnEventF5_809A950' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The flag test is followed by beq to loc_809A982, which sets r0 to 1 and returns. So a clear
-    F5 returns 1, as the summary says.
+  detail: The flag test is followed by beq to loc_809A982, which sets r0 to 1 and returns. So a clear F5 returns
+    1, as the summary says.
   refs:
   - cport/src/game/asm28_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A950' bn6f | grep -v '// symdb:'
@@ -45,36 +44,36 @@ evidence:
 - method: caller-analysis
   date: '2026-12-19'
   detail: With F5 set, the code stores 0 to the byte at [r5,#4], passes byte_809A898 to battle_spawnEStructRecordsFromTable_80465A0,
-    and calls setFieldsInThreeTableEntries_811980C with the values from [r5,#0x7c] and [r5,#0x80] and
-    zeros for the rest.
+    and calls setFieldsInThreeTableEntries_811980C with the values from [r5,#0x7c] and [r5,#0x80] and zeros for
+    the rest.
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The sprite call uses 0xffffffd0 (-0x30) for x, 0x58 for y and 0 for the last argument. It then
-    returns 0.
+  detail: The sprite call uses 0xffffffd0 (-0x30) for x, 0x58 for y and 0 for the last argument. It then returns
+    0.
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The same record spawn, table entry and sprite placement sequence appears in the setup path of
-    sub_809A138, which supports the scene-setup meaning.
+  detail: The same record spawn, table entry and sprite placement sequence appears in the setup path of sub_809A138,
+    which supports the scene-setup meaning.
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The listed caller get_bugfragTraderCost is only a referrer, and its name suggests a cost function.
-    That makes the caller evidence weak, so the verdict rests on the code itself.
+  detail: The listed caller get_bugfragTraderCost is only a referrer, and its name suggests a cost function. That
+    makes the caller evidence weak, so the verdict rests on the code itself.
   refs:
   - cport/src/game/asm28_0.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_setupSceneOnEventF5_809A950
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r9 1 2 20 40
   predictions:
   - when: '1'
@@ -91,8 +90,7 @@ evidence:
     round: 1
 readable_c: cport/src/game/asm28_0.c
 open_questions:
-- The exact scene it sets up is not identified, and the trader menu link is only a reference, not a confirmed
-  call.
+- The exact scene it sets up is not identified, and the trader menu link is only a reference, not a confirmed call.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -113,12 +111,16 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_setupSceneOnEventF5_809A950. If event flag F5 is set, it resets
-    the object state byte at +4 to 0, spawns the records from table byte_809A898, sets the three table
-    entries from the object''s values at +0x7c and +0x80, and places sprite ID range 3 at (-0x30, 0x58).
-    It returns 0 when done and 1 when F5 is clear.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_setupSceneOnEventF5_809A950. If event flag F5 is set, it resets the object state
+    byte at +4 to 0, spawns the records from table byte_809A898, sets the three table entries from the object''s
+    values at +0x7c and +0x80, and places sprite ID range 3 at (-0x30, 0x58). It returns 0 when done and 1 when
+    F5 is clear.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_809A950

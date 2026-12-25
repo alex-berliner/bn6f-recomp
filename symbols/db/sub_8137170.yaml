@@ -2,17 +2,15 @@ name: sub_8137170
 address: '0x08137170'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_beastSpRunNaviCustDialog15_8137170. Beast SP state handler: if EVENT_EE
-  is set, calls sub_81375F4(0x40, 0x40, 0). When navicust_countBeastOutUses returns nonzero and the chatbox
-  flag mask 0x80 check returns zero, runs NaviCust dialog script 0x15 and stores 0x3C in the state byte
-  at r5.'
-details: 'Earlier reading by a model, judged not quite right: Beast SP dialog step that, when the Beast
-  Out story flag is set and the Beast Out use count qualifies, shows NaviCust dialog 0x15 and advances
-  the state to 0x3c.
+summary: 'Proposed name: battle_beastSpRunNaviCustDialog15_8137170. Beast SP state handler: if EVENT_EE is set,
+  calls sub_81375F4(0x40, 0x40, 0). When navicust_countBeastOutUses returns nonzero and the chatbox flag mask 0x80
+  check returns zero, runs NaviCust dialog script 0x15 and stores 0x3C in the state byte at r5.'
+details: 'Earlier reading by a model, judged not quite right: Beast SP dialog step that, when the Beast Out story
+  flag is set and the Beast Out use count qualifies, shows NaviCust dialog 0x15 and advances the state to 0x3c.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: the dialog is skipped when
-  chatbox flag mask 0x80 is set.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: the dialog is skipped when chatbox flag
+  mask 0x80 is set.
 
   '
 evidence:
@@ -22,8 +20,8 @@ evidence:
     and returns early if that reports zero, so it only proceeds when the Beast Out condition holds.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the chatbox is free (flag 0x80 clear), it calls RunTextScriptNaviCustDialog with script
-    0x15 and sets the state byte to 0x3c, which means it shows a NaviCust dialog line and then moves on.
+  detail: When the chatbox is free (flag 0x80 clear), it calls RunTextScriptNaviCustDialog with script 0x15 and
+    sets the state byte to 0x3c, which means it shows a NaviCust dialog line and then moves on.
 - method: caller-analysis
   date: '2026-12-11'
   detail: battleObject_runBeastSpFunction_8136DE0 runs this as a Beast SP dialog state, and navicust_countBeastOutUses
@@ -33,34 +31,33 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'movflag EVENT_EE; bl TestEventFlagFromImmediate; beq returns when the flag is not set. mov
-    r0, #0x40; mov r1, #0x40; mov r2, #0; bl sub_81375F4; bl navicust_countBeastOutUses; beq returns on
-    a zero result. After bne on flag mask 0x80: RunTextScriptNaviCustDialog with r0 = 0x15, then strb
-    0x3c to [r5].'
+  detail: 'movflag EVENT_EE; bl TestEventFlagFromImmediate; beq returns when the flag is not set. mov r0, #0x40;
+    mov r1, #0x40; mov r2, #0; bl sub_81375F4; bl navicust_countBeastOutUses; beq returns on a zero result. After
+    bne on flag mask 0x80: RunTextScriptNaviCustDialog with r0 = 0x15, then strb 0x3c to [r5].'
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'Three branches gate the dialog: beq after the EVENT_EE test, beq after navicust_countBeastOutUses,
-    and bne after the 0x80 mask test.'
+  detail: 'Three branches gate the dialog: beq after the EVENT_EE test, beq after navicust_countBeastOutUses, and
+    bne after the 0x80 mask test.'
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137170' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When all gates pass, the code calls RunTextScriptNaviCustDialog with 0x15 and writes 0x3c to
-    [r5]. The call to sub_81375F4 happens once EVENT_EE is set, before the other two gates.
+  detail: When all gates pass, the code calls RunTextScriptNaviCustDialog with 0x15 and writes 0x3c to [r5]. The
+    call to sub_81375F4 happens once EVENT_EE is set, before the other two gates.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8137170
-  result: 7 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 24 25 55
   predictions:
   - when: event_flag(0xEE)
@@ -107,10 +104,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_beastSpRunNaviCustDialog15_8137170. Beast SP state handler: if
-    EVENT_EE is set, calls sub_81375F4(0x40, 0x40, 0). Then, if navicust_countBeastOutUses returns nonzero
-    and chatbox flag mask 0x80 is clear, runs NaviCust dialog script 0x15 and stores 0x3c in the state
-    byte at r5.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_beastSpRunNaviCustDialog15_8137170. Beast SP state handler: if EVENT_EE is set, calls
+    sub_81375F4(0x40, 0x40, 0). Then, if navicust_countBeastOutUses returns nonzero and chatbox flag mask 0x80 is
+    clear, runs NaviCust dialog script 0x15 and stores 0x3c in the state byte at r5.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

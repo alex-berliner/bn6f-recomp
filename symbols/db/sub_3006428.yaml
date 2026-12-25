@@ -2,55 +2,53 @@ name: sub_3006428
 address: '0x03006428'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_isAtOrAboveByte20098A8_3006428. Returns r3 = 1 if r1 is greater than or
-  equal to the byte at byte_20098A8 (signed compare), else r3 = 0.'
-details: 'Earlier reading by a model, judged not quite right: Returns 1 when a palette slot index is at
-  or above a global limit byte, otherwise 0.'
+summary: 'Proposed name: sprite_isAtOrAboveByte20098A8_3006428. Returns r3 = 1 if r1 is greater than or equal to
+  the byte at byte_20098A8 (signed compare), else r3 = 0.'
+details: 'Earlier reading by a model, judged not quite right: Returns 1 when a palette slot index is at or above
+  a global limit byte, otherwise 0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sprite_acquireObjPaletteSlot falls back to this function when its palette cache lookup finds
-    no match, so it is part of the OBJ palette slot selection.
+  detail: sprite_acquireObjPaletteSlot falls back to this function when its palette cache lookup finds no match,
+    so it is part of the OBJ palette slot selection.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006428|sprite_isPaletteSlotBeyondLimit_3006428'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the byte at byte_20098A8, compares it with r1, and returns 1 if r1 is greater or equal
-    and 0 otherwise. This is a simple range check against a limit.
+  detail: It loads the byte at byte_20098A8, compares it with r1, and returns 1 if r1 is greater or equal and 0
+    otherwise. This is a simple range check against a limit.
 - method: assembly-reading
   date: '2026-12-22'
   detail: ldrb r3 from byte_20098A8, then cmp r1, r3 and bge to loc_3006436, which sets r3 = 1. The fall-through
-    path sets r3 = 0. sprite_acquireObjPaletteSlot calls it as a fallback when its palette cache has no
-    match.
+    path sets r3 = 0. sprite_acquireObjPaletteSlot calls it as a fallback when its palette cache has no match.
   refs:
   - cport/src/game/asm38.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It loads the byte at byte_20098A8, runs cmp r1, r3 with bge, and sets r3 to 1 on the taken branch
-    and 0 otherwise.
+  detail: It loads the byte at byte_20098A8, runs cmp r1, r3 with bge, and sets r3 to 1 on the taken branch and
+    0 otherwise.
   refs:
   - cport/src/game/asm38.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006428' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The only listed caller is sprite_acquireObjPaletteSlot (probable), which uses it as a fallback
-    when the palette cache has no match. That supports the sprite prefix but does not show what r1 or
-    the threshold stand for.
+  detail: The only listed caller is sprite_acquireObjPaletteSlot (probable), which uses it as a fallback when the
+    palette cache has no match. That supports the sprite prefix but does not show what r1 or the threshold stand
+    for.
   refs:
   - cport/src/game/asm38.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_3006428
-  result: 2 predictions held on every call that met their condition (11 different calls from 11 routes
-    or scenarios); the set passes for 2 of 24 other functions
-  calls: beastsp_r2b 451707; beastsp_r6 49740; beastsp_r8 147438; scn_bx_dust 27978; scn_n_r11_ai3 1;
-    scn_st2_r11_ed 3906; scn_st_r11_ed 15175; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1;
-    scn_w4m_unl 1
+  result: 2 predictions held on every call that met their condition (11 different calls from 11 routes or scenarios);
+    the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 451707; beastsp_r6 49740; beastsp_r8 147438; scn_bx_dust 27978; scn_n_r11_ai3 1; scn_st2_r11_ed
+    3906; scn_st_r11_ed 15175; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
   predictions:
   - when: u8(byte_20098A8) < 128
     then: out(r3) == (signed(r1, 32) >= u8(byte_20098A8))
@@ -83,3 +81,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

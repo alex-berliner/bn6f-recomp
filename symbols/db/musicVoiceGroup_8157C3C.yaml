@@ -1,0 +1,88 @@
+name: musicVoiceGroup_8157C3C
+address: '0x08157C3C'
+kind: data
+status: confirmed
+summary: 'Proposed name: musicVoiceGroup_8157C3C. m4a voice group of song 0x17D: 12-byte instrument records
+  by voice number.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8157C3C sits at 0x08157C3C in bn6f/data/dat37.s, 12 bytes up to dword_8157C48; 1 x .byte.
+    Neighbours: byte_8157C30 before, dword_8157C48 (Proposed name: spriteEntryDescriptor_8157C48. A 24-byte
+    descriptor hol) after.'
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^byte_8157C3C::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157C3C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / // symdb: Proposed name: spriteEntryDescriptor_8157C48. A 24 / // symdb: hypothesis;
+    evidence and how to reproduce it: reco / dword_8157C48::'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from byte_815652D, dword_81BBB90.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157C3C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: byte_815652D lists this address as the fourth word pointer in the same table of small records
+    as byte_8157C30. dword_81BBB90 stores it as a word pointer after the 0x800001 header, matching the
+    pattern of the other record block.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes match the layout of byte_8157C30 but with all-zero middle bytes. The shared header
+    and tail suggest the same record format with different field values.
+  refs:
+  - bn6f/data/dat37.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BBB94 in dword_81BBB90. 2 pointers lead to it; every one is followed and gives
+    it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8157C3C
+  result: explained by the music walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route story7 replayed with every value traced back to the ROM byte it came
+    from: song 0x17D plays: the player reads the records of voices 0 (all its tracks name) through the
+    header''s pointer, 12 bytes each.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run story7 && python3 tools/confirm_data.py check --route story7
+    byte_8157C3C
+  result: 'confirmed by the rule for: voice group'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_8157C3C -> musicVoiceGroup_8157C3C
+  where: bn6f aabd5bb8
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_8157C3C

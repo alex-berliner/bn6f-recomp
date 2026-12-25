@@ -2,65 +2,64 @@ name: sub_81038FE
 address: '0x081038FE'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_pickRandomPanelInEndColumn_81038FE. Picks a random panel in column 1 (r5
-  object alliance 0) or column 6 (otherwise), excluding the row of the object in r0, and returns x in
-  r0 and y in r1.'
-details: 'Earlier reading by a model, judged not quite right: Chooses one random panel from a column of
-  the battlefield that passes a panel filter, using a column index from the caller and an alliance-based
-  starting value, and returns its packed position or zero when none qualify.
+summary: 'Proposed name: battle_pickRandomPanelInEndColumn_81038FE. Picks a random panel in column 1 (r5 object
+  alliance 0) or column 6 (otherwise), excluding the row of the object in r0, and returns x in r0 and y in r1.'
+details: 'Earlier reading by a model, judged not quite right: Chooses one random panel from a column of the battlefield
+  that passes a panel filter, using a column index from the caller and an alliance-based starting value, and returns
+  its packed position or zero when none qualify.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: from those the filtered column
-  query accepts; returns r0 = 0 if none qualify.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: from those the filtered column query
+  accepts; returns r0 = 0 if none qualify.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_getPanelsInColumnIgnoreRowFiltered to collect the valid panels in one column
-    into a stack buffer. If the count is nonzero, it calls GetPositiveSignedRNG and uses the result as
-    an index into that buffer to pick one entry. If the count is zero, it returns 0.
+  detail: It calls object_getPanelsInColumnIgnoreRowFiltered to collect the valid panels in one column into a stack
+    buffer. If the count is nonzero, it calls GetPositiveSignedRNG and uses the result as an index into that buffer
+    to pick one entry. If the count is zero, it returns 0.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The starting filter value is 1 for one alliance and 6 for the other, which matches choosing
-    panels from the enemy or player side of the field.
+  detail: The starting filter value is 1 for one alliance and 6 for the other, which matches choosing panels from
+    the enemy or player side of the field.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_initColonelAttack calls it while setting up a panel-choosing attack, and it is also called
-    from sub_810168C and sub_810179C, which fits an attack target picker.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81038FE|ai_pickRandomPanelInColumn_81038FE'
-    bn6f | grep -v '// symdb:'
+  detail: ai_initColonelAttack calls it while setting up a panel-choosing attack, and it is also called from sub_810168C
+    and sub_810179C, which fits an attack target picker.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81038FE|ai_pickRandomPanelInColumn_81038FE' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 is set to 1, or to 6 when [r5,#oBattleObject_Alliance] is nonzero. r1 is the byte at +0x13
-    of the object passed in r0. object_getPanelsInColumnIgnoreRowFiltered fills a stack list and returns
-    the count. A zero count returns r0 = 0. GetPositiveSignedRNG modulo the count (svc 6) indexes the
-    list. The chosen byte gives r0 = its low 3 bits and r1 = the byte shifted right by 4.
+  detail: r0 is set to 1, or to 6 when [r5,#oBattleObject_Alliance] is nonzero. r1 is the byte at +0x13 of the object
+    passed in r0. object_getPanelsInColumnIgnoreRowFiltered fills a stack list and returns the count. A zero count
+    returns r0 = 0. GetPositiveSignedRNG modulo the count (svc 6) indexes the list. The chosen byte gives r0 = its
+    low 3 bits and r1 = the byte shifted right by 4.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is set to 1, or to 6 when the r5 object's Alliance is nonzero. r1 is the byte +0x13 (PanelY)
-    of the incoming object, and r2 and r3 pass through to the column query.
+  detail: r0 is set to 1, or to 6 when the r5 object's Alliance is nonzero. r1 is the byte +0x13 (PanelY) of the
+    incoming object, and r2 and r3 pass through to the column query.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81038FE' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A nonzero count takes the RNG value modulo the count (svc 6 remainder), reads that packed byte
-    and splits it into the low 3 bits (x) and the high nibble (y). A zero count returns r0 = 0.
+  detail: A nonzero count takes the RNG value modulo the count (svc 6 remainder), reads that packed byte and splits
+    it into the low 3 bits (x) and the high nibble (y). A zero count returns r0 = 0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_81038FE
-  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r5 1; beastsp_r6 1 2
   predictions:
   - when: out(r0) != 0
@@ -100,9 +99,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_pickRandomPanelInEndColumn_81038FE. Picks a random panel in column
-    1 (r5 object alliance 0) or column 6 (otherwise) from those the filtered column query accepts, ignoring
-    the row of the object in r0. Returns x in r0 and y in r1, or r0 = 0 if none qualify.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_pickRandomPanelInEndColumn_81038FE. Picks a random panel in column 1 (r5 object alliance
+    0) or column 6 (otherwise) from those the filtered column query accepts, ignoring the row of the object in r0.
+    Returns x in r0 and y in r1, or r0 = 0 if none qualify.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

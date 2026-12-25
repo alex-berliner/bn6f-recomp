@@ -2,57 +2,57 @@ name: battleObject_countdownDeathDelay_80D6098
 address: '0x080D6098'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_countdownDeathDelay_80D6098. On its first call it sets CurPhase
-  to 4 and loads the timer from the object''s ExtraVars. On later calls it counts the timer down. When
-  the timer was already 0, it sets CurAction to 8 and resets the phase so the next action starts.'
+summary: 'Proposed name: battleObject_countdownDeathDelay_80D6098. On its first call it sets CurPhase to 4 and loads
+  the timer from the object''s ExtraVars. On later calls it counts the timer down. When the timer was already 0,
+  it sets CurAction to 8 and resets the phase so the next action starts.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_stepDying is a per-frame update for battle objects being destroyed, and this function
-    is one of the steps in that dying sequence.
+  detail: object_stepDying is a per-frame update for battle objects being destroyed, and this function is one of
+    the steps in that dying sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6098|battleObject_countdownDeathDelay_80D6098'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On phase 0 it sets the phase to 4 and copies ExtraVars into Timer. On later frames it decrements
-    Timer and, when the result goes negative, sets CurAction to 8 and clears the phase and phase-initialized
-    field. This is a countdown followed by a state change.
+  detail: On phase 0 it sets the phase to 4 and copies ExtraVars into Timer. On later frames it decrements Timer
+    and, when the result goes negative, sets CurAction to 8 and clears the phase and phase-initialized field. This
+    is a countdown followed by a state change.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: When CurPhase is 0, the assembly stores 4 to CurPhase and copies ExtraVars into Timer. The C
-    does the same.
+  detail: When CurPhase is 0, the assembly stores 4 to CurPhase and copies ExtraVars into Timer. The C does the
+    same.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D6098' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: On later frames the assembly decrements Timer and branches with bge when the result is not negative.
-    The action change only runs when the old timer value was 0. The C checks timer == 0 before the decrement,
-    which matches.
+  detail: On later frames the assembly decrements Timer and branches with bge when the result is not negative. The
+    action change only runs when the old timer value was 0. The C checks timer == 0 before the decrement, which
+    matches.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: When the timer runs out, the assembly stores 8 to CurAction and clears CurPhaseAndPhaseInitialized.
-    The C does the same.
+  detail: When the timer runs out, the assembly stores 8 to CurAction and clears CurPhaseAndPhaseInitialized. The
+    C does the same.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The 'death delay' part of the name rests on the caller object_stepDying, which is probable.
-    Nothing in this function's code mentions dying.
+  detail: The 'death delay' part of the name rests on the caller object_stepDying, which is probable. Nothing in
+    this function's code mentions dying.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_countdownDeathDelay_80D6098
-  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai5 1 2 4 5 184 185
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -74,8 +74,7 @@ evidence:
     then: after(BattleObject(r5).Timer) == (BattleObject(r5).ExtraWord60 & 0xFFFF)
     round: 1
 open_questions:
-- The exact meaning of action 8 and of the ExtraVars value used as the delay length is not shown in the
-  context.
+- The exact meaning of action 8 and of the ExtraVars value used as the delay length is not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -100,5 +99,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D6098

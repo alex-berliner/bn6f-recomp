@@ -4,23 +4,23 @@ kind: function
 previous_names:
 - sub_8109D08
 status: confirmed
-summary: 'Proposed name: aiAttack_pickPanelAndWarpStep_8109D08. Generic virus move step: looks for a target
-  panel; on success writes it to FuturePanelX/Y, reserves it, sets an object flag, spawns an effect object
-  and sets AttackVars timer 3 / step 4, otherwise exits the attack state.'
-details: 'Body (asm31.s:171934-171973): object_canMove gate; the picker at byte_8109D60[Alliance*8] (+4
-  fn) is called with AttackVars +0x28/+0x2C; on success: FuturePanelX/Y writes, object_reservePanel, object_setFlag1(
-  OBJECT_FLAGS_CANNOT_SLIDE), spawn_t1_0x0_EffectObject(effect 0x14 at the object''s coords + 8 px), AttackVars
-  +0x10 = 3, +0x00 = 4; on failure the attack state exits.
+summary: 'Proposed name: aiAttack_pickPanelAndWarpStep_8109D08. Generic virus move step: looks for a target panel;
+  on success writes it to FuturePanelX/Y, reserves it, sets an object flag, spawns an effect object and sets AttackVars
+  timer 3 / step 4, otherwise exits the attack state.'
+details: 'Body (asm31.s:171934-171973): object_canMove gate; the picker at byte_8109D60[Alliance*8] (+4 fn) is called
+  with AttackVars +0x28/+0x2C; on success: FuturePanelX/Y writes, object_reservePanel, object_setFlag1( OBJECT_FLAGS_CANNOT_SLIDE),
+  spawn_t1_0x0_EffectObject(effect 0x14 at the object''s coords + 8 px), AttackVars +0x10 = 3, +0x00 = 4; on failure
+  the attack state exits.
 
 
   The summary before the check on recorded calls (2026-12-24): Proposed name: aiAttack_pickPanelAndWarpStep_8109D08.
-  Generic virus move step: asks the alliance''s panel-picker callback for a target panel, writes it to
-  FuturePanelX/Y and reserves it (flag CANNOT_SLIDE), spawns the warp effect and sets AttackVars timer
-  3 / step 4 , the teleport lands ~3 frames later. No RNG here (the picker does the roll).
+  Generic virus move step: asks the alliance''s panel-picker callback for a target panel, writes it to FuturePanelX/Y
+  and reserves it (flag CANNOT_SLIDE), spawns the warp effect and sets AttackVars timer 3 / step 4 , the teleport
+  lands ~3 frames later. No RNG here (the picker does the roll).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: flag CANNOT_SLIDE (which flag);
-  the warp effect (only that an effect object is spawned); so the teleport lands about 3 frames later.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: flag CANNOT_SLIDE (which flag); the
+  warp effect (only that an effect object is spawned); so the teleport lands about 3 frames later.
 
   '
 evidence:
@@ -28,44 +28,43 @@ evidence:
   date: '2026-10-13'
   detail: Body read; no RNG call in it, matching the doc's "writes FuturePanel on the roll frame".
   reproduce: awk 'index($0,"sub_8109D08:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
-  result: 'the body above (asm31.s:171934-171973): the FuturePanel writes at 171950-171951, reserve +
-    flag, the effect spawn and the timer 3 / step 4 stores'
+  result: 'the body above (asm31.s:171934-171973): the FuturePanel writes at 171950-171951, reserve + flag, the
+    effect spawn and the timer 3 / step 4 stores'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8109CE6 dispatches the battle AI attack step to one of four handlers, so this is one of
-    the attack states of that dispatch.
+  detail: sub_8109CE6 dispatches the battle AI attack step to one of four handlers, so this is one of the attack
+    states of that dispatch.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109D08|aiAttack_pickPanelAndWarpStep_8109D08'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8109D08|aiAttack_pickPanelAndWarpStep_8109D08' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function gates on object_canMove, calls a per-alliance panel-chooser callback from AIAttackVars,
-    writes FuturePanelX and FuturePanelY, and calls object_reservePanel and object_setFlag1 with CANNOT_SLIDE.
+  detail: The function gates on object_canMove, calls a per-alliance panel-chooser callback from AIAttackVars, writes
+    FuturePanelX and FuturePanelY, and calls object_reservePanel and object_setFlag1 with CANNOT_SLIDE.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On success it calls spawn_t1_0x0_EffectObject, sets StepTimer to 3 and HitElement to 4. On failure
-    it clears HasMoved and calls object_exitAttackState.
+  detail: On success it calls spawn_t1_0x0_EffectObject, sets StepTimer to 3 and HitElement to 4. On failure it
+    clears HasMoved and calls object_exitAttackState.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_pickPanelAndWarpStep_8109D08
-  result: 7 predictions held on every call that met their condition (12 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 31; beastsp_r2b 1 5; beastsp_r6 1 17; scn_st2_r11_gn 1 3; scn_st_r11_ed 1 4; scn_vm_1
-    1 32; story8 1
+  result: 7 predictions held on every call that met their condition (12 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 31; beastsp_r2b 1 5; beastsp_r6 1 17; scn_st2_r11_gn 1 3; scn_st_r11_ed 1 4; scn_vm_1 1 32;
+    story8 1
   predictions:
   - when: calls(object_reservePanel) > 0
-    then: after(BattleObject(r5).FuturePanelX) in [1,2,3,4,5,6] and after(BattleObject(r5).FuturePanelY)
-      in [1,2,3]
+    then: after(BattleObject(r5).FuturePanelX) in [1,2,3,4,5,6] and after(BattleObject(r5).FuturePanelY) in [1,2,3]
     round: 2
   - when: calls(object_reservePanel) > 0
     then: calls(object_setFlag1) == 1
@@ -106,10 +105,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_pickPanelAndWarpStep_8109D08. Generic virus move step: asks the
-    alliance''s panel-picker callback for a target panel, writes it to FuturePanelX/Y and reserves it
-    (flag CANNOT_SLIDE), spawns the warp effect and sets AttackVars timer 3 / step 4 , the teleport lands
-    ~3 frames later. No RNG here (the picker does the roll).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_pickPanelAndWarpStep_8109D08. Generic virus move step: asks the alliance''s panel-picker
+    callback for a target panel, writes it to FuturePanelX/Y and reserves it (flag CANNOT_SLIDE), spawns the warp
+    effect and sets AttackVars timer 3 / step 4 , the teleport lands ~3 frames later. No RNG here (the picker does
+    the roll).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

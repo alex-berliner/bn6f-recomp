@@ -2,52 +2,50 @@ name: object_refreshCollisionOnPanelXChange
 address: '0x080D9638'
 kind: function
 status: confirmed
-summary: If a battle object's PanelX differs from the cached value at offset 0x6A, stores the new X there
-  and calls object_setCollisionRegion with r0=1 to re-anchor its collision region to the new panel, returning
-  with r0 = 1.
+summary: If a battle object's PanelX differs from the cached value at offset 0x6A, stores the new X there and calls
+  object_setCollisionRegion with r0=1 to re-anchor its collision region to the new panel, returning with r0 = 1.
 interface: (r0 = ignored/overwritten, r5 = battle object) -> r0 = collision data pointer from object_setCollisionRegion;
   flags from cmp r0, r2
-details: 'Reads the object''s current PanelX (oBattleObject_PanelX) and compares it against a cached copy
-  at offset 0x6A of the battle object. If they match, it returns immediately without touching anything.
-  Otherwise it writes the new panel X into 0x6A, sets r0 = 1 (region index/argument for object_setCollisionRegion,
-  with r1 still holding 0x6A from the ldr), and calls object_setCollisionRegion so the object''s collision
-  data follows the object onto its new panel. Offset 0x6A thus serves as the last-synced panel X for collision
-  purposes.
+details: 'Reads the object''s current PanelX (oBattleObject_PanelX) and compares it against a cached copy at offset
+  0x6A of the battle object. If they match, it returns immediately without touching anything. Otherwise it writes
+  the new panel X into 0x6A, sets r0 = 1 (region index/argument for object_setCollisionRegion, with r1 still holding
+  0x6A from the ldr), and calls object_setCollisionRegion so the object''s collision data follows the object onto
+  its new panel. Offset 0x6A thus serves as the last-synced panel X for collision purposes.
 
 
-  The summary before the check on recorded calls (2026-12-24): If a battle object''s PanelX differs from
-  the cached value at offset 0x6A, stores the new X there and calls object_setCollisionRegion(r0=1) to
-  re-anchor its collision region to the new panel.
+  The summary before the check on recorded calls (2026-12-24): If a battle object''s PanelX differs from the cached
+  value at offset 0x6A, stores the new X there and calls object_setCollisionRegion(r0=1) to re-anchor its collision
+  region to the new panel.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#oBattleObject_PanelX] / ldrb r2,[r5,#0x6a] / cmp r0,r2 / beq ...: early-exit when
-    cached X equals current PanelX; strb r0,[r5,r1] with r1=0x6a: caches the new panel X at offset 0x6A;
-    mov r0,#1; bl object_setCollisionRegion: only action taken on change is updating the collision region;
-    sole caller sub_80D95B0 and route ''battlesweep'' fit a per-frame/per-move collision upkeep helper'
+  detail: 'ldrb r0,[r5,#oBattleObject_PanelX] / ldrb r2,[r5,#0x6a] / cmp r0,r2 / beq ...: early-exit when cached
+    X equals current PanelX; strb r0,[r5,r1] with r1=0x6a: caches the new panel X at offset 0x6A; mov r0,#1; bl
+    object_setCollisionRegion: only action taken on change is updating the collision region; sole caller sub_80D95B0
+    and route ''battlesweep'' fit a per-frame/per-move collision upkeep helper'
   refs:
   - bn6f/asm/asm31.s:71899
   - 0x080D95B0 sub_80D95B0
   - 0x0801A07C object_setCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080D9638
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary''s general shape is correct: it caches PanelX at +0x6A, refreshes via object_setCollisionRegion
-    when it changes. However, the interface description is wrong - the proposal claims r0=ignored/overwritten
-    and flags from cmp r0,r2, but the cmp is r0,r2 where r0 is the new PanelX and r2 is the cached value;
-    also r1 is #0x6a not [r5,#0x6a]. The name is also slightly off since ''sync'' is reasonable but ''ToPanelX''
-    is redundant with the cached field.; run wf investigate investigate-20261018-203615; proposed by Hyper
-    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary''s
+    general shape is correct: it caches PanelX at +0x6A, refreshes via object_setCollisionRegion when it changes.
+    However, the interface description is wrong - the proposal claims r0=ignored/overwritten and flags from cmp
+    r0,r2, but the cmp is r0,r2 where r0 is the new PanelX and r2 is the cached value; also r1 is #0x6a not [r5,#0x6a].
+    The name is also slightly off since ''sync'' is reasonable but ''ToPanelX'' is redundant with the cached field.;
+    run wf investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_refreshCollisionOnPanelXChange
-  result: 4 predictions held on every call that met their condition (9 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (9 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 4 11; beastsp_r6 1 4 11; scn_battles1_virus2 2 4 11
   predictions:
   - when: BattleObject(r5).PanelX != u8(r5 + 0x6a)
@@ -66,13 +64,12 @@ coverage:
 - battlesweep
 open_questions:
 - exact meaning of the constant 1 passed to object_setCollisionRegion (region index vs. region type)
-- which caller branch in sub_80D95B0 invokes this (movement handler?) to confirm it runs after a panel
-  change
-- 'The summary''s general shape is correct: it caches PanelX at +0x6A, refreshes via object_setCollisionRegion
-  when it changes. However, the interface description is wrong - the proposal claims r0=ignored/overwritten
-  and flags from cmp r0,r2, but the cmp is r0,r2 where r0 is the new PanelX and r2 is the cached value;
-  also r1 is #0x6a not [r5,#0x6a]. The name is also slightly off since ''sync'' is reasonable but ''ToPanelX''
-  is redundant with the cached field.'
+- which caller branch in sub_80D95B0 invokes this (movement handler?) to confirm it runs after a panel change
+- 'The summary''s general shape is correct: it caches PanelX at +0x6A, refreshes via object_setCollisionRegion when
+  it changes. However, the interface description is wrong - the proposal claims r0=ignored/overwritten and flags
+  from cmp r0,r2, but the cmp is r0,r2 where r0 is the new PanelX and r2 is the cached value; also r1 is #0x6a not
+  [r5,#0x6a]. The name is also slightly off since ''sync'' is reasonable but ''ToPanelX'' is redundant with the
+  cached field.'
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -85,11 +82,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: If a battle object''s PanelX differs from the cached value at offset 0x6A, stores the
-    new X there and calls object_setCollisionRegion(r0=1) to re-anchor its collision region to the new
-    panel.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: If a battle object''s PanelX differs from the cached value at offset 0x6A, stores the new X there and calls
+    object_setCollisionRegion(r0=1) to re-anchor its collision region to the new panel.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D9638

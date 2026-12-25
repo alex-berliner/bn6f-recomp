@@ -2,41 +2,41 @@ name: aiAttack_chargeWindupStepTick_81029AA
 address: '0x081029AA'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_chargeWindupStepTick_81029AA. Runs one frame of an attack windup. On
-  first entry (AttackElement is 0) it sets the object''s animation to 0xE, resets StepTimer, and sets
-  AttackElement to 4 as a started marker. It then increments StepTimer. Below 7 it returns the timer.
-  At 7 or more it writes 8 to HitElement, clears AttackElement, and returns 8.'
+summary: 'Proposed name: aiAttack_chargeWindupStepTick_81029AA. Runs one frame of an attack windup. On first entry
+  (AttackElement is 0) it sets the object''s animation to 0xE, resets StepTimer, and sets AttackElement to 4 as
+  a started marker. It then increments StepTimer. Below 7 it returns the timer. At 7 or more it writes 8 to HitElement,
+  clears AttackElement, and returns 8.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Only caller is sub_8102962, an unnamed AI attack dispatcher that also calls the sibling step
-    functions sub_8102A1C and sub_8102A6E, so this is one phase of a multi-step enemy attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81029AA|aiAttack_chargeWindupStepTick_81029AA'
-    bn6f | grep -v '// symdb:'
+  detail: Only caller is sub_8102962, an unnamed AI attack dispatcher that also calls the sibling step functions
+    sub_8102A1C and sub_8102A6E, so this is one phase of a multi-step enemy attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81029AA|aiAttack_chargeWindupStepTick_81029AA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: On the first call (AttackElement is 0) it writes animation 0x0E, clears StepTimer and sets AttackElement
-    to 4. Each call then increments StepTimer, and at 7 it writes 8 to HitElement, which looks like a
-    windup that ends in a hit state.
+    to 4. Each call then increments StepTimer, and at 7 it writes 8 to HitElement, which looks like a windup that
+    ends in a hit state.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly tests AttackElement and, if zero, stores 0xE to CurAnim, clears StepTimer, and
-    stores 4 to AttackElement. This is the first-entry setup.
+  detail: The assembly tests AttackElement and, if zero, stores 0xE to CurAnim, clears StepTimer, and stores 4 to
+    AttackElement. This is the first-entry setup.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81029AA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The timer is incremented with ldrh/add/strh, then compared with 7 using blt. Below 7 it returns
-    the timer. Otherwise it stores 8 to HitElement and returns 8, which matches the C.
+  detail: The timer is incremented with ldrh/add/strh, then compared with 7 using blt. Below 7 it returns the timer.
+    Otherwise it stores 8 to HitElement and returns 8, which matches the C.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The C clears AttackElement to 0 on the done path. The assembly comment in the C says the 16-bit
-    store also clears the high byte, which I cannot confirm from this listing alone.
+  detail: The C clears AttackElement to 0 on the done path. The assembly comment in the C says the 16-bit store
+    also clears the high byte, which I cannot confirm from this listing alone.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -47,12 +47,12 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_chargeWindupStepTick_81029AA
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_hp_r11_bass 2 3 7 8
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -71,8 +71,8 @@ evidence:
     then: out(r0) == after(AIAttackVars(r7).StepTimer) and unchanged(AIAttackVars(r7).HitElement)
     round: 1
   - when: after(AIAttackVars(r7).StepTimer) >= 7
-    then: after(AIAttackVars(r7).HitElement) == 8 and after(AIAttackVars(r7).AttackElement) == 0 and out(r0)
-      == 8
+    then: after(AIAttackVars(r7).HitElement) == 8 and after(AIAttackVars(r7).AttackElement) == 0 and out(r0) ==
+      8
     round: 1
 open_questions:
 - The exact meaning of animation 0x0E and hit element 8 is not known from this code alone.
@@ -100,5 +100,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_81029AA

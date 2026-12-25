@@ -2,35 +2,32 @@ name: t3_0xbf_80DCEF4
 address: '0x080DCEF4'
 kind: function
 status: confirmed
-summary: 'Per-frame routine for battle object type 3 #0xBF: calls the CurState handler from off_80DCF0C
-  (0 sprite and collision init, 4 sub_80DCF88, 8 object_genericDestroy), then always calls object_updateSpritePaused.'
-details: 'Earlier reading by a model, judged not quite right: Three-state battle object routine: two unnamed
-  handlers run in sequence for its active phases, then the object is destroyed. The sprite is updated
-  every frame.'
+summary: 'Per-frame routine for battle object type 3 #0xBF: calls the CurState handler from off_80DCF0C (0 sprite
+  and collision init, 4 sub_80DCF88, 8 object_genericDestroy), then always calls object_updateSpritePaused.'
+details: 'Earlier reading by a model, judged not quite right: Three-state battle object routine: two unnamed handlers
+  run in sequence for its active phases, then the object is destroyed. The sprite is updated every frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The same dispatch shape as the neighbouring routines: CurState selects a handler from a three-entry
-    table, then object_updateSpritePaused runs. State 2 is object_genericDestroy, which is the usual exit
-    for these objects.'
+  detail: 'The same dispatch shape as the neighbouring routines: CurState selects a handler from a three-entry table,
+    then object_updateSpritePaused runs. State 2 is object_genericDestroy, which is the usual exit for these objects.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The per-frame caller scene_perFrame_paletteGroupRecordInit_8003E98 is listed, but its description
-    does not explain the link. The two handlers in states 0 and 1 are unnamed, so the object's purpose
-    cannot be pinned down.
+  detail: The per-frame caller scene_perFrame_paletteGroupRecordInit_8003E98 is listed, but its description does
+    not explain the link. The two handlers in states 0 and 1 are unnamed, so the object's purpose cannot be pinned
+    down.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xbf_80DCEF4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1; then bl object_updateSpritePaused
-    with no branch around it. off_80DCF0C holds t3_0xbf_initSpriteAndCollision_80DCF18+1, sub_80DCF88+1
-    and object_genericDestroy+1.
+  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1; then bl object_updateSpritePaused with
+    no branch around it. off_80DCF0C holds t3_0xbf_initSpriteAndCollision_80DCF18+1, sub_80DCF88+1 and object_genericDestroy+1.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly uses CurState unscaled as an offset into off_80DCF0C and calls the handler. The
-    table holds the init routine, sub_80DCF88 and object_genericDestroy.
+  detail: The assembly uses CurState unscaled as an offset into off_80DCF0C and calls the handler. The table holds
+    the init routine, sub_80DCF88 and object_genericDestroy.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xbf_80DCEF4' bn6f | grep -v '// symdb:'
@@ -42,14 +39,14 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0xbf_80DCEF4
-  result: 4 predictions held on every call that met their condition (15 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 47; scn_c11_1 1 2 44; scn_w4b_bxa_dustf3 1 2 44; scn_w4p_cs2 1 2 9; scn_w4p_cs4
-    2; scn_w4p_cs5 1 22
+  result: 4 predictions held on every call that met their condition (15 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 47; scn_c11_1 1 2 44; scn_w4b_bxa_dustf3 1 2 44; scn_w4p_cs2 1 2 9; scn_w4p_cs4 2; scn_w4p_cs5
+    1 22
   predictions:
   - when: BattleObject(r5).CurState == 0
     then: calls(sprite_load) >= 1 and calls(object_createCollisionData) >= 1
@@ -88,3 +85,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

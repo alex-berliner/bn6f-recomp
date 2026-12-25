@@ -2,35 +2,34 @@ name: battle_objectPhase4DelayWait
 address: '0x080B9A96'
 kind: function
 status: confirmed
-summary: Battle-object state step that waits 30 frames in phase 4, then switches the object to action
-  8
+summary: Battle-object state step that waits 30 frames in phase 4, then switches the object to action 8
 interface: (r5 = battle object ptr, no args) -> r0 = scratch only; updates oBattleObject_CurPhase, oBattleObject_TimerAndTimer2,
   oBattleObject_Timer, oBattleObject_CurAction, oBattleObject_CurPhaseAndPhaseInitialized
 details: Reads oBattleObject_CurPhase from the object in r5. If it is 0, sets CurPhase = 4 and loads oBattleObject_TimerAndTimer2
-  with 30 (0x1E). Otherwise it decrements the 16-bit oBattleObject_Timer each frame; when it hits 0 it
-  writes CurAction = 8 and clears CurPhaseAndPhaseInitialized to 0, moving the object to its next behavior.
-  No other registers or structures are touched, and there is no return value.
+  with 30 (0x1E). Otherwise it decrements the 16-bit oBattleObject_Timer each frame; when it hits 0 it writes CurAction
+  = 8 and clears CurPhaseAndPhaseInitialized to 0, moving the object to its next behavior. No other registers or
+  structures are touched, and there is no return value.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; tst r0,r0; bne — branch on current phase (sub_80B9A96
-    prologue); strb r1(4),[r5,#oBattleObject_CurPhase]; mov r0,#0x1e; str r0,[r5,#oBattleObject_TimerAndTimer2]
-    — phase 0 arms a 30-frame wait in phase 4; ldrh/strh on oBattleObject_Timer with sub #1; bgt — per-frame
-    countdown of the armed timer; mov r0,#8; strb r0,[r5,#oBattleObject_CurAction]; strh r0(0),[r5,#oBattleObject_CurPhaseAndPhaseInitialized]
+  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; tst r0,r0; bne — branch on current phase (sub_80B9A96 prologue);
+    strb r1(4),[r5,#oBattleObject_CurPhase]; mov r0,#0x1e; str r0,[r5,#oBattleObject_TimerAndTimer2] — phase 0 arms
+    a 30-frame wait in phase 4; ldrh/strh on oBattleObject_Timer with sub #1; bgt — per-frame countdown of the armed
+    timer; mov r0,#8; strb r0,[r5,#oBattleObject_CurAction]; strh r0(0),[r5,#oBattleObject_CurPhaseAndPhaseInitialized]
     — on timer expiry the object advances to action 8 with phase reset'
   refs:
   - bn6f/asm/asm31.s:3409
   reproduce: python3 tools/asmcat.py 0x080B9A96
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectPhase4DelayWait
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r6 1 2 3 31
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -46,8 +45,7 @@ evidence:
     then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 1
 open_questions:
-- Which object/action uses this (no callers known), so the meaning of CurAction = 8 for this object is
-  unknown
+- Which object/action uses this (no callers known), so the meaning of CurAction = 8 for this object is unknown
 - Why phase 0 vs nonzero both lead through the same wait — whether other phases can reach this handler
 sources:
 - wf investigate investigate-20261019-055111
@@ -64,5 +62,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B9A96

@@ -2,23 +2,21 @@ name: object_spawnElemWithParent
 address: '0x080D01C8'
 kind: function
 status: confirmed
-summary: Spawns a type 0x5D battle object at panelX r0, panelY r1 with element r2 and damage r6, copying
-  alliance and direction flip from the object in r5, and returns it in r0. Sets the new object's header
-  flag 0x10, ExtraVars[0] to r7 and ExtraVars[1] to the parent pointer in r3.
-interface: (r0 = parent/related battle object ptr, r1 = panelX, r2 = panelY, r3 = element, stack/regs
-  r5-r7 = relatedObject ptr, damage, extraVars ptr) -> r0 = new object ptr or 0 on failure; flags set
-  via object header flag 0x10
-details: 'The routine saves its incoming arguments, calls object_spawnType3 with type 0x5D, and if the
-  spawn succeeds writes the caller''s arguments into the new battle object: PanelX, PanelY, Element, RelatedObject1Ptr,
-  DamageAndStaminaDamageCounterDisabler, and ExtraVars (whose first word is set to the new object itself,
-  and whose second word receives a saved value). It then copies AllianceAndDirectionFlip from the parent
-  object and sets bit 0x10 in the new object''s oObjectHeader_Flags before returning the object pointer.
-  On spawn failure it returns without touching anything, leaving r0 = 0.
+summary: Spawns a type 0x5D battle object at panelX r0, panelY r1 with element r2 and damage r6, copying alliance
+  and direction flip from the object in r5, and returns it in r0. Sets the new object's header flag 0x10, ExtraVars[0]
+  to r7 and ExtraVars[1] to the parent pointer in r3.
+interface: (r0 = parent/related battle object ptr, r1 = panelX, r2 = panelY, r3 = element, stack/regs r5-r7 = relatedObject
+  ptr, damage, extraVars ptr) -> r0 = new object ptr or 0 on failure; flags set via object header flag 0x10
+details: 'The routine saves its incoming arguments, calls object_spawnType3 with type 0x5D, and if the spawn succeeds
+  writes the caller''s arguments into the new battle object: PanelX, PanelY, Element, RelatedObject1Ptr, DamageAndStaminaDamageCounterDisabler,
+  and ExtraVars (whose first word is set to the new object itself, and whose second word receives a saved value).
+  It then copies AllianceAndDirectionFlip from the parent object and sets bit 0x10 in the new object''s oObjectHeader_Flags
+  before returning the object pointer. On spawn failure it returns without touching anything, leaving r0 = 0.
 
 
-  The summary before the check on recorded calls (2026-12-24): Spawns a battle object of type 0x5D with
-  given panelX/panelY/element/damage/extraVars, copying AllianceAndDirectionFlip from a parent and setting
-  ExtraVars[0] to self and ExtraVars[1] to the parent pointer.
+  The summary before the check on recorded calls (2026-12-24): Spawns a battle object of type 0x5D with given panelX/panelY/element/damage/extraVars,
+  copying AllianceAndDirectionFlip from a parent and setting ExtraVars[0] to self and ExtraVars[1] to the parent
+  pointer.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: returns 0 on failure.
@@ -29,42 +27,40 @@ evidence:
   date: '2026-10-18'
   detail: mov r0,#0x5d; bl object_spawnType3 — spawns a type-93 battle object; strb r1/r2/r3 to oBattleObject_PanelX/PanelY/Element
     — argument fields stored on the new object; str r5,[RelatedObject1Ptr]; ldrh r3,[r5,#AllianceAndDirectionFlip];
-    strh r3,[r0,...] — copies alliance/flip from the parent object; str r0,[r7] and str r3,[r0,#ExtraVars+4]
-    — wires the new object into the caller's ExtraVars structure; ldrb r2,[oObjectHeader_Flags]; orr 0x10;
-    strb — marks the new object's header flags
+    strh r3,[r0,...] — copies alliance/flip from the parent object; str r0,[r7] and str r3,[r0,#ExtraVars+4] — wires
+    the new object into the caller's ExtraVars structure; ldrb r2,[oObjectHeader_Flags]; orr 0x10; strb — marks
+    the new object's header flags
   refs:
   - bn6f/asm/asm31.s:52118
   - 0x080FF680 sub_80FF680
   - 0x08003358 object_spawnType3
   reproduce: python3 tools/asmcat.py 0x080D01C8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary is broadly right, but the proposed interface signature is wrong: the saved third word
-    (popped into r3 and stored at ExtraVars+4) is the original r0 (parent ptr), pushed ahead of the rest
-    at ''push {r3}'' / ''push {r0-r2,r5}'', so r0 is parent, r1 panelX, r2 panelY, r3 element, r5 relatedObj,
-    r6 damage, r7 extraVars — not the rearranged stack/regs the proposal gives. The proposal also miscalls
-    oObjectHeader_Flags as ''flag 0x10'' set on the spawn, but the code sets bit 0x10 after copying fields,
-    which is fine but the summary phrasing ''flags set via object header flag 0x10'' is accurate. Name
-    is okay but ''object_spawnType93Linked'' with ''Linked'' is vague; the routine doesn''t link to ExtraVars
-    but rather self-references ExtraVars[0].; run wf investigate investigate-20261018-203615; proposed
-    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    is broadly right, but the proposed interface signature is wrong: the saved third word (popped into r3 and stored
+    at ExtraVars+4) is the original r0 (parent ptr), pushed ahead of the rest at ''push {r3}'' / ''push {r0-r2,r5}'',
+    so r0 is parent, r1 panelX, r2 panelY, r3 element, r5 relatedObj, r6 damage, r7 extraVars — not the rearranged
+    stack/regs the proposal gives. The proposal also miscalls oObjectHeader_Flags as ''flag 0x10'' set on the spawn,
+    but the code sets bit 0x10 after copying fields, which is fine but the summary phrasing ''flags set via object
+    header flag 0x10'' is accurate. Name is okay but ''object_spawnType93Linked'' with ''Linked'' is vague; the
+    routine doesn''t link to ExtraVars but rather self-references ExtraVars[0].; run wf investigate investigate-20261018-203615;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_spawnElemWithParent
-  result: 9 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1 2; beastsp_r4 1; scn_n_r11_aie 1; scn_r4_boss2 1
   predictions:
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Index) == 0x5D and calls(object_spawnType3) == 1
     round: 2
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xff) and after(BattleObject(out(r0)).PanelY) ==
-      (r1 & 0xff)
+    then: after(BattleObject(out(r0)).PanelX) == (r0 & 0xff) and after(BattleObject(out(r0)).PanelY) == (r1 & 0xff)
     round: 2
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Element) == (r2 & 0xff)
@@ -93,17 +89,16 @@ coverage:
 - beastsp
 open_questions:
 - Exact meaning of object type 0x5D in-game (what effect/entity it represents)
-- Which caller sub_80FF680 invokes it and with what gameplay context (only battlesweep/beastsp routes
-  recorded)
-- Precise register/stack layout of the caller's arguments beyond r1-r3, since the push/pop pattern is
-  partially obscured in the listing
-- 'The summary is broadly right, but the proposed interface signature is wrong: the saved third word (popped
-  into r3 and stored at ExtraVars+4) is the original r0 (parent ptr), pushed ahead of the rest at ''push
-  {r3}'' / ''push {r0-r2,r5}'', so r0 is parent, r1 panelX, r2 panelY, r3 element, r5 relatedObj, r6 damage,
-  r7 extraVars — not the rearranged stack/regs the proposal gives. The proposal also miscalls oObjectHeader_Flags
-  as ''flag 0x10'' set on the spawn, but the code sets bit 0x10 after copying fields, which is fine but
-  the summary phrasing ''flags set via object header flag 0x10'' is accurate. Name is okay but ''object_spawnType93Linked''
-  with ''Linked'' is vague; the routine doesn''t link to ExtraVars but rather self-references ExtraVars[0].'
+- Which caller sub_80FF680 invokes it and with what gameplay context (only battlesweep/beastsp routes recorded)
+- Precise register/stack layout of the caller's arguments beyond r1-r3, since the push/pop pattern is partially
+  obscured in the listing
+- 'The summary is broadly right, but the proposed interface signature is wrong: the saved third word (popped into
+  r3 and stored at ExtraVars+4) is the original r0 (parent ptr), pushed ahead of the rest at ''push {r3}'' / ''push
+  {r0-r2,r5}'', so r0 is parent, r1 panelX, r2 panelY, r3 element, r5 relatedObj, r6 damage, r7 extraVars — not
+  the rearranged stack/regs the proposal gives. The proposal also miscalls oObjectHeader_Flags as ''flag 0x10''
+  set on the spawn, but the code sets bit 0x10 after copying fields, which is fine but the summary phrasing ''flags
+  set via object header flag 0x10'' is accurate. Name is okay but ''object_spawnType93Linked'' with ''Linked'' is
+  vague; the routine doesn''t link to ExtraVars but rather self-references ExtraVars[0].'
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -116,11 +111,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a battle object of type 0x5D with given panelX/panelY/element/damage/extraVars,
-    copying AllianceAndDirectionFlip from a parent and setting ExtraVars[0] to self and ExtraVars[1] to
-    the parent pointer.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a battle object of type 0x5D with given panelX/panelY/element/damage/extraVars, copying AllianceAndDirectionFlip
+    from a parent and setting ExtraVars[0] to self and ExtraVars[1] to the parent pointer.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D01C8

@@ -2,27 +2,25 @@ name: battle_slideObjectByXVelocity
 address: '0x080DCFF4'
 kind: function
 status: confirmed
-summary: Battle object step that, on first call sets CurPhase=4, plays SFX 0x1C2, and calls sub_80DD062;
-  each frame it adds XVelocity into X, recomputes panels and collision, clears collision region if off-field,
-  decrements a 16-bit Timer, and on underflow sets CurState=CUR_STATE_DESTROY.
-interface: (r0 unused, r5 = battle object pointer) -> r0 = state; updates object fields, may set CurState
-  = CUR_STATE_DESTROY
+summary: Battle object step that, on first call sets CurPhase=4, plays SFX 0x1C2, and calls sub_80DD062; each frame
+  it adds XVelocity into X, recomputes panels and collision, clears collision region if off-field, decrements a
+  16-bit Timer, and on underflow sets CurState=CUR_STATE_DESTROY.
+interface: (r0 unused, r5 = battle object pointer) -> r0 = state; updates object fields, may set CurState = CUR_STATE_DESTROY
 details: On the first call (CurPhase == 0) it sets CurPhase = 4, plays sound effect 0xC2, and calls sub_80DD062
-  (likely a one-time setup). Every frame it adds oBattleObject_XVelocity into oBattleObject_X, recomputes
-  PanelX/PanelY from the new position via object_setPanelsFromCoordinates, syncs the collision record
-  with object_updateCollisionPanels, and if object_isCurrentPanelValid reports the panel is off-field
-  it clears the collision region so the object stops colliding. It then decrements oBattleObject_Timer;
-  when the timer underflows below zero it clears the collision region again and sets CurState = CUR_STATE_DESTROY,
-  ending the object. The pattern fits a short-lived sliding/thrown projectile or obstacle that crosses
-  the field and expires.
+  (likely a one-time setup). Every frame it adds oBattleObject_XVelocity into oBattleObject_X, recomputes PanelX/PanelY
+  from the new position via object_setPanelsFromCoordinates, syncs the collision record with object_updateCollisionPanels,
+  and if object_isCurrentPanelValid reports the panel is off-field it clears the collision region so the object
+  stops colliding. It then decrements oBattleObject_Timer; when the timer underflows below zero it clears the collision
+  region again and sets CurState = CUR_STATE_DESTROY, ending the object. The pattern fits a short-lived sliding/thrown
+  projectile or obstacle that crosses the field and expires.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase] / bne: one-time init branch plays PlaySoundEffect(0xC2)
-    and sets phase 4; ldr r0,[r5,#oBattleObject_XVelocity] ... str r0,[r5,#oBattleObject_X]: position
-    advanced by velocity each frame; bl object_setPanelsFromCoordinates / object_updateCollisionPanels
-    / object_isCurrentPanelValid: keeps panel and collision data in sync with movement; ldrh r0,[r5,#oBattleObject_Timer];
-    sub r0,#1 ... bge: counts lifetime down, destroying on expiry; mov r0,#CUR_STATE_DESTROY; strb r0,[r5,#oBattleObject_CurState]:
+  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase] / bne: one-time init branch plays PlaySoundEffect(0xC2) and sets
+    phase 4; ldr r0,[r5,#oBattleObject_XVelocity] ... str r0,[r5,#oBattleObject_X]: position advanced by velocity
+    each frame; bl object_setPanelsFromCoordinates / object_updateCollisionPanels / object_isCurrentPanelValid:
+    keeps panel and collision data in sync with movement; ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1 ... bge:
+    counts lifetime down, destroying on expiry; mov r0,#CUR_STATE_DESTROY; strb r0,[r5,#oBattleObject_CurState]:
     terminates the object''s state machine'
   refs:
   - bn6f/asm/asm31.s:79995
@@ -30,25 +28,24 @@ evidence:
   - 0x0801A074 object_clearCollisionRegion
   - 0x0800CC66 object_isCurrentPanelValid
   reproduce: python3 tools/asmcat.py 0x080DCFF4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — Behavior summary is accurate: first-call sets CurPhase=4 and calls sub_80DD062, then each frame
-    adds oBattleObject_XVelocity into X (not Y or Z), recomputes panels, syncs collision, clears region
-    if off-field, decrements Timer, and on underflow sets CurState=CUR_STATE_DESTROY. However, the sound
-    ID is wrong: ''mov r0,#0xc3; add r0,#0xff'' yields 0x1C2, not 0xC2. Also only X velocity is applied,
-    so the name slightly overstates generality.; run wf investigate investigate-20261018-223614; proposed
-    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — Behavior
+    summary is accurate: first-call sets CurPhase=4 and calls sub_80DD062, then each frame adds oBattleObject_XVelocity
+    into X (not Y or Z), recomputes panels, syncs collision, clears region if off-field, decrements Timer, and on
+    underflow sets CurState=CUR_STATE_DESTROY. However, the sound ID is wrong: ''mov r0,#0xc3; add r0,#0xff'' yields
+    0x1C2, not 0xC2. Also only X velocity is applied, so the name slightly overstates generality.; run wf investigate
+    investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
+    (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_slideObjectByXVelocity
-  result: 10 predictions held on every call that met their condition (20 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 53 63; scn_c11_1 1 2 92 107; scn_w4b_bxa_dustf3 1 2 92 107; scn_w4p_cs2 1 2 69
-    84; scn_w4p_cs4 2 81 96; scn_w4p_cs5 1
+  result: 10 predictions held on every call that met their condition (20 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 53 63; scn_c11_1 1 2 92 107; scn_w4b_bxa_dustf3 1 2 92 107; scn_w4p_cs2 1 2 69 84; scn_w4p_cs4
+    2 81 96; scn_w4p_cs5 1
   predictions:
   - when: BattleObject(r5).CurPhase == 0
     then: after(BattleObject(r5).CurPhase) == 4
@@ -60,8 +57,7 @@ evidence:
     then: calls(battle_setStraightShotMotion) == (BattleObject(r5).CurPhase == 0)
     round: 2
   - when: '1'
-    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + after(BattleObject(r5).XVelocity))
-      & 0xffffffff)
+    then: after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord + after(BattleObject(r5).XVelocity)) & 0xffffffff)
     round: 2
   - when: '1'
     then: calls(object_setPanelsFromCoordinates) >= 1 and calls(object_updateCollisionPanels) >= 1
@@ -69,8 +65,7 @@ evidence:
   - when: after(BattleObject(r5).PanelX) in [0, 7]
     then: calls(object_clearCollisionRegion) >= 1
     round: 2
-  - when: after(BattleObject(r5).PanelX) in [2, 3, 4, 5] and after(BattleObject(r5).PanelY) in [1, 2,
-      3]
+  - when: after(BattleObject(r5).PanelX) in [2, 3, 4, 5] and after(BattleObject(r5).PanelY) in [1, 2, 3]
     then: calls(object_clearCollisionRegion) == 0
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
@@ -84,13 +79,11 @@ evidence:
     round: 2
 open_questions:
 - No known caller, so which object/attack uses this update step is unknown
-- sub_80DD062's purpose (likely per-object init like setting velocity/timer) would confirm the exact object
-  type
-- 'Behavior summary is accurate: first-call sets CurPhase=4 and calls sub_80DD062, then each frame adds
-  oBattleObject_XVelocity into X (not Y or Z), recomputes panels, syncs collision, clears region if off-field,
-  decrements Timer, and on underflow sets CurState=CUR_STATE_DESTROY. However, the sound ID is wrong:
-  ''mov r0,#0xc3; add r0,#0xff'' yields 0x1C2, not 0xC2. Also only X velocity is applied, so the name
-  slightly overstates generality.'
+- sub_80DD062's purpose (likely per-object init like setting velocity/timer) would confirm the exact object type
+- 'Behavior summary is accurate: first-call sets CurPhase=4 and calls sub_80DD062, then each frame adds oBattleObject_XVelocity
+  into X (not Y or Z), recomputes panels, syncs collision, clears region if off-field, decrements Timer, and on
+  underflow sets CurState=CUR_STATE_DESTROY. However, the sound ID is wrong: ''mov r0,#0xc3; add r0,#0xff'' yields
+  0x1C2, not 0xC2. Also only X velocity is applied, so the name slightly overstates generality.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -106,5 +99,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DCFF4

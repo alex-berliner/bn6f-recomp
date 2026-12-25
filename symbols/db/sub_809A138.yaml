@@ -2,40 +2,39 @@ name: sub_809A138
 address: '0x0809A138'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_bugfragTraderCountdownStep_809A138. BugFrag trader step: while flag F6 is
-  set, counts +0xC down and lowers +0x70 by 1 when the new count is a multiple of 4. When it finishes
-  with flag F5 set, it sets +0x70 to the protected BugFrag count, sets byte +4 to 0x20, spawns records,
-  clears F6 and returns 0. Otherwise it returns 1.'
-details: 'Earlier reading by a model, judged not quite right: Runs the BugFrag trader screen state machine:
-  on the first pass it loads assets and sprites, otherwise it counts down and redraws the screen
+summary: 'Proposed name: ow_bugfragTraderCountdownStep_809A138. BugFrag trader step: while flag F6 is set, counts
+  +0xC down and lowers +0x70 by 1 when the new count is a multiple of 4. When it finishes with flag F5 set, it sets
+  +0x70 to the protected BugFrag count, sets byte +4 to 0x20, spawns records, clears F6 and returns 0. Otherwise
+  it returns 1.'
+details: 'Earlier reading by a model, judged not quite right: Runs the BugFrag trader screen state machine: on the
+  first pass it loads assets and sprites, otherwise it counts down and redraws the screen
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: Once the count would go below
-  0 (the expiry condition itself); sets +0x70 to the protected BugFrag count when F5 is not set; loads
-  assets; resets records; sets up three table entries and three sprites; draws the trader screen with
-  +0x74.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: Once the count would go below 0 (the
+  expiry condition itself); sets +0x70 to the protected BugFrag count when F5 is not set; loads assets; resets records;
+  sets up three table entries and three sprites; draws the trader screen with +0x74.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm28_0.c, installed by recomp fec93fb0e; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm28_0.c
   reproduce: git log -1 --format=%h -S'Next sub_809A138(' -- cport/src/game
   result: fec93fb0e
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When event flag EVENT_F5 is set, the function sets a state byte to 0x20, loads two compressed
-    assets, resets and spawns eStruct records, positions sprites, then clears flag EVENT_F6.
+  detail: When event flag EVENT_F5 is set, the function sets a state byte to 0x20, loads two compressed assets,
+    resets and spawns eStruct records, positions sprites, then clears flag EVENT_F6.
   refs:
   - cport/src/game/asm28_0.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The other path counts down a value at offset 0xC and a counter at 0x70, reading the Protected
-    BugFrags total from gameState_getProtectedBugfrags_803D0F4 on setup. It ends by calling ow_bugfragTraderDrawScreen
-    with the slide position.
+  detail: The other path counts down a value at offset 0xC and a counter at 0x70, reading the Protected BugFrags
+    total from gameState_getProtectedBugfrags_803D0F4 on setup. It ends by calling ow_bugfragTraderDrawScreen with
+    the slide position.
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
@@ -43,41 +42,40 @@ evidence:
   detail: sub_809A138 and its callers and callees in bn6f.
   refs:
   - cport/src/game/asm28_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A138|ow_bugfragTraderRunStateStep_809A138'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A138|ow_bugfragTraderRunStateStep_809A138' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'TestEventFlagFromImmediate(EVENT_F6) then beq loc_809A1A4: with F6 clear it only calls ow_bugfragTraderDrawScreen([r5+0x74])
-    and returns 1. [r5+0xC] minus 1 is stored if not negative. svc 6 divides it by 4, and a zero remainder
-    in r1 leads to [r5+0x70] minus 1. loc_809A15C stores gameState_getProtectedBugfrags_803D0F4() to [r5+0x70]
-    and tests EVENT_F5. The F5 path writes strb 0x20 to [r5+4], calls the loaders and spawner, ClearEventFlagFromImmediate(EVENT_F6),
+    and returns 1. [r5+0xC] minus 1 is stored if not negative. svc 6 divides it by 4, and a zero remainder in r1
+    leads to [r5+0x70] minus 1. loc_809A15C stores gameState_getProtectedBugfrags_803D0F4() to [r5+0x70] and tests
+    EVENT_F5. The F5 path writes strb 0x20 to [r5+4], calls the loaders and spawner, ClearEventFlagFromImmediate(EVENT_F6),
     and returns 0.'
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After subtracting 1 from +0xC, svc 6 divides by 4 and the remainder in r1 is tested. +0x70 is
-    lowered only when the remainder is 0.
+  detail: After subtracting 1 from +0xC, svc 6 divides by 4 and the remainder in r1 is tested. +0x70 is lowered
+    only when the remainder is 0.
   refs:
   - cport/src/game/asm28_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809A138' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: On the blt path +0x70 takes the protected BugFrag count. Only with F5 set does it run the setup
-    calls, clear F6 and return 0. The other paths reach loc_809A1A4, which draws the screen and returns
-    1.
+  detail: On the blt path +0x70 takes the protected BugFrag count. Only with F5 set does it run the setup calls,
+    clear F6 and return 0. The other paths reach loc_809A1A4, which draws the screen and returns 1.
   refs:
   - cport/src/game/asm28_0.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_809A138
-  result: 8 predictions held on every call that met their condition (10 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (10 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r8 1 2 19 20 22 26 59 60 98 200
   predictions:
   - when: event_flag(0xF6) and u16(r5 + 0xc) > 0
@@ -106,8 +104,8 @@ evidence:
     round: 1
 readable_c: cport/src/game/asm28_0.c
 open_questions:
-- No caller is shown. The context does not show what event flags F5 and F6 stand for, or what the value
-  0x20 at +4 selects.
+- No caller is shown. The context does not show what event flags F5 and F6 stand for, or what the value 0x20 at
+  +4 selects.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -128,12 +126,15 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ow_bugfragTraderCountdownStep_809A138. BugFrag trader step: while flag
-    F6 is set, counts +0xC down and lowers +0x70 by 1 when the new count is a multiple of 4. Once the
-    count would go below 0, it sets +0x70 to the protected BugFrag count, and if flag F5 is also set,
-    it sets byte +4 to 0x20, loads assets, resets and spawns records, sets up three table entries and
-    three sprites, clears F6 and returns 0. All other paths draw the trader screen with +0x74 and return
-    1.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ow_bugfragTraderCountdownStep_809A138. BugFrag trader step: while flag F6 is set, counts
+    +0xC down and lowers +0x70 by 1 when the new count is a multiple of 4. Once the count would go below 0, it sets
+    +0x70 to the protected BugFrag count, and if flag F5 is also set, it sets byte +4 to 0x20, loads assets, resets
+    and spawns records, sets up three table entries and three sprites, clears F6 and returns 0. All other paths
+    draw the trader screen with +0x74 and return 1.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

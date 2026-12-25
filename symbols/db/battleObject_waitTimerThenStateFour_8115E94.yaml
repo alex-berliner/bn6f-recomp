@@ -2,66 +2,65 @@ name: battleObject_waitTimerThenStateFour_8115E94
 address: '0x08115E94'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_waitTimerThenStateFour_8115E94. Clears the object''s collision region
-  each frame, counts a 60 frame wait in the byte at +0x6B, then sets CurAnim to 5, plays sound effect
-  0x143, and sets the ExtraVars word to 4 (the next state).'
+summary: 'Proposed name: battleObject_waitTimerThenStateFour_8115E94. Clears the object''s collision region each
+  frame, counts a 60 frame wait in the byte at +0x6B, then sets CurAnim to 5, plays sound effect 0x143, and sets
+  the ExtraVars word to 4 (the next state).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function increments the byte at offset 0x6B each call and compares it to 0x3C. When the
-    count reaches 60 it resets the byte, sets CurAnim to 5, calls PlaySoundEffect with ID 0x143, and writes
-    4 to ExtraVars.
+  detail: The function increments the byte at offset 0x6B each call and compares it to 0x3C. When the count reaches
+    60 it resets the byte, sets CurAnim to 5, calls PlaySoundEffect with ID 0x143, and writes 4 to ExtraVars.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_8115E6C, which dispatches the object's sub states. The same timer pattern
-    appears in sub_8115EDC, so this is one of several timed sub states.
+  detail: It is called from sub_8115E6C, which dispatches the object's sub states. The same timer pattern appears
+    in sub_8115EDC, so this is one of several timed sub states.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115E94|battleObject_waitTimerThenStateFour_8115E94'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_clearCollisionRegion first, so the object is removed from its collision region
-    while it waits.
+  detail: It calls object_clearCollisionRegion first, so the object is removed from its collision region while it
+    waits.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: object_clearCollisionRegion is called on every entry before any timer logic, matching 'clears
-    the collision region each frame'.
+  detail: object_clearCollisionRegion is called on every entry before any timer logic, matching 'clears the collision
+    region each frame'.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115E94' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The byte at offset 0x6B is incremented and compared with 0x3C (60). Otherwise the function returns
-    with the count, matching the 60 frame wait.
+  detail: The byte at offset 0x6B is incremented and compared with 0x3C (60). Otherwise the function returns with
+    the count, matching the 60 frame wait.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: On reaching 60, the timer is reset to 0, CurAnim is set to 5, and PlaySoundEffect is called
-    with 0x143 (mov 0x44 then add 0xFF gives 0x143). This matches the sound effect part.
+  detail: On reaching 60, the timer is reset to 0, CurAnim is set to 5, and PlaySoundEffect is called with 0x143
+    (mov 0x44 then add 0xFF gives 0x143). This matches the sound effect part.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The next state is written as the 32-bit ExtraVars word set to 4. The proposal's 'state 4' matches
-    this, with state held in ExtraVars.
+  detail: The next state is written as the 32-bit ExtraVars word set to 4. The proposal's 'state 4' matches this,
+    with state held in ExtraVars.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The callees object_clearCollisionRegion and PlaySoundEffect are both confirmed, which supports
-    the described actions.
+  detail: The callees object_clearCollisionRegion and PlaySoundEffect are both confirmed, which supports the described
+    actions.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_waitTimerThenStateFour_8115E94
-  result: 5 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 120; beastsp_r4 1 2 60; beastsp_r6 120
   predictions:
   - when: '1'
@@ -105,5 +104,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8115E94

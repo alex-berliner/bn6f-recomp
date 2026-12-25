@@ -2,19 +2,17 @@ name: sprite_setPaletteUnlessFieldsEqual_81170AC
 address: '0x081170AC'
 kind: function
 status: confirmed
-summary: Sets the object's sprite palette to 0 when its halfwords at +0xC and +0xE are equal, otherwise
-  to 1.
+summary: Sets the object's sprite palette to 0 when its halfwords at +0xC and +0xE are equal, otherwise to 1.
 interface: (r5 = object) -> void; r0-r2 clobbered by the call; calls sprite_setPalette(r0)
-details: r0 = 1; if halfword [r5+0xC] == halfword [r5+0xE] then r0 = 0; sprite_setPalette(r0). Called
-  by object_refreshSpriteAnim (only when [r5+4] != 3 and [r5+5] == 0), by battle_objectUpdateWithFieldC_8116F8C
-  and by sprite_randVisibilityUpdate; in the latter two [r5+0xC]/[r5+0xE] are the same fields that choose
-  the animation, so the palette marks the state where the two differ.
+details: r0 = 1; if halfword [r5+0xC] == halfword [r5+0xE] then r0 = 0; sprite_setPalette(r0). Called by object_refreshSpriteAnim
+  (only when [r5+4] != 3 and [r5+5] == 0), by battle_objectUpdateWithFieldC_8116F8C and by sprite_randVisibilityUpdate;
+  in the latter two [r5+0xC]/[r5+0xE] are the same fields that choose the animation, so the palette marks the state
+  where the two differ.
 evidence:
 - method: assembly-reading
   date: '2026-12-05'
   detail: 'mov r0,#1; ldrh r1,[r5,#0xc]; ldrh r2,[r5,#0xe]; cmp r1,r2; bne skip; mov r0,#0; skip: bl sprite_setPalette.
-    Callers asm32.s:18782 (object_refreshSpriteAnim), 18795 (battle_objectUpdateWithFieldC_8116F8C), 18816
-    (sprite_randVisibilityUpdate).'
+    Callers asm32.s:18782 (object_refreshSpriteAnim), 18795 (battle_objectUpdateWithFieldC_8116F8C), 18816 (sprite_randVisibilityUpdate).'
   refs:
   - bn6f/asm/asm32.s:18968
   - bn6f/asm/asm32.s:18782
@@ -29,23 +27,23 @@ evidence:
   result: 081170ac 24682
 - method: runtime
   date: '2026-12-05'
-  detail: 'interventions on beastsp_r9 (first executed at game frame 78429; null deterministic): skip:
-    display_io@78430 x192, sound_io@78430 x32; return:0: display_io@78430 x1020, sound_io@78430 x170;
-    return:1: display_io@78430 x1020, sound_io@78430 x170. Screenshots: no anchor changed besides display_io
-    and sound_io timing; the screenshots are not produced. Verdict probable: No visible effect in 120
-    frames: the palette index of one sprite is below what the anchors resolve, or the sprite is off screen.'
+  detail: 'interventions on beastsp_r9 (first executed at game frame 78429; null deterministic): skip: display_io@78430
+    x192, sound_io@78430 x32; return:0: display_io@78430 x1020, sound_io@78430 x170; return:1: display_io@78430
+    x1020, sound_io@78430 x170. Screenshots: no anchor changed besides display_io and sound_io timing; the screenshots
+    are not produced. Verdict probable: No visible effect in 120 frames: the palette index of one sprite is below
+    what the anchors resolve, or the sprite is off screen.'
   refs:
   - build-wf-runs/discover-20261205-063746/intervene
   reproduce: ./wf intervene --function 0x081170AC --intervention skip --route beastsp_r9 --frames 120
   result: 'skip: display_io@78430 x192, sound_io@78430 x32'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_setPaletteUnlessFieldsEqual_81170AC
-  result: 2 predictions held on every call that met their condition (8 different calls from 3 routes or
-    scenarios); the set passes for 4 of 24 other functions
+  result: 2 predictions held on every call that met their condition (8 different calls from 3 routes or scenarios);
+    the set passes for 4 of 24 other functions
   calls: beastsp_r9 6 7; scn_lib_r11 2 279 280; story2 1 6 7
   predictions:
   - when: u16(r5 + 0xc) == u16(r5 + 0xe)
@@ -71,3 +69,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

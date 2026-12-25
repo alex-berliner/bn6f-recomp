@@ -2,17 +2,17 @@ name: effectParamRecord_8121824
 address: '0x08121824'
 kind: data
 status: probable
-summary: 'Proposed name: effectParamRecord_8121824. One set of timing and value fields for an effect,
-  stored as 32-bit words and ended by 0xFFFFFFFF, referenced from the pointer table off_812174C.'
+summary: 'Proposed name: effectParamRecord_8121824. One set of timing and value fields for an effect, stored as
+  32-bit words and ended by 0xFFFFFFFF, referenced from the pointer table off_812174C.'
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: off_812174C points to this record as the third of five entries, and the table is described as
-    holding one parameter set per entry for an effect.
+  detail: off_812174C points to this record as the third of five entries, and the table is described as holding
+    one parameter set per entry for an effect.
   refs:
   - bn6f/data/dat32.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121824|effectParamRecord_8121824' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8121824|effectParamRecord_8121824' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat32.s; referenced from off_812174C; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-09'
@@ -21,9 +21,9 @@ evidence:
   refs:
   - bn6f/data/dat32.s
   reproduce: grep -n -A8 -E '^(byte_8121824|effectParamRecord_8121824)::' bn6f/data/dat32.s
-  result: 'definition and first lines: byte_8121824:: / .byte 0x0, 0x0, 0x0, 0x0, 0x5E, 0x1, 0x0, 0x0,
-    0x4, 0x0, 0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x20, 0x0, 0x / .byte 0x8, 0x0, 0x0,
-    0x0, 0x1, 0x0, 0x0, 0x0, 0xFF, 0xFF, 0x / byte_8121850::'
+  result: 'definition and first lines: byte_8121824:: / .byte 0x0, 0x0, 0x0, 0x0, 0x5E, 0x1, 0x0, 0x0, 0x4, 0x0,
+    0x0 / .byte 0x10, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x20, 0x0, 0x / .byte 0x8, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0,
+    0x0, 0xFF, 0xFF, 0x / byte_8121850::'
 open_questions:
 - The meaning of each individual field (timing or value) is not confirmed by the context.
 sources:
@@ -37,5 +37,9 @@ changes:
   what: rename byte_8121824 -> effectParamRecord_8121824
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - byte_8121824

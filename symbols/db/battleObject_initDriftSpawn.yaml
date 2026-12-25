@@ -2,27 +2,26 @@ name: battleObject_initDriftSpawn
 address: '0x080CC5C8'
 kind: function
 status: confirmed
-summary: 'Initializes a drifting battle object: loads sprite 0x100040f, sets XVelocity in the front direction,
-  stores a value in ExtraVars+8 and the Y coordinate of its panel-row lane (row Y plus 0x1C0000) in ExtraVars+0xc.
-  It configures collision (hit effect 2, status 0x60), sets CurState to update and runs sub_80CC668.'
+summary: 'Initializes a drifting battle object: loads sprite 0x100040f, sets XVelocity in the front direction, stores
+  a value in ExtraVars+8 and the Y coordinate of its panel-row lane (row Y plus 0x1C0000) in ExtraVars+0xc. It configures
+  collision (hit effect 2, status 0x60), sets CurState to update and runs sub_80CC668.'
 interface: (r0 = object ptr (this, in r5 convention)) -> r0 = destroyed; sets XVelocity, Timer2, ExtraVars+8/+0xc,
   CurState = CUR_STATE_UPDATE
-details: 'Sets the object''s screen coords from its panel and aborts (spawn effect kind 0x14 using data
-  at r5+0x34 with +0x100000 added, then object_freeMemory) if the panel is invalid or sprite 0x100040f
-  fails to load via battleObject_initSpriteAndCollision. On success it sets oObjectHeader_Flags bit 2,
-  sets the sprite palette from oBattleObject_Param1, and writes XVelocity = object_getFrontDirection *
-  speedTable[Param1] with speedTable = {0x18000, 0x24000, 0x30000} at byte_80CC65C — Param1 thus selects
-  one of three variants. It stores abs(random % 0x500000) (unused locally) and random % 0x10000 into oBattleObject_ExtraVars+8,
-  sets oBattleObject_Timer2 = 0x8000, and stores the panel''s pixel Y (object_getCoordinatesForPanels)
-  into ExtraVars+0xc as a lane reference. It configures collision hit effect 2 and status effect 0x60,
-  refreshes collision via object_presentCollisionData, sets CurState to CUR_STATE_UPDATE, and tail-calls
-  sub_80CC668 as the next state''s handler.
+details: 'Sets the object''s screen coords from its panel and aborts (spawn effect kind 0x14 using data at r5+0x34
+  with +0x100000 added, then object_freeMemory) if the panel is invalid or sprite 0x100040f fails to load via battleObject_initSpriteAndCollision.
+  On success it sets oObjectHeader_Flags bit 2, sets the sprite palette from oBattleObject_Param1, and writes XVelocity
+  = object_getFrontDirection * speedTable[Param1] with speedTable = {0x18000, 0x24000, 0x30000} at byte_80CC65C
+  — Param1 thus selects one of three variants. It stores abs(random % 0x500000) (unused locally) and random % 0x10000
+  into oBattleObject_ExtraVars+8, sets oBattleObject_Timer2 = 0x8000, and stores the panel''s pixel Y (object_getCoordinatesForPanels)
+  into ExtraVars+0xc as a lane reference. It configures collision hit effect 2 and status effect 0x60, refreshes
+  collision via object_presentCollisionData, sets CurState to CUR_STATE_UPDATE, and tail-calls sub_80CC668 as the
+  next state''s handler.
 
 
-  The summary before the check on recorded calls (2026-12-24): Initializes a drifting battle object (drift
-  hazard/projectile): loads sprite 0x100040f, picks speed from a Param1-indexed table, sets front-direction
-  XVelocity, stores random seed in ExtraVars+8 and panel-Y lane in ExtraVars+0xc, configures collision
-  (effect 2, status 0x60), sets CurState to update and dispatches to sub_80CC668.
+  The summary before the check on recorded calls (2026-12-24): Initializes a drifting battle object (drift hazard/projectile):
+  loads sprite 0x100040f, picks speed from a Param1-indexed table, sets front-direction XVelocity, stores random
+  seed in ExtraVars+8 and panel-Y lane in ExtraVars+0xc, configures collision (effect 2, status 0x60), sets CurState
+  to update and dispatches to sub_80CC668.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: picks a speed from a Param1-indexed
@@ -32,41 +31,38 @@ details: 'Sets the object''s screen coords from its panel and aborts (spawn effe
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl battleObject_initSpriteAndCollision_8011504 with literals 0x100040f/0x4050000, failure path
-    spawns effect 0x14 and calls object_freeMemory (loc_80CC5E2); XVelocity = object_getFrontDirection
-    * word from byte_80CC65C[Param1] = {0x18000,0x24000,0x30000} (loc_80CC5FA region); sprite_setPalette(oBattleObject_Param1)
-    and ExtraVars+0xc = object_getCoordinatesForPanels(PanelX, PanelY).y tie motion to the object's lane;
-    random via svc 6 twice, second result stored to ExtraVars+8; Timer2 = 0x8000; collision effects 2/0x60
-    then object_presentCollisionData; CurState = CUR_STATE_UPDATE then tail-call sub_80CC668, matching
-    a state-init -> state-update pattern
+  detail: bl battleObject_initSpriteAndCollision_8011504 with literals 0x100040f/0x4050000, failure path spawns
+    effect 0x14 and calls object_freeMemory (loc_80CC5E2); XVelocity = object_getFrontDirection * word from byte_80CC65C[Param1]
+    = {0x18000,0x24000,0x30000} (loc_80CC5FA region); sprite_setPalette(oBattleObject_Param1) and ExtraVars+0xc
+    = object_getCoordinatesForPanels(PanelX, PanelY).y tie motion to the object's lane; random via svc 6 twice,
+    second result stored to ExtraVars+8; Timer2 = 0x8000; collision effects 2/0x60 then object_presentCollisionData;
+    CurState = CUR_STATE_UPDATE then tail-call sub_80CC668, matching a state-init -> state-update pattern
   refs:
   - bn6f/asm/asm31.s:44360
   - 0x08011504 battleObject_initSpriteAndCollision_8011504
   - 0x08003458 object_freeMemory
   - 0x0800E276 object_getCoordinatesForPanels
   reproduce: python3 tools/asmcat.py 0x080CC5C8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The drift direction is set by object_getFrontDirection (alliance-based), so ''DriftEnemy'' suggests
-    a generic wandering enemy but this is specifically a front-aligned (player or enemy side) drifting
-    object spawned from a template (object ptr via r5). The code matches the summary''s mechanics: Param1
-    selects speed from byte_80CC65C, sprite 0x100040f is loaded, fallback spawns effect 0x14 and frees.
-    However the proposal''s ''abs(random % 0x500000) (unused locally)'' is wrong — svc 6 is the random
-    intrinsic returning r0, and the result is stored into ExtraVars+8, not derived from the prior random
-    call; the +0x500000 constant only seeds/limits the first svc 6 call and that value is never stored.
-    Also ExtraVars+0xc stores the panel''s Y coordinate, used as a lane reference for later drift, consistent
-    with summary.; run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised
-    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The drift
+    direction is set by object_getFrontDirection (alliance-based), so ''DriftEnemy'' suggests a generic wandering
+    enemy but this is specifically a front-aligned (player or enemy side) drifting object spawned from a template
+    (object ptr via r5). The code matches the summary''s mechanics: Param1 selects speed from byte_80CC65C, sprite
+    0x100040f is loaded, fallback spawns effect 0x14 and frees. However the proposal''s ''abs(random % 0x500000)
+    (unused locally)'' is wrong — svc 6 is the random intrinsic returning r0, and the result is stored into ExtraVars+8,
+    not derived from the prior random call; the +0x500000 constant only seeds/limits the first svc 6 call and that
+    value is never stored. Also ExtraVars+0xc stores the panel''s Y coordinate, used as a lane reference for later
+    drift, consistent with summary.; run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initDriftSpawn
-  result: 9 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_dc_5 1; scn_st2_r11_ed 1; scn_st2_r11_gn 1; scn_st2_r11_sw 1; scn_st_r11_ed 1; scn_st_r11_gs
-    1
+  result: 9 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_dc_5 1; scn_st2_r11_ed 1; scn_st2_r11_gn 1; scn_st2_r11_sw 1; scn_st_r11_ed 1; scn_st_r11_gs 1
   predictions:
   - when: '1'
     then: calls(sprite_load) == 1
@@ -79,8 +75,7 @@ evidence:
     then: changed(BattleObject(r5).ExtraWord68)
     round: 2
   - when: '1'
-    then: signed(after(BattleObject(r5).ExtraWord6c), 32) == (BattleObject(r5).PanelY - 2) * 0x180000
-      + 0x1C0000
+    then: signed(after(BattleObject(r5).ExtraWord6c), 32) == (BattleObject(r5).PanelY - 2) * 0x180000 + 0x1C0000
     round: 2
   - when: '1'
     then: after(CollisionData(after(BattleObject(r5).CollisionDataPtr)).HitEffect) == 2
@@ -95,21 +90,21 @@ evidence:
     then: calls(sub_80CC668) == 1
     round: 2
   - when: '1'
-    then: arg(sprite_load, 0) == 0x100040F or arg(sprite_load, 1) == 0x100040F or (arg(sprite_load, 1)
-      == 4 and arg(sprite_load, 2) == 0x0F)
+    then: arg(sprite_load, 0) == 0x100040F or arg(sprite_load, 1) == 0x100040F or (arg(sprite_load, 1) == 4 and
+      arg(sprite_load, 2) == 0x0F)
     round: 2
 open_questions:
 - Which enemy/attack this is (sprite id 0x100040f) — needs caller or sprite-resource table context
 - What sub_80CC668 does with ExtraVars+8/+0xc and Timer2 during the update state
 - Meaning of the effect arguments at r5+0x34 and why the first random roll is discarded
-- 'The drift direction is set by object_getFrontDirection (alliance-based), so ''DriftEnemy'' suggests
-  a generic wandering enemy but this is specifically a front-aligned (player or enemy side) drifting object
-  spawned from a template (object ptr via r5). The code matches the summary''s mechanics: Param1 selects
-  speed from byte_80CC65C, sprite 0x100040f is loaded, fallback spawns effect 0x14 and frees. However
-  the proposal''s ''abs(random % 0x500000) (unused locally)'' is wrong — svc 6 is the random intrinsic
-  returning r0, and the result is stored into ExtraVars+8, not derived from the prior random call; the
-  +0x500000 constant only seeds/limits the first svc 6 call and that value is never stored. Also ExtraVars+0xc
-  stores the panel''s Y coordinate, used as a lane reference for later drift, consistent with summary.'
+- 'The drift direction is set by object_getFrontDirection (alliance-based), so ''DriftEnemy'' suggests a generic
+  wandering enemy but this is specifically a front-aligned (player or enemy side) drifting object spawned from a
+  template (object ptr via r5). The code matches the summary''s mechanics: Param1 selects speed from byte_80CC65C,
+  sprite 0x100040f is loaded, fallback spawns effect 0x14 and frees. However the proposal''s ''abs(random % 0x500000)
+  (unused locally)'' is wrong — svc 6 is the random intrinsic returning r0, and the result is stored into ExtraVars+8,
+  not derived from the prior random call; the +0x500000 constant only seeds/limits the first svc 6 call and that
+  value is never stored. Also ExtraVars+0xc stores the panel''s Y coordinate, used as a lane reference for later
+  drift, consistent with summary.'
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -122,12 +117,15 @@ changes:
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a drifting battle object (drift hazard/projectile): loads sprite 0x100040f,
-    picks speed from a Param1-indexed table, sets front-direction XVelocity, stores random seed in ExtraVars+8
-    and panel-Y lane in ExtraVars+0xc, configures collision (effect 2, status 0x60), sets CurState to
-    update and dispatches to sub_80CC668.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a drifting battle object (drift hazard/projectile): loads sprite 0x100040f, picks speed from
+    a Param1-indexed table, sets front-direction XVelocity, stores random seed in ExtraVars+8 and panel-Y lane in
+    ExtraVars+0xc, configures collision (effect 2, status 0x60), sets CurState to update and dispatches to sub_80CC668.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CC5C8

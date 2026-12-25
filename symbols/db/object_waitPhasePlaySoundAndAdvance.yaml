@@ -2,39 +2,38 @@ name: object_waitPhasePlaySoundAndAdvance
 address: '0x080BE144'
 kind: function
 status: confirmed
-summary: 'Battle-object phase handler: plays SFX 0x94 and runs animation 1 for 60 frames, then advances
-  the object to its next action.'
+summary: 'Battle-object phase handler: plays SFX 0x94 and runs animation 1 for 60 frames, then advances the object
+  to its next action.'
 interface: (r5 = battle object ptr) -> mutates oBattleObject_Timer, oBattleObject_CurAnim, oBattleObject_PhaseInitialized;
-  on timer expiry advances oBattleObject_CurAction by 4 and clears CurPhaseAndPhaseInitialized; no return
-  value
-details: On first entry (oBattleObject_PhaseInitialized == 0) it plays sound effect 0x94 via PlaySoundEffect,
-  stores 0x3C (60 frames) into oBattleObject_Timer, sets oBattleObject_CurAnim to 1, and writes 4 to oBattleObject_PhaseInitialized
-  to mark the phase as started. On subsequent calls it decrements oBattleObject_Timer and returns while
-  it is still positive. When the timer reaches zero it adds 4 to oBattleObject_CurAction and clears oBattleObject_CurPhaseAndPhaseInitialized
-  (both phase and initialized byte), handing control back to the object's action state machine. It is
-  a self-contained 'delay then move to next action' step; the +4 action stride suggests actions are 4-byte/4-step
-  records in the object's script.
+  on timer expiry advances oBattleObject_CurAction by 4 and clears CurPhaseAndPhaseInitialized; no return value
+details: On first entry (oBattleObject_PhaseInitialized == 0) it plays sound effect 0x94 via PlaySoundEffect, stores
+  0x3C (60 frames) into oBattleObject_Timer, sets oBattleObject_CurAnim to 1, and writes 4 to oBattleObject_PhaseInitialized
+  to mark the phase as started. On subsequent calls it decrements oBattleObject_Timer and returns while it is still
+  positive. When the timer reaches zero it adds 4 to oBattleObject_CurAction and clears oBattleObject_CurPhaseAndPhaseInitialized
+  (both phase and initialized byte), handing control back to the object's action state machine. It is a self-contained
+  'delay then move to next action' step; the +4 action stride suggests actions are 4-byte/4-step records in the
+  object's script.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'first-entry branch stores SFX 0x94, timer 0x3C, CurAnim 1, PhaseInitialized 4 (sub_80BE144
-    start); wait loop decrements oBattleObject_Timer and returns while bgt (loc_80BE160); on expiry: CurAction
-    += 4 and CurPhaseAndPhaseInitialized = 0 before pop {pc} (loc_80BE160..locret_80BE172); callees: only
-    PlaySoundEffect (0x080005CC), confirming the one-shot SFX at phase start'
+  detail: 'first-entry branch stores SFX 0x94, timer 0x3C, CurAnim 1, PhaseInitialized 4 (sub_80BE144 start); wait
+    loop decrements oBattleObject_Timer and returns while bgt (loc_80BE160); on expiry: CurAction += 4 and CurPhaseAndPhaseInitialized
+    = 0 before pop {pc} (loc_80BE160..locret_80BE172); callees: only PlaySoundEffect (0x080005CC), confirming the
+    one-shot SFX at phase start'
   refs:
   - bn6f/asm/asm31.s:13220
   - 0x080005CC PlaySoundEffect
   reproduce: python3 tools/asmcat.py 0x080BE144
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_waitPhasePlaySoundAndAdvance
-  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_co_r11_own 1 2 3 61; scn_w4b_r9_c111 1 2 3 61
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -73,5 +72,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BE144

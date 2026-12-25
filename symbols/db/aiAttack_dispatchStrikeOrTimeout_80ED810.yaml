@@ -2,27 +2,26 @@ name: aiAttack_dispatchStrikeOrTimeout_80ED810
 address: '0x080ED810'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchStrikeOrTimeout_80ED810. Jump-table dispatcher. It reads the
-  HitElement byte, uses it as an offset into a two-entry table, and calls either ai_attackStrikeFrontPanel
-  (offset 0) or ai_attackTimeoutExit (offset 4).'
+summary: 'Proposed name: aiAttack_dispatchStrikeOrTimeout_80ED810. Jump-table dispatcher. It reads the HitElement
+  byte, uses it as an offset into a two-entry table, and calls either ai_attackStrikeFrontPanel (offset 0) or ai_attackTimeoutExit
+  (offset 4).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads HitElement from the attack vars and uses it to index a two-entry word table. Entry
-    0 points to ai_attackStrikeFrontPanel and entry 1 points to ai_attackTimeoutExit, then it calls the
-    selected handler through lr.
+  detail: It reads HitElement from the attack vars and uses it to index a two-entry word table. Entry 0 points to
+    ai_attackStrikeFrontPanel and entry 1 points to ai_attackTimeoutExit, then it calls the selected handler through
+    lr.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed referrer is nullsub_105, an empty stub in the same jumptable region, so the
-    caller side gives little evidence about its role.
+  detail: Its only listed referrer is nullsub_105, an empty stub in the same jumptable region, so the caller side
+    gives little evidence about its role.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED810|aiAttack_dispatchStrikeOrTimeout_80ED810'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads the table address, reads ldrb r0 from oAIAttackVars_HitElement, loads the
-    handler word at [table + r0], and calls it with mov lr, pc and bx r1. This is a jump-table dispatch
-    on the hit element.
+  detail: The assembly loads the table address, reads ldrb r0 from oAIAttackVars_HitElement, loads the handler word
+    at [table + r0], and calls it with mov lr, pc and bx r1. This is a jump-table dispatch on the hit element.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ED810' bn6f | grep -v '// symdb:'
@@ -35,19 +34,19 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C comment says the handler receives the step offset in r0. The assembly matches that, since
-    r0 holds the HitElement byte. The comment also says r1 holds the handler's own address, but the assembly
-    leaves the handler address in r1. This does not change the meaning of the dispatcher.
+  detail: The C comment says the handler receives the step offset in r0. The assembly matches that, since r0 holds
+    the HitElement byte. The comment also says r1 holds the handler's own address, but the assembly leaves the handler
+    address in r1. This does not change the meaning of the dispatcher.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchStrikeOrTimeout_80ED810
-  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_6 1 2 3 4
   predictions:
   - when: '1'
@@ -57,8 +56,8 @@ evidence:
     then: calls(ai_attackTimeoutExit) == (AIAttackVars(r7).HitElement == 4)
     round: 1
 open_questions:
-- The only referrer is an empty stub, so it is unclear which attack state actually calls this dispatcher
-  during normal play.
+- The only referrer is an empty stub, so it is unclear which attack state actually calls this dispatcher during
+  normal play.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -83,5 +82,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80ED810

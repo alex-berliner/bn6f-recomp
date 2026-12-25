@@ -2,40 +2,39 @@ name: ow_pickNonRepeatingRandomChoice_8084180
 address: '0x08084180'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_pickNonRepeatingRandomChoice_8084180. Picks a random choice byte (0 to 3)
-  at +5 of the given state that differs from the previous choice returned by sub_80841B0, and sets it
-  to 1 when event flag 0x4DF is set.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: avoids the previous
-  choice by stepping it forward with wrap at 3.
+summary: 'Proposed name: ow_pickNonRepeatingRandomChoice_8084180. Picks a random choice byte (0 to 3) at +5 of the
+  given state that differs from the previous choice returned by sub_80841B0, and sets it to 1 when event flag 0x4DF
+  is set.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: avoids the previous choice by
+  stepping it forward with wrap at 3.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat21.c
   reproduce: git log -1 --format=%h -S'Next sub_8084180(' -- cport/src/game
   result: '69866550'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the current value through sub_80841B0, requests a value from reqBBS_81409D0
-    with argument 4, and if the new value equals the old one it steps to the next value, wrapping from
-    3 to 0. The result is stored at state+5.
+  detail: The function reads the current value through sub_80841B0, requests a value from reqBBS_81409D0 with argument
+    4, and if the new value equals the old one it steps to the next value, wrapping from 3 to 0. The result is stored
+    at state+5.
   refs:
   - cport/src/game/dat21.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When event flag 0x4DF is set, the stored byte is overwritten with 1, so that flag fixes the
-    choice.
+  detail: When event flag 0x4DF is set, the stored byte is overwritten with 1, so that flag fixes the choice.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is loc_8083E18, which is a local branch target and does not show the
-    game purpose. The callee reqBBS_81409D0 is described as a random number helper, which conflicts with
-    the BBS name used in the C wrapper.
+  detail: The only listed caller is loc_8083E18, which is a local branch target and does not show the game purpose.
+    The callee reqBBS_81409D0 is described as a random number helper, which conflicts with the BBS name used in
+    the C wrapper.
   refs:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084180|ow_pickNonRepeatingRandomChoice_8084180'
@@ -43,44 +42,42 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story6 (first executed at game frame 9984; null deterministic): return:0:
-    display_io@9986 x1068, sound_io@9986 x178; return:1: display_io@9986 x1068, sound_io@9986 x178; skip:
-    display_io@9986 x624, sound_io@9986 x104. Screenshots: no screenshots Verdict hypothesis: Only display_io
-    and sound_io register anchors differ and no picture is listed, so the proposed random-choice meaning
-    is not supported.'
+  detail: 'interventions on story6 (first executed at game frame 9984; null deterministic): return:0: display_io@9986
+    x1068, sound_io@9986 x178; return:1: display_io@9986 x1068, sound_io@9986 x178; skip: display_io@9986 x624,
+    sound_io@9986 x104. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register anchors
+    differ and no picture is listed, so the proposed random-choice meaning is not supported.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_8084180 --intervention return:0 --route story6 --frames 120
   result: 'return:0: display_io@9986 x1068, sound_io@9986 x178'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The assembly calls sub_80841B0 for the previous value, calls reqBBS_81409D0 with r0 = 4, and
-    if the new value equals the previous one it adds 1, or sets 0 when the value was 3. The result is
-    stored at [r5, #5].'
+  detail: 'The assembly calls sub_80841B0 for the previous value, calls reqBBS_81409D0 with r0 = 4, and if the new
+    value equals the previous one it adds 1, or sets 0 when the value was 3. The result is stored at [r5, #5].'
   refs:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8084180' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: reqBBS_81409D0 is confirmed as a random number in 0 to n-1, so the 0 to 3 range and the wrap
-    at 3 match the stated meaning.
+  detail: reqBBS_81409D0 is confirmed as a random number in 0 to n-1, so the 0 to 3 range and the wrap at 3 match
+    the stated meaning.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: After the store, TestEventFlagFromImmediate is called on 0x4DF. When the flag is set (Z clear),
-    the byte at +5 is overwritten with 1, which matches the flag rule.
+  detail: After the store, TestEventFlagFromImmediate is called on 0x4DF. When the flag is set (Z clear), the byte
+    at +5 is overwritten with 1, which matches the flag rule.
   refs:
   - cport/src/game/dat21.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_pickNonRepeatingRandomChoice_8084180
-  result: 4 predictions held on every call that met their condition (16 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (16 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 6 9 15; beastsp_r2b 1 2 3 4; story5 1 2 4; story6 1 2 8
   predictions:
   - when: '1'
@@ -97,8 +94,8 @@ evidence:
     round: 1
 readable_c: cport/src/game/dat21.c
 open_questions:
-- The callee reqBBS_81409D0 is described as a random helper, so the BBS in the C names may be wrong. It
-  is unclear what the choice byte means for the map object.
+- The callee reqBBS_81409D0 is described as a random helper, so the BBS in the C names may be wrong. It is unclear
+  what the choice byte means for the map object.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 - tools/runtime_judge.py (intervene-pilot-20261215-152022; judged by Claude Haiku from the screenshots)
@@ -120,11 +117,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ow_pickNonRepeatingRandomChoice_8084180. Picks a random choice byte (0
-    to 3) at +5 of the given state, avoiding the previous choice from sub_80841B0 by stepping it forward
-    with wrap at 3, and sets it to 1 when event flag 0x4DF is set.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ow_pickNonRepeatingRandomChoice_8084180. Picks a random choice byte (0 to 3) at +5 of the
+    given state, avoiding the previous choice from sub_80841B0 by stepping it forward with wrap at 3, and sets it
+    to 1 when event flag 0x4DF is set.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8084180

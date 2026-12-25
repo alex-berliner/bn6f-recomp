@@ -2,45 +2,43 @@ name: object_waitForExtrasClearThenClearPtrAndDestroy
 address: '0x080BEA10'
 kind: function
 status: confirmed
-summary: Battle-object phase handler that waits until oBattleObject_ExtraVars+0xc and +0x10 are both zero,
-  sets oBattleObject_Timer to 30, then on expiry stores 0 to the byte pointed to by ExtraVars+0 (if nonzero)
-  and writes CUR_STATE_DESTROY.
+summary: Battle-object phase handler that waits until oBattleObject_ExtraVars+0xc and +0x10 are both zero, sets
+  oBattleObject_Timer to 30, then on expiry stores 0 to the byte pointed to by ExtraVars+0 (if nonzero) and writes
+  CUR_STATE_DESTROY.
 interface: (r5 = battle object) -> r0 = next state (CUR_STATE_DESTROY written to oBattleObject_CurStateActionPhaseAndPhaseInitialized);
   no return value used
-details: Reads oBattleObject_PhaseInitialized; if not yet set, checks ExtraVars+0xc OR ExtraVars+0x10
-  and returns without initializing while either is nonzero (i.e. waits until both are clear). Once both
-  are zero it sets oBattleObject_Timer to 0x1e (30 frames) and sets PhaseInitialized to 4. Each subsequent
-  call decrements the timer and returns while it is positive. On expiry, if ExtraVars+0 holds a nonzero
-  pointer, it stores 0 to the byte at that pointer, then writes CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized
-  so the object is destroyed. The trailing word table (off_80BEA40..4C) points to data used by neighboring
-  handlers, not by this one.
+details: Reads oBattleObject_PhaseInitialized; if not yet set, checks ExtraVars+0xc OR ExtraVars+0x10 and returns
+  without initializing while either is nonzero (i.e. waits until both are clear). Once both are zero it sets oBattleObject_Timer
+  to 0x1e (30 frames) and sets PhaseInitialized to 4. Each subsequent call decrements the timer and returns while
+  it is positive. On expiry, if ExtraVars+0 holds a nonzero pointer, it stores 0 to the byte at that pointer, then
+  writes CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized so the object is destroyed.
+  The trailing word table (off_80BEA40..4C) points to data used by neighboring handlers, not by this one.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'sub_80BEA10+0x06: orr of ExtraVars+0xc and +0x10 gates initialization (bne return); sub_80BEA10+0x0e:
-    mov r0,#0x1e; strh [oBattleObject_Timer] sets the 30-frame delay; sub_80BEA10+0x1e: strb r1(0),[r0]
-    where r0=[ExtraVars] clears the target byte; sub_80BEA10+0x24: mov r0,#CUR_STATE_DESTROY; str [oBattleObject_CurStateActionPhaseAndPhaseInitialized]
+    mov r0,#0x1e; strh [oBattleObject_Timer] sets the 30-frame delay; sub_80BEA10+0x1e: strb r1(0),[r0] where r0=[ExtraVars]
+    clears the target byte; sub_80BEA10+0x24: mov r0,#CUR_STATE_DESTROY; str [oBattleObject_CurStateActionPhaseAndPhaseInitialized]
     destroys the object; no callers known; role inferred purely from object-state handler field layout'
   refs:
   - bn6f/asm/asm31.s:14687
   reproduce: python3 tools/asmcat.py 0x080BEA10
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The assembly matches the proposal''s behavior: it waits on ExtraVars+0xc/0x10 (ldr/orr/bne), then
-    loads 0x1e into oBattleObject_Timer, decrements, and on expiry if ExtraVars+0 is nonnull writes 0
-    there and CUR_STATE_DESTROY. However PhaseInitialized is set to 4, not used as a flag value, and oBattleObject_Timer
-    is a halfword (strh), which the summary does not note. The word table off_80BEA40..4C is data after
-    the function, not used by it. Minor naming nit: the ''clearByte'' is incidental — primary role is
-    the destroy-after-delay; better name reflects the gate+destroy phase.; run wf investigate investigate-20261019-094015;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The assembly
+    matches the proposal''s behavior: it waits on ExtraVars+0xc/0x10 (ldr/orr/bne), then loads 0x1e into oBattleObject_Timer,
+    decrements, and on expiry if ExtraVars+0 is nonnull writes 0 there and CUR_STATE_DESTROY. However PhaseInitialized
+    is set to 4, not used as a flag value, and oBattleObject_Timer is a halfword (strh), which the summary does
+    not note. The word table off_80BEA40..4C is data after the function, not used by it. Minor naming nit: the ''clearByte''
+    is incidental — primary role is the destroy-after-delay; better name reflects the gate+destroy phase.; run wf
+    investigate investigate-20261019-094015; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by
+    glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_waitForExtrasClearThenClearPtrAndDestroy
-  result: 4 predictions held on every call that met their condition (10 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (10 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_1 1 190 192; scn_c12_1 191 219; scn_w4b_r9_c121 1 190 191 192 219
   predictions:
   - when: BattleObject(r5).ExtraWord6c != 0 or BattleObject(r5).ExtraWord70 != 0
@@ -59,15 +57,14 @@ evidence:
     then: after(u32(r5 + 8)) == 8
     round: 1
 open_questions:
-- Which objects use this handler and what the cleared byte is a flag for (no callers or cross-references
-  known)
+- Which objects use this handler and what the cleared byte is a flag for (no callers or cross-references known)
 - What ExtraVars+0xc/+0x10 point to and why initialization must wait for them to become zero
-- 'The assembly matches the proposal''s behavior: it waits on ExtraVars+0xc/0x10 (ldr/orr/bne), then loads
-  0x1e into oBattleObject_Timer, decrements, and on expiry if ExtraVars+0 is nonnull writes 0 there and
-  CUR_STATE_DESTROY. However PhaseInitialized is set to 4, not used as a flag value, and oBattleObject_Timer
-  is a halfword (strh), which the summary does not note. The word table off_80BEA40..4C is data after
-  the function, not used by it. Minor naming nit: the ''clearByte'' is incidental — primary role is the
-  destroy-after-delay; better name reflects the gate+destroy phase.'
+- 'The assembly matches the proposal''s behavior: it waits on ExtraVars+0xc/0x10 (ldr/orr/bne), then loads 0x1e
+  into oBattleObject_Timer, decrements, and on expiry if ExtraVars+0 is nonnull writes 0 there and CUR_STATE_DESTROY.
+  However PhaseInitialized is set to 4, not used as a flag value, and oBattleObject_Timer is a halfword (strh),
+  which the summary does not note. The word table off_80BEA40..4C is data after the function, not used by it. Minor
+  naming nit: the ''clearByte'' is incidental — primary role is the destroy-after-delay; better name reflects the
+  gate+destroy phase.'
 sources:
 - wf investigate investigate-20261019-094015
 changes:
@@ -83,5 +80,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BEA10

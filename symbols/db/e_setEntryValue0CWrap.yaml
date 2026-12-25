@@ -2,28 +2,26 @@ name: e_setEntryValue0CWrap
 address: '0x081302F4'
 kind: function
 status: confirmed
-summary: 'Thin wrapper around e_setEntryValue0C: masks the value to its low 15 bits, writes it to field
-  0xC of the given entry, and returns the masked value.'
+summary: 'Thin wrapper around e_setEntryValue0C: masks the value to its low 15 bits, writes it to field 0xC of the
+  given entry, and returns the masked value.'
 interface: (r0 = value, r1 = entry index/handle) -> r0 = r0 & 0x1FFFF; flags clobbered by call
-details: 'r0 is masked to its low 17 bits via lsl/lsr #0x11 and saved in r4; then e_setEntryValue0C is
-  called with the masked value and r1 untouched, which stores the 16-bit value into field 0xC of an in-use
-  entry of the 0x58-byte struct array at 2008450 and clears that entry''s byte 0x9. The masked value is
-  returned in r0. The 17-bit mask is odd since the callee only writes 16 bits, so bit 16 is effectively
-  discarded; it may exist to normalize a sign/flag bit used by the callers. Nothing else is touched and
-  no branches are taken.
+details: 'r0 is masked to its low 17 bits via lsl/lsr #0x11 and saved in r4; then e_setEntryValue0C is called with
+  the masked value and r1 untouched, which stores the 16-bit value into field 0xC of an in-use entry of the 0x58-byte
+  struct array at 2008450 and clears that entry''s byte 0x9. The masked value is returned in r0. The 17-bit mask
+  is odd since the callee only writes 16 bits, so bit 16 is effectively discarded; it may exist to normalize a sign/flag
+  bit used by the callers. Nothing else is touched and no branches are taken.
 
 
-  The summary before the check on recorded calls (2026-12-24): Thin wrapper around e_setEntryValue0C:
-  masks the value to 17 bits, writes it to entry field 0xC, and returns the masked value.
+  The summary before the check on recorded calls (2026-12-24): Thin wrapper around e_setEntryValue0C: masks the
+  value to 17 bits, writes it to entry field 0xC, and returns the masked value.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'lsl r0,#0x11 / lsr r0,#0x11 masks the argument to 17 bits before anything else; bl e_setEntryValue0C
-    receives (masked r0, r1) unchanged; mov r4,r0 / mov r0,r4 returns the masked input, matching ''value
-    written'' semantics; callees known summary: e_setEntryValue0C writes field 0xC of a 2008450 entry
-    and clears byte 0x9'
+    receives (masked r0, r1) unchanged; mov r4,r0 / mov r0,r4 returns the masked input, matching ''value written''
+    semantics; callees known summary: e_setEntryValue0C writes field 0xC of a 2008450 entry and clears byte 0x9'
   refs:
   - bn6f/asm/asm36.s:386
   - 0x0812F628 sub_812F628
@@ -31,18 +29,18 @@ evidence:
   - 0x08130020 sub_8130020
   - 0x0811AD04 e_setEntryValue0C
   reproduce: python3 tools/asmcat.py 0x081302F4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check e_setEntryValue0CWrap
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_folder.a 0 1 2; link_folder.b 3
   predictions:
   - when: '1'
@@ -69,10 +67,14 @@ changes:
   where: bn6f f3b509a5
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Thin wrapper around e_setEntryValue0C: masks the value to 17 bits, writes it to entry
-    field 0xC, and returns the masked value.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Thin wrapper around e_setEntryValue0C: masks the value to 17 bits, writes it to entry field 0xC, and returns
+    the masked value.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_81302F4

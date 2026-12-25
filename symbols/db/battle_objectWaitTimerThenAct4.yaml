@@ -2,48 +2,48 @@ name: battle_objectWaitTimerThenAct4
 address: '0x080D6874'
 kind: function
 status: confirmed
-summary: Battle object state handler that decrements oBattleObject_Timer each frame, returning while it
-  is >= 0, then sets CurAction=4 once it expires.
+summary: Battle object state handler that decrements oBattleObject_Timer each frame, returning while it is >= 0,
+  then sets CurAction=4 once it expires.
 interface: (r5 = battle object) -> r0 = clobbered; flags from the timer subtract
 details: 'Runs per-frame for a battle object whose pointer is in r5. It decrements the 16-bit oBattleObject_Timer
-  field and, using the flags from the subtraction, returns each frame while the timer is still non-negative.
-  Once the timer counts past zero (bge fails), it writes oBattleObject_CurAnim = 1, oBattleObject_CurAction
-  = 4, and clears oBattleObject_CurPhaseAndPhaseInitialized to 0, restarting the object''s state machine
-  at action 4 with its animation reset. It touches only the object''s Timer, CurAnim, CurAction and phase
-  fields and preserves no result; it is a leaf state-handler function.
+  field and, using the flags from the subtraction, returns each frame while the timer is still non-negative. Once
+  the timer counts past zero (bge fails), it writes oBattleObject_CurAnim = 1, oBattleObject_CurAction = 4, and
+  clears oBattleObject_CurPhaseAndPhaseInitialized to 0, restarting the object''s state machine at action 4 with
+  its animation reset. It touches only the object''s Timer, CurAnim, CurAction and phase fields and preserves no
+  result; it is a leaf state-handler function.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: sets CurAnim=1 (CurAnim never
-  changed in any recorded call); clears the phase field (CurPhase never changed).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: sets CurAnim=1 (CurAnim never changed
+  in any recorded call); clears the phase field (CurPhase never changed).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrh/strh on oBattleObject_Timer with sub #1 and bge shows a frame-countdown wait loop; after
-    expiry, strb #1 to oBattleObject_CurAnim and strb #4 to oBattleObject_CurAction select the next state;
-    strh #0 to oBattleObject_CurPhaseAndPhaseInitialized resets the phase marker when the wait ends; no
-    other memory or registers touched and pop {pc} return confirms a per-object tick handler'
+  detail: 'ldrh/strh on oBattleObject_Timer with sub #1 and bge shows a frame-countdown wait loop; after expiry,
+    strb #1 to oBattleObject_CurAnim and strb #4 to oBattleObject_CurAction select the next state; strh #0 to oBattleObject_CurPhaseAndPhaseInitialized
+    resets the phase marker when the wait ends; no other memory or registers touched and pop {pc} return confirms
+    a per-object tick handler'
   refs:
   - bn6f/asm/asm31.s:67411
   reproduce: python3 tools/asmcat.py 0x080D6874
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the described behavior: it decrements oBattleObject_Timer, returns while non-negative,
-    then on expiry sets CurAnim=1, CurAction=4, and clears CurPhaseAndPhaseInitialized. However, the proposal''s
-    interface states ''r0 = clobbered; flags from the timer subtract'', which is misleading — r0 is set
-    to 1, 4, 0 in the post-timer block but is not used as a return value (pop {pc} is a tail return).
-    Also ''returns each frame while the timer is still non-negative'' is wrong: it returns while timer
-    >= 0, meaning it continues running even when timer equals 0; it only switches action when timer goes
-    negative (bge fails).; run wf investigate investigate-20261019-052112; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the described behavior: it decrements oBattleObject_Timer, returns while non-negative, then on expiry
+    sets CurAnim=1, CurAction=4, and clears CurPhaseAndPhaseInitialized. However, the proposal''s interface states
+    ''r0 = clobbered; flags from the timer subtract'', which is misleading — r0 is set to 1, 4, 0 in the post-timer
+    block but is not used as a return value (pop {pc} is a tail return). Also ''returns each frame while the timer
+    is still non-negative'' is wrong: it returns while timer >= 0, meaning it continues running even when timer
+    equals 0; it only switches action when timer goes negative (bge fails).; run wf investigate investigate-20261019-052112;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectWaitTimerThenAct4
-  result: 8 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2 94 106
   predictions:
   - when: '1'
@@ -73,13 +73,12 @@ evidence:
 open_questions:
 - which objects use this handler and what CurAction 4 means in their state machines
 - what sets oBattleObject_Timer before this state is entered (its duration source)
-- 'The code matches the described behavior: it decrements oBattleObject_Timer, returns while non-negative,
-  then on expiry sets CurAnim=1, CurAction=4, and clears CurPhaseAndPhaseInitialized. However, the proposal''s
-  interface states ''r0 = clobbered; flags from the timer subtract'', which is misleading — r0 is set
-  to 1, 4, 0 in the post-timer block but is not used as a return value (pop {pc} is a tail return). Also
-  ''returns each frame while the timer is still non-negative'' is wrong: it returns while timer >= 0,
-  meaning it continues running even when timer equals 0; it only switches action when timer goes negative
-  (bge fails).'
+- 'The code matches the described behavior: it decrements oBattleObject_Timer, returns while non-negative, then
+  on expiry sets CurAnim=1, CurAction=4, and clears CurPhaseAndPhaseInitialized. However, the proposal''s interface
+  states ''r0 = clobbered; flags from the timer subtract'', which is misleading — r0 is set to 1, 4, 0 in the post-timer
+  block but is not used as a return value (pop {pc} is a tail return). Also ''returns each frame while the timer
+  is still non-negative'' is wrong: it returns while timer >= 0, meaning it continues running even when timer equals
+  0; it only switches action when timer goes negative (bge fails).'
 sources:
 - wf investigate investigate-20261019-052112
 changes:
@@ -92,10 +91,14 @@ changes:
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle object state handler that decrements oBattleObject_Timer each frame, returning
-    while it is >= 0, then sets CurAnim=1, CurAction=4, and clears the phase field once it expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle object state handler that decrements oBattleObject_Timer each frame, returning while it is >= 0,
+    then sets CurAnim=1, CurAction=4, and clears the phase field once it expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D6874

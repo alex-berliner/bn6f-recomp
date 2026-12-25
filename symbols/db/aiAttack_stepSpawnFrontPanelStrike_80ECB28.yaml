@@ -2,60 +2,58 @@ name: aiAttack_stepSpawnFrontPanelStrike_80ECB28
 address: '0x080ECB28'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_stepSpawnFrontPanelStrike_80ECB28. One frame of an AI attack. In its
-  setup step it sets an animation without spawning anything. On tick 5 it shakes the camera and spawns
-  a strike object, reading the object''s front direction. On tick 0x12 it sets HitElement to 8 to end
-  the attack.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: On the first frame;
-  sets the owner and attack object animations (only that object_setAnimation is called); moves to the
-  swinging phase; on the panel in front (only that the front direction is read).
+summary: 'Proposed name: aiAttack_stepSpawnFrontPanelStrike_80ECB28. One frame of an AI attack. In its setup step
+  it sets an animation without spawning anything. On tick 5 it shakes the camera and spawns a strike object, reading
+  the object''s front direction. On tick 0x12 it sets HitElement to 8 to end the attack.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: On the first frame; sets the
+  owner and attack object animations (only that object_setAnimation is called); moves to the swinging phase; on
+  the panel in front (only that the front direction is read).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When AttackElement is zero it sets animation 9, clears StepTimer, sets the temp attack object
-    animation and sets AttackElement to 4. Later, at StepTimer 5, it shakes the camera and spawns object
-    0x3C on the panel in front. At StepTimer 0x12 it sets HitElement to 8.
+  detail: When AttackElement is zero it sets animation 9, clears StepTimer, sets the temp attack object animation
+    and sets AttackElement to 4. Later, at StepTimer 5, it shakes the camera and spawns object 0x3C on the panel
+    in front. At StepTimer 0x12 it sets HitElement to 8.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees cover animation, camera shake, front-panel direction and object spawning, which
-    fit a single attack strike sequence. ai_attackElementDispatch calls it as one of its three attack
-    handlers.
+  detail: The callees cover animation, camera shake, front-panel direction and object spawning, which fit a single
+    attack strike sequence. ai_attackElementDispatch calls it as one of its three attack handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECB28|aiAttack_stepSpawnFrontPanelStrike_80ECB28'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: When AttackElement is 0, the code calls object_setAnimation with 9 (the owner attack animation),
-    clears StepTimer, calls battle_setObjectAnim on the temp attack object with 1, and stores 4 in AttackElement.
-    This is the setup and wind-up.
+  detail: When AttackElement is 0, the code calls object_setAnimation with 9 (the owner attack animation), clears
+    StepTimer, calls battle_setObjectAnim on the temp attack object with 1, and stores 4 in AttackElement. This
+    is the setup and wind-up.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80ECB28' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: When StepTimer equals 5, the code calls camera_initShakeEffect_80302a8 with 1 and 0x14. It then
-    calls object_getFrontDirection, adds PanelX and PanelY, and calls battle_spawnObject3COnPanel with
-    a row offset of 0x18 << 16. This matches the camera shake and the strike on the panel in front.
+  detail: When StepTimer equals 5, the code calls camera_initShakeEffect_80302a8 with 1 and 0x14. It then calls
+    object_getFrontDirection, adds PanelX and PanelY, and calls battle_spawnObject3COnPanel with a row offset of
+    0x18 << 16. This matches the camera shake and the strike on the panel in front.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: After each tick StepTimer is incremented. When it reaches 0x12 the code writes 8 to HitElement,
-    which matches the exit to the next attack state. The readable C calls this field END_STATE and says
-    it is the first halfword, but the assembly writes HitElement, so the field name in the C may be off.
+  detail: After each tick StepTimer is incremented. When it reaches 0x12 the code writes 8 to HitElement, which
+    matches the exit to the next attack state. The readable C calls this field END_STATE and says it is the first
+    halfword, but the assembly writes HitElement, so the field name in the C may be off.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_stepSpawnFrontPanelStrike_80ECB28
-  result: 8 predictions held on every call that met their condition (18 different calls from 6 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 8 predictions held on every call that met their condition (18 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_2 7 19; scn_c11_3 1 2 7 19; scn_c11_7 1 2 7 19; scn_dc_5 1 7; scn_w4b_r9_c113 1 7; scn_x_r11_2
     1 2 7 19
   predictions:
@@ -75,8 +73,7 @@ evidence:
     then: calls(camera_initShakeEffect_80302a8) == 0 and unchanged(AIAttackVars(r7).HitElement)
     round: 1
   - when: calls(object_setAnimation) > 0
-    then: stores() >= 2 and calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4)
-      == 0
+    then: stores() >= 2 and calls(object_spawnType1) + calls(object_spawnType3) + calls(object_spawnType4) == 0
     round: 1
   - when: calls(object_setAnimation) > 0
     then: changed(AIAttackVars(r7).AttackElement) or changed(BattleObject(r5).CurPhase)
@@ -107,12 +104,15 @@ changes:
   where: bn6f ef32f2a9
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_stepSpawnFrontPanelStrike_80ECB28. One frame of an AI attack.
-    On the first frame it sets the owner and attack object animations and moves to the swinging phase.
-    On tick 5 it shakes the camera and spawns a strike object on the panel in front. On tick 0x12 it sets
-    HitElement to 8 to end the attack.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_stepSpawnFrontPanelStrike_80ECB28. One frame of an AI attack. On the first frame
+    it sets the owner and attack object animations and moves to the swinging phase. On tick 5 it shakes the camera
+    and spawns a strike object on the panel in front. On tick 0x12 it sets HitElement to 8 to end the attack.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80ECB28

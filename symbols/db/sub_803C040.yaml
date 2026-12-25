@@ -2,60 +2,57 @@ name: sub_803C040
 address: '0x0803C040'
 kind: function
 status: confirmed
-summary: 'Proposed name: list_moveE5MarkToSecondByte_803C040. Walks up to byte [r5+r0] 2-byte entries
-  from r5+r1, rewrites each entry whose first byte is 0xE5 to the bytes 00 E5, and leaves the stop address
-  in r3.'
-details: 'Earlier reading by a model, judged not quite right: Walks a list of two-byte entries up to a
-  terminator and rewrites entries flagged 0xE5 so the marker is moved to the second byte.
+summary: 'Proposed name: list_moveE5MarkToSecondByte_803C040. Walks up to byte [r5+r0] 2-byte entries from r5+r1,
+  rewrites each entry whose first byte is 0xE5 to the bytes 00 E5, and leaves the stop address in r3.'
+details: 'Earlier reading by a model, judged not quite right: Walks a list of two-byte entries up to a terminator
+  and rewrites entries flagged 0xE5 so the marker is moved to the second byte.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: stopping early at a first
-  byte of 0xE6.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: stopping early at a first byte of 0xE6.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The loop reads count times two bytes from a buffer, stops at a 0xE6 terminator, and for each
-    0xE5 byte writes 0 to the first byte and 0xE5 to the second. This looks like clearing a marker in
-    a list of paired entries.
+  detail: The loop reads count times two bytes from a buffer, stops at a 0xE6 terminator, and for each 0xE5 byte
+    writes 0 to the first byte and 0xE5 to the second. This looks like clearing a marker in a list of paired entries.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: menuSelectNextElement clears the element selection when the cursor wraps past the last element,
-    which fits a marker reset. battle_advanceMoveStep is a callee-side user of the same kind of list,
-    but the context does not show what it passes in.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C040|menu_clearSelectionMarkerList_803C040'
-    bn6f | grep -v '// symdb:'
+  detail: menuSelectNextElement clears the element selection when the cursor wraps past the last element, which
+    fits a marker reset. battle_advanceMoveStep is a callee-side user of the same kind of list, but the context
+    does not show what it passes in.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C040|menu_clearSelectionMarkerList_803C040' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r6,[r5,r0]; lsl r6,#1 is the byte limit, and add r3,r5,r1 is the start. The loop steps
-    r3 and r4 by 2. cmp r0,#0xe6 exits. On 0xE5 it does strb 0 to [r3] and strb 0xE5 to [r3,#1]. r3 is
-    not restored by the pop.
+  detail: ldrb r6,[r5,r0]; lsl r6,#1 is the byte limit, and add r3,r5,r1 is the start. The loop steps r3 and r4
+    by 2. cmp r0,#0xe6 exits. On 0xE5 it does strb 0 to [r3] and strb 0xE5 to [r3,#1]. r3 is not restored by the
+    pop.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r6 is the count byte times 2 and r4 advances by 2. The loop exits when r4 reaches r6 or the
-    first byte is 0xE6.
+  detail: r6 is the count byte times 2 and r4 advances by 2. The loop exits when r4 reaches r6 or the first byte
+    is 0xE6.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C040' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: For 0xE5 the code stores 0 at offset 0 and 0xE5 at offset 1. r3 is not saved or restored, so
-    it holds the stop address on return. The C matches the assembly.
+  detail: For 0xE5 the code stores 0 at offset 0 and 0xE5 at offset 1. r3 is not saved or restored, so it holds
+    the stop address on return. The C matches the assembly.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_803C040
-  result: 6 predictions held on every call that met their condition (19 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (19 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: link_fight.a 0 2 3 6 7; link_fight.b 0 2 3 4 5 6 7; link_fight_real.b 0 2 3 4 5 6 7
   predictions:
   - when: u8(r5 + r0) > 0 and u8(r5 + r1) == 0xE5
@@ -98,9 +95,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: list_moveE5MarkToSecondByte_803C040. Walks up to byte [r5+r0] 2-byte entries
-    from r5+r1, stopping early at a first byte of 0xE6, rewrites each entry whose first byte is 0xE5 to
-    the bytes 00 E5, and leaves the stop address in r3.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: list_moveE5MarkToSecondByte_803C040. Walks up to byte [r5+r0] 2-byte entries from r5+r1,
+    stopping early at a first byte of 0xE6, rewrites each entry whose first byte is 0xE5 to the bytes 00 E5, and
+    leaves the stop address in r3.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

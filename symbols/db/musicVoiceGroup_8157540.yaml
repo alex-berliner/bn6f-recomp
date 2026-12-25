@@ -1,0 +1,59 @@
+name: musicVoiceGroup_8157540
+address: '0x08157540'
+kind: data
+status: probable
+summary: 'Proposed name: musicVoiceGroup_8157540. m4a voice group of song 0xFE: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: 12-byte sprite part record of the 0x9 type with variant
+  1, likely a sprite part definition close to spritePartRecordTypeB.'
+evidence:
+- method: data-inspection
+  date: '2026-12-09'
+  detail: Same 0x9, 0x3C layout as the type B records, with the variant field changed from 0x2 to 0x1.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_8157540|spritePartRecordTypeC_8157540)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_8157540:: / .byte 0x9, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / byte_815754C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x3, 0x0 / dword_8157558::'
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: Appears in the byte_8155E8D window and as the first entry after the 0x800001 marker in dword_81B9E2C.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8157540|spritePartRecordTypeC_8157540'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81B9E2C; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081B9E30 in musicSongHeaderFF_81B9E2C. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8157540
+  result: explained by the music walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_8157540 -> musicVoiceGroup_8157540
+  where: bn6f aabd5bb8
+  tool: tools/rename_symbol.py
+open_questions:
+- What the variant value 0x1 versus 0x2 changes in the game.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_8157540

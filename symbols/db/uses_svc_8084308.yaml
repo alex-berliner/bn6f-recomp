@@ -2,49 +2,47 @@ name: uses_svc_8084308
 address: '0x08084308'
 kind: function
 status: confirmed
-summary: Divides the byte at r5+0x0B by 5 with the BIOS Div call (SVC 6) and stores the quotient as a
-  byte at both r5+0x10 and r5+0x0D.
-details: 'Earlier reading by a model, judged not quite right: Reads byte 0x0B of the record at r5, makes
-  SVC 6 with r0 set to that byte and r1 set to 5, then stores the result byte in r5 at offsets 0x10 and
-  0x0D.
+summary: Divides the byte at r5+0x0B by 5 with the BIOS Div call (SVC 6) and stores the quotient as a byte at both
+  r5+0x10 and r5+0x0D.
+details: 'Earlier reading by a model, judged not quite right: Reads byte 0x0B of the record at r5, makes SVC 6 with
+  r0 set to that byte and r1 set to 5, then stores the result byte in r5 at offsets 0x10 and 0x0D.
 
-  Earlier reading by a model, judged not quite right: Divides the byte at r5+0x0B by 5 with the BIOS Div
-  call (SVC 6) and stores the quotient as a byte at both r5+0x10 and r5+0x0D.
+  Earlier reading by a model, judged not quite right: Divides the byte at r5+0x0B by 5 with the BIOS Div call (SVC
+  6) and stores the quotient as a byte at both r5+0x10 and r5+0x0D.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: and then at r5+0x0D (the order
-  of the two stores).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: and then at r5+0x0D (the order of the
+  two stores).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine loads one byte from [r5, #0xB], sets r1 to 5, executes svc 6, and writes the returned
-    r0 to [r5, #0x10] and [r5, #0xD]. The SVC number and its arguments are not defined in the context.'
+  detail: 'The routine loads one byte from [r5, #0xB], sets r1 to 5, executes svc 6, and writes the returned r0
+    to [r5, #0x10] and [r5, #0xD]. The SVC number and its arguments are not defined in the context.'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller, load_gfx_anim_8083FC0, is documented as operating on an object in r5, which
-    matches the field writes here. The caller's own description does not say what the SVC does.
+  detail: Its only caller, load_gfx_anim_8083FC0, is documented as operating on an object in r5, which matches the
+    field writes here. The caller's own description does not say what the SVC does.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'uses_svc_8084308' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '`ldrb r0, [r5, #0xb]`, `mov r1, #5`, `svc 6`. SVC 6 is the GBA BIOS Div, which returns r0 /
-    r1 in r0. `strb r0, [r5, #0x10]` and `strb r0, [r5, #0xd]` store the quotient. The only listed caller
-    is load_gfx_anim_8083FC0.'
+  detail: '`ldrb r0, [r5, #0xb]`, `mov r1, #5`, `svc 6`. SVC 6 is the GBA BIOS Div, which returns r0 / r1 in r0.
+    `strb r0, [r5, #0x10]` and `strb r0, [r5, #0xd]` store the quotient. The only listed caller is load_gfx_anim_8083FC0.'
   refs:
   - cport/src/game/dat21.c
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r0, [r5, #0xb]; mov r1, #5; svc 6. SVC 6 is the BIOS Div call and leaves the quotient
-    in r0. strb r0, [r5, #0x10] is followed by strb r0, [r5, #0xd]. The byte at +0x0B is not written.
-    The only listed caller is load_gfx_anim_8083FC0.'
+  detail: 'ldrb r0, [r5, #0xb]; mov r1, #5; svc 6. SVC 6 is the BIOS Div call and leaves the quotient in r0. strb
+    r0, [r5, #0x10] is followed by strb r0, [r5, #0xd]. The byte at +0x0B is not written. The only listed caller
+    is load_gfx_anim_8083FC0.'
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the byte at r5+0x0B into r0, sets r1 to 5, issues svc 6 and stores r0 at
-    offsets 0x10 and 0x0D. The readable C does the same.
+  detail: The assembly loads the byte at r5+0x0B into r0, sets r1 to 5, issues svc 6 and stores r0 at offsets 0x10
+    and 0x0D. The readable C does the same.
   refs:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'uses_svc_8084308' bn6f | grep -v '// symdb:'
@@ -56,13 +54,13 @@ evidence:
   - cport/src/game/dat21.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check uses_svc_8084308
-  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2; story5 1; story6 1
   predictions:
   - when: '1'
@@ -72,15 +70,15 @@ evidence:
     then: after(u8(r5 + 0x0D)) == u8(r5 + 0x0B) // 5
     round: 2
   - when: '1'
-    then: unchanged(u8(r5 + 0x0B)) and stores() == (u8(r5 + 0x10) != u8(r5 + 0x0B) // 5) + (u8(r5 + 0x0D)
-      != u8(r5 + 0x0B) // 5)
+    then: unchanged(u8(r5 + 0x0B)) and stores() == (u8(r5 + 0x10) != u8(r5 + 0x0B) // 5) + (u8(r5 + 0x0D) != u8(r5
+      + 0x0B) // 5)
     round: 2
   - when: '1'
     then: out(r1) == u8(r5 + 0x0B) % 5 and out(r3) == u8(r5 + 0x0B) // 5
     round: 2
 open_questions:
-- The context does not show what the bytes at +0x0B, +0x0D and +0x10 stand for, or what kind of record
-  r5 points to.
+- The context does not show what the bytes at +0x0B, +0x0D and +0x10 stand for, or what kind of record r5 points
+  to.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -105,8 +103,12 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Divides the byte at r5+0x0B by 5 with the BIOS Div call (SVC 6) and stores the quotient
-    as a byte at r5+0x10 and then at r5+0x0D.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Divides the byte at r5+0x0B by 5 with the BIOS Div call (SVC 6) and stores the quotient as a byte at r5+0x10
+    and then at r5+0x0D.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

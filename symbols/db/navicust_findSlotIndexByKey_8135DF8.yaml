@@ -2,17 +2,17 @@ name: navicust_findSlotIndexByKey_8135DF8
 address: '0x08135DF8'
 kind: function
 status: confirmed
-summary: 'Proposed name: navicust_findSlotIndexByKey_8135DF8. Adds 0x90 to the input id and searches the
-  4-byte-stride table at word_201DA80 for a halfword key equal to it, returning the first matching index.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: returns 0 if none
-  match; the scan covers indices up to 0xBC (only the result not exceeding 0xBC was checked).
+summary: 'Proposed name: navicust_findSlotIndexByKey_8135DF8. Adds 0x90 to the input id and searches the 4-byte-stride
+  table at word_201DA80 for a halfword key equal to it, returning the first matching index.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: returns 0 if none match; the
+  scan covers indices up to 0xBC (only the result not exceeding 0xBC was checked).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm36.c
   reproduce: git log -1 --format=%h -S'Next sub_8135DF8(' -- cport/src/game
@@ -23,44 +23,43 @@ evidence:
     uses the result to find the part in a cell, so this is a lookup of a board or list slot by id.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135DF8|navicust_findSlotIndexByKey_8135DF8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135DF8|navicust_findSlotIndexByKey_8135DF8' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop walks word_201DA80 in 4-byte steps for indices 0 to 0xBC, comparing each halfword key
-    with id + 0x90 and returning the first matching index, or 0 when nothing matches.
+  detail: The loop walks word_201DA80 in 4-byte steps for indices 0 to 0xBC, comparing each halfword key with id
+    + 0x90 and returning the first matching index, or 0 when nothing matches.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The assembly adds 0x90 to r0, then loops over the table at word_201DA80 with ldrh and add r4
-    #4. It compares the halfword at each entry to the key and returns the index in r6.'
+  detail: 'The assembly adds 0x90 to r0, then loops over the table at word_201DA80 with ldrh and add r4 #4. It compares
+    the halfword at each entry to the key and returns the index in r6.'
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8135DF8' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The loop bound is cmp r6, r2 with r2 = 0xBC and ble. Indexes 0 through 0xBC are checked. On
-    a miss the index reaches 0xBD, the loop exits, and r6 is set to 0. This matches the C loop and the
-    stated return range.
+  detail: The loop bound is cmp r6, r2 with r2 = 0xBC and ble. Indexes 0 through 0xBC are checked. On a miss the
+    index reaches 0xBD, the loop exits, and r6 is set to 0. This matches the C loop and the stated return range.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Both callers only use the result as an index. The navicust tie comes from the callers, since
-    the table name itself is not tied to navicust in this function.
+  detail: Both callers only use the result as an index. The navicust tie comes from the callers, since the table
+    name itself is not tied to navicust in this function.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_findSlotIndexByKey_8135DF8
-  result: 4 predictions held on every call that met their condition (11 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (11 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r11 1 2; beastsp_r2b 1 4; beastsp_r4 1; beastsp_r6 1; beastsp_r8 1 2; beastsp_r9
     1 6
   predictions:
@@ -70,13 +69,13 @@ evidence:
   - when: '1'
     then: out(r0) <= 0xBC
     round: 1
-  - when: u16(word_201DA80 + 8) == r0 + 0x90 and u16(word_201DA80) != r0 + 0x90 and u16(word_201DA80 +
-      4) != r0 + 0x90
+  - when: u16(word_201DA80 + 8) == r0 + 0x90 and u16(word_201DA80) != r0 + 0x90 and u16(word_201DA80 + 4) != r0
+      + 0x90
     then: out(r0) == 2
     round: 1
   - when: out(r0) > 1
-    then: u16(word_201DA80 + 4*(out(r0)-1)) != ((r0+0x90) & 0xFFFF) and u16(word_201DA80) != ((r0+0x90)
-      & 0xFFFF) and u16(word_201DA80 + 4) != ((r0+0x90) & 0xFFFF)
+    then: u16(word_201DA80 + 4*(out(r0)-1)) != ((r0+0x90) & 0xFFFF) and u16(word_201DA80) != ((r0+0x90) & 0xFFFF)
+      and u16(word_201DA80 + 4) != ((r0+0x90) & 0xFFFF)
     round: 1
 readable_c: cport/src/game/asm36.c
 open_questions:
@@ -101,11 +100,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: navicust_findSlotIndexByKey_8135DF8. Adds 0x90 to the input id and scans
-    the 4-byte-stride table at word_201DA80 for a halfword key equal to it, returning the first matching
-    index from 0 to 0xBC, or 0 if none match.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: navicust_findSlotIndexByKey_8135DF8. Adds 0x90 to the input id and scans the 4-byte-stride
+    table at word_201DA80 for a halfword key equal to it, returning the first matching index from 0 to 0xBC, or
+    0 if none match.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8135DF8

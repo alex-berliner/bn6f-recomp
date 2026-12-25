@@ -2,8 +2,8 @@ name: sub_812CD88
 address: '0x0812CD88'
 kind: function
 status: confirmed
-summary: 'Proposed name: submenu_dispatchSubState_812CD88. Uses the byte at r5+0xC to select a sub-state
-  handler (0 runs sub_812AC14, 8 runs sub_812CDF4), calls it and returns its r0.'
+summary: 'Proposed name: submenu_dispatchSubState_812CD88. Uses the byte at r5+0xC to select a sub-state handler
+  (0 runs sub_812AC14, 8 runs sub_812CDF4), calls it and returns its r0.'
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: offset 4 calls sub_812CDAC;
   offset 12 calls sub_812CEA4; the contents of the four-entry table off_812CD9C.
 
@@ -11,13 +11,12 @@ details: 'Read from the code, not shown by the recorded calls tested on 2026-12-
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_812CD88 sits at 0x0812CD88 in bn6f/data/dat33.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_812CD88 sits at 0x0812CD88 in bn6f/data/dat33.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat33.s
   reproduce: grep -n -B3 -A6 -E '^sub_812CD88::?' bn6f/data/dat33.s
-  result: 'definition and lines around it: thumb_func_end sub_812CC44 /  / thumb_local_start / sub_812CD88::
-    / push {lr} / ldr r0, off_812CD98 // =off_812CD9C'
+  result: 'definition and lines around it: thumb_func_end sub_812CC44 /  / thumb_local_start / sub_812CD88:: / push
+    {lr} / ldr r0, off_812CD98 // =off_812CD9C'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_812C2EC, off_812CD9C.
@@ -25,48 +24,48 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: assembly-reading
   date: '2026-12-20'
-  detail: Reads the byte at struct+0xC as an index, loads the handler address from the four-entry table
-    off_812CD9C, and calls it, leaving the handler's r0 as the result.
+  detail: Reads the byte at struct+0xC as an index, loads the handler address from the four-entry table off_812CD9C,
+    and calls it, leaving the handler's r0 as the result.
   refs:
   - cport/src/game/dat33.c
 - method: caller-analysis
   date: '2026-12-20'
-  detail: 'Only data blocks refer to it: off_812C2EC lists it as a reference, and off_812CD9C holds the
-    four handler addresses. No code callers are listed.'
+  detail: 'Only data blocks refer to it: off_812C2EC lists it as a reference, and off_812CD9C holds the four handler
+    addresses. No code callers are listed.'
   refs:
   - cport/src/game/dat33.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CD88|dispatch_runActiveHandler_812CD88'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CD88|dispatch_runActiveHandler_812CD88' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r1, [r5,#0xc]; ldr r0, [r0,r1] indexes off_812CD9C with the unscaled byte, then mov lr,
-    pc; bx r0 calls the entry. off_812CD9C holds four words: sub_812AC14+1, sub_812CDAC+1, sub_812CDF4+1,
-    sub_812CEA4+1. The readable C types r5 as SubMenu and names the byte at +0xC SubStateOffset.'
+  detail: 'ldrb r1, [r5,#0xc]; ldr r0, [r0,r1] indexes off_812CD9C with the unscaled byte, then mov lr, pc; bx r0
+    calls the entry. off_812CD9C holds four words: sub_812AC14+1, sub_812CDAC+1, sub_812CDF4+1, sub_812CEA4+1. The
+    readable C types r5 as SubMenu and names the byte at +0xC SubStateOffset.'
   refs:
   - cport/src/game/dat33.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the table address, loads byte r5+0xC into r1, reads the word at table+r1,
-    calls it with mov lr, pc and bx r0, then pops pc without changing r0.
+  detail: The assembly loads the table address, loads byte r5+0xC into r1, reads the word at table+r1, calls it
+    with mov lr, pc and bx r0, then pops pc without changing r0.
   refs:
   - cport/src/game/dat33.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812CD88' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat33.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds exactly the four listed handlers. The submenu wording in the name rests on the
-    SubMenu type in the readable C, since the referrer off_812C2EC is still unidentified.
+  detail: The table holds exactly the four listed handlers. The submenu wording in the name rests on the SubMenu
+    type in the readable C, since the referrer off_812C2EC is still unidentified.
   refs:
   - cport/src/game/dat33.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_812CD88
-  result: 4 predictions held on every call that met their condition (7 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (7 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_trade.a 0 1 2 3 4; link_trade.b 0 1
   predictions:
   - when: u8(r5+0xC) == 0
@@ -107,9 +106,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: submenu_dispatchSubState_812CD88. Uses the byte at r5+0xC as a byte offset
-    into the four-entry handler table off_812CD9C (sub_812AC14, sub_812CDAC, sub_812CDF4, sub_812CEA4),
-    calls that handler and returns its r0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: submenu_dispatchSubState_812CD88. Uses the byte at r5+0xC as a byte offset into the four-entry
+    handler table off_812CD9C (sub_812AC14, sub_812CDAC, sub_812CDF4, sub_812CEA4), calls that handler and returns
+    its r0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

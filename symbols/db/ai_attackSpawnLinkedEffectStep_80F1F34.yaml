@@ -2,31 +2,30 @@ name: ai_attackSpawnLinkedEffectStep_80F1F34
 address: '0x080F1F34'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_attackSpawnLinkedEffectStep_80F1F34. Attack effect step: on the first call
-  it sets the animation, spawns a linked effect copy at the object''s panel, plays sound 0xFF and starts
-  a 35-frame timer.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the element;
-  When the timer expires it sets the hit element to 4.
+summary: 'Proposed name: ai_attackSpawnLinkedEffectStep_80F1F34. Attack effect step: on the first call it sets the
+  animation, spawns a linked effect copy at the object''s panel, plays sound 0xFF and starts a 35-frame timer.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the element; When the timer
+  expires it sets the hit element to 4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first call it sets AttackElement and CurAnim 0x17, calls object_spawnLinkedCopy with the
-    actor panel X and Y, reads the facing from object_getFlip, then plays sound 0xFF at the actor position.
-    It sets StepTimer to 0x23 and, when the timer ends, writes 4 to HitElement.
+  detail: On first call it sets AttackElement and CurAnim 0x17, calls object_spawnLinkedCopy with the actor panel
+    X and Y, reads the facing from object_getFlip, then plays sound 0xFF at the actor position. It sets StepTimer
+    to 0x23 and, when the timer ends, writes 4 to HitElement.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller ai_attackHitElementTickDispatch is described as dispatching attack tick handlers
-    by hit element, so this is one such handler. Its callees, the linked copy spawner, the facing query
-    and the sound call, match a spawned effect with a sound cue.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1F34|ai_attackSpawnLinkedEffectStep_80F1F34'
-    bn6f | grep -v '// symdb:'
+  detail: The caller ai_attackHitElementTickDispatch is described as dispatching attack tick handlers by hit element,
+    so this is one such handler. Its callees, the linked copy spawner, the facing query and the sound call, match
+    a spawned effect with a sound cue.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1F34|ai_attackSpawnLinkedEffectStep_80F1F34' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first call sets AttackElement to 4 and CurAnim to 0x17, then calls object_spawnLinkedCopy
-    with the object's panel X and Y. This matches spawning a linked effect object at the actor's panel.
+  detail: The first call sets AttackElement to 4 and CurAnim to 0x17, then calls object_spawnLinkedCopy with the
+    object's panel X and Y. This matches spawning a linked effect object at the actor's panel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1F34' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -34,21 +33,21 @@ evidence:
   detail: The code loads 0xFF and calls PlaySoundEffect, which matches playing a sound.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: StepTimer is set to 0x23, which is 35 frames. Later calls count it down and set HitElement to
-    4 when it is no longer positive, which matches the timer step.
+  detail: StepTimer is set to 0x23, which is 35 frames. Later calls count it down and set HitElement to 4 when it
+    is no longer positive, which matches the timer step.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_getFlip is called and its result is shifted into r4, but r4 is not used by any later
-    call here. This is a minor detail that does not change the meaning.
+  detail: object_getFlip is called and its result is shifted into r4, but r4 is not used by any later call here.
+    This is a minor detail that does not change the meaning.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackSpawnLinkedEffectStep_80F1F34
-  result: 7 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_w4b_r2_dust_b 1 2 3 37 72
   predictions:
   - when: calls(PlaySoundEffect) > 0
@@ -71,8 +70,8 @@ evidence:
       > 0
     round: 2
   - when: calls(object_spawnLinkedCopy) == 1 and result(object_spawnLinkedCopy, 5) != 0
-    then: after(BattleObject(result(object_spawnLinkedCopy, 5)).PanelX) == BattleObject(r5).PanelX and
-      after(BattleObject(result(object_spawnLinkedCopy, 5)).PanelY) == BattleObject(r5).PanelY
+    then: after(BattleObject(result(object_spawnLinkedCopy, 5)).PanelX) == BattleObject(r5).PanelX and after(BattleObject(result(object_spawnLinkedCopy,
+      5)).PanelY) == BattleObject(r5).PanelY
     round: 2
 open_questions:
 - Which attack uses this effect, and what sprite or effect kind 0x51 plus facing offset refers to.
@@ -97,11 +96,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_attackSpawnLinkedEffectStep_80F1F34. Attack effect step: on the first
-    call it sets the element and animation, spawns a linked effect copy at the object''s panel, plays
-    sound 0xFF and starts a 35-frame timer. When the timer expires it sets the hit element to 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_attackSpawnLinkedEffectStep_80F1F34. Attack effect step: on the first call it sets the
+    element and animation, spawns a linked effect copy at the object''s panel, plays sound 0xFF and starts a 35-frame
+    timer. When the timer expires it sets the hit element to 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F1F34

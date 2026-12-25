@@ -2,21 +2,21 @@ name: ai_attackHitClearState8
 address: '0x080D9284'
 kind: function
 status: confirmed
-summary: When r0 is not NULL, clears the 32-bit word pointed to by the object's +0x60 pointer, stores
-  the word 8 at offset +8 (state 8 with the following state bytes zeroed) and returns 8; a NULL r0 is
-  returned as 0 with nothing written.
-interface: (r0 = battle object/AI attacker struct, may be NULL) -> r0 = unchanged; no flags used (returns
-  via pop {pc})
-details: 'Null-guards r0 and does nothing if it is zero. Otherwise loads the pointer at [obj+0x60] and
-  stores 0 into the word it references, then stores the constant 8 into [obj+8]. The +0x60 target is likely
-  a hit-active flag or attack counter owned by the attack, and +8 looks like an attack-state or timer
-  field; all six known callers sit inside AI attack code (including ai_attackUpdateHitDispatch, which
-  calls it on the hit path), consistent with resetting the attack''s active-hit marker and advancing the
-  attacker to state 8 when a hit is dispatched. No other registers or memory are touched.
+summary: When r0 is not NULL, clears the 32-bit word pointed to by the object's +0x60 pointer, stores the word 8
+  at offset +8 (state 8 with the following state bytes zeroed) and returns 8; a NULL r0 is returned as 0 with nothing
+  written.
+interface: (r0 = battle object/AI attacker struct, may be NULL) -> r0 = unchanged; no flags used (returns via pop
+  {pc})
+details: 'Null-guards r0 and does nothing if it is zero. Otherwise loads the pointer at [obj+0x60] and stores 0
+  into the word it references, then stores the constant 8 into [obj+8]. The +0x60 target is likely a hit-active
+  flag or attack counter owned by the attack, and +8 looks like an attack-state or timer field; all six known callers
+  sit inside AI attack code (including ai_attackUpdateHitDispatch, which calls it on the hit path), consistent with
+  resetting the attack''s active-hit marker and advancing the attacker to state 8 when a hit is dispatched. No other
+  registers or memory are touched.
 
 
-  The summary before the check on recorded calls (2026-12-24): Clears the flag pointed to by an AI attacker
-  object''s +0x60 pointer and sets its +8 state/timer field to 8, used when an AI attack resolves.
+  The summary before the check on recorded calls (2026-12-24): Clears the flag pointed to by an AI attacker object''s
+  +0x60 pointer and sets its +8 state/timer field to 8, used when an AI attack resolves.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: Used when an AI attack resolves.
@@ -25,30 +25,30 @@ details: 'Null-guards r0 and does nothing if it is zero. Otherwise loads the poi
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'str r1,[r0] through ldr r0,[r5,#0x60]: writes 0 via the pointer at obj+0x60; str r0,[r5,#8]
-    with mov r0,#8: sets object field +8 to the constant 8; cmp r0,#0 / beq: whole body is skipped for
-    a NULL object pointer; caller 0x0810B878 ai_attackUpdateHitDispatch ''on hit ... dispatches to element-specific
-    handler'' — called on the hit path; other callers 0x080DA248/0x080DA424/0x810B8EC/0x810BBF6/0x810BC10
-    are all unnamed AI-side attack helpers'
+  detail: 'str r1,[r0] through ldr r0,[r5,#0x60]: writes 0 via the pointer at obj+0x60; str r0,[r5,#8] with mov
+    r0,#8: sets object field +8 to the constant 8; cmp r0,#0 / beq: whole body is skipped for a NULL object pointer;
+    caller 0x0810B878 ai_attackUpdateHitDispatch ''on hit ... dispatches to element-specific handler'' — called
+    on the hit path; other callers 0x080DA248/0x080DA424/0x810B8EC/0x810BBF6/0x810BC10 are all unnamed AI-side attack
+    helpers'
   refs:
   - bn6f/asm/asm31.s:71412
   - 0x0810B878 ai_attackUpdateHitDispatch
   - 0x080DA248 sub_80DA248
   - 0x080DA424 sub_80DA424
   reproduce: python3 tools/asmcat.py 0x080D9284
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackHitClearState8
-  result: 4 predictions held on every call that met their condition (10 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1; beastsp_r6 1 2 107; beastsp_r8 1; beastsp_r9 10; scn_battles1_virus2 1; scn_st_r11_ke
-    1 3; scn_w4b_r9_c122 1
+  result: 4 predictions held on every call that met their condition (10 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r6 1 2 107; beastsp_r8 1; beastsp_r9 10; scn_battles1_virus2 1; scn_st_r11_ke 1 3;
+    scn_w4b_r9_c122 1
   predictions:
   - when: r0 != 0 and u32(r0 + 0x60) != 0
     then: after(u32(u32(r0 + 0x60))) == 0
@@ -81,10 +81,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Clears the flag pointed to by an AI attacker object''s +0x60 pointer and sets its +8
-    state/timer field to 8, used when an AI attack resolves.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Clears the flag pointed to by an AI attacker object''s +0x60 pointer and sets its +8 state/timer field
+    to 8, used when an AI attack resolves.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D9284

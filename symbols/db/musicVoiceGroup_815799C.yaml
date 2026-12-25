@@ -1,0 +1,62 @@
+name: musicVoiceGroup_815799C
+address: '0x0815799C'
+kind: data
+status: probable
+summary: 'Proposed name: musicVoiceGroup_815799C. m4a voice group of song 0x14D: 12-byte instrument records
+  by voice number.'
+details: 'Earlier reading by a model, not checked: 24-byte descriptor record in the sprite block sequence,
+  with a repeated 0x3C0C pattern and a trailing 0x01 field.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: byte_8155E8D includes this label in a run of consecutive pointers, and dword_81BB0A8 uses it
+    after a 0x800001 header.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_815799C|spriteBlockRecordD_815799C' bn6f
+    | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat37.s; referenced from byte_8155E8D, dword_81BB0A8; line 1
+    is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record repeats the 0x3C0C and 0x0F pattern of its neighbours and has a 0x01 byte near its
+    end, so it is the same kind of record with one extra flag.
+  refs:
+  - bn6f/data/dat37.s
+  reproduce: grep -n -A8 -E '^(byte_815799C|spriteBlockRecordD_815799C)::' bn6f/data/dat37.s
+  result: 'definition and first lines: byte_815799C:: / .byte 0xC, 0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0,
+    0x0, 0x0, 0xF / .byte 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x0, 0x1, 0x0, 0x0 / byte_81579B4:: / .byte 0xC,
+    0x3C, 0x0, 0x0, 0x1, 0x0, 0x0, 0x0, 0x0, 0x0, 0xF'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'MPlayMain, ply_note read it. Role: voice group. The walk of the music format gets here from
+    the pointer at 0x081BB0AC in musicSongHeader_81BB0A8. 2 pointers lead to it; every one is followed
+    and gives it this role.'
+  refs:
+  - bn6f/data/dat37.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_815799C
+  result: explained by the music walk
+changes:
+- date: '2026-12-09'
+  what: doc comment (symdb block) at the definition
+  where: bn6f a6934fdd
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: rename byte_815799C -> musicVoiceGroup_815799C
+  where: bn6f aabd5bb8
+  tool: tools/rename_symbol.py
+open_questions:
+- The meaning of the trailing 0x01 field and the role of this record are not shown.
+sources:
+- tools/name_data.py run 20261209-223423 (claude haiku; nothing run, so at most probable)
+previous_names:
+- byte_815799C

@@ -2,60 +2,59 @@ name: sub_8108046
 address: '0x08108046'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_initAttack0B_8108046. Fills the AI attack vars (InitFlag 4, attack params
-  for argument 1, duration, and one boost value copied to both AttackBoost2 and TimerOrCycles), then calls
-  object_setAttack0 with 0x0B.'
-details: 'Earlier reading by a model, judged not quite right: Sets up the enemy attack variables (difficulty
-  tier, duration, boost, timer) and starts attack state 0x0B.
+summary: 'Proposed name: ai_initAttack0B_8108046. Fills the AI attack vars (InitFlag 4, attack params for argument
+  1, duration, and one boost value copied to both AttackBoost2 and TimerOrCycles), then calls object_setAttack0
+  with 0x0B.'
+details: 'Earlier reading by a model, judged not quite right: Sets up the enemy attack variables (difficulty tier,
+  duration, boost, timer) and starts attack state 0x0B.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: Fills the AI attack vars with
-  the difficulty tier (only the call to the tier helper was seen, not a stored value).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: Fills the AI attack vars with the difficulty
+  tier (only the call to the tier helper was seen, not a stored value).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_cycleAttackPatterns and ai_tickAttackPattern both call it as one of their alternating attack
-    starters, so it is a per-turn attack launcher.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108046|ai_initAttackWithDurationBoost_8108046'
-    bn6f | grep -v '// symdb:'
+  detail: ai_cycleAttackPatterns and ai_tickAttackPattern both call it as one of their alternating attack starters,
+    so it is a per-turn attack launcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108046|ai_initAttackWithDurationBoost_8108046' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads the difficulty tier, writes InitFlag, loads attack params, picks a duration and boost,
-    then calls object_setAttack0 with 0x0B. This is the same setup sequence as the two sibling functions.
+  detail: It reads the difficulty tier, writes InitFlag, loads attack params, picks a duration and boost, then calls
+    object_setAttack0 with 0x0B. This is the same setup sequence as the two sibling functions.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'The result of battle_getAiDifficultyTier_800FE36 goes to AiDifficultyTier, then 4 is written
-    to InitFlag and ai_loadAttackParams is called with r0 = 1. ai_pickAttackDuration is stored as the
-    AttackDuration halfword. ai_getAttackBoostValue is stored to both AttackBoost2 and TimerOrCycles.
-    mov r0, #0xb then bl object_setAttack0.'
+  detail: 'The result of battle_getAiDifficultyTier_800FE36 goes to AiDifficultyTier, then 4 is written to InitFlag
+    and ai_loadAttackParams is called with r0 = 1. ai_pickAttackDuration is stored as the AttackDuration halfword.
+    ai_getAttackBoostValue is stored to both AttackBoost2 and TimerOrCycles. mov r0, #0xb then bl object_setAttack0.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The C and assembly store the tier and InitFlag 4, call ai_loadAttackParams with 1, and store
-    the result of ai_pickAttackDuration in AttackDuration.
+  detail: The C and assembly store the tier and InitFlag 4, call ai_loadAttackParams with 1, and store the result
+    of ai_pickAttackDuration in AttackDuration.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108046' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The single result of ai_getAttackBoostValue is written to both AttackBoost2 and TimerOrCycles,
-    then object_setAttack0 is called with 0x0B.
+  detail: The single result of ai_getAttackBoostValue is written to both AttackBoost2 and TimerOrCycles, then object_setAttack0
+    is called with 0x0B.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8108046
-  result: 7 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1; beastsp_r2b 1 2; beastsp_r9 1; scn_n_r11_ai18 1; scn_n_r4_ai18 1
   predictions:
   - when: '1'
@@ -102,9 +101,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_initAttack0B_8108046. Fills the AI attack vars (difficulty tier, InitFlag
-    4, attack params for argument 1, duration, and one boost value copied to both AttackBoost2 and TimerOrCycles),
-    then calls object_setAttack0 with 0x0B.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_initAttack0B_8108046. Fills the AI attack vars (difficulty tier, InitFlag 4, attack params
+    for argument 1, duration, and one boost value copied to both AttackBoost2 and TimerOrCycles), then calls object_setAttack0
+    with 0x0B.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

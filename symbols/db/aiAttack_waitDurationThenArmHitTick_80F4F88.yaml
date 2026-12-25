@@ -2,54 +2,53 @@ name: aiAttack_waitDurationThenArmHitTick_80F4F88
 address: '0x080F4F88'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_waitDurationThenArmHitTick_80F4F88. Runs one frame of a timed attack
-  step. On the first frame it marks the attack as started and loads the timer from the attack duration.
-  On later frames it counts the timer down and, when it expires, stores 0x1C into HitElement and clears
-  AttackElement.'
+summary: 'Proposed name: aiAttack_waitDurationThenArmHitTick_80F4F88. Runs one frame of a timed attack step. On
+  the first frame it marks the attack as started and loads the timer from the attack duration. On later frames it
+  counts the timer down and, when it expires, stores 0x1C into HitElement and clears AttackElement.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80F4D1E is the only caller and refers to this function, which matches the sibling attack-step
-    handlers it dispatches.
+  detail: sub_80F4D1E is the only caller and refers to this function, which matches the sibling attack-step handlers
+    it dispatches.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4F88|aiAttack_waitDurationThenArmHitTick_80F4F88'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets AttackElement to 4 and loads StepTimer from AttackDuration. Later frames
-    decrement StepTimer, and once it is no longer positive it stores hit element 0x1c. It does not move
-    the object or touch panels.
+  detail: On first entry it sets AttackElement to 4 and loads StepTimer from AttackDuration. Later frames decrement
+    StepTimer, and once it is no longer positive it stores hit element 0x1c. It does not move the object or touch
+    panels.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly sets AttackElement to 4 and copies AttackDuration into StepTimer when AttackElement
-    is zero. This is the first-frame branch.
+  detail: The assembly sets AttackElement to 4 and copies AttackDuration into StepTimer when AttackElement is zero.
+    This is the first-frame branch.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4F88' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Otherwise it decrements StepTimer and, when the result is not greater than zero, stores 0x1C
-    halfword into HitElement. The C also clears AttackElement explicitly, which matches the summary's
-    statement that the halfword store clears it. The assembly alone does not show that the halfword write
-    overlaps AttackElement, so that part rests on the C.
+  detail: Otherwise it decrements StepTimer and, when the result is not greater than zero, stores 0x1C halfword
+    into HitElement. The C also clears AttackElement explicitly, which matches the summary's statement that the
+    halfword store clears it. The assembly alone does not show that the halfword write overlaps AttackElement, so
+    that part rests on the C.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller aiAttack_dispatchStepByHitElement_80F4D1E dispatches on HitElement, so setting HitElement
-    to 0x1C at expiry fits a hand-off to the next step.
+  detail: The caller aiAttack_dispatchStepByHitElement_80F4D1E dispatches on HitElement, so setting HitElement to
+    0x1C at expiry fits a hand-off to the next step.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_waitDurationThenArmHitTick_80F4F88
-  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1 2 3 31 32 62
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -94,5 +93,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F4F88

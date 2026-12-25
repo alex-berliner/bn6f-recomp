@@ -2,63 +2,62 @@ name: ai_attackHighlightPanelsCountdown_8105DA2
 address: '0x08105DA2'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_attackHighlightPanelsCountdown_8105DA2. Attack phase that sets AttackElement
-  to 4 and loads StepTimer from TimerOrCycles on the first call. On later calls it highlights a panel
-  region in front of the object on a fixed cadence, then sets HitElement to 0x10 when the timer ends.'
+summary: 'Proposed name: ai_attackHighlightPanelsCountdown_8105DA2. Attack phase that sets AttackElement to 4 and
+  loads StepTimer from TimerOrCycles on the first call. On later calls it highlights a panel region in front of
+  the object on a fixed cadence, then sets HitElement to 0x10 when the timer ends.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets AttackElement to 4 and copies TimerOrCycles into StepTimer. Later it
-    increments ChargeCycles and every 8 cycles (lsr by 3, carry test) calls object_highlightPanelRegion
-    with a front-direction offset from the object's panel position.
+  detail: On first entry it sets AttackElement to 4 and copies TimerOrCycles into StepTimer. Later it increments
+    ChargeCycles and every 8 cycles (lsr by 3, carry test) calls object_highlightPanelRegion with a front-direction
+    offset from the object's panel position.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When StepTimer drops to zero or below it writes HitElement = 0x10, which is the value that moves
-    the dispatcher on to the next attack phase.
+  detail: When StepTimer drops to zero or below it writes HitElement = 0x10, which is the value that moves the dispatcher
+    on to the next attack phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached from the sub_8105C96 dispatch table, so it is one state of the AI attack sequence.
-    Calling object_highlightPanelRegion suggests a telegraphed area, but the game-level meaning is not
-    stated in the context.
+  detail: It is reached from the sub_8105C96 dispatch table, so it is one state of the AI attack sequence. Calling
+    object_highlightPanelRegion suggests a telegraphed area, but the game-level meaning is not stated in the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105DA2|ai_attackHighlightPanelsCountdown_8105DA2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first-call branch sets AttackElement to 4, copies TimerOrCycles into StepTimer, and clears
-    ChargeCycles. This sets the attack element and starts the timer.
+  detail: The first-call branch sets AttackElement to 4, copies TimerOrCycles into StepTimer, and clears ChargeCycles.
+    This sets the attack element and starts the timer.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105DA2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Each later call increments ChargeCycles and shifts it right by 3. The carry flag from that shift
-    decides whether the highlight runs, so the highlight happens on a repeating pattern of frames.
+  detail: Each later call increments ChargeCycles and shifts it right by 3. The carry flag from that shift decides
+    whether the highlight runs, so the highlight happens on a repeating pattern of frames.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When the highlight runs, the code calls object_getFrontDirection and adds the result to PanelX.
-    It then calls object_highlightPanelRegion with PanelY, the 0x28 shape argument, and the alliance and
-    direction flags. This highlights panels in front of the object.
+  detail: When the highlight runs, the code calls object_getFrontDirection and adds the result to PanelX. It then
+    calls object_highlightPanelRegion with PanelY, the 0x28 shape argument, and the alliance and direction flags.
+    This highlights panels in front of the object.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The StepTimer countdown ends with mov 0x10 and strh into HitElement, which marks the hit as
-    ready. This matches the summary.
+  detail: The StepTimer countdown ends with mov 0x10 and strh into HitElement, which marks the hit as ready. This
+    matches the summary.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackHighlightPanelsCountdown_8105DA2
-  result: 7 predictions held on every call that met their condition (18 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 5 26; scn_bx_dust 5 26; scn_c11_1 1 2 26; scn_w4b_bxa_dustf3 1 2; scn_w4p_cs2
-    2 5 26; scn_w4p_cs5 1 2 5 26
+  result: 7 predictions held on every call that met their condition (18 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 5 26; scn_bx_dust 5 26; scn_c11_1 1 2 26; scn_w4b_bxa_dustf3 1 2; scn_w4p_cs2 2 5 26; scn_w4p_cs5
+    1 2 5 26
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).AttackElement) == 4
     round: 1
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(AIAttackVars(r7).StepTimer) in [AIAttackVars(r7).TimerOrCycles, AIAttackVars(r7).TimerOrCycles
-      - 1]
+    then: after(AIAttackVars(r7).StepTimer) in [AIAttackVars(r7).TimerOrCycles, AIAttackVars(r7).TimerOrCycles -
+      1]
     round: 1
   - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer > 1
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
@@ -70,15 +69,14 @@ evidence:
     then: unchanged(AIAttackVars(r7).HitElement)
     round: 1
   - when: calls(object_highlightPanel) > 0
-    then: any_arg(object_highlightPanel, 0, (BattleObject(r5).PanelX + result(object_getFrontDirection,
-      0)) & 0xFFFFFFFF)
+    then: any_arg(object_highlightPanel, 0, (BattleObject(r5).PanelX + result(object_getFrontDirection, 0)) & 0xFFFFFFFF)
     round: 1
   - when: AIAttackVars(r7).AttackElement == 4 and AIAttackVars(r7).StepTimer % 4 in [2, 3]
     then: calls(object_highlightPanel) == 0
     round: 1
 open_questions:
-- Whether the highlighted region is a visible warning for the player or a targeting preview is inferred,
-  not shown in the context.
+- Whether the highlighted region is a visible warning for the player or a targeting preview is inferred, not shown
+  in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -103,5 +101,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8105DA2

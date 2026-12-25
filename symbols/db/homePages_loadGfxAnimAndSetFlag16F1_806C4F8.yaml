@@ -2,25 +2,25 @@ name: homePages_loadGfxAnimAndSetFlag16F1_806C4F8
 address: '0x0806C4F8'
 kind: function
 status: confirmed
-summary: 'Proposed name: homePages_loadGfxAnimAndSetFlag16F1_806C4F8. Loads a GFX animation script and
-  sets event flag 16F1; on some calls it sets no flag and loads nothing.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the home page GFX
-  animation script (which script is loaded); unless the caller passes mode 1 and step 2.
+summary: 'Proposed name: homePages_loadGfxAnimAndSetFlag16F1_806C4F8. Loads a GFX animation script and sets event
+  flag 16F1; on some calls it sets no flag and loads nothing.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: the home page GFX animation
+  script (which script is loaded); unless the caller passes mode 1 and step 2.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/loader.c, installed by recomp 69866550; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/loader.c, installed by recomp 69866550; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/loader.c
   reproduce: git log -1 --format=%h -S'Next sub_806C4F8(' -- cport/src/game
   result: '69866550'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller HomePages_UnkFunction_806c4b0 passes mode and step values through to this routine,
-    which fits a home page stage handler.
+  detail: The caller HomePages_UnkFunction_806c4b0 passes mode and step values through to this routine, which fits
+    a home page stage handler.
   refs:
   - cport/src/game/loader.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_806C4F8|homePages_loadGfxAnimAndSetFlag16F1_806C4F8'
@@ -28,18 +28,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/maps/HomePages/loader.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine skips everything when r0 is 1 and r1 is 2, then calls LoadGFXAnim on a script and
-    calls SetEventFlagFromImmediate with flag 16F1.
+  detail: The routine skips everything when r0 is 1 and r1 is 2, then calls LoadGFXAnim on a script and calls SetEventFlagFromImmediate
+    with flag 16F1.
   refs:
   - cport/src/game/loader.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check homePages_loadGfxAnimAndSetFlag16F1_806C4F8
-  result: 3 predictions held on every call that met their condition (5 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1; beastsp_r2b 1 5; beastsp_r6 1; beastsp_r8 1
   predictions:
   - when: calls(SetEventFlag) + calls(SetEventFlagFromImmediate) > 0
@@ -53,8 +53,7 @@ evidence:
     round: 1
 readable_c: cport/src/game/loader.c
 open_questions:
-- The contents of the animation script at off_806C1C4 and the story meaning of flag 16F1 are not in the
-  context.
+- The contents of the animation script at off_806C1C4 and the story meaning of flag 16F1 are not in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -67,10 +66,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: homePages_loadGfxAnimAndSetFlag16F1_806C4F8. Loads the home page GFX animation
-    script and sets event flag 16F1, unless the caller passes mode 1 and step 2.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: homePages_loadGfxAnimAndSetFlag16F1_806C4F8. Loads the home page GFX animation script and
+    sets event flag 16F1, unless the caller passes mode 1 and step 2.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_806C4F8

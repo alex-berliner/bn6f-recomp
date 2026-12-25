@@ -2,56 +2,53 @@ name: aiAttack_tickTimerAdvanceOrExit_81082C4
 address: '0x081082C4'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickTimerAdvanceOrExit_81082C4. Ticks the attack step timer. When the
-  first phase (AttackElement 0) ends, it clears the animation and the 0x40 flag, calls object_setFlag1,
-  reloads the timer from AttackDuration and moves AttackElement to 4. In the later phase it ends the attack
-  with object_exitAttackState.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the currently-moving
-  flag (only that object_setFlag1 is called, not which flag).
+summary: 'Proposed name: aiAttack_tickTimerAdvanceOrExit_81082C4. Ticks the attack step timer. When the first phase
+  (AttackElement 0) ends, it clears the animation and the 0x40 flag, calls object_setFlag1, reloads the timer from
+  AttackDuration and moves AttackElement to 4. In the later phase it ends the attack with object_exitAttackState.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: sets the currently-moving flag
+  (only that object_setFlag1 is called, not which flag).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the attack element is zero, the function decrements the step timer. When it reaches zero,
-    it clears the animation, clears flag 0x40 with object_clearFlag, sets the currently-moving flag with
-    object_setFlag1, reloads the timer from the attack duration, and sets the attack element to 4.
+  detail: When the attack element is zero, the function decrements the step timer. When it reaches zero, it clears
+    the animation, clears flag 0x40 with object_clearFlag, sets the currently-moving flag with object_setFlag1,
+    reloads the timer from the attack duration, and sets the attack element to 4.
 - method: assembly-reading
   date: '2026-12-11'
   detail: When the attack element is not zero, the function only decrements the timer and calls object_exitAttackState
     once it expires.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_810821C calls it as the third entry of its phase table, so it is one phase of the attack
-    state machine.
+  detail: sub_810821C calls it as the third entry of its phase table, so it is one phase of the attack state machine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81082C4|aiAttack_tickTimerAdvanceOrExit_81082C4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is 0, StepTimer is decremented and the code returns while it stays positive.
-    At zero it clears CurAnim, calls object_clearFlag with 0x40, calls object_setFlag1 with the currently-moving
-    bit, reloads StepTimer from AttackDuration and sets AttackElement to 4.
+  detail: When AttackElement is 0, StepTimer is decremented and the code returns while it stays positive. At zero
+    it clears CurAnim, calls object_clearFlag with 0x40, calls object_setFlag1 with the currently-moving bit, reloads
+    StepTimer from AttackDuration and sets AttackElement to 4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81082C4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is nonzero, StepTimer is decremented in the same way, and at zero the code
-    calls object_exitAttackState. This is the end of the attack.
+  detail: When AttackElement is nonzero, StepTimer is decremented in the same way, and at zero the code calls object_exitAttackState.
+    This is the end of the attack.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_810821C calls this function through its table, which fits it being one of the attack step
-    handlers.
+  detail: sub_810821C calls this function through its table, which fits it being one of the attack step handlers.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_tickTimerAdvanceOrExit_81082C4
-  result: 7 predictions held on every call that met their condition (14 different calls from 7 routes
-    or scenarios); the set passes for 2 of 24 other functions
-  calls: beastsp_r10 4; beastsp_r11 16; beastsp_r2b 4 19; beastsp_r9 14 16; scn_n_r11_ai18 1 3; scn_n_r4_ai18
-    1 3 4 19; scn_w4m_cs_ug 1 2
+  result: 7 predictions held on every call that met their condition (14 different calls from 7 routes or scenarios);
+    the set passes for 2 of 24 other functions
+  calls: beastsp_r10 4; beastsp_r11 16; beastsp_r2b 4 19; beastsp_r9 14 16; scn_n_r11_ai18 1 3; scn_n_r4_ai18 1
+    3 4 19; scn_w4m_cs_ug 1 2
   predictions:
   - when: AIAttackVars(r7).StepTimer > 1
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
@@ -76,8 +73,8 @@ evidence:
     then: calls(object_exitAttackState) == 1
     round: 1
 open_questions:
-- The meaning of attack element value 4 and of flag 0x40 is not stated in the context. The move phase
-  reading depends on the flag name.
+- The meaning of attack element value 4 and of flag 0x40 is not stated in the context. The move phase reading depends
+  on the flag name.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -99,12 +96,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_tickTimerAdvanceOrExit_81082C4. Ticks the attack step timer.
-    When the first phase (AttackElement 0) ends, it clears the animation and the 0x40 flag, sets the currently-moving
-    flag, reloads the timer from AttackDuration and moves AttackElement to 4. In the later phase it ends
-    the attack with object_exitAttackState.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_tickTimerAdvanceOrExit_81082C4. Ticks the attack step timer. When the first phase
+    (AttackElement 0) ends, it clears the animation and the 0x40 flag, sets the currently-moving flag, reloads the
+    timer from AttackDuration and moves AttackElement to 4. In the later phase it ends the attack with object_exitAttackState.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_81082C4

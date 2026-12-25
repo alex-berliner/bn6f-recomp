@@ -2,28 +2,23 @@ name: sub_800A954
 address: '0x0800A954'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_initIdListStructs_800A954. Initializes the two ID list structs at 0x20349C0
-  and 0x2034A10 by calling initIdListStruct_800A964 on each. r3 and r4 pass through unchanged, while r2
-  returns as 0xFF.'
-interface: void sub_800A954(void); /* r2, r3, r4 pass through untouched; r0/r1/lr clobbered, flags clobbered
-  */
-details: 'Trivial wrapper that tail-sequences two calls to sub_800A964, first with r0 = byte_20349C0,
-  then r0 = byte_2034A10. The two buffers sit 0x50 bytes apart in IWRAM, so they are likely two instances
-  of the same fixed-size struct (0x50 bytes) — plausibly sprite/NPC animation or object-work slots. r2,
-  r3 and r4 are neither read nor written here; the contract shows them passing through to sub_800A964
-  and back to its callers, meaning this wrapper is transparent to those registers (they presumably carry
-  loop/context state of an outer caller into the worker). Flags are clobbered. Nothing else is touched
-  by this function itself; all real behavior lives in sub_800A964, which was not analyzed here, so the
-  game-level meaning of the buffers is inferred only from their size and adjacency.
+summary: 'Proposed name: battle_initIdListStructs_800A954. Initializes the two ID list structs at 0x20349C0 and
+  0x2034A10 by calling initIdListStruct_800A964 on each. r3 and r4 pass through unchanged, while r2 returns as 0xFF.'
+interface: void sub_800A954(void); /* r2, r3, r4 pass through untouched; r0/r1/lr clobbered, flags clobbered */
+details: 'Trivial wrapper that tail-sequences two calls to sub_800A964, first with r0 = byte_20349C0, then r0 =
+  byte_2034A10. The two buffers sit 0x50 bytes apart in IWRAM, so they are likely two instances of the same fixed-size
+  struct (0x50 bytes) — plausibly sprite/NPC animation or object-work slots. r2, r3 and r4 are neither read nor
+  written here; the contract shows them passing through to sub_800A964 and back to its callers, meaning this wrapper
+  is transparent to those registers (they presumably carry loop/context state of an outer caller into the worker).
+  Flags are clobbered. Nothing else is touched by this function itself; all real behavior lives in sub_800A964,
+  which was not analyzed here, so the game-level meaning of the buffers is inferred only from their size and adjacency.
 
-  Earlier reading by a model, judged not quite right: Runs the same per-buffer routine (sub_800A964) over
-  two adjacent work areas at byte_20349C0 and byte_2034A10, likely stepping two sprite/object state buffers
-  each frame.
+  Earlier reading by a model, judged not quite right: Runs the same per-buffer routine (sub_800A964) over two adjacent
+  work areas at byte_20349C0 and byte_2034A10, likely stepping two sprite/object state buffers each frame.
 
 
   The summary before the check on recorded calls (2026-12-24): Proposed name: battle_initIdListStructs_800A954.
-  Initializes the two ID list structs at byte_20349C0 and byte_2034A10 by calling initIdListStruct_800A964
-  on each.
+  Initializes the two ID list structs at byte_20349C0 and byte_2034A10 by calling initIdListStruct_800A964 on each.
 
   '
 evidence:
@@ -33,16 +28,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_1_800801C.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c
-    sub_800A954
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 2' --file leaves_farm_2.c sub_800A954
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_800A954
 
     ./wf verify --function sub_800A954 --snapshots build-snapshots'
-  result: 'captured calls: 8 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261008-231241-verify-11)'
+  result: 'captured calls: 8 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261008-231241-verify-11)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -63,41 +57,38 @@ evidence:
   reproduce: grep -l '^0800a954 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from initBattleStructsAndVram_80071D4, so it runs as part of battle structure and
-    VRAM setup.
+  detail: It is called from initBattleStructsAndVram_80071D4, so it runs as part of battle structure and VRAM setup.
   refs:
   - cport/src/game/asm00_1_800801C.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A954|battle_initIdListStructPair_800A954'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A954|battle_initIdListStructPair_800A954' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls initIdListStruct_800A964 twice, once for byte_20349C0 and once for byte_2034A10, which
-    are two buffers 0x50 bytes apart, and it passes no other state through.
+  detail: It calls initIdListStruct_800A964 twice, once for byte_20349C0 and once for byte_2034A10, which are two
+    buffers 0x50 bytes apart, and it passes no other state through.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus (first executed at game frame 11022; null deterministic):
-    return:0: no difference; return:1: no difference; skip: display_io@11023 x888, sound_io@11023 x148.
-    Screenshots: no screenshots Verdict hypothesis: Only the skip patch changes anything, and only display_io
-    and sound_io registers differ, so the packet says nothing about per-buffer sprite stepping.'
+  detail: 'interventions on scn_battles1_virus (first executed at game frame 11022; null deterministic): return:0:
+    no difference; return:1: no difference; skip: display_io@11023 x888, sound_io@11023 x148. Screenshots: no screenshots
+    Verdict hypothesis: Only the skip patch changes anything, and only display_io and sound_io registers differ,
+    so the packet says nothing about per-buffer sprite stepping.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-134748 (spare)
-  reproduce: ./wf intervene --function sub_800A954 --intervention skip --route scn_battles1_virus --frames
-    120
+  reproduce: ./wf intervene --function sub_800A954 --intervention skip --route scn_battles1_virus --frames 120
   result: 'skip: display_io@11023 x888, sound_io@11023 x148'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0,=byte_20349C0 and bl initIdListStruct_800A964, then the same with byte_2034A10. The callee
-    is described as zeroing the struct and filling its 12-entry ID array at offset 2 with 0xFF. The only
-    listed caller is initBattleStructsAndVram_80071D4.
+  detail: ldr r0,=byte_20349C0 and bl initIdListStruct_800A964, then the same with byte_2034A10. The callee is described
+    as zeroing the struct and filling its 12-entry ID array at offset 2 with 0xFF. The only listed caller is initBattleStructsAndVram_80071D4.
   refs:
   - cport/src/game/asm00_1_800801C.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads byte_20349C0 and then byte_2034A10 into r0 and calls initIdListStruct_800A964
-    on each. It does nothing else.
+  detail: The assembly loads byte_20349C0 and then byte_2034A10 into r0 and calls initIdListStruct_800A964 on each.
+    It does nothing else.
   refs:
   - cport/src/game/asm00_1_800801C.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_800A954' bn6f | grep -v '// symdb:'
@@ -110,15 +101,14 @@ evidence:
   - cport/src/game/asm00_1_800801C.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_800A954
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug
-    1
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
   predictions:
   - when: '1'
     then: any_arg(initIdListStruct_800A964, 0, 0x20349C0)
@@ -145,8 +135,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_800801C.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_2.c to cport/src/game/asm00_1_800801C.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -166,11 +156,15 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_initIdListStructs_800A954. Initializes the two ID list structs
-    at byte_20349C0 and byte_2034A10 by calling initIdListStruct_800A964 on each.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_initIdListStructs_800A954. Initializes the two ID list structs at byte_20349C0 and
+    byte_2034A10 by calling initIdListStruct_800A964 on each.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm00_1_800801C.c
 coverage:
 - battle
@@ -201,8 +195,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read nothing; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:13d9075eae08b39f

@@ -2,10 +2,10 @@ name: aiAttack_tickWindupThenWaitAnim_810E5F4
 address: '0x0810E5F4'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickWindupThenWaitAnim_810E5F4. While in the wind-up phase (AttackElement
-  0) it counts down StepTimer; when it expires it plays a sound, sets animation 3, and enters the wait
-  phase (AttackElement 1). In the wait phase it waits for animation frame flag 0x80, then sets animation
-  4, reloads StepTimer from Unk_32, and moves HitElement to the next attack phase (8).'
+summary: 'Proposed name: aiAttack_tickWindupThenWaitAnim_810E5F4. While in the wind-up phase (AttackElement 0) it
+  counts down StepTimer; when it expires it plays a sound, sets animation 3, and enters the wait phase (AttackElement
+  1). In the wait phase it waits for animation frame flag 0x80, then sets animation 4, reloads StepTimer from Unk_32,
+  and moves HitElement to the next attack phase (8).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
@@ -15,31 +15,30 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: While AttackElement is 0 the routine decrements StepTimer. When it runs out, it plays a sound
-    and sets the animation to 3. Otherwise it reads the sprite frame parameters and waits for bit 0x80
-    before advancing the animation and resetting the timer from Unk_32.
+  detail: While AttackElement is 0 the routine decrements StepTimer. When it runs out, it plays a sound and sets
+    the animation to 3. Otherwise it reads the sprite frame parameters and waits for bit 0x80 before advancing the
+    animation and resetting the timer from Unk_32.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is 0, the code decrements StepTimer and returns while the result is still
-    non-negative (bge). When it goes negative, it sets AttackElement to 1, calls PlaySoundEffect with
-    0x184, and sets CurAnim to 3.
+  detail: When AttackElement is 0, the code decrements StepTimer and returns while the result is still non-negative
+    (bge). When it goes negative, it sets AttackElement to 1, calls PlaySoundEffect with 0x184, and sets CurAnim
+    to 3.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810E5F4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is non-zero, the code calls sprite_getFrameParameters and tests bit 0x80.
-    If it is set, it sets CurAnim to 4, reloads StepTimer from Unk_32, sets HitElement to 8, and resets
-    AttackElement to 0.
+  detail: When AttackElement is non-zero, the code calls sprite_getFrameParameters and tests bit 0x80. If it is
+    set, it sets CurAnim to 4, reloads StepTimer from Unk_32, sets HitElement to 8, and resets AttackElement to
+    0.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_tickWindupThenWaitAnim_810E5F4
-  result: 8 predictions held on every call that met their condition (19 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 4; beastsp_r4 1 4 5 55 134; beastsp_r6 1 2 4 6 51 55 102; scn_battles1_virus2
-    1 4 5 51
+  result: 8 predictions held on every call that met their condition (19 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 4; beastsp_r4 1 4 5 55 134; beastsp_r6 1 2 4 6 51 55 102; scn_battles1_virus2 1 4 5 51
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer > 1
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and after(AIAttackVars(r7).AttackElement)
@@ -93,5 +92,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_810E5F4

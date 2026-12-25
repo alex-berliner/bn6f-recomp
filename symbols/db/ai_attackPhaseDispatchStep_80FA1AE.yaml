@@ -2,11 +2,11 @@ name: ai_attackPhaseDispatchStep_80FA1AE
 address: '0x080FA1AE'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_attackPhaseDispatchStep_80FA1AE. Calls the step handler for the object''s
-  current attack phase, running exactly one of six handlers: sub_80FA37C, sub_80FA1D8, ai_attackLungeBreakPanels,
-  ai_attackFlyOffStep, ai_waitAttackDurationTick_80FA3FA or ai_chargePanelAttackStep.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: picking the handler
-  from a table by the HitElement value; HitElement is used directly as a byte offset into a word table.
+summary: 'Proposed name: ai_attackPhaseDispatchStep_80FA1AE. Calls the step handler for the object''s current attack
+  phase, running exactly one of six handlers: sub_80FA37C, sub_80FA1D8, ai_attackLungeBreakPanels, ai_attackFlyOffStep,
+  ai_waitAttackDurationTick_80FA3FA or ai_chargePanelAttackStep.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: picking the handler from a table
+  by the HitElement value; HitElement is used directly as a byte offset into a word table.
 
   '
 evidence:
@@ -16,38 +16,36 @@ evidence:
     and calls the chosen handler through bx r1.'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The handlers cover charging a panel, lunging and breaking panels, and flying off-screen. Together
-    they describe a longer attack sequence than the lunge dispatcher, and spawn_illusionObject refers
-    to it.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA1AE|ai_attackPhaseDispatchStep_80FA1AE'
-    bn6f | grep -v '// symdb:'
+  detail: The handlers cover charging a panel, lunging and breaking panels, and flying off-screen. Together they
+    describe a longer attack sequence than the lunge dispatcher, and spawn_illusionObject refers to it.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA1AE|ai_attackPhaseDispatchStep_80FA1AE' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine loads a word table base, reads the byte at oAIAttackVars_HitElement, loads the table
-    entry at that offset and calls it with bx. The table holds six handler pointers, so the dispatch is
-    a simple per-phase jump table.
+  detail: The routine loads a word table base, reads the byte at oAIAttackVars_HitElement, loads the table entry
+    at that offset and calls it with bx. The table holds six handler pointers, so the dispatch is a simple per-phase
+    jump table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FA1AE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The offset is not scaled, so a HitElement of 4 selects the second entry. The code elsewhere
-    writes HitElement as 4, which fits this layout.
+  detail: The offset is not scaled, so a HitElement of 4 selects the second entry. The code elsewhere writes HitElement
+    as 4, which fits this layout.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The six callees are step routines for different attack styles (charge on a panel, lunge and
-    break panels, fly off), which supports the claim that this is a multi-stage attack dispatcher.
+  detail: The six callees are step routines for different attack styles (charge on a panel, lunge and break panels,
+    fly off), which supports the claim that this is a multi-stage attack dispatcher.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackPhaseDispatchStep_80FA1AE
-  result: 3 predictions held on every call that met their condition (24 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 6 7 31 32 62 63 83 84 93 94; scn_battles1_virus 1 2 6 7 27 28 58 59 79 80 89
-    90
+  result: 3 predictions held on every call that met their condition (24 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 6 7 31 32 62 63 83 84 93 94; scn_battles1_virus 1 2 6 7 27 28 58 59 79 80 89 90
   predictions:
   - when: '1'
     then: calls(sub_80FA37C) + calls(sub_80FA1D8) + calls(ai_attackLungeBreakPanels) + calls(ai_attackFlyOffStep)
@@ -60,8 +58,7 @@ evidence:
     then: AIAttackVars(r7).HitElement % 4 == 0
     round: 2
 open_questions:
-- Two of the six handlers (sub_80FA37C and sub_80FA3FA) have no description, so the full set of phases
-  is not confirmed.
+- Two of the six handlers (sub_80FA37C and sub_80FA3FA) have no description, so the full set of phases is not confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -83,11 +80,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_attackPhaseDispatchStep_80FA1AE. Calls the step handler for the object''s
-    current attack phase, picking one of six handlers from a table by the HitElement value. The HitElement
-    value is used directly as a byte offset into a word table, so the usable values are multiples of 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_attackPhaseDispatchStep_80FA1AE. Calls the step handler for the object''s current attack
+    phase, picking one of six handlers from a table by the HitElement value. The HitElement value is used directly
+    as a byte offset into a word table, so the usable values are multiples of 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FA1AE

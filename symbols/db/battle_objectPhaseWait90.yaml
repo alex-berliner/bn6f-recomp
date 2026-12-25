@@ -2,51 +2,47 @@ name: battle_objectPhaseWait90
 address: '0x080E4266'
 kind: function
 status: confirmed
-summary: Battle-object phase handler that waits 90 frames, then ends the phase by setting CurAction to
-  0xC.
-interface: (r0 = battle object? r5 already holds object ptr; no args) -> r0 = scratch only; no meaningful
-  return
-details: On first run for this phase (PhaseInitialized == 0) it loads the object's Timer with 90 and sets
-  PhaseInitialized to 4, so this is a one-shot timer setup per phase. Each invocation it decrements oBattleObject_Timer;
-  while the timer is still >= 0 it returns, keeping the object in this phase. When the timer goes negative
-  it writes 0xC into oBattleObject_CurAction and clears CurPhaseAndPhaseInitialized to 0, moving the object's
-  state machine to its next action. r5 is the battle object pointer, so this is called with the object
-  already in r5 rather than passed in r0.
+summary: Battle-object phase handler that waits 90 frames, then ends the phase by setting CurAction to 0xC.
+interface: (r0 = battle object? r5 already holds object ptr; no args) -> r0 = scratch only; no meaningful return
+details: On first run for this phase (PhaseInitialized == 0) it loads the object's Timer with 90 and sets PhaseInitialized
+  to 4, so this is a one-shot timer setup per phase. Each invocation it decrements oBattleObject_Timer; while the
+  timer is still >= 0 it returns, keeping the object in this phase. When the timer goes negative it writes 0xC into
+  oBattleObject_CurAction and clears CurPhaseAndPhaseInitialized to 0, moving the object's state machine to its
+  next action. r5 is the battle object pointer, so this is called with the object already in r5 rather than passed
+  in r0.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb PhaseInitialized + store of Timer=0x5A and PhaseInitialized=4 is the standard battle-object
-    phase one-shot init pattern; Timer is decremented and branches back on bge, so the object stalls 90
-    frames; On expiry it sets oBattleObject_CurAction=0xC and clears CurPhaseAndPhaseInitialized, the
-    usual phase-exit pattern in battle object updates
+  detail: ldrb PhaseInitialized + store of Timer=0x5A and PhaseInitialized=4 is the standard battle-object phase
+    one-shot init pattern; Timer is decremented and branches back on bge, so the object stalls 90 frames; On expiry
+    it sets oBattleObject_CurAction=0xC and clears CurPhaseAndPhaseInitialized, the usual phase-exit pattern in
+    battle object updates
   refs:
   - bn6f/asm/asm31.s:97372
   reproduce: python3 tools/asmcat.py 0x080E4266
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectPhaseWait90
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 3; scn_dc_5 2 91
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).Timer) in [89, 90] and unchanged(BattleObject(r5).CurAction)
     round: 1
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1 and BattleObject(r5).Timer
-      <= 90
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1 and BattleObject(r5).Timer <= 90
     then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction)
     round: 1
   - when: changed(BattleObject(r5).CurAction)
     then: after(BattleObject(r5).CurAction) == 12
     round: 1
 open_questions:
-- which battle object/state machine uses this phase (no callers known), so the meaning of action 0xC is
-  unverified
+- which battle object/state machine uses this phase (no callers known), so the meaning of action 0xC is unverified
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -62,5 +58,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E4266

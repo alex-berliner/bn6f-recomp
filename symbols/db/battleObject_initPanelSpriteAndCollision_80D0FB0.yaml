@@ -2,38 +2,38 @@ name: battleObject_initPanelSpriteAndCollision_80D0FB0
 address: '0x080D0FB0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initPanelSpriteAndCollision_80D0FB0. Initializes a newly spawned
-  battle object on its panel: sets its pixel position, reserves the panel, loads its sprite and animation,
-  builds collision data, sets HP and MaxHP, and moves it to the update state.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: from a table indexed
-  by Param1; If collision data cannot be created, it frees the object instead.
+summary: 'Proposed name: battleObject_initPanelSpriteAndCollision_80D0FB0. Initializes a newly spawned battle object
+  on its panel: sets its pixel position, reserves the panel, loads its sprite and animation, builds collision data,
+  sets HP and MaxHP, and moves it to the update state.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: from a table indexed by Param1;
+  If collision data cannot be created, it frees the object instead.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D1182 spawns a type 0x65 object, copies its panel and alliance data, then calls sub_80D0FB0
-    once as the setup step, so it runs only at creation time.
+  detail: sub_80D1182 spawns a type 0x65 object, copies its panel and alliance data, then calls sub_80D0FB0 once
+    as the setup step, so it runs only at creation time.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0FB0|battleObject_initPanelSpriteAndCollision_80D0FB0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reserves the panel, loads sprite 0x80, disables the shadow, creates collision data (freeing
-    the object if that fails), and finally writes CUR_STATE_UPDATE so the per-frame dispatcher takes over.
+  detail: It reserves the panel, loads sprite 0x80, disables the shadow, creates collision data (freeing the object
+    if that fails), and finally writes CUR_STATE_UPDATE so the per-frame dispatcher takes over.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly calls object_setCoordinatesFromPanels first, then object_reservePanel with PanelX
-    and PanelY, then sprite_load, sprite_noShadow, sprite_setAnimation, sprite_loadAnimationData and sprite_setFlip.
-    This sequence matches the sprite and position setup in the summary.
+  detail: The assembly calls object_setCoordinatesFromPanels first, then object_reservePanel with PanelX and PanelY,
+    then sprite_load, sprite_noShadow, sprite_setAnimation, sprite_loadAnimationData and sprite_setFlip. This sequence
+    matches the sprite and position setup in the summary.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D0FB0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: If object_createCollisionData returns zero, the code calls object_freeMemory and returns. Otherwise
-    it sets up collision data, sets a hit effect, presents the collision data, and continues.
+  detail: If object_createCollisionData returns zero, the code calls object_freeMemory and returns. Otherwise it
+    sets up collision data, sets a hit effect, presents the collision data, and continues.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -44,18 +44,18 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: t3_0x65_80D0F8C is a per-frame dispatcher that calls this routine as the handler for one state,
-    and sub_80D1182 calls it. Both callers are consistent with an init routine.
+  detail: t3_0x65_80D0F8C is a per-frame dispatcher that calls this routine as the handler for one state, and sub_80D1182
+    calls it. Both callers are consistent with an init routine.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initPanelSpriteAndCollision_80D0FB0
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
   predictions:
   - when: '1'
@@ -72,8 +72,7 @@ evidence:
     then: calls(object_createCollisionData) == 1
     round: 1
   - when: calls(object_freeMemory) == 0
-    then: after(BattleObject(r5).HP) == after(BattleObject(r5).MaxHP) and after(BattleObject(r5).HP) >
-      0
+    then: after(BattleObject(r5).HP) == after(BattleObject(r5).MaxHP) and after(BattleObject(r5).HP) > 0
     round: 1
   - when: calls(object_freeMemory) == 0
     then: after(BattleObject(r5).CurState) == 4
@@ -104,12 +103,16 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_initPanelSpriteAndCollision_80D0FB0. Initializes a newly
-    spawned battle object on its panel: sets its pixel position, reserves the panel, loads its sprite
-    and animation, builds collision data, sets HP and MaxHP from a table indexed by Param1, and moves
-    it to the update state. If collision data cannot be created, it frees the object instead.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_initPanelSpriteAndCollision_80D0FB0. Initializes a newly spawned battle object
+    on its panel: sets its pixel position, reserves the panel, loads its sprite and animation, builds collision
+    data, sets HP and MaxHP from a table indexed by Param1, and moves it to the update state. If collision data
+    cannot be created, it frees the object instead.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D0FB0

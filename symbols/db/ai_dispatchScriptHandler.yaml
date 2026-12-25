@@ -4,51 +4,49 @@ kind: function
 status: confirmed
 summary: Dispatches to exactly one of four AI behavior handlers (ai_pickTargetViaOppositeAlliance, ai_initTargetedAttack,
   ai_setupMeleeAttack, ai_initAttackVars) and returns that handler's result.
-interface: (r6 = AI work struct) -> r0 = return value of the dispatched ai_* handler; returns to caller
-  via lr
+interface: (r6 = AI work struct) -> r0 = return value of the dispatched ai_* handler; returns to caller via lr
 details: 'Indexes the handler table at off_8113DEC with the byte at [r6,#oAIState_ScriptId] and tail-dispatches
-  to it using the classic mov lr, pc / bx r1 Thumb interwork trick, so the callee''s return lands on the
-  following pop {r4,r6,pc}. r6 is the AI/enemy work structure and oAIState_ScriptId selects which phase
-  of the AI script runs. The table holds four known AI behaviors: ai_pickTargetViaOppositeAlliance, ai_initTargetedAttack,
-  ai_setupMeleeAttack, and ai_initAttackVars, so each script-id corresponds to a step in an attack routine.
-  No bounds check is visible; the state id is expected to be within table range.
+  to it using the classic mov lr, pc / bx r1 Thumb interwork trick, so the callee''s return lands on the following
+  pop {r4,r6,pc}. r6 is the AI/enemy work structure and oAIState_ScriptId selects which phase of the AI script runs.
+  The table holds four known AI behaviors: ai_pickTargetViaOppositeAlliance, ai_initTargetedAttack, ai_setupMeleeAttack,
+  and ai_initAttackVars, so each script-id corresponds to a step in an attack routine. No bounds check is visible;
+  the state id is expected to be within table range.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: selected from off_8113DEC
-  by the AI work struct''s oAIState_ScriptId byte; uses mov lr,pc / bx r1 Thumb interwork so the callee
-  returns through the enclosing pop.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: selected from off_8113DEC by the AI
+  work struct''s oAIState_ScriptId byte; uses mov lr,pc / bx r1 Thumb interwork so the callee returns through the
+  enclosing pop.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0, [r6,#oAIState_ScriptId]; ldr r1,[r1,r0] indexes table by AI state id; mov lr, pc; bx
-    r1 is the Thumb long-call dispatch idiom, returning straight to pop {r4,r6,pc}; table entries are
-    ai_pickTargetViaOppositeAlliance/ai_initTargetedAttack/ai_setupMeleeAttack/ai_initAttackVars, all
-    AI behavior handlers; executed in battlesweep routes, consistent with per-frame battle AI stepping
+  detail: ldrb r0, [r6,#oAIState_ScriptId]; ldr r1,[r1,r0] indexes table by AI state id; mov lr, pc; bx r1 is the
+    Thumb long-call dispatch idiom, returning straight to pop {r4,r6,pc}; table entries are ai_pickTargetViaOppositeAlliance/ai_initTargetedAttack/ai_setupMeleeAttack/ai_initAttackVars,
+    all AI behavior handlers; executed in battlesweep routes, consistent with per-frame battle AI stepping
   refs:
   - bn6f/asm/asm32.s:12195
   reproduce: python3 tools/asmcat.py 0x08113DD8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code correctly tail-dispatches via the table at off_8113DEC using oAIState_ScriptId, matching
-    the proposal''s mechanics. However, the function does not ''run'' the handler directly — it tail-dispatches
-    (mov lr, pc; bx r1) so the handler returns straight to the caller of sub_8113DD8 via the pop. The
-    summary should reflect a tail-dispatch role, and a name like ai_dispatchScriptHandler is more accurate.;
-    run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    correctly tail-dispatches via the table at off_8113DEC using oAIState_ScriptId, matching the proposal''s mechanics.
+    However, the function does not ''run'' the handler directly — it tail-dispatches (mov lr, pc; bx r1) so the
+    handler returns straight to the caller of sub_8113DD8 via the pop. The summary should reflect a tail-dispatch
+    role, and a name like ai_dispatchScriptHandler is more accurate.; run wf investigate investigate-20261018-222121;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_dispatchScriptHandler
-  result: 6 predictions held on every call that met their condition (16 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (16 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 4 6 10 16 67; beastsp_r6 1 2 3 4 6 12 14 32
   predictions:
   - when: '1'
-    then: calls(ai_pickTargetViaOppositeAlliance) + calls(ai_initTargetedAttack) + calls(ai_setupMeleeAttack)
-      + calls(ai_initAttackVars) >= 1
+    then: calls(ai_pickTargetViaOppositeAlliance) + calls(ai_initTargetedAttack) + calls(ai_setupMeleeAttack) +
+      calls(ai_initAttackVars) >= 1
     round: 1
   - when: calls(ai_pickTargetViaOppositeAlliance) == 1
     then: out(r0) == result(ai_pickTargetViaOppositeAlliance, 0)
@@ -63,18 +61,18 @@ evidence:
     then: out(r0) == result(ai_initAttackVars, 0)
     round: 1
   - when: '1'
-    then: calls(ai_pickTargetViaOppositeAlliance) + calls(ai_initTargetedAttack) + calls(ai_setupMeleeAttack)
-      + calls(ai_initAttackVars) == 1
+    then: calls(ai_pickTargetViaOppositeAlliance) + calls(ai_initTargetedAttack) + calls(ai_setupMeleeAttack) +
+      calls(ai_initAttackVars) == 1
     round: 1
 coverage:
 - battlesweep
 open_questions:
 - no caller is known, so which enemy/object uses this dispatcher and how r6 is set up is unconfirmed
 - whether other tables elsewhere share this dispatch pattern or this one is enemy-specific
-- The code correctly tail-dispatches via the table at off_8113DEC using oAIState_ScriptId, matching the
-  proposal's mechanics. However, the function does not 'run' the handler directly — it tail-dispatches
-  (mov lr, pc; bx r1) so the handler returns straight to the caller of sub_8113DD8 via the pop. The summary
-  should reflect a tail-dispatch role, and a name like ai_dispatchScriptHandler is more accurate.
+- The code correctly tail-dispatches via the table at off_8113DEC using oAIState_ScriptId, matching the proposal's
+  mechanics. However, the function does not 'run' the handler directly — it tail-dispatches (mov lr, pc; bx r1)
+  so the handler returns straight to the caller of sub_8113DD8 via the pop. The summary should reflect a tail-dispatch
+  role, and a name like ai_dispatchScriptHandler is more accurate.
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -87,12 +85,15 @@ changes:
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Tail-dispatches to one of four AI behavior handlers (ai_pickTargetViaOppositeAlliance,
-    ai_initTargetedAttack, ai_setupMeleeAttack, ai_initAttackVars) selected from off_8113DEC by the AI
-    work struct''s oAIState_ScriptId byte; uses mov lr,pc / bx r1 Thumb interwork so the callee returns
-    through the enclosing pop.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Tail-dispatches to one of four AI behavior handlers (ai_pickTargetViaOppositeAlliance, ai_initTargetedAttack,
+    ai_setupMeleeAttack, ai_initAttackVars) selected from off_8113DEC by the AI work struct''s oAIState_ScriptId
+    byte; uses mov lr,pc / bx r1 Thumb interwork so the callee returns through the enclosing pop.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8113DD8

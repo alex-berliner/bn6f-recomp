@@ -2,22 +2,21 @@ name: sub_810C4EE
 address: '0x0810C4EE'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_setAnim3OnFrameBit80_810C4EE. Calls sprite_getFrameParameters and, if
-  bit 0x80 of the result is set, sets the battle object''s current animation to 3 and writes the halfword
-  0xC to the attack vars field labelled HitElement. Otherwise it writes nothing itself.'
-details: 'Earlier reading by a model, judged not quite right: Attack routine that does nothing until bit
-  0x80 of the sprite frame parameters is set, then sets the object''s animation to 3 and writes 0xC to
-  the r7 halfword at HitElement.'
+summary: 'Proposed name: battle_setAnim3OnFrameBit80_810C4EE. Calls sprite_getFrameParameters and, if bit 0x80 of
+  the result is set, sets the battle object''s current animation to 3 and writes the halfword 0xC to the attack
+  vars field labelled HitElement. Otherwise it writes nothing itself.'
+details: 'Earlier reading by a model, judged not quite right: Attack routine that does nothing until bit 0x80 of
+  the sprite frame parameters is set, then sets the object''s animation to 3 and writes 0xC to the r7 halfword at
+  HitElement.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C4EE sits at 0x0810C4EE in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810C4EE sits at 0x0810C4EE in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C4EE::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C4B4 /  / thumb_local_start / sub_810C4EE::
-    / push {lr} / bl sprite_getFrameParameters'
+  result: 'definition and lines around it: thumb_func_end sub_810C4B4 /  / thumb_local_start / sub_810C4EE:: / push
+    {lr} / bl sprite_getFrameParameters'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C45C, locret_810C502.
@@ -29,40 +28,39 @@ evidence:
     and strh 0xC to [r7,#oAIAttackVars_HitElement]. off_810C45C, a 4-word data block, refers to this routine.
 - method: assembly-reading
   date: '2026-12-23'
-  detail: '`bl sprite_getFrameParameters; mov r1, #0x80; tst r0, r1; beq locret_810C502` gates both writes
-    on bit 0x80. `mov r0, #3; strb r0, [r5,#oBattleObject_CurAnim]` sets the animation. `mov r0, #0xc;
-    strh r0, [r7,#oAIAttackVars_HitElement]` writes the halfword. The data block off_810C45C refers to
-    this routine.'
+  detail: '`bl sprite_getFrameParameters; mov r1, #0x80; tst r0, r1; beq locret_810C502` gates both writes on bit
+    0x80. `mov r0, #3; strb r0, [r5,#oBattleObject_CurAnim]` sets the animation. `mov r0, #0xc; strh r0, [r7,#oAIAttackVars_HitElement]`
+    writes the halfword. The data block off_810C45C refers to this routine.'
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: After the bl, tst r0 with 0x80 and beq skips both stores. When the bit is set, strb writes 3
-    to CurAnim at r5 and strh writes 0xC at r7 plus oAIAttackVars_HitElement.
+  detail: After the bl, tst r0 with 0x80 and beq skips both stores. When the bit is set, strb writes 3 to CurAnim
+    at r5 and strh writes 0xC at r7 plus oAIAttackVars_HitElement.
   refs:
   - cport/src/game/dat31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C4EE' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: caller-analysis
   date: '2026-12-23'
-  detail: sprite_getFrameParameters is confirmed to read the current animation frame's parameters, so
-    the tested bit comes from frame data. The context does not show what bit 0x80 means.
+  detail: sprite_getFrameParameters is confirmed to read the current animation frame's parameters, so the tested
+    bit comes from frame data. The context does not show what bit 0x80 means.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-23'
-  detail: The HitElement label and the C comment about a hit element check are not proven by this code.
-    The C constant names for 3 and 0xC do not show their meaning either.
+  detail: The HitElement label and the C comment about a hit element check are not proven by this code. The C constant
+    names for 3 and 0xC do not show their meaning either.
   refs:
   - cport/src/game/dat31.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_810C4EE
-  result: 4 predictions held on every call that met their condition (3 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (3 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 13 26
   predictions:
   - when: '1'
@@ -78,8 +76,7 @@ evidence:
     then: stores() == 0
     round: 1
 open_questions:
-- The context does not show what frame bit 0x80 means, or whether 0xC in that halfword is really a hit
-  element here.
+- The context does not show what frame bit 0x80 means, or whether 0xC in that halfword is really a hit element here.
 sources:
 - tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
 changes:
@@ -111,3 +108,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

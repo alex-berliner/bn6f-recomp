@@ -2,13 +2,12 @@ name: ai_sweepAttackFireAndRecover_811128C
 address: '0x0811128C'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_sweepAttackFireAndRecover_811128C. AI attack step: while AttackElement is
-  clear, counts down StepTimer; at zero it calls sub_81112DC, plays sound 0xB2 and sets AttackElement
-  to 1. When the sprite frame has bit 0x80 set, it sets the animation, leaves the ExtraVars byte at +0x60
-  zero, clears flag 0x40, reloads StepTimer from AttackDuration and sets HitElement to 8.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: Sweep; switches the
-  animation from a table (only that the animation is set or changed); clears ExtraVars (only the byte
-  at +0x60 checked).
+summary: 'Proposed name: ai_sweepAttackFireAndRecover_811128C. AI attack step: while AttackElement is clear, counts
+  down StepTimer; at zero it calls sub_81112DC, plays sound 0xB2 and sets AttackElement to 1. When the sprite frame
+  has bit 0x80 set, it sets the animation, leaves the ExtraVars byte at +0x60 zero, clears flag 0x40, reloads StepTimer
+  from AttackDuration and sets HitElement to 8.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: Sweep; switches the animation
+  from a table (only that the animation is set or changed); clears ExtraVars (only the byte at +0x60 checked).
 
   '
 evidence:
@@ -16,51 +15,48 @@ evidence:
   date: '2026-12-11'
   detail: ai_sweepAttackDispatch jumps to this step based on the HitElement state, and it is the fire-and-recover
     step in the battlesweep attack sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811128C|ai_sweepAttackFireAndRecover_811128C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811128C|ai_sweepAttackFireAndRecover_811128C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: While AttackElement is zero it decrements StepTimer. When the timer reaches zero it calls sub_81112DC,
-    plays sound 0xB2, and sets AttackElement to 1. Later, when the sprite frame flag 0x80 is set, it resets
-    the animation, clears ExtraVars and flag 0x40, reloads StepTimer from AttackDuration, and sets HitElement
-    to 8.
+    plays sound 0xB2, and sets AttackElement to 1. Later, when the sprite frame flag 0x80 is set, it resets the
+    animation, clears ExtraVars and flag 0x40, reloads StepTimer from AttackDuration, and sets HitElement to 8.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads AttackElement, then StepTimer, subtracts 1 and stores it back. A zero result
-    calls sub_81112DC, PlaySoundEffect with 0xB2, and stores 1 to AttackElement. This matches the countdown-and-fire
-    part of the name and summary.
+  detail: The assembly loads AttackElement, then StepTimer, subtracts 1 and stores it back. A zero result calls
+    sub_81112DC, PlaySoundEffect with 0xB2, and stores 1 to AttackElement. This matches the countdown-and-fire part
+    of the name and summary.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811128C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: After sprite_getFrameParameters, the code tests bit 0x80 and returns early when it is clear.
-    When set, it indexes off_81112D8 by the byte at obj+0x69, clears ExtraVars, calls object_clearFlag
-    with 0x40, reloads StepTimer from AttackDuration and stores 8 to HitElement. This matches the reset
-    part of the name.
+  detail: After sprite_getFrameParameters, the code tests bit 0x80 and returns early when it is clear. When set,
+    it indexes off_81112D8 by the byte at obj+0x69, clears ExtraVars, calls object_clearFlag with 0x40, reloads
+    StepTimer from AttackDuration and stores 8 to HitElement. This matches the reset part of the name.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: ai_sweepAttackDispatch jumps to the next attack step from the HitElement byte. This step writes
-    8 to HitElement, so it hands control back through the dispatcher. The neighbour statuses are consistent
-    with this.
+  detail: ai_sweepAttackDispatch jumps to the next attack step from the HitElement byte. This step writes 8 to HitElement,
+    so it hands control back through the dispatcher. The neighbour statuses are consistent with this.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_sweepAttackFireAndRecover_811128C
-  result: 9 predictions held on every call that met their condition (11 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (11 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 11 12 47 58 94; beastsp_r4 1 2 11 13
   predictions:
-  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer > 1 and calls(object_clearFlag)
-      == 0
+  - when: AIAttackVars(r7).AttackElement == 0 and AIAttackVars(r7).StepTimer > 1 and calls(object_clearFlag) ==
+      0
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1
     round: 1
   - when: AIAttackVars(r7).AttackElement == 0
@@ -82,8 +78,7 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == 8
     round: 1
   - when: calls(sprite_getFrameParameters) == 1 and result(sprite_getFrameParameters,0) & 0x80
-    then: changed(BattleObject(r5).CurAnim) or calls(sprite_setAnimation) + calls(object_setAnimation)
-      >= 1
+    then: changed(BattleObject(r5).CurAnim) or calls(sprite_setAnimation) + calls(object_setAnimation) >= 1
     round: 1
   - when: calls(sprite_getFrameParameters) == 1 and result(sprite_getFrameParameters,0) & 0x80
     then: after(u8(r5+0x60)) == 0
@@ -111,12 +106,16 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_sweepAttackFireAndRecover_811128C. Sweep AI attack step: while AttackElement
-    is clear, counts down StepTimer; at zero it calls the setup sub_81112DC, plays sound 0xB2 and sets
-    AttackElement to 1. If the sprite frame has bit 0x80 set, it switches the animation from a table,
-    clears ExtraVars and flag 0x40, reloads StepTimer from AttackDuration and sets HitElement to 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_sweepAttackFireAndRecover_811128C. Sweep AI attack step: while AttackElement is clear,
+    counts down StepTimer; at zero it calls the setup sub_81112DC, plays sound 0xB2 and sets AttackElement to 1.
+    If the sprite frame has bit 0x80 set, it switches the animation from a table, clears ExtraVars and flag 0x40,
+    reloads StepTimer from AttackDuration and sets HitElement to 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_811128C

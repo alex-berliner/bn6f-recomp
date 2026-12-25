@@ -2,22 +2,21 @@ name: TakeBugfrags
 address: '0x0803D0C8'
 kind: function
 status: confirmed
-summary: Takes a set amount of BugFrags from the protected game-state counter, re-encrypts the stored
-  value, and returns 0 when taken.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: result code 1 when
-  empty; result code 2 when not enough or tampered.
+summary: Takes a set amount of BugFrags from the protected game-state counter, re-encrypts the stored value, and
+  returns 0 when taken.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: result code 1 when empty; result
+  code 2 when not enough or tampered.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function first calls encryption_bugfrags_8006fd0 and returns 2 when its Z flag says the
-    value was tampered with. Otherwise it reads oGameState_ProtectedBugfrags and subtracts the amount
-    in r0.
+  detail: The function first calls encryption_bugfrags_8006fd0 and returns 2 when its Z flag says the value was
+    tampered with. Otherwise it reads oGameState_ProtectedBugfrags and subtracts the amount in r0.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the counter is already zero the function returns 1. If the subtraction would go negative
-    it adds the amount back and returns 2. Otherwise it stores the new count, returns 0, and calls encryption_bugfrags_8006fac
+  detail: If the counter is already zero the function returns 1. If the subtraction would go negative it adds the
+    amount back and returns 2. Otherwise it stores the new count, returns 0, and calls encryption_bugfrags_8006fac
     to re-encrypt the value.
 - method: caller-analysis
   date: '2026-12-09'
@@ -28,17 +27,17 @@ evidence:
     and 1 more'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The result codes 0, 1 and 2 match the convention in the TakeItem callee description, so the
-    same meaning is likely used here.
+  detail: The result codes 0, 1 and 2 match the convention in the TakeItem callee description, so the same meaning
+    is likely used here.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check TakeBugfrags
-  result: 4 predictions held on every call that met their condition (5 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r8 1 2; scn_c11_7 1; scn_w4p_cs2 1; scn_w4p_cs6 1
   predictions:
   - when: out(r0) == 0
@@ -55,8 +54,8 @@ evidence:
     round: 2
 open_questions:
 - The code uses r0 after the first bl call, so the amount to take may be returned by encryption_bugfrags_8006fd0
-  rather than passed in. It is not clear which of these is true, and the caller that sets the amount has
-  not been checked.
+  rather than passed in. It is not clear which of these is true, and the caller that sets the amount has not been
+  checked.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -65,8 +64,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Takes a set amount of BugFrags from the protected game-state counter, re-encrypts the
-    stored value, and returns a result code (0 taken, 1 empty, 2 not enough or tampered).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Takes a set amount of BugFrags from the protected game-state counter, re-encrypts the stored value, and
+    returns a result code (0 taken, 1 empty, 2 not enough or tampered).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

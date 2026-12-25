@@ -2,37 +2,37 @@ name: battle_objectRiseZUntilTimer
 address: '0x080D3638'
 kind: function
 status: confirmed
-summary: Battle object step that moves the object +0xA000 along Z each frame for Timer2 frames, then sets
-  CurAction=9 and resets the phase when the timer runs out.
-interface: (r5 = battle object pointer) -> updates object Z, Timer2, CurAction, CurPhaseAndPhaseInitialized;
-  sets Z flag from Timer2 decrement
-details: Reads oBattleObject_Z from the object at r5, adds the constant 0xa000, and stores it back — a
-  fixed per-frame Z delta. Decrements the 16-bit oBattleObject_Timer2 and falls through to the epilogue
-  while nonzero. When Timer2 hits zero it writes 9 into oBattleObject_CurAction and zeroes oBattleObject_CurPhaseAndPhaseInitialized,
-  ending the current action and returning the object to its state machine. Uses r5 as the object pointer
-  rather than an argument, so it is an object-update callback rather than a general helper. The 0xa000
-  constant comes from literal pool dword_80D3848.
+summary: Battle object step that moves the object +0xA000 along Z each frame for Timer2 frames, then sets CurAction=9
+  and resets the phase when the timer runs out.
+interface: (r5 = battle object pointer) -> updates object Z, Timer2, CurAction, CurPhaseAndPhaseInitialized; sets
+  Z flag from Timer2 decrement
+details: Reads oBattleObject_Z from the object at r5, adds the constant 0xa000, and stores it back — a fixed per-frame
+  Z delta. Decrements the 16-bit oBattleObject_Timer2 and falls through to the epilogue while nonzero. When Timer2
+  hits zero it writes 9 into oBattleObject_CurAction and zeroes oBattleObject_CurPhaseAndPhaseInitialized, ending
+  the current action and returning the object to its state machine. Uses r5 as the object pointer rather than an
+  argument, so it is an object-update callback rather than a general helper. The 0xa000 constant comes from literal
+  pool dword_80D3848.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldr r0,[r5,#oBattleObject_Z] / add r0,0xa000 / str — fixed Z-axis displacement each call; ldrh
-    r0,[r5,#oBattleObject_Timer2]; sub r0,#1; strh; bne — counts Timer2 frames before finishing; mov r0,#9;
-    strb [r5,#oBattleObject_CurAction] plus zeroed CurPhaseAndPhaseInitialized — action-terminating transition
-    on timer expiry; no arguments besides r5 object pointer — matches an object state-handler step; no
-    known callers/callees — context limited to the object fields touched
+  detail: ldr r0,[r5,#oBattleObject_Z] / add r0,0xa000 / str — fixed Z-axis displacement each call; ldrh r0,[r5,#oBattleObject_Timer2];
+    sub r0,#1; strh; bne — counts Timer2 frames before finishing; mov r0,#9; strb [r5,#oBattleObject_CurAction]
+    plus zeroed CurPhaseAndPhaseInitialized — action-terminating transition on timer expiry; no arguments besides
+    r5 object pointer — matches an object state-handler step; no known callers/callees — context limited to the
+    object fields touched
   refs:
   - bn6f/asm/asm31.s:60575
   reproduce: python3 tools/asmcat.py 0x080D3638
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectRiseZUntilTimer
-  result: 6 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1 2 30; scn_c11_4 1 2 30
   predictions:
   - when: BattleObject(r5).Timer2 > 0
@@ -54,8 +54,8 @@ evidence:
     then: out(Z) == (BattleObject(r5).Timer2 == 1)
     round: 1
 open_questions:
-- Which action/state invokes this handler (CurAction=9's meaning) and which objects use it — a caller
-  or state table would confirm
+- Which action/state invokes this handler (CurAction=9's meaning) and which objects use it — a caller or state table
+  would confirm
 - Whether +0xa000 Z corresponds to rising or sinking in the battle coordinate system
 sources:
 - wf investigate investigate-20261019-052112
@@ -72,5 +72,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D3638

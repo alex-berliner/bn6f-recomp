@@ -2,15 +2,15 @@ name: bumpCounterIfMatchesWord2000210_6_809FE36
 address: '0x0809FE36'
 kind: function
 status: confirmed
-summary: 'Proposed name: bumpCounterIfMatchesWord2000210_6_809FE36. Adds 1 to r0 when r4 equals the halfword
-  at byte_2000210+6, and returns r0 unchanged otherwise.'
+summary: 'Proposed name: bumpCounterIfMatchesWord2000210_6_809FE36. Adds 1 to r0 when r4 equals the halfword at
+  byte_2000210+6, and returns r0 unchanged otherwise.'
 interface: int bumpCounterIfMatchesWord2000210_6(int counter /* r0 */, int value /* r4 */)
-details: Loads the u16 at byte_2000210+6 (offset 6 of the block at byte_2000210 in IWRAM, apparently some
-  selection/index state shared with other routines) and compares it to the value passed in r4. On a match
-  it returns r0+1, otherwise r0 unchanged. r4-r7 and lr are preserved; NZCV flags are clobbered by the
-  compare and the add. r5, r6 (used only for the pointer load) and r7 are preserved per the contract.
-  The caller also passes r5-r7 as inputs per the contract, but the code does not read them beyond r4,
-  so the contract's r5-r7 inputs are likely an artifact of inlining/loop context rather than real parameters.
+details: Loads the u16 at byte_2000210+6 (offset 6 of the block at byte_2000210 in IWRAM, apparently some selection/index
+  state shared with other routines) and compares it to the value passed in r4. On a match it returns r0+1, otherwise
+  r0 unchanged. r4-r7 and lr are preserved; NZCV flags are clobbered by the compare and the add. r5, r6 (used only
+  for the pointer load) and r7 are preserved per the contract. The caller also passes r5-r7 as inputs per the contract,
+  but the code does not read them beyond r4, so the contract's r5-r7 inputs are likely an artifact of inlining/loop
+  context rather than real parameters.
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -18,16 +18,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm28_1.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map
-    scripts and 10 more bn6f files)' --file leaves_farm_1.c sub_809FE36
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 1 (start, chatbox, map scripts and
+    10 more bn6f files)' --file leaves_farm_1.c sub_809FE36
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_809FE36
 
     ./wf verify --function sub_809FE36 --snapshots build-snapshots'
-  result: 'captured calls: 7 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261008-220911-verify-6)'
+  result: 'captured calls: 7 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261008-220911-verify-6)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -48,14 +48,14 @@ evidence:
   reproduce: grep -l '^0809fe36 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads the halfword at byte_2000210+6, compares it with r4, and adds 1 to r0 only
-    when they match. Otherwise it returns r0 as it was.
+  detail: The routine loads the halfword at byte_2000210+6, compares it with r4, and adds 1 to r0 only when they
+    match. Otherwise it returns r0 as it was.
   refs:
   - cport/src/game/asm28_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: mysteryData_registerNpcVisit is the only listed caller, and it uses the result as a count that
-    depends on matching a selection value.
+  detail: mysteryData_registerNpcVisit is the only listed caller, and it uses the result as a count that depends
+    on matching a selection value.
   refs:
   - cport/src/game/asm28_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE36|bumpCounterIfMatchesWord2000210_6_809FE36'
@@ -63,34 +63,32 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm28_1.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The assembly loads a halfword from byte_2000210 plus 6, compares it with r4, and runs add r0,
-    #1 only on equal. This matches the C and the summary.'
+  detail: 'The assembly loads a halfword from byte_2000210 plus 6, compares it with r4, and runs add r0, #1 only
+    on equal. This matches the C and the summary.'
   refs:
   - cport/src/game/asm28_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809FE36' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_1.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The push and pop of r4-r7 and lr keep those registers intact, which is consistent with the stated
-    contract.
+  detail: The push and pop of r4-r7 and lr keep those registers intact, which is consistent with the stated contract.
   refs:
   - cport/src/game/asm28_1.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller mysteryData_registerNpcVisit is the only referrer, so the wider role of the value
-    at byte_2000210+6 is not shown beyond this one use.
+  detail: The caller mysteryData_registerNpcVisit is the only referrer, so the wider role of the value at byte_2000210+6
+    is not shown beyond this one use.
   refs:
   - cport/src/game/asm28_1.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check bumpCounterIfMatchesWord2000210_6_809FE36
-  result: 3 predictions held on every call that met their condition (10 different calls from 6 routes
-    or scenarios); the set passes for 3 of 24 other functions
-  calls: beastsp_r2b 1 275 327; beastsp_r6 1 33 73; beastsp_r8 1; scn_w4m_bc 1; scn_w4m_cs_ug 1; story8
-    1
+  result: 3 predictions held on every call that met their condition (10 different calls from 6 routes or scenarios);
+    the set passes for 3 of 24 other functions
+  calls: beastsp_r2b 1 275 327; beastsp_r6 1 33 73; beastsp_r8 1; scn_w4m_bc 1; scn_w4m_cs_ug 1; story8 1
   predictions:
   - when: r4 == u16(0x02000216)
     then: out(r0) == (r0 + 1) & 0xFFFFFFFF
@@ -111,8 +109,8 @@ changes:
   where: bn6f 93f7a6ff
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm28_1.c by tools/layout.py (the
-    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_1.c to cport/src/game/asm28_1.c by tools/layout.py (the regroup of
+    the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -135,17 +133,21 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm28_1.c
 coverage:
 - maps
 - story1
 - story2
 open_questions:
-- What does the struct at byte_2000210 represent, and what state lives at offset +6 (selection index,
-  dialog choice, folder slot, etc.)?
+- What does the struct at byte_2000210 represent, and what state lives at offset +6 (selection index, dialog choice,
+  folder slot, etc.)?
 - Which subsystem calls this, i.e. what is the counter (r0) counting and what is r4 matching against?
-- Why do callers pass r5-r7 as inputs per the contract; possibly callers use this in a loop over values
-  with the counter accumulated in r0?
+- Why do callers pass r5-r7 as inputs per the contract; possibly callers use this in a loop over values with the
+  counter accumulated in r0?
 sources:
 - tools/wf run convert-20261008-220911
 signature:
@@ -168,8 +170,8 @@ signature:
   - 'r0: captures: 7 calls, int 0x1, 0x5'
   - 'r4: captures: 7 calls, int 0x1400, 0x1401, 0x1402, 0x1408'
   - 'result: captures at exit: r0 int 0x1, 0x5'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:b0ed8d143d437919

@@ -2,18 +2,18 @@ name: battleObject_moveXByVelocityUntilOffscreen_80DFAA8
 address: '0x080DFAA8'
 kind: function
 status: confirmed
-summary: Moves the object's X by XVelocity and updates its panels, or, once the object is offscreen to
-  the left, switches to action 4 phase 0.
+summary: Moves the object's X by XVelocity and updates its panels, or, once the object is offscreen to the left,
+  switches to action 4 phase 0.
 interface: (r5 = battle object) -> void; r0, r1 clobbered
-details: 'Calls battle_objectIsOffscreenLeft; when it returns zero it adds oBattleObject_XVelocity to
-  oBattleObject_X, then calls object_setPanelsFromCoordinates and object_updateCollisionPanels. When offscreen
-  it stores 4 in oBattleObject_CurAction (the second entry of the action table off_80DFAA0) and 0 in CurPhase.
-  It is the first entry of the action table that object_updateCollisionStateBasic indexes with CurAction.
+details: 'Calls battle_objectIsOffscreenLeft; when it returns zero it adds oBattleObject_XVelocity to oBattleObject_X,
+  then calls object_setPanelsFromCoordinates and object_updateCollisionPanels. When offscreen it stores 4 in oBattleObject_CurAction
+  (the second entry of the action table off_80DFAA0) and 0 in CurPhase. It is the first entry of the action table
+  that object_updateCollisionStateBasic indexes with CurAction.
 
 
-  The summary before the check on recorded calls (2026-12-24): Action 0 of the basic collision-state object:
-  moves X by XVelocity and updates its panels, or, once the object is offscreen to the left, switches
-  to action 4 phase 0 (object_setStateDestroy).
+  The summary before the check on recorded calls (2026-12-24): Action 0 of the basic collision-state object: moves
+  X by XVelocity and updates its panels, or, once the object is offscreen to the left, switches to action 4 phase
+  0 (object_setStateDestroy).
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: Action 0; of the basic collision-state
@@ -23,9 +23,9 @@ details: 'Calls battle_objectIsOffscreenLeft; when it returns zero it adds oBatt
 evidence:
 - method: assembly-reading
   date: '2026-12-04'
-  detail: 'bl battle_objectIsOffscreenLeft; tst; bne off; ldr r0,[r5,#X]; ldr r1,[r5,#XVelocity]; add;
-    str; bl object_setPanelsFromCoordinates; bl object_updateCollisionPanels; off: mov r0,#4; strb r0,[r5,#CurAction];
-    mov r0,#0; strb r0,[r5,#CurPhase]. off_80DFAA0: sub_80DFAA8+1, object_setStateDestroy+1.'
+  detail: 'bl battle_objectIsOffscreenLeft; tst; bne off; ldr r0,[r5,#X]; ldr r1,[r5,#XVelocity]; add; str; bl object_setPanelsFromCoordinates;
+    bl object_updateCollisionPanels; off: mov r0,#4; strb r0,[r5,#CurAction]; mov r0,#0; strb r0,[r5,#CurPhase].
+    off_80DFAA0: sub_80DFAA8+1, object_setStateDestroy+1.'
   refs:
   - bn6f/asm/asm31.s:89872
   - bn6f/asm/asm31.s:89867 off_80DFAA0
@@ -39,26 +39,26 @@ evidence:
   result: 080dfaa8 29258
 - method: runtime
   date: '2026-12-04'
-  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame
-    474092 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames.
-    No anchor changed in any intervention (skip, return:0, return:1: 0 differing frames; the null run
-    is deterministic with 0). It moves an object by its X velocity; the object is not visible or has zero
-    velocity in the window, so OAM does not change. The entry stays probable. Screenshots were not available
-    in the run directory; the verdict rests on the anchor diffs.'
+  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame 474092 (window
+    120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames. No anchor changed in
+    any intervention (skip, return:0, return:1: 0 differing frames; the null run is deterministic with 0). It moves
+    an object by its X velocity; the object is not visible or has zero velocity in the window, so OAM does not change.
+    The entry stays probable. Screenshots were not available in the run directory; the verdict rests on the anchor
+    diffs.'
   refs:
   - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
-  reproduce: ./wf intervene --function battleObject_moveXByVelocityUntilOffscreen_80DFAA8 --intervention
-    skip --route beastsp_r2
+  reproduce: ./wf intervene --function battleObject_moveXByVelocityUntilOffscreen_80DFAA8 --intervention skip --route
+    beastsp_r2
   result: no anchor changed in any intervention
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_moveXByVelocityUntilOffscreen_80DFAA8
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 661 1413
   predictions:
   - when: after(BattleObject(r5).CurState_CurAction) == BattleObject(r5).CurState_CurAction
@@ -83,10 +83,14 @@ changes:
   where: bn6f 5d070dd9
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Action 0 of the basic collision-state object: moves X by XVelocity and updates its panels,
-    or, once the object is offscreen to the left, switches to action 4 phase 0 (object_setStateDestroy).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Action 0 of the basic collision-state object: moves X by XVelocity and updates its panels, or, once the
+    object is offscreen to the left, switches to action 4 phase 0 (object_setStateDestroy).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DFAA8

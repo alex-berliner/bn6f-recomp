@@ -2,59 +2,58 @@ name: ai_chargeShotSpawnObject_80D5D34
 address: '0x080D5D34'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_chargeShotSpawnObject_80D5D34. Spawns a type 3 battle object with ID 0x85.
-  If the spawn returns a new object, runs BasicBattleObjectInitialize on it with the caller''s object
-  as owner.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: chargeShot (in the
-  proposed name).
+summary: 'Proposed name: ai_chargeShotSpawnObject_80D5D34. Spawns a type 3 battle object with ID 0x85. If the spawn
+  returns a new object, runs BasicBattleObjectInitialize on it with the caller''s object as owner.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: chargeShot (in the proposed
+  name).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_chargeShotUpdate is the per-frame update for an AI charge-style attack and is the only listed
-    caller, so this routine serves that attack's setup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5D34|ai_chargeShotSpawnObject_80D5D34'
-    bn6f | grep -v '// symdb:'
+  detail: ai_chargeShotUpdate is the per-frame update for an AI charge-style attack and is the only listed caller,
+    so this routine serves that attack's setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5D34|ai_chargeShotSpawnObject_80D5D34' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine loads the constant 0x85 as the object type, calls object_spawnType3, and only calls
-    BasicBattleObjectInitialize when the spawn result is non-zero. It does no other work.
+  detail: The routine loads the constant 0x85 as the object type, calls object_spawnType3, and only calls BasicBattleObjectInitialize
+    when the spawn result is non-zero. It does no other work.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly sets r0 to 0x85 and calls object_spawnType3. It then copies r5 (the new object,
-    from the spawn result) to r0 and restores r1-r3 and the owner into r5 before the branch.
+  detail: The assembly sets r0 to 0x85 and calls object_spawnType3. It then copies r5 (the new object, from the
+    spawn result) to r0 and restores r1-r3 and the owner into r5 before the branch.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D5D34' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The beq after the spawn skips BasicBattleObjectInitialize when the spawn failed. The C checks
-    spawned.newObject != 0 for the same condition.
+  detail: The beq after the spawn skips BasicBattleObjectInitialize when the spawn failed. The C checks spawned.newObject
+    != 0 for the same condition.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The setup values in r1-r3 are preserved through the push and pop, so the spawner receives the
-    same second and third values the C shows.
+  detail: The setup values in r1-r3 are preserved through the push and pop, so the spawner receives the same second
+    and third values the C shows.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The label 'charge shot effect' comes only from the caller ai_chargeShotUpdate, which is probable.
-    The code itself does not show what object 0x85 is, so that part is an inference.
+  detail: The label 'charge shot effect' comes only from the caller ai_chargeShotUpdate, which is probable. The
+    code itself does not show what object 0x85 is, so that part is an inference.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_chargeShotSpawnObject_80D5D34
-  result: 3 predictions held on every call that met their condition (5 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bl_tom 1 2; scn_bo_r9_1 1; scn_c11_3 1; scn_w4b_r9_c113 1
   predictions:
   - when: '1'
@@ -91,11 +90,14 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_chargeShotSpawnObject_80D5D34. Spawns a type 3 battle object with ID
-    0x85. If the spawn returns a new object, it runs BasicBattleObjectInitialize on that object with the
-    caller''s object as owner.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_chargeShotSpawnObject_80D5D34. Spawns a type 3 battle object with ID 0x85. If the spawn
+    returns a new object, it runs BasicBattleObjectInitialize on that object with the caller''s object as owner.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D5D34

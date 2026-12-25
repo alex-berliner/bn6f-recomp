@@ -2,50 +2,50 @@ name: aiAttack_dispatchMeleeOrEndDelay_80EE192
 address: '0x080EE192'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchMeleeOrEndDelay_80EE192. Runs the current AI attack step for
-  the stored hit element: it reads HitElement and calls battle_aiRunMeleeAttack at offset 0 or ai_attackEndDelay
-  at offset 4 through a word table.'
+summary: 'Proposed name: aiAttack_dispatchMeleeOrEndDelay_80EE192. Runs the current AI attack step for the stored
+  hit element: it reads HitElement and calls battle_aiRunMeleeAttack at offset 0 or ai_attackEndDelay at offset
+  4 through a word table.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads oAIAttackVars_HitElement and uses it as an index into a two-entry word table, then calls
-    the selected handler with bx. This is a per-element state dispatcher with no work of its own.
+  detail: Loads oAIAttackVars_HitElement and uses it as an index into a two-entry word table, then calls the selected
+    handler with bx. This is a per-element state dispatcher with no work of its own.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees are a melee attack driver and an attack wind-down step, which fit the two table
-    entries. The only listed caller is the no-op stub nullsub_105, which gives little extra support.
+  detail: The callees are a melee attack driver and an attack wind-down step, which fit the two table entries. The
+    only listed caller is the no-op stub nullsub_105, which gives little extra support.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE192|aiAttack_dispatchMeleeOrEndDelay_80EE192'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads the HitElement byte from the attack vars at r7, uses it as an index into
-    the word table at off_80EE1A4, and calls the handler with mov lr, pc and bx r1. The table holds battle_aiRunMeleeAttack+1
-    and ai_attackEndDelay+1, so the handler choice matches the summary.
+  detail: The assembly loads the HitElement byte from the attack vars at r7, uses it as an index into the word table
+    at off_80EE1A4, and calls the handler with mov lr, pc and bx r1. The table holds battle_aiRunMeleeAttack+1 and
+    ai_attackEndDelay+1, so the handler choice matches the summary.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EE192' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C version says the byte is a ready-made offset (0 or 4) into the word table. That agrees
-    with the assembly.
+  detail: The C version says the byte is a ready-made offset (0 or 4) into the word table. That agrees with the
+    assembly.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The sub_80EDF78 and sub_80EE060 steps set HitElement to 4 after their attack phase. This is
-    consistent with 4 selecting the end delay, though the context does not prove the hand-off.
+  detail: The sub_80EDF78 and sub_80EE060 steps set HitElement to 4 after their attack phase. This is consistent
+    with 4 selecting the end delay, though the context does not prove the hand-off.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchMeleeOrEndDelay_80EE192
-  result: 2 predictions held on every call that met their condition (8 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (8 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1; beastsp_r6 1 23; scn_dc_5 1; scn_nc_3 1; scn_nc_4 1 23; scn_w4b_bxa_tengu 1
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -80,5 +80,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE192

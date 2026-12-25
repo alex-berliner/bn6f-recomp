@@ -2,55 +2,53 @@ name: t4_0x1f_80E28A8
 address: '0x080E28A8'
 kind: function
 status: confirmed
-summary: 'State dispatcher of the delayed panel change battle object: CurState (0, 4 or 8) is a byte offset
-  into a 3-entry table that calls the init step (sub_80E28C8), the countdown and warning step (battleObject_tickDelayedPanelChange_80E292C)
+summary: 'State dispatcher of the delayed panel change battle object: CurState (0, 4 or 8) is a byte offset into
+  a 3-entry table that calls the init step (sub_80E28C8), the countdown and warning step (battleObject_tickDelayedPanelChange_80E292C)
   or the free step (sub_80E29E6).'
-details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for a battle
-  object. It reads the object''s current state and jumps to one of three handlers.'
+details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for a battle object. It
+  reads the object''s current state and jumps to one of three handlers.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads oBattleObject_CurState from R5, uses it as an index into a three-entry word
-    table, and calls the selected handler through a bx r1 with lr set to return. It is a standard jump-table
-    dispatch with no logic of its own.
+  detail: The routine loads oBattleObject_CurState from R5, uses it as an index into a three-entry word table, and
+    calls the selected handler through a bx r1 with lr set to return. It is a standard jump-table dispatch with
+    no logic of its own.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 calls this routine, so it is part of the battle object update loop. The three handlers
-    are listed only as undescribed callees, so their game-level roles are not known from this context.
+  detail: sub_80042A6 calls this routine, so it is part of the battle object update loop. The three handlers are
+    listed only as undescribed callees, so their game-level roles are not known from this context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x1f_80E28A8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1, with r1 starting at off_80E28BC.
-    off_80E28BC holds sub_80E28C8, battleObject_tickDelayedPanelChange_80E292C and sub_80E29E6. Their
-    known meanings are init, countdown of a delayed panel change, and freeing the object.
+  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1, with r1 starting at off_80E28BC. off_80E28BC
+    holds sub_80E28C8, battleObject_tickDelayedPanelChange_80E292C and sub_80E29E6. Their known meanings are init,
+    countdown of a delayed panel change, and freeing the object.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads the byte at CurState, uses it unscaled as an offset into off_80E28BC, and
-    calls the loaded address with bx.
+  detail: The assembly loads the byte at CurState, uses it unscaled as an offset into off_80E28BC, and calls the
+    loaded address with bx.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x1f_80E28A8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds sub_80E28C8, battleObject_tickDelayedPanelChange_80E292C and sub_80E29E6 in
-    that order. Their probable meanings are init, countdown with warning, and clearing the related object's
-    header then freeing.
+  detail: The table holds sub_80E28C8, battleObject_tickDelayedPanelChange_80E292C and sub_80E29E6 in that order.
+    Their probable meanings are init, countdown with warning, and clearing the related object's header then freeing.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x1f_80E28A8
-  result: 3 predictions held on every call that met their condition (13 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r6 1 2 65; scn_hp_r11_bass 1 2 65; scn_n_r11_ai3 2 65; scn_n_r11_ai5 1 2 65; scn_n_r11_aie
-    1 65
+  result: 3 predictions held on every call that met their condition (13 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 65; scn_hp_r11_bass 1 2 65; scn_n_r11_ai3 2 65; scn_n_r11_ai5 1 2 65; scn_n_r11_aie 1 65
   predictions:
   - when: '1'
     then: calls(sub_80E28C8) == (BattleObject(r5).CurState == 0)
@@ -86,3 +84,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

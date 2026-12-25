@@ -2,53 +2,51 @@ name: ai_dispatchAttackScriptStep_80F2B48
 address: '0x080F2B48'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_dispatchAttackScriptStep_80F2B48. Runs one attack-selection AI script step
-  by calling exactly one of two handlers, ai_selectTurnPhaseAttack or ai_initAttackSelection.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: by reading the AI
-  state''s script id; the handler found at that offset in the table.
+summary: 'Proposed name: ai_dispatchAttackScriptStep_80F2B48. Runs one attack-selection AI script step by calling
+  exactly one of two handlers, ai_selectTurnPhaseAttack or ai_initAttackSelection.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: by reading the AI state''s script
+  id; the handler found at that offset in the table.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the object's AIData pointer, reads the AI state script id byte at the AI state offset,
-    indexes a two-entry table, and calls the chosen handler through a blx-style call.
+  detail: It loads the object's AIData pointer, reads the AI state script id byte at the AI state offset, indexes
+    a two-entry table, and calls the chosen handler through a blx-style call.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is one of the 13 handlers in the off_80F2B14 dispatch table reached from sub_80F2A1E, which
-    is itself a table-driven AI dispatcher.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2B48|ai_dispatchAttackScriptStep_80F2B48'
-    bn6f | grep -v '// symdb:'
+  detail: It is one of the 13 handlers in the off_80F2B14 dispatch table reached from sub_80F2A1E, which is itself
+    a table-driven AI dispatcher.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2B48|ai_dispatchAttackScriptStep_80F2B48' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Its two callees, ai_selectTurnPhaseAttack and ai_initAttackSelection, both choose attacks, so
-    the script step is an attack-selection step.
+  detail: Its two callees, ai_selectTurnPhaseAttack and ai_initAttackSelection, both choose attacks, so the script
+    step is an attack-selection step.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It loads the AI data pointer from the object, takes the AI state at offset 0x80 and reads ScriptId
-    from it. It then loads a word from the table at off_80F2B64 using ScriptId as the byte offset and
-    calls it through bx r1.
+  detail: It loads the AI data pointer from the object, takes the AI state at offset 0x80 and reads ScriptId from
+    it. It then loads a word from the table at off_80F2B64 using ScriptId as the byte offset and calls it through
+    bx r1.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F2B48' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table holds ai_selectTurnPhaseAttack at offset 0 and ai_initAttackSelection at offset 4.
-    The index is not scaled, so only ids 0 and 4 select a valid handler. This is a detail the summary
-    omits.
+  detail: The table holds ai_selectTurnPhaseAttack at offset 0 and ai_initAttackSelection at offset 4. The index
+    is not scaled, so only ids 0 and 4 select a valid handler. This is a detail the summary omits.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function is a pure dispatcher that passes nothing useful to the handlers, so the summary
-    of a step picked from the script id fits. The caller sub_80F2A1E has no entry, so its role is not
-    confirmed.
+  detail: The function is a pure dispatcher that passes nothing useful to the handlers, so the summary of a step
+    picked from the script id fits. The caller sub_80F2A1E has no entry, so its role is not confirmed.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_dispatchAttackScriptStep_80F2B48
-  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai1 1 2 5 12
   predictions:
   - when: '1'
@@ -58,8 +56,8 @@ evidence:
     then: calls(ai_selectTurnPhaseAttack) + calls(ai_initAttackSelection) == 1
     round: 1
 open_questions:
-- The meaning of script id values 0 and 1 is only inferred from the two callees. The index range is not
-  confirmed beyond these two entries.
+- The meaning of script id values 0 and 1 is only inferred from the two callees. The index range is not confirmed
+  beyond these two entries.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -81,11 +79,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_dispatchAttackScriptStep_80F2B48. Runs one attack-selection AI script
-    step by reading the AI state''s script id and calling the handler found at that offset in a two-entry
-    table (ai_selectTurnPhaseAttack, ai_initAttackSelection).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_dispatchAttackScriptStep_80F2B48. Runs one attack-selection AI script step by reading
+    the AI state''s script id and calling the handler found at that offset in a two-entry table (ai_selectTurnPhaseAttack,
+    ai_initAttackSelection).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F2B48

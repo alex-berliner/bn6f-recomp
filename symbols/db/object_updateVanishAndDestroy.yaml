@@ -2,31 +2,30 @@ name: object_updateVanishAndDestroy
 address: '0x080DB41C'
 kind: function
 status: confirmed
-summary: 'Per-frame handler that removes a battle object: if the panel under it is non-solid, spawns a
-  type-0 effect at its position and destroys the object; otherwise blinks it by toggling visibility bit
-  2 for a short timed period before clearing collision and entering CUR_STATE_DESTROY.'
+summary: 'Per-frame handler that removes a battle object: if the panel under it is non-solid, spawns a type-0 effect
+  at its position and destroys the object; otherwise blinks it by toggling visibility bit 2 for a short timed period
+  before clearing collision and entering CUR_STATE_DESTROY.'
 interface: (r5 = battle object) -> r0 = 0/destroy state side effects; sets oBattleObject_CurStateActionPhaseAndPhaseInitialized
   to CUR_STATE_DESTROY when done
-details: 'If oCollisionData_FlagsFromCollision is nonzero, the object''s collision region is cleared (no
-  longer collidable). If the panel under the object is not solid, three words are loaded from object+0x34
-  and passed to spawn_t1_0x0_EffectObject (effect type 0), after which the object clears its collision
-  region and enters CUR_STATE_DESTROY. If the panel is solid, on first entry the timer is set to 0x1E
-  and PhaseInitialized is set to 4; each frame, object flag bit 2 (apparently invisibility) is toggled
-  whenever (timer>>2) has bit0 set, giving a blink; the timer counts down and on expiry the object is
-  destroyed. Effectively this is the ''object disappears'' update: instant poof-with-effect on open panels,
-  delayed blink-out on holes.
+details: 'If oCollisionData_FlagsFromCollision is nonzero, the object''s collision region is cleared (no longer
+  collidable). If the panel under the object is not solid, three words are loaded from object+0x34 and passed to
+  spawn_t1_0x0_EffectObject (effect type 0), after which the object clears its collision region and enters CUR_STATE_DESTROY.
+  If the panel is solid, on first entry the timer is set to 0x1E and PhaseInitialized is set to 4; each frame, object
+  flag bit 2 (apparently invisibility) is toggled whenever (timer>>2) has bit0 set, giving a blink; the timer counts
+  down and on expiry the object is destroyed. Effectively this is the ''object disappears'' update: instant poof-with-effect
+  on open panels, delayed blink-out on holes.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: from params at object+0x34;
-  for 0x1E frames (exact duration).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: from params at object+0x34; for 0x1E
+  frames (exact duration).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'bl object_isCurrentPanelSolid; bne branch chooses blink-timer path vs effect spawn path (loc_80DB42A..loc_80DB43E);
-    ldmia r0! {r1-r3} from r5+0x34 feeds spawn_t1_0x0_EffectObject with effect type 0 (loc_80DB42A block);
-    timer 0x1E + PhaseInitialized=4 then flag bit2 toggle on timer>>2 bit0 = 4-frame blink (loc_80DB43E..loc_80DB462);
+    ldmia r0! {r1-r3} from r5+0x34 feeds spawn_t1_0x0_EffectObject with effect type 0 (loc_80DB42A block); timer
+    0x1E + PhaseInitialized=4 then flag bit2 toggle on timer>>2 bit0 = 4-frame blink (loc_80DB43E..loc_80DB462);
     both exits: bl object_clearCollisionRegion then CUR_STATE_DESTROY stored to CurStateActionPhaseAndPhaseInitialized
     (loc_80DB46A)'
   refs:
@@ -35,37 +34,35 @@ evidence:
   - 0x0800CCA6 object_isCurrentPanelSolid
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   reproduce: python3 tools/asmcat.py 0x080DB41C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary is mostly accurate. However, the proposal says blink ''0x1E frames on a hole'' — actually
-    blink happens when panel IS solid, but `object_isCurrentPanelSolid` returns nonzero=solid; solid panel
-    = ''not a hole'', so wording should be ''on solid panels (e.g. over a hole, object is on the hole
-    panlel below)'' — more precisely, the instant-effect path is when panel is NOT solid (hole/broken),
-    and blink path is when solid. The proposed name ''object_updateVanishAndDestroy'' is reasonable. The
-    bit-toggle description is slightly off: bit 2 is OR''d in unconditionally, then conditionally BIC''d
-    when timer>>2 has bit0 set via BCC — so it''s set every frame then cleared on alternating quarter-second
-    ticks, not toggled.; run wf investigate investigate-20261018-235109; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    is mostly accurate. However, the proposal says blink ''0x1E frames on a hole'' — actually blink happens when
+    panel IS solid, but `object_isCurrentPanelSolid` returns nonzero=solid; solid panel = ''not a hole'', so wording
+    should be ''on solid panels (e.g. over a hole, object is on the hole panlel below)'' — more precisely, the instant-effect
+    path is when panel is NOT solid (hole/broken), and blink path is when solid. The proposed name ''object_updateVanishAndDestroy''
+    is reasonable. The bit-toggle description is slightly off: bit 2 is OR''d in unconditionally, then conditionally
+    BIC''d when timer>>2 has bit0 set via BCC — so it''s set every frame then cleared on alternating quarter-second
+    ticks, not toggled.; run wf investigate investigate-20261018-235109; proposed by Hyper glm-5.3-flash, revised
+    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_updateVanishAndDestroy
-  result: 9 predictions held on every call that met their condition (14 different calls from 4 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 9 predictions held on every call that met their condition (14 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c11_4 1; scn_c12_2 1; scn_w4b_r9_c114 1 2 3 4 5 30; scn_w4b_r9_c122 1 2 3 4 5 30
   predictions:
   - when: calls(object_isCurrentPanelSolid) > 0
     then: (calls(spawn_t1_0x0_EffectObject) > 0) == (result(object_isCurrentPanelSolid,0) == 0)
     round: 2
   - when: calls(spawn_t1_0x0_EffectObject) > 0
-    then: arg(spawn_t1_0x0_EffectObject,1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject,2)
-      == BattleObject(r5).YCoord and arg(spawn_t1_0x0_EffectObject,3) == BattleObject(r5).ZCoord
+    then: arg(spawn_t1_0x0_EffectObject,1) == BattleObject(r5).XCoord and arg(spawn_t1_0x0_EffectObject,2) == BattleObject(r5).YCoord
+      and arg(spawn_t1_0x0_EffectObject,3) == BattleObject(r5).ZCoord
     round: 2
   - when: calls(spawn_t1_0x0_EffectObject) > 0
-    then: after(BattleObject(r5).CurState) == 8 or calls(object_genericDestroy) + calls(object_freeMemory)
-      > 0
+    then: after(BattleObject(r5).CurState) == 8 or calls(object_genericDestroy) + calls(object_freeMemory) > 0
     round: 2
   - when: calls(spawn_t1_0x0_EffectObject) == 0 and after(BattleObject(r5).CurState) != 8
     then: (after(BattleObject(r5).Flags) ^ BattleObject(r5).Flags) in [0,2,4] and calls(object_clearCollisionRegion)
@@ -81,29 +78,28 @@ evidence:
     round: 2
   - when: calls(spawn_t1_0x0_EffectObject) == 0 and after(BattleObject(r5).CurState) != 8 and (after(BattleObject(r5).Flags)
       ^ BattleObject(r5).Flags) != 0
-    then: (after(BattleObject(r5).Flags) ^ BattleObject(r5).Flags) == 2 and (BattleObject(r5).Timer %
-      4 == 0 or after(BattleObject(r5).Timer) % 4 == 0)
+    then: (after(BattleObject(r5).Flags) ^ BattleObject(r5).Flags) == 2 and (BattleObject(r5).Timer % 4 == 0 or
+      after(BattleObject(r5).Timer) % 4 == 0)
     round: 2
   - when: calls(object_clearCollisionRegion) > 0 and calls(spawn_t1_0x0_EffectObject) == 0
     then: BattleObject(r5).Timer in [0, 1, 0x1D, 0x1E]
     round: 2
   - when: calls(spawn_t1_0x0_EffectObject) == 0 and BattleObject(r5).PhaseInitialized != 0 and after(BattleObject(r5).CurState)
       != 8
-    then: abs(after(BattleObject(r5).Timer) - BattleObject(r5).Timer) == 1 and after(BattleObject(r5).Timer)
-      <= 0x1E
+    then: abs(after(BattleObject(r5).Timer) - BattleObject(r5).Timer) == 1 and after(BattleObject(r5).Timer) <=
+      0x1E
     round: 2
 open_questions:
 - No known callers, so the object type and game situation using this handler are unknown
 - Meaning of the three words at object+0x34 passed to the effect spawner, and what effect type 0 renders
 - Whether object flag bit 2 is 'invisible' or another render flag
-- 'The summary is mostly accurate. However, the proposal says blink ''0x1E frames on a hole'' — actually
-  blink happens when panel IS solid, but `object_isCurrentPanelSolid` returns nonzero=solid; solid panel
-  = ''not a hole'', so wording should be ''on solid panels (e.g. over a hole, object is on the hole panlel
-  below)'' — more precisely, the instant-effect path is when panel is NOT solid (hole/broken), and blink
-  path is when solid. The proposed name ''object_updateVanishAndDestroy'' is reasonable. The bit-toggle
-  description is slightly off: bit 2 is OR''d in unconditionally, then conditionally BIC''d when timer>>2
-  has bit0 set via BCC — so it''s set every frame then cleared on alternating quarter-second ticks, not
-  toggled.'
+- 'The summary is mostly accurate. However, the proposal says blink ''0x1E frames on a hole'' — actually blink happens
+  when panel IS solid, but `object_isCurrentPanelSolid` returns nonzero=solid; solid panel = ''not a hole'', so
+  wording should be ''on solid panels (e.g. over a hole, object is on the hole panlel below)'' — more precisely,
+  the instant-effect path is when panel is NOT solid (hole/broken), and blink path is when solid. The proposed name
+  ''object_updateVanishAndDestroy'' is reasonable. The bit-toggle description is slightly off: bit 2 is OR''d in
+  unconditionally, then conditionally BIC''d when timer>>2 has bit0 set via BCC — so it''s set every frame then
+  cleared on alternating quarter-second ticks, not toggled.'
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -116,12 +112,16 @@ changes:
   where: bn6f cfc4da77
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame handler that removes a battle object: if the panel under it is non-solid, spawns
-    a type-0 effect from params at object+0x34 and destroys the object; otherwise blinks it (toggling
-    visibility bit 2 each quarter-tick) for 0x1E frames before clearing collision and entering CUR_STATE_DESTROY.;
-    taken out as wrong against the assembly: each quarter-tick (that it toggles on every such tick)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame handler that removes a battle object: if the panel under it is non-solid, spawns a type-0 effect
+    from params at object+0x34 and destroys the object; otherwise blinks it (toggling visibility bit 2 each quarter-tick)
+    for 0x1E frames before clearing collision and entering CUR_STATE_DESTROY.; taken out as wrong against the assembly:
+    each quarter-tick (that it toggles on every such tick)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DB41C

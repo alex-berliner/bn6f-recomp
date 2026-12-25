@@ -2,54 +2,50 @@ name: sub_811013C
 address: '0x0811013C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnEffect15AtPanel_811013C. Converts panel (r0, r1) to coordinates and
-  spawns an effect object there, with the incoming r2 passed in r3 and r4 = 0x15 OR ((Alliance XOR DirectionFlip)
-  << 8) from the r5 object.'
-details: 'Earlier reading by a model, judged not quite right: Converts a panel position for the object''s
-  facing and alliance into screen coordinates, then spawns a panel-highlight effect object there.'
+summary: 'Proposed name: battle_spawnEffect15AtPanel_811013C. Converts panel (r0, r1) to coordinates and spawns
+  an effect object there, with the incoming r2 passed in r3 and r4 = 0x15 OR ((Alliance XOR DirectionFlip) << 8)
+  from the r5 object.'
+details: 'Earlier reading by a model, judged not quite right: Converts a panel position for the object''s facing
+  and alliance into screen coordinates, then spawns a panel-highlight effect object there.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_swoopAttackUpdate is described as highlighting the panel beneath the enemy while it flies,
-    and ai_returnToHomePanel also calls this function when the enemy returns to its home panel, so it
-    is a panel-marking effect.
+  detail: ai_swoopAttackUpdate is described as highlighting the panel beneath the enemy while it flies, and ai_returnToHomePanel
+    also calls this function when the enemy returns to its home panel, so it is a panel-marking effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811013C|battleObject_spawnPanelHighlightEffect_811013C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It XORs alliance with direction flip, converts the panel column and row to pixel coordinates
-    with object_getCoordinatesForPanels, and spawns a type-4 effect object with spawn_t1_0x0_EffectObject
-    using a fixed 0x15 effect parameter.
+  detail: It XORs alliance with direction flip, converts the panel column and row to pixel coordinates with object_getCoordinatesForPanels,
+    and spawns a type-4 effect object with spawn_t1_0x0_EffectObject using a fixed 0x15 effect parameter.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'Alliance eor DirectionFlip, lsl #8, is saved on the stack and later orr''d with 0x15 into r4.
-    object_getCoordinatesForPanels receives r0/r1. Its results move to r1/r2, the saved input r2 goes
-    to r3, then bl spawn_t1_0x0_EffectObject.'
+  detail: 'Alliance eor DirectionFlip, lsl #8, is saved on the stack and later orr''d with 0x15 into r4. object_getCoordinatesForPanels
+    receives r0/r1. Its results move to r1/r2, the saved input r2 goes to r3, then bl spawn_t1_0x0_EffectObject.'
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly computes Alliance XOR DirectionFlip, shifts it left by 8 and ORs it with 0x15 into
-    r4.
+  detail: The assembly computes Alliance XOR DirectionFlip, shifts it left by 8 and ORs it with 0x15 into r4.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811013C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The results of object_getCoordinatesForPanels move to r1 and r2, and the saved incoming r2 moves
-    to r3, before spawn_t1_0x0_EffectObject is called.
+  detail: The results of object_getCoordinatesForPanels move to r1 and r2, and the saved incoming r2 moves to r3,
+    before spawn_t1_0x0_EffectObject is called.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_811013C
-  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2; scn_st2_r11_ed 1 2; scn_st_r11_ed 1 2
   predictions:
   - when: '1'
@@ -94,3 +90,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

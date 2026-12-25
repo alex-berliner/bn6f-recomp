@@ -3,8 +3,7 @@ address: '0x08031C5A'
 kind: function
 previous_names: []
 status: confirmed
-summary: 'Proposed name: chatbox_queryCursorBlinkVisible_8031C5A. Call sub_8031B7C with r0 = 1 and return
-  its results.'
+summary: 'Proposed name: chatbox_queryCursorBlinkVisible_8031C5A. Call sub_8031B7C with r0 = 1 and return its results.'
 interface: () -> as sub_8031B7C(1)
 evidence:
 - method: assembly-reading
@@ -14,8 +13,8 @@ evidence:
   - bn6f/asm/asm03_0.s:24510
 - method: readable-c
   date: '2026-10-08'
-  detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks
-    (captured calls + random inputs), then reviewed against the assembly and integrated by Claude.
+  detail: Drafted by Hyper GLM-5.3 Flash (tools/convert/farm.py, batch 3), accepted by the farm's checks (captured
+    calls + random inputs), then reviewed against the assembly and integrated by Claude.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: difftest
@@ -27,8 +26,7 @@ evidence:
   result: 'ok: 2000 trials, 0 failures, 1995 out-of-domain'
 - method: difftest
   date: '2026-10-08'
-  detail: Readable vs lifted on calls captured from the original (tools/convert/capture.sh on the recorded
-    routes).
+  detail: Readable vs lifted on calls captured from the original (tools/convert/capture.sh on the recorded routes).
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/story1.trace 0 9700 40 sub_8031C5A
 
     (cd cport && BN6F_ROM=../bn6f/bn6f.gba build-host/difftest -S ../build/repro/snaps/sub_8031C5A sub_8031C5A)'
@@ -69,21 +67,21 @@ evidence:
   result: 8/8 routes OK, 116/116 battles at recomp b86ffb0 (2026-10-08)
 - method: coverage
   date: '2026-10-08'
-  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3,
-    wander; lockstep checks it there.'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3, wander;
+    lockstep checks it there.'
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function only sets r0 = 1 and tail-calls chatbox_getCursorBlinkState_8031B7C, returning
-    its results unchanged.
+  detail: The function only sets r0 = 1 and tail-calls chatbox_getCursorBlinkState_8031B7C, returning its results
+    unchanged.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee returns the blink visibility byte from global chatbox state for mode 1 and 0 for
-    other modes, so this wrapper is a query with a fixed mode.
+  detail: The callee returns the blink visibility byte from global chatbox state for mode 1 and 0 for other modes,
+    so this wrapper is a query with a fixed mode.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8031C5A|chatbox_queryCursorBlinkVisible_8031C5A'
@@ -91,12 +89,12 @@ evidence:
   result: '7 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8031C5A
-  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4m_cs_ug 1; scn_w4m_unl 1; story8 1
   predictions:
   - when: '1'
@@ -115,8 +113,8 @@ changes:
   where: bn6f d722c690
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_misc.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_misc.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-10-14'
@@ -131,6 +129,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:
 - battle
@@ -163,8 +165,8 @@ signature:
   - 'contract (lifter, refined): may read nothing; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
   - 'result: captures at exit: r0 int 0x3, 0x4'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:28ead64f42251e44

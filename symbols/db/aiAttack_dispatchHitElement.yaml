@@ -2,42 +2,40 @@ name: aiAttack_dispatchHitElement
 address: '0x080ED64C'
 kind: function
 status: confirmed
-summary: 'Reads the AI attack''s HitElement byte, uses it as an index into the two-entry table at off_80ED660,
-  and tail-calls the selected function (entry 0: sub_80ED668; entry 1: aiAttack_tickTimerAndExitWhenDone_80ECA0C),
-  returning directly to the original caller.'
-interface: (r7 = AI attack vars struct) -> jumps to table[HitElement] handler; returns via lr set to caller's
-  pc
-details: Reads the byte at oAIAttackVars_HitElement from the AI attack state in r7, uses it as an index
-  into off_80ED660 (a table with only two entries, so HitElement is effectively 0/1), and calls the selected
-  function via 'mov lr, pc; bx r1', so the callee returns straight back to this function's caller. Entry
-  0 is sub_80ED668 (unknown), entry 1 is aiAttack_tickTimerAndExitWhenDone_80ECA0C, so this is a per-element
-  behavior switch inside the AI attack system.
+summary: 'Reads the AI attack''s HitElement byte, uses it as an index into the two-entry table at off_80ED660, and
+  tail-calls the selected function (entry 0: sub_80ED668; entry 1: aiAttack_tickTimerAndExitWhenDone_80ECA0C), returning
+  directly to the original caller.'
+interface: (r7 = AI attack vars struct) -> jumps to table[HitElement] handler; returns via lr set to caller's pc
+details: Reads the byte at oAIAttackVars_HitElement from the AI attack state in r7, uses it as an index into off_80ED660
+  (a table with only two entries, so HitElement is effectively 0/1), and calls the selected function via 'mov lr,
+  pc; bx r1', so the callee returns straight back to this function's caller. Entry 0 is sub_80ED668 (unknown), entry
+  1 is aiAttack_tickTimerAndExitWhenDone_80ECA0C, so this is a per-element behavior switch inside the AI attack
+  system.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0] indexes the table by the attack's hit-element
-    field (sub_80ED64C lines 2-4); Table off_80ED660 entry 1 is aiAttack_tickTimerAndExitWhenDone_80ECA0C,
-    confirming an AI-attack element handler dispatch; mov lr, pc; bx r1 is a tail-call pattern, so the
-    chosen handler replaces this function's continuation; Only two table entries exist, so the field acts
-    as a boolean switch between two behaviors
+  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0] indexes the table by the attack's hit-element field
+    (sub_80ED64C lines 2-4); Table off_80ED660 entry 1 is aiAttack_tickTimerAndExitWhenDone_80ECA0C, confirming
+    an AI-attack element handler dispatch; mov lr, pc; bx r1 is a tail-call pattern, so the chosen handler replaces
+    this function's continuation; Only two table entries exist, so the field acts as a boolean switch between two
+    behaviors
   refs:
   - bn6f/asm/asm31.s:117552
   reproduce: python3 tools/asmcat.py 0x080ED64C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary and behavior are correct: it indexes a two-entry table with HitElement and tail-calls
-    it, returning via pop {pc}. However, the proposed name ''aiAttack_callHitElementHandler'' uses the
-    banned ''call'' and ''Handler'' tokens; per the naming rules lowerCamel must use one of the listed
-    prefixes. A cleaner name is ''aiAttack_dispatchHitElement''.; run wf investigate investigate-20261019-052112;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    and behavior are correct: it indexes a two-entry table with HitElement and tail-calls it, returning via pop
+    {pc}. However, the proposed name ''aiAttack_callHitElementHandler'' uses the banned ''call'' and ''Handler''
+    tokens; per the naming rules lowerCamel must use one of the listed prefixes. A cleaner name is ''aiAttack_dispatchHitElement''.;
+    run wf investigate investigate-20261019-052112; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElement
-  result: 5 predictions held on every call that met their condition (8 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_3 1 17; scn_c11_4 1 17; scn_c11_7 1 2 18; scn_w4b_r9_c114 1
   predictions:
   - when: '1'
@@ -57,12 +55,11 @@ evidence:
       & ~1)
     round: 1
 open_questions:
-- Purpose of sub_80ED668 (table entry 0) is unknown; a caller or that callee would confirm what the non-timer
-  element path does
-- 'The summary and behavior are correct: it indexes a two-entry table with HitElement and tail-calls it,
-  returning via pop {pc}. However, the proposed name ''aiAttack_callHitElementHandler'' uses the banned
-  ''call'' and ''Handler'' tokens; per the naming rules lowerCamel must use one of the listed prefixes.
-  A cleaner name is ''aiAttack_dispatchHitElement''.'
+- Purpose of sub_80ED668 (table entry 0) is unknown; a caller or that callee would confirm what the non-timer element
+  path does
+- 'The summary and behavior are correct: it indexes a two-entry table with HitElement and tail-calls it, returning
+  via pop {pc}. However, the proposed name ''aiAttack_callHitElementHandler'' uses the banned ''call'' and ''Handler''
+  tokens; per the naming rules lowerCamel must use one of the listed prefixes. A cleaner name is ''aiAttack_dispatchHitElement''.'
 sources:
 - wf investigate investigate-20261019-052112
 changes:
@@ -78,5 +75,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80ED64C

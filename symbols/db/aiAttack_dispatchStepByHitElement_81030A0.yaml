@@ -2,27 +2,25 @@ name: aiAttack_dispatchStepByHitElement_81030A0
 address: '0x081030A0'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchStepByHitElement_81030A0. Reads the HitElement byte from the
-  AI attack vars, uses it as a byte offset into a three-entry handler table, and calls that attack step
-  handler (ai_startPanelLunge, ai_attackStepAdvanceFuture3 or sub_810313C).'
+summary: 'Proposed name: aiAttack_dispatchStepByHitElement_81030A0. Reads the HitElement byte from the AI attack
+  vars, uses it as a byte offset into a three-entry handler table, and calls that attack step handler (ai_startPanelLunge,
+  ai_attackStepAdvanceFuture3 or sub_810313C).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the AIAttackVars HitElement byte and indexes a three-entry function pointer table,
-    calling ai_startPanelLunge, ai_attackStepAdvanceFuture3, or sub_810313C. This is a dispatch on hit
-    element.
+  detail: It loads the AIAttackVars HitElement byte and indexes a three-entry function pointer table, calling ai_startPanelLunge,
+    ai_attackStepAdvanceFuture3, or sub_810313C. This is a dispatch on hit element.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The listed caller battle_spawnEffectAtObjectPanel handles effect spawning at a panel, which
-    does not clearly match an attack step dispatcher, so the caller link is weak.
+  detail: The listed caller battle_spawnEffectAtObjectPanel handles effect spawning at a panel, which does not clearly
+    match an attack step dispatcher, so the caller link is weak.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81030A0|aiAttack_dispatchStepByHitElement_81030A0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: 'The assembly loads a table base through off_81030B0, reads ldrb r0 from [r7, #oAIAttackVars_HitElement],
-    loads the handler with ldr r1, [r1, r0], and calls it with bx r1 after setting lr. This matches the
-    C routine.'
+    loads the handler with ldr r1, [r1, r0], and calls it with bx r1 after setting lr. This matches the C routine.'
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81030A0' bn6f | grep -v '// symdb:'
@@ -35,18 +33,18 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine pushes and pops r7 and lr around the indirect call, so the attack vars pointer is
-    preserved, as the C comment says.
+  detail: The routine pushes and pops r7 and lr around the indirect call, so the attack vars pointer is preserved,
+    as the C comment says.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchStepByHitElement_81030A0
-  result: 4 predictions held on every call that met their condition (14 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (14 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 3 6 38; beastsp_r4 1 2; beastsp_r5 1 2 5; beastsp_r6 1 3 5 6 26
   predictions:
   - when: '1'
@@ -87,5 +85,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_81030A0

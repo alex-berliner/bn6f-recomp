@@ -2,21 +2,19 @@ name: ow_dispatchRevealObjectState_80AA140
 address: '0x080AA140'
 kind: function
 status: confirmed
-summary: 'Overworld map object update handler for a reveal object: runs the handler picked by the state
-  byte at [r5+8] (init, object_revealOnFlag, object_updateFreeOnFrameFlag).'
+summary: 'Overworld map object update handler for a reveal object: runs the handler picked by the state byte at
+  [r5+8] (init, object_revealOnFlag, object_updateFreeOnFrameFlag).'
 interface: (r5 = overworld map object) -> void; calls the handler through mov lr,pc; bx; r4-r7 preserved
 details: 'Loads the byte at [r5+8], indexes the three-entry table off_80AA154 (sub_80AA160, object_revealOnFlag,
-  object_updateFreeOnFrameFlag) and calls the entry. sub_80AA160 is the init state: it loads a sprite,
-  sets animation 2, writes state 4 into [r5+8] (second entry) and calls object_revealOnFlag. It is entry
-  43 (counting from 0) of OverworldMapObjectUpdateJumptable, through which every active overworld map
-  object is updated by type.'
+  object_updateFreeOnFrameFlag) and calls the entry. sub_80AA160 is the init state: it loads a sprite, sets animation
+  2, writes state 4 into [r5+8] (second entry) and calls object_revealOnFlag. It is entry 43 (counting from 0) of
+  OverworldMapObjectUpdateJumptable, through which every active overworld map object is updated by type.'
 evidence:
 - method: assembly-reading
   date: '2026-12-04'
-  detail: 'push {r4-r7,lr}; ldr r0,off_80AA150 (=off_80AA154); ldrb r1,[r5,#8]; ldr r0,[r0,r1]; mov lr,pc;
-    bx r0; pop. off_80AA154: sub_80AA160+1, object_revealOnFlag+1, object_updateFreeOnFrameFlag+1. sub_80AA160
-    ends with mov r0,#4; strb r0,[r5,#8]; bl object_revealOnFlag. Referenced from OverworldMapObjectUpdateJumptable
-    at asm00_1.s:3194.'
+  detail: 'push {r4-r7,lr}; ldr r0,off_80AA150 (=off_80AA154); ldrb r1,[r5,#8]; ldr r0,[r0,r1]; mov lr,pc; bx r0;
+    pop. off_80AA154: sub_80AA160+1, object_revealOnFlag+1, object_updateFreeOnFrameFlag+1. sub_80AA160 ends with
+    mov r0,#4; strb r0,[r5,#8]; bl object_revealOnFlag. Referenced from OverworldMapObjectUpdateJumptable at asm00_1.s:3194.'
   refs:
   - bn6f/asm/asm29.s:10681
   - bn6f/asm/asm00_1.s:3194 OverworldMapObjectUpdateJumptable
@@ -30,26 +28,25 @@ evidence:
   result: 080aa140 354098
 - method: runtime
   date: '2026-12-04'
-  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame
-    376456 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames.
-    No anchor changed in any intervention (skip, return:0, return:1: 0 differing frames; the null run
-    is deterministic with 0). An overworld reveal object handler; no visible effect appeared in 120 frames
-    (the reveal may not change anything drawn on this route). The entry stays probable. Screenshots were
-    not available in the run directory; the verdict rests on the anchor diffs.'
+  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame 376456 (window
+    120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames. No anchor changed in
+    any intervention (skip, return:0, return:1: 0 differing frames; the null run is deterministic with 0). An overworld
+    reveal object handler; no visible effect appeared in 120 frames (the reveal may not change anything drawn on
+    this route). The entry stays probable. Screenshots were not available in the run directory; the verdict rests
+    on the anchor diffs.'
   refs:
   - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
-  reproduce: ./wf intervene --function ow_dispatchRevealObjectState_80AA140 --intervention skip --route
-    beastsp_r2
+  reproduce: ./wf intervene --function ow_dispatchRevealObjectState_80AA140 --intervention skip --route beastsp_r2
   result: no anchor changed in any intervention
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_dispatchRevealObjectState_80AA140
-  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 36 37 11789 11824
   predictions:
   - when: '1'
@@ -78,5 +75,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80AA140

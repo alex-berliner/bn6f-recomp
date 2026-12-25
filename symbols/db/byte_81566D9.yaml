@@ -45,6 +45,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 open_questions:
 - 'Same as byte_81566C5: what the 0x3C 0x00 0xC0 words represent and what the pointed-to block is.'
 sources:

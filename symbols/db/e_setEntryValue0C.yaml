@@ -2,60 +2,57 @@ name: e_setEntryValue0C
 address: '0x0811AD04'
 kind: function
 status: confirmed
-summary: Writes a 16-bit value (r0) into field 0xC of entry r2 of the 0x58-byte struct array at 2008450
-  and clears that entry's byte 0x9.
-interface: (r0 = value to store, r2 = entry index, r1 unused) -> void; no meaningful return, flags clobbered
-  by callee
-details: 'Saves r0 (the caller''s value) in r4, then calls getStructFrom2008450 with r2 as the index;
-  the callee sets NZ flags from the entry''s in-use/status byte and returns the entry pointer in r1. If
-  the entry is not in use (BEQ), nothing is written. Otherwise the value is stored as a halfword at offset
-  0xC of the entry and byte offset 0x9 is zeroed, likely a status/pending flag associated with that value.
-  The function is otherwise a two-field setter; the exact meaning of fields 0xC and 0x9 depends on the
-  struct layout, which is not shown here.
+summary: Writes a 16-bit value (r0) into field 0xC of entry r2 of the 0x58-byte struct array at 2008450 and clears
+  that entry's byte 0x9.
+interface: (r0 = value to store, r2 = entry index, r1 unused) -> void; no meaningful return, flags clobbered by
+  callee
+details: 'Saves r0 (the caller''s value) in r4, then calls getStructFrom2008450 with r2 as the index; the callee
+  sets NZ flags from the entry''s in-use/status byte and returns the entry pointer in r1. If the entry is not in
+  use (BEQ), nothing is written. Otherwise the value is stored as a halfword at offset 0xC of the entry and byte
+  offset 0x9 is zeroed, likely a status/pending flag associated with that value. The function is otherwise a two-field
+  setter; the exact meaning of fields 0xC and 0x9 depends on the struct layout, which is not shown here.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: if the entry is in use (no
-  call with an unused entry).
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: if the entry is in use (no call with
+  an unused entry).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: bl getStructFrom2008450 with r0=r2 shows the 0x58-byte-struct array lookup by index (callee
-    returns in-use byte + entry pointer); strh r4, [r1,#0xc] stores the saved r0 argument as a halfword
-    into the entry; mov r0,#0 / strb r0,[r1,#9] clears a byte-sized field at offset 0x9 of the same entry;
-    beq locret_811AD16 skips both writes when the callee's in-use byte was zero; r4-r7 pushed though only
-    r4 is used, matching a small leaf-style setter
+  detail: bl getStructFrom2008450 with r0=r2 shows the 0x58-byte-struct array lookup by index (callee returns in-use
+    byte + entry pointer); strh r4, [r1,#0xc] stores the saved r0 argument as a halfword into the entry; mov r0,#0
+    / strb r0,[r1,#9] clears a byte-sized field at offset 0x9 of the same entry; beq locret_811AD16 skips both writes
+    when the callee's in-use byte was zero; r4-r7 pushed though only r4 is used, matching a small leaf-style setter
   refs:
   - bn6f/asm/asm32.s:26782
   - 0x081302F4 sub_81302F4
   - 0x080466C4 getStructFrom2008450
   reproduce: python3 tools/asmcat.py 0x0811AD04
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm)
-    submenu states 0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28,0x2C,0x30]), which follow a made
-    connection: the run code writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and,
-    at submenu_waitCancelButton loc_8129FCE (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up:
-    battle_updateLinkState_803DEB4 for the cable, eStruct200BC30 mode 0, needs the SIO multi-player library''s
-    connected status, the RFU library for the wireless adapter); every other 0x10-0x48 store is in a function
-    of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm > LINK CBL > NetBattle > save,
-    the connect screen sits in state 0xC for 3,000 frames twice and B returns to 8, never 0x10 (mgba_run
-    --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3 tools/never_run_roots.py
-    --never build/repro/never.tsv --why e_setEntryValue0C). A single player of the Falzar version cannot
-    run it, so it is left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm) submenu states
+    0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28,0x2C,0x30]), which follow a made connection: the run code
+    writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton loc_8129FCE
+    (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4 for the cable, eStruct200BC30
+    mode 0, needs the SIO multi-player library''s connected status, the RFU library for the wireless adapter); every
+    other 0x10-0x48 store is in a function of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm
+    > LINK CBL > NetBattle > save, the connect screen sits in state 0xC for 3,000 frames twice and B returns to
+    8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
+    tools/never_run_roots.py --never build/repro/never.tsv --why e_setEntryValue0C). A single player of the Falzar
+    version cannot run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why e_setEntryValue0C
   result: the referrers listed are the gates named in the detail
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check e_setEntryValue0C
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_folder.a 0 1 2; link_folder.b 3
   predictions:
   - when: stores() > 0
@@ -68,12 +65,11 @@ evidence:
     then: stores() <= 3
     round: 1
   - when: (u8(0x2008450 + r2 * 0x58) & 1) != 0
-    then: after(u16(0x2008450 + r2 * 0x58 + 0xc)) == (r0 & 0xffff) and after(u8(0x2008450 + r2 * 0x58
-      + 9)) == 0
+    then: after(u16(0x2008450 + r2 * 0x58 + 0xc)) == (r0 & 0xffff) and after(u8(0x2008450 + r2 * 0x58 + 9)) == 0
     round: 1
 open_questions:
-- What the 0x58-byte entries at 2008450 represent (which game subsystem) and what field 0xC and the flag
-  at 0x9 mean
+- What the 0x58-byte entries at 2008450 represent (which game subsystem) and what field 0xC and the flag at 0x9
+  mean
 - What sub_81302F4 passes in r0/r2, which would pin down the semantic name
 sources:
 - wf investigate investigate-20261019-015108
@@ -87,10 +83,14 @@ changes:
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Writes a 16-bit value into field 0xC of an entry of the 0x58-byte struct array at 2008450
-    and clears that entry''s byte 0x9, if the entry is in use.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Writes a 16-bit value into field 0xC of an entry of the 0x58-byte struct array at 2008450 and clears that
+    entry''s byte 0x9, if the entry is in use.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_811AD04

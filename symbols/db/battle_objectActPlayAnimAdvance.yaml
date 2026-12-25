@@ -2,37 +2,36 @@ name: battle_objectActPlayAnimAdvance
 address: '0x080B9CDC'
 kind: function
 status: confirmed
-summary: 'Battle-object action handler: starts a short animation (anim 3) with SFX 0x94, waits 3 frames,
-  then hands control to action 4.'
+summary: 'Battle-object action handler: starts a short animation (anim 3) with SFX 0x94, waits 3 frames, then hands
+  control to action 4.'
 interface: (r5 = battle object) -> void; sets oBattleObject_CurPhase/Anim/Flags/Timer, then CurAction
-details: Runs on a battle object pointed to by r5. On phase 0 it latches phase 4, sets CurAnim = 3, plays
-  sound effect 0x94, sets bit 1 (0x2) of oObjectHeader_Flags, and stores 3 into the packed TimerAndTimer2
-  field. On later phases it decrements oBattleObject_Timer; when it hits 0 it writes CurAction = 4 and
-  clears the phase/phase-initialized halfword so the next action begins. This is the classic BN6 pattern
-  of an action step that plays an anim+SFX for a fixed delay and then chains into a follow-up action;
-  what action 4 is (and thus what this action depicts) is not determinable from this code alone.
+details: Runs on a battle object pointed to by r5. On phase 0 it latches phase 4, sets CurAnim = 3, plays sound
+  effect 0x94, sets bit 1 (0x2) of oObjectHeader_Flags, and stores 3 into the packed TimerAndTimer2 field. On later
+  phases it decrements oBattleObject_Timer; when it hits 0 it writes CurAction = 4 and clears the phase/phase-initialized
+  halfword so the next action begins. This is the classic BN6 pattern of an action step that plays an anim+SFX for
+  a fixed delay and then chains into a follow-up action; what action 4 is (and thus what this action depicts) is
+  not determinable from this code alone.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'strb r1=4,[r5,#oBattleObject_CurPhase] plus mov r0,#3; strb [..CurAnim]: selects phase 4 and
-    anim 3; mov r0,#0x94; bl PlaySoundEffect: plays SFX 0x94 during the anim; orr with #2 into oObjectHeader_Flags:
-    marks object with flag bit 1 for the duration; mov r0,#3; str [r5,#oBattleObject_TimerAndTimer2]:
-    3-frame wait before advancing; timer countdown then strb #4,[CurAction] and phase clear: chains into
-    action 4'
+  detail: 'strb r1=4,[r5,#oBattleObject_CurPhase] plus mov r0,#3; strb [..CurAnim]: selects phase 4 and anim 3;
+    mov r0,#0x94; bl PlaySoundEffect: plays SFX 0x94 during the anim; orr with #2 into oObjectHeader_Flags: marks
+    object with flag bit 1 for the duration; mov r0,#3; str [r5,#oBattleObject_TimerAndTimer2]: 3-frame wait before
+    advancing; timer countdown then strb #4,[CurAction] and phase clear: chains into action 4'
   refs:
   - bn6f/asm/asm31.s:3683
   - 0x080005CC PlaySoundEffect
   reproduce: python3 tools/asmcat.py 0x080B9CDC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectActPlayAnimAdvance
-  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 3 4 5 8
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -54,8 +53,8 @@ evidence:
     then: after(BattleObject(r5).CurAction) == 4 and BattleObject(r5).Timer <= 1
     round: 1
 open_questions:
-- No callers known; need the dispatch table or AI script that selects this action to identify what the
-  anim-3/SFX-0x94 move is
+- No callers known; need the dispatch table or AI script that selects this action to identify what the anim-3/SFX-0x94
+  move is
 - What action 4 (the follow-up action) does would pin down the move's gameplay meaning
 - Exact meaning of oObjectHeader_Flags bit 1
 sources:
@@ -73,5 +72,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B9CDC

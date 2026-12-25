@@ -2,47 +2,45 @@ name: battle_objStateBriefAnimThenDestroy
 address: '0x080BADE4'
 kind: function
 status: confirmed
-summary: Battle-object state handler that plays anim 4 for 2 frames, then runs the object teardown helper
-  with arguments (2, 0x10) and moves the object to the destroy state, returning 8 on that final tick.
-interface: (r0 = unused, r5 = battle object ptr preserved from caller) -> r0 = 0 after final tick; sets
-  oBattleObject_CurStateActionPhaseAndPhaseInitialized to CUR_STATE_DESTROY
-details: 'Standard two-step state action: on first entry (PhaseInitialized==0) it stamps PhaseInitialized=4,
-  sets CurAnim=4 and a 2-frame Timer, and returns. On later ticks it decrements Timer; once it hits 0
-  it calls sub_8011044(2,0x10) — likely queuing an effect/animation with id 2 and param 0x10 — writes
-  0 to oCollisionData_Enabled via the object''s CollisionDataPtr so it can no longer be hit, and packs
-  CUR_STATE_DESTROY into CurStateActionPhaseAndPhaseInitialized to end the object. The very short timer
-  suggests a quick death/despawn flourish rather than a full attack animation.
+summary: Battle-object state handler that plays anim 4 for 2 frames, then runs the object teardown helper with arguments
+  (2, 0x10) and moves the object to the destroy state, returning 8 on that final tick.
+interface: (r0 = unused, r5 = battle object ptr preserved from caller) -> r0 = 0 after final tick; sets oBattleObject_CurStateActionPhaseAndPhaseInitialized
+  to CUR_STATE_DESTROY
+details: 'Standard two-step state action: on first entry (PhaseInitialized==0) it stamps PhaseInitialized=4, sets
+  CurAnim=4 and a 2-frame Timer, and returns. On later ticks it decrements Timer; once it hits 0 it calls sub_8011044(2,0x10)
+  — likely queuing an effect/animation with id 2 and param 0x10 — writes 0 to oCollisionData_Enabled via the object''s
+  CollisionDataPtr so it can no longer be hit, and packs CUR_STATE_DESTROY into CurStateActionPhaseAndPhaseInitialized
+  to end the object. The very short timer suggests a quick death/despawn flourish rather than a full attack animation.
 
 
-  The summary before the check on recorded calls (2026-12-24): Battle-object state handler that plays
-  anim 4 for 2 frames, spawns an effect via sub_8011044(2,0x10), disables the hitbox, and moves the object
-  to the destroy state.
+  The summary before the check on recorded calls (2026-12-24): Battle-object state handler that plays anim 4 for
+  2 frames, spawns an effect via sub_8011044(2,0x10), disables the hitbox, and moves the object to the destroy state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'loc setup writes oBattleObject_PhaseInitialized=4, oBattleObject_CurAnim=4, oBattleObject_Timer=2
-    (init branch); timer branch decrements oBattleObject_Timer and only acts when it reaches 0; on expiry:
-    bl sub_8011044 with r0=2, r1=0x10 before any other action; ldr r1,[r5,#oBattleObject_CollisionDataPtr];
-    strb 0,[r1,#oCollisionData_Enabled] disables the hitbox; mov r0,#CUR_STATE_DESTROY; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]
+  detail: 'loc setup writes oBattleObject_PhaseInitialized=4, oBattleObject_CurAnim=4, oBattleObject_Timer=2 (init
+    branch); timer branch decrements oBattleObject_Timer and only acts when it reaches 0; on expiry: bl sub_8011044
+    with r0=2, r1=0x10 before any other action; ldr r1,[r5,#oBattleObject_CollisionDataPtr]; strb 0,[r1,#oCollisionData_Enabled]
+    disables the hitbox; mov r0,#CUR_STATE_DESTROY; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]
     ends the object'
   refs:
   - bn6f/asm/asm31.s:6183
   - 0x08011044 sub_8011044
   reproduce: python3 tools/asmcat.py 0x080BADE4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objStateBriefAnimThenDestroy
-  result: 6 predictions held on every call that met their condition (8 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 3; scn_c11_5 1 2 3; scn_w4b_r9_c121 1 2 3; scn_x_r11_2 3
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -52,12 +50,11 @@ evidence:
     then: after(BattleObject(r5).Timer) in [1, 2]
     round: 2
   - when: '1'
-    then: calls(battle_runObjectTeardownByNameID) == (1 if BattleObject(r5).PhaseInitialized != 0 and
-      BattleObject(r5).Timer == 1 else 0)
+    then: calls(battle_runObjectTeardownByNameID) == (1 if BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer
+      == 1 else 0)
     round: 2
   - when: calls(battle_runObjectTeardownByNameID) > 0
-    then: arg(battle_runObjectTeardownByNameID, 0) == 2 and arg(battle_runObjectTeardownByNameID, 1) ==
-      0x10
+    then: arg(battle_runObjectTeardownByNameID, 0) == 2 and arg(battle_runObjectTeardownByNameID, 1) == 0x10
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).CurAction) == 0 and after(BattleObject(r5).CurPhase)
@@ -86,10 +83,14 @@ changes:
   where: bn6f 9c652f19
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object state handler that plays anim 4 for 2 frames, spawns an effect via sub_8011044(2,0x10),
-    disables the hitbox, and moves the object to the destroy state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object state handler that plays anim 4 for 2 frames, spawns an effect via sub_8011044(2,0x10), disables
+    the hitbox, and moves the object to the destroy state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BADE4

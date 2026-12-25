@@ -2,62 +2,58 @@ name: aiAttack_commitFuturePanelAndWait_80F95D4
 address: '0x080F95D4'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_commitFuturePanelAndWait_80F95D4. On first entry (AttackElement is 0)
-  it sets AttackElement to 4, sets the animation to 3, copies the reserved future panel into the current
-  panel, releases the reservation, updates coordinates and collision, sets movement flags and starts a
-  timer of 3. On later calls it counts the timer down, and when it reaches zero it sets HitElement to
-  8.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: (wood); which selects
-  ai_woodAttackStrikeStep.
+summary: 'Proposed name: aiAttack_commitFuturePanelAndWait_80F95D4. On first entry (AttackElement is 0) it sets
+  AttackElement to 4, sets the animation to 3, copies the reserved future panel into the current panel, releases
+  the reservation, updates coordinates and collision, sets movement flags and starts a timer of 3. On later calls
+  it counts the timer down, and when it reaches zero it sets HitElement to 8.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: (wood); which selects ai_woodAttackStrikeStep.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call (AttackElement zero) it copies FuturePanelX/Y into PanelX/Y, releases the
-    panel reservation, recomputes coordinates and collision panels, and sets the currently-moving flag.
-    This matches the move commit done by ai_panelMoveStep.
+  detail: On the first call (AttackElement zero) it copies FuturePanelX/Y into PanelX/Y, releases the panel reservation,
+    recomputes coordinates and collision panels, and sets the currently-moving flag. This matches the move commit
+    done by ai_panelMoveStep.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Later calls decrement StepTimer and, when it expires, store 8 into HitElement. That is the exit
-    to the next state, so the routine is a timed step.
+  detail: Later calls decrement StepTimer and, when it expires, store 8 into HitElement. That is the exit to the
+    next state, so the routine is a timed step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached only through the dispatcher sub_80F953C, as one of the attack-phase handlers in
-    its table.
+  detail: It is reached only through the dispatcher sub_80F953C, as one of the attack-phase handlers in its table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F95D4|aiAttack_commitFuturePanelAndWait_80F95D4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first branch runs when AttackElement is 0. It stores 4 into AttackElement, stores 3 into
-    CurAnim, and copies FuturePanelX and FuturePanelY into PanelX and PanelY, which matches moving onto
-    the reserved future panel.
+  detail: The first branch runs when AttackElement is 0. It stores 4 into AttackElement, stores 3 into CurAnim,
+    and copies FuturePanelX and FuturePanelY into PanelX and PanelY, which matches moving onto the reserved future
+    panel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F95D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After the panel copy the function calls object_removePanelReserve, object_setCoordinatesFromPanels
-    and object_updateCollisionPanels, then clears flag 0x40 and sets the currently-moving flag. These
-    confirmed callees support the panel commit meaning.
+  detail: After the panel copy the function calls object_removePanelReserve, object_setCoordinatesFromPanels and
+    object_updateCollisionPanels, then clears flag 0x40 and sets the currently-moving flag. These confirmed callees
+    support the panel commit meaning.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first branch stores 3 into StepTimer and returns. The other branch (loc_80F960C, an internal
-    label in this function) decrements StepTimer, returns while it is still above zero, and otherwise
-    stores 8 into HitElement. The existing summary says it advances the hit element state, and this is
-    the exact transition.
+  detail: The first branch stores 3 into StepTimer and returns. The other branch (loc_80F960C, an internal label
+    in this function) decrements StepTimer, returns while it is still above zero, and otherwise stores 8 into HitElement.
+    The existing summary says it advances the hit element state, and this is the exact transition.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only caller is sub_80F953C, which dispatches on HitElement. Index 4 is this function and
-    index 8 is ai_woodAttackStrikeStep, which fits the state change to 8.
+  detail: The only caller is sub_80F953C, which dispatches on HitElement. Index 4 is this function and index 8 is
+    ai_woodAttackStrikeStep, which fits the state change to 8.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_commitFuturePanelAndWait_80F95D4
-  result: 9 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 9 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 3 4 5 8; scn_n_r11_ai8 1 2 3 4 5 8
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -67,8 +63,8 @@ evidence:
     then: after(BattleObject(r5).CurAnim) == 3
     round: 1
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY
     round: 1
   - when: AIAttackVars(r7).AttackElement == 0
     then: calls(object_removePanelReserve) >= 1
@@ -89,8 +85,8 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == 8
     round: 1
 open_questions:
-- Why element 4 (wood) is assigned here, and the meaning of the value 8 that ends the step, are not clear
-  from the context.
+- Why element 4 (wood) is assigned here, and the meaning of the value 8 that ends the step, are not clear from the
+  context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -112,13 +108,16 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_commitFuturePanelAndWait_80F95D4. On first entry (AttackElement
-    is 0) it sets AttackElement to 4 (wood), sets the animation to 3, copies the reserved future panel
-    into the current panel, releases the reservation, updates coordinates and collision, sets movement
-    flags and starts a timer of 3. On later calls it counts the timer down, and when it reaches zero it
-    sets HitElement to 8, which selects ai_woodAttackStrikeStep.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_commitFuturePanelAndWait_80F95D4. On first entry (AttackElement is 0) it sets AttackElement
+    to 4 (wood), sets the animation to 3, copies the reserved future panel into the current panel, releases the
+    reservation, updates coordinates and collision, sets movement flags and starts a timer of 3. On later calls
+    it counts the timer down, and when it reaches zero it sets HitElement to 8, which selects ai_woodAttackStrikeStep.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F95D4

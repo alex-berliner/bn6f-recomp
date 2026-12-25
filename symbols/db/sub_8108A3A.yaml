@@ -2,53 +2,53 @@ name: sub_8108A3A
 address: '0x08108A3A'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_waitAttackDurationStep_8108A3A. AI attack wait step: on first entry
-  copies AttackDuration into StepTimer and returns. On later calls it counts the timer down and sets the
-  step (HitElement) to 0x2C when it runs out.'
-details: 'Earlier reading by a model, judged not quite right: Holds the attack for its configured duration.
-  On first entry it sets the step to 4 and loads the timer from AttackDuration, then counts down and sets
-  the hit element to 0x2C when the time is up.'
+summary: 'Proposed name: aiAttack_waitAttackDurationStep_8108A3A. AI attack wait step: on first entry copies AttackDuration
+  into StepTimer and returns. On later calls it counts the timer down and sets the step (HitElement) to 0x2C when
+  it runs out.'
+details: 'Earlier reading by a model, judged not quite right: Holds the attack for its configured duration. On first
+  entry it sets the step to 4 and loads the timer from AttackDuration, then counts down and sets the hit element
+  to 0x2C when the time is up.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_810874A, which is unnamed, so the role is inferred from the same step
-    structure as sub_8108986 and sub_81089A6 under the same caller.
+  detail: Its only caller is sub_810874A, which is unnamed, so the role is inferred from the same step structure
+    as sub_8108986 and sub_81089A6 under the same caller.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108A3A|aiAttack_waitAttackDurationTick_8108A3A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The timer is loaded from AttackDuration on entry, decremented each tick, and HitElement is set
-    to 0x2C when it runs out. This matches a duration-based hold phase.
+  detail: The timer is loaded from AttackDuration on entry, decremented each tick, and HitElement is set to 0x2C
+    when it runs out. This matches a duration-based hold phase.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When AttackElement is 0 it stores 4 there, copies AttackDuration to StepTimer and returns without
-    counting. Later calls subtract 1 from StepTimer. When the result is 0 or less, the halfword 0x2C is
-    stored at HitElement, which also clears the AttackElement byte.
+  detail: When AttackElement is 0 it stores 4 there, copies AttackDuration to StepTimer and returns without counting.
+    Later calls subtract 1 from StepTimer. When the result is 0 or less, the halfword 0x2C is stored at HitElement,
+    which also clears the AttackElement byte.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When AttackElement is 0, it is set to 4 as a started flag, AttackDuration is copied to StepTimer,
-    and the function exits.
+  detail: When AttackElement is 0, it is set to 4 as a started flag, AttackDuration is copied to StepTimer, and
+    the function exits.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8108A3A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Otherwise StepTimer is decremented, and once it is no longer above 0 the halfword 0x2C is stored
-    at HitElement. The dispatcher uses that byte to select the step.
+  detail: Otherwise StepTimer is decremented, and once it is no longer above 0 the halfword 0x2C is stored at HitElement.
+    The dispatcher uses that byte to select the step.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8108A3A
-  result: 5 predictions held on every call that met their condition (14 different calls from 3 routes
-    or scenarios); the set passes for 3 of 24 other functions
+  result: 5 predictions held on every call that met their condition (14 different calls from 3 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: beastsp_r10 1 2 3 17; beastsp_r9 1 2 3 17 18 34; scn_n_r11_ai18 1 2 3 25
   predictions:
   - when: '1'
@@ -92,3 +92,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

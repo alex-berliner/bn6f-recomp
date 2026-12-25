@@ -2,61 +2,58 @@ name: aiAttack_windupAndCollectTargetPanels_81023C0
 address: '0x081023C0'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_windupAndCollectTargetPanels_81023C0. First attack step: sets a wind-up
-  animation and the step timer on entry and counts the timer down. When it runs out, it collects target
-  panels with object_collectFilteredPanels, sets the counter time, sets the next animation, reloads the
-  step timer and moves HitElement to 4 for the next step.'
+summary: 'Proposed name: aiAttack_windupAndCollectTargetPanels_81023C0. First attack step: sets a wind-up animation
+  and the step timer on entry and counts the timer down. When it runs out, it collects target panels with object_collectFilteredPanels,
+  sets the counter time, sets the next animation, reloads the step timer and moves HitElement to 4 for the next
+  step.'
 details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: aiAttack_windupAndCollectTargetPanels_81023C0.
-  First attack step: sets a wind-up animation and the step timer on entry, counts the timer down, then
-  collects target panels with object_collectFilteredPanels, sets the counter time, and moves HitElement
-  to 4 for the next step.
+  First attack step: sets a wind-up animation and the step timer on entry, counts the timer down, then collects
+  target panels with object_collectFilteredPanels, sets the counter time, and moves HitElement to 4 for the next
+  step.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call (AttackElement zero) it sets the animation to 0x0A, loads the duration into
-    StepTimer and sets AttackElement to 4. Later ticks count StepTimer down and switch the animation at
-    a fixed frame.
+  detail: On the first call (AttackElement zero) it sets the animation to 0x0A, loads the duration into StepTimer
+    and sets AttackElement to 4. Later ticks count StepTimer down and switch the animation at a fixed frame.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer runs out it calls object_collectFilteredPanels on the two panel lists, sets a
-    counter time with object_setCounterTime, and writes HitElement to 4, which dispatches to the sweep
-    step next.
+  detail: When the timer runs out it calls object_collectFilteredPanels on the two panel lists, sets a counter time
+    with object_setCounterTime, and writes HitElement to 4, which dispatches to the sweep step next.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the first entry of the dispatch table in sub_81023A0, so it runs before the sweep step
-    sub_8102428.
+  detail: It is the first entry of the dispatch table in sub_81023A0, so it runs before the sweep step sub_8102428.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81023C0|aiAttack_windupAndCollectTargetPanels_81023C0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: On first entry (AttackElement zero) the code writes animation 0xa, loads StepTimer from AttackDuration,
-    and sets AttackElement to 4. Animation 0xb is set when AttackDuration minus 9 reaches zero, which
-    is the wind-up stage.
+    and sets AttackElement to 4. Animation 0xb is set when AttackDuration minus 9 reaches zero, which is the wind-up
+    stage.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81023C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When StepTimer drops to zero or below, the code sets animation 0xc, clears the scratch and panel
-    fields, calls object_collectFilteredPanels on the target panel list, calls object_setCounterTime with
-    8, and then writes 4 to HitElement. This is the panel collection and hand-off to the next step.
+  detail: When StepTimer drops to zero or below, the code sets animation 0xc, clears the scratch and panel fields,
+    calls object_collectFilteredPanels on the target panel list, calls object_setCounterTime with 8, and then writes
+    4 to HitElement. This is the panel collection and hand-off to the next step.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The neighbour sub_81023A0 dispatches on HitElement and is listed as the referrer, which fits
-    this function being one of the dispatched steps.
+  detail: The neighbour sub_81023A0 dispatches on HitElement and is listed as the referrer, which fits this function
+    being one of the dispatched steps.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_windupAndCollectTargetPanels_81023C0
-  result: 7 predictions held on every call that met their condition (15 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r11 1 2 12; beastsp_r4 1 2 18; beastsp_r9 12; scn_hp_r11_bass 1 2 12; scn_l_r11_f13_2
-    1 2 18; scn_r4_boss1 1 18
+  result: 7 predictions held on every call that met their condition (15 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 2 12; beastsp_r4 1 2 18; beastsp_r9 12; scn_hp_r11_bass 1 2 12; scn_l_r11_f13_2 1 2 18; scn_r4_boss1
+    1 18
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: changed(AIAttackVars(r7).AttackElement) and after(AIAttackVars(r7).StepTimer) > 0 and calls(object_collectFilteredPanels)
@@ -82,8 +79,8 @@ evidence:
     then: after(BattleObject(r5).CurAnim) != 0
     round: 2
 open_questions:
-- Whether the wind-up is a visual telegraph only or also sets panel state for the hit is not clear from
-  this function alone.
+- Whether the wind-up is a visual telegraph only or also sets panel state for the hit is not clear from this function
+  alone.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -105,11 +102,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_windupAndCollectTargetPanels_81023C0. First attack step: sets
-    a wind-up animation and the step timer on entry, counts the timer down, then collects target panels
-    with object_collectFilteredPanels, sets the counter time, and moves HitElement to 4 for the next step.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_windupAndCollectTargetPanels_81023C0. First attack step: sets a wind-up animation
+    and the step timer on entry, counts the timer down, then collects target panels with object_collectFilteredPanels,
+    sets the counter time, and moves HitElement to 4 for the next step.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_81023C0

@@ -2,65 +2,64 @@ name: customMenu_getPairCoordParams_8028938
 address: '0x08028938'
 kind: function
 status: confirmed
-summary: 'Proposed name: customMenu_getPairCoordParams_8028938. Returns the constants 0x38 in r0 and 0x80
-  in r1, plus the address of the table byte_8028948 in r6, without storing anything.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: The table holds coordinate
-  pairs used by the custom menu.
+summary: 'Proposed name: customMenu_getPairCoordParams_8028938. Returns the constants 0x38 in r0 and 0x80 in r1,
+  plus the address of the table byte_8028948 in r6, without storing anything.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: The table holds coordinate pairs
+  used by the custom menu.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0.c
   reproduce: git log -1 --format=%h -S'Next sub_8028938(' -- cport/src/game
   result: 0cfcd2565
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller is battle_custMenuDispatchSelection_8028820, the custom-menu chip-select dispatcher.
-    That caller packs (row, column) pair-coords into FIFO records, which suggests the returned table holds
-    pair-coordinates.
+  detail: The only caller is battle_custMenuDispatchSelection_8028820, the custom-menu chip-select dispatcher. That
+    caller packs (row, column) pair-coords into FIFO records, which suggests the returned table holds pair-coordinates.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8028938|customMenu_getPairCoordParams_8028938'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8028938|customMenu_getPairCoordParams_8028938' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads constants 0x38 and 0x80 into r0 and r1 and sets r6 to the address of a 36-byte
-    table (byte_8028948) placed right after the function. It has no callees and no side effects.
+  detail: The function loads constants 0x38 and 0x80 into r0 and r1 and sets r6 to the address of a 36-byte table
+    (byte_8028948) placed right after the function. It has no callees and no side effects.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads 0x38 into r0, 0x80 into r1, and the literal pointer to byte_8028948 into
-    r6, then returns. The C returns the same three values.
+  detail: The assembly loads 0x38 into r0, 0x80 into r1, and the literal pointer to byte_8028948 into r6, then returns.
+    The C returns the same three values.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8028938' bn6f | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The data after the function is 32 bytes arranged as byte pairs, consistent with the (row, column)
-    pair coordinates that the caller packs into FIFO records.
+  detail: The data after the function is 32 bytes arranged as byte pairs, consistent with the (row, column) pair
+    coordinates that the caller packs into FIFO records.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller battle_custMenuDispatchSelection_8028820 is described as a custom-menu chip-select
-    dispatcher that uses pair coordinates, which matches the custom-menu purpose in the name.
+  detail: The caller battle_custMenuDispatchSelection_8028820 is described as a custom-menu chip-select dispatcher
+    that uses pair coordinates, which matches the custom-menu purpose in the name.
   refs:
   - cport/src/game/asm03_0.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check customMenu_getPairCoordParams_8028938
-  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1
   predictions:
   - when: '1'
@@ -77,8 +76,7 @@ evidence:
     round: 1
 readable_c: cport/src/game/asm03_0.c
 open_questions:
-- The meaning of the constants 0x38 and 0x80 and the exact layout of the byte table are not shown in the
-  context.
+- The meaning of the constants 0x38 and 0x80 and the exact layout of the byte table are not shown in the context.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -99,11 +97,14 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: customMenu_getPairCoordParams_8028938. Returns the constants 0x38 in r0
-    and 0x80 in r1, plus the address of a byte table (byte_8028948) in r6. The table holds coordinate
-    pairs used by the custom menu.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: customMenu_getPairCoordParams_8028938. Returns the constants 0x38 in r0 and 0x80 in r1,
+    plus the address of a byte table (byte_8028948) in r6. The table holds coordinate pairs used by the custom menu.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8028938

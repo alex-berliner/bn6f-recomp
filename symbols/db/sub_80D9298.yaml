@@ -2,98 +2,93 @@ name: sub_80D9298
 address: '0x080D9298'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_tryStepToNextPanel_80D9298. Plays sound 0x10E and tries to step the object
-  one column in its front direction, with a row step of -1, 0 or +1. Returns 0 after a completed step,
-  having set pixel coordinates and zeroed Z; otherwise returns 1 without setting coordinates (PanelX may
-  already be updated).'
-details: 'Earlier reading by a model, judged not quite right: Plays a sound and tries to move the object
-  one panel step, using its facing direction and a per-type vertical offset table. It reports blocked
-  when the target panel is unusable and otherwise updates the panel coordinates and pixel position.
+summary: 'Proposed name: battle_tryStepToNextPanel_80D9298. Plays sound 0x10E and tries to step the object one column
+  in its front direction, with a row step of -1, 0 or +1. Returns 0 after a completed step, having set pixel coordinates
+  and zeroed Z; otherwise returns 1 without setting coordinates (PanelX may already be updated).'
+details: 'Earlier reading by a model, judged not quite right: Plays a sound and tries to move the object one panel
+  step, using its facing direction and a per-type vertical offset table. It reports blocked when the target panel
+  is unusable and otherwise updates the panel coordinates and pixel position.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: the row step is picked by
-  Param1; returns 1 if the column or row limit is hit; returns 1 if Param2 is set and the current or target
-  panel has a flag that blocks its alliance.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: the row step is picked by Param1; returns
+  1 if the column or row limit is hit; returns 1 if Param2 is set and the current or target panel has a flag that
+  blocks its alliance.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: object_releaseAfterPanelExit calls this function, so it runs as part of the panel exit path
-    that moves an object off its panel.
+  detail: object_releaseAfterPanelExit calls this function, so it runs as part of the panel exit path that moves
+    an object off its panel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9298|battleObject_tryStepToNextPanel_80D9298'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It plays a sound effect first. It then checks the target panel flags, computes the next X from
-    object_getFrontDirection and the alliance side, and adds a Y offset looked up from a table by Param1.
-    It rejects edge rows 0 and 4 and blocked panels, returning 1.
+  detail: It plays a sound effect first. It then checks the target panel flags, computes the next X from object_getFrontDirection
+    and the alliance side, and adds a Y offset looked up from a table by Param1. It rejects edge rows 0 and 4 and
+    blocked panels, returning 1.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On success it stores the new panel X and Y, rechecks the panel flags when Param2 is set, calls
-    object_setCoordinatesFromPanels to update the pixel position, clears Z16, and returns 0.
+  detail: On success it stores the new panel X and Y, rechecks the panel flags when Param2 is set, calls object_setCoordinatesFromPanels
+    to update the pixel position, clears Z16, and returns 0.
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4972; null deterministic):
-    return:0: display_io@4973 x924, sound_io@4973 x234; return:1: display_io@4973 x588, sound_io@4973
-    x178; skip: display_io@4973 x588, sound_io@4973 x178. Screenshots: no screenshots Verdict hypothesis:
-    Only display_io and sound_io register anchors differ, with no screen change, which the judge rule
-    maps to hypothesis.'
+  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4972; null deterministic): return:0:
+    display_io@4973 x924, sound_io@4973 x234; return:1: display_io@4973 x588, sound_io@4973 x178; skip: display_io@4973
+    x588, sound_io@4973 x178. Screenshots: no screenshots Verdict hypothesis: Only display_io and sound_io register
+    anchors differ, with no screen change, which the judge rule maps to hypothesis.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
-  reproduce: ./wf intervene --function sub_80D9298 --intervention return:0 --route scn_battles1_virus2
-    --frames 120
+  reproduce: ./wf intervene --function sub_80D9298 --intervention return:0 --route scn_battles1_virus2 --frames
+    120
   result: 'return:0: display_io@4973 x924, sound_io@4973 x234'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: PlaySoundEffect is called with r0 = 0xF + 0xFF. If Param2 is nonzero, the panel flags are tested
-    against 0x1800000 (Alliance 0) or 0x2800000 (otherwise), both before the step and on the new panel.
-    newX = PanelX + object_getFrontDirection() fails if it equals (Alliance^1)*5+1+direction. off_80D9328[Param1]
-    points to the signed bytes -1, 0 or 1, and a new PanelY of 0 or 4 fails. PanelX is stored before the
-    row and new-panel checks, so it stays changed when they fail. On success it calls object_setCoordinatesFromPanels
-    and stores 0 to Z16.
+  detail: PlaySoundEffect is called with r0 = 0xF + 0xFF. If Param2 is nonzero, the panel flags are tested against
+    0x1800000 (Alliance 0) or 0x2800000 (otherwise), both before the step and on the new panel. newX = PanelX +
+    object_getFrontDirection() fails if it equals (Alliance^1)*5+1+direction. off_80D9328[Param1] points to the
+    signed bytes -1, 0 or 1, and a new PanelY of 0 or 4 fails. PanelX is stored before the row and new-panel checks,
+    so it stays changed when they fail. On success it calls object_setCoordinatesFromPanels and stores 0 to Z16.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is 0xF + 0xFF = 0x10E for PlaySoundEffect. The new column is PanelX plus the front direction,
-    compared with (Alliance^1)*5+1+direction.
+  detail: r0 is 0xF + 0xFF = 0x10E for PlaySoundEffect. The new column is PanelX plus the front direction, compared
+    with (Alliance^1)*5+1+direction.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D9298' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The row step is a signed byte read through off_80D9328[Param1], giving -1, 0 or 1. Rows 0 and
-    4 return 1 after PanelX has been stored.
+  detail: The row step is a signed byte read through off_80D9328[Param1], giving -1, 0 or 1. Rows 0 and 4 return
+    1 after PanelX has been stored.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: With Param2 nonzero, panel flags are tested against 0x1800000 or 0x2800000 by Alliance, both
-    before and after the step. On success it calls object_setCoordinatesFromPanels, clears Z16 and returns
-    0.
+  detail: With Param2 nonzero, panel flags are tested against 0x1800000 or 0x2800000 by Alliance, both before and
+    after the step. On success it calls object_setCoordinatesFromPanels, clears Z16 and returns 0.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80D9298
-  result: 11 predictions held on every call that met their condition (16 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r6 1 2 7; scn_battles1_virus2 1 2; scn_st_r11_ke 1 2 9 10 11 13 16; scn_w4b_r9_c122 1
-    2 3 4
+  result: 11 predictions held on every call that met their condition (16 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 2 7; scn_battles1_virus2 1 2; scn_st_r11_ke 1 2 9 10 11 13 16; scn_w4b_r9_c122 1 2 3 4
   predictions:
   - when: '1'
     then: any_arg(PlaySoundEffect, 0, 0x10E)
     round: 2
   - when: out(r0) == 0
-    then: after(BattleObject(r5).PanelX) - BattleObject(r5).PanelX == signed(result(object_getFrontDirection,
-      0), 32)
+    then: after(BattleObject(r5).PanelX) - BattleObject(r5).PanelX == signed(result(object_getFrontDirection, 0),
+      32)
     round: 2
   - when: out(r0) == 0
     then: after(BattleObject(r5).PanelY) - BattleObject(r5).PanelY in [-1, 0, 1]
@@ -116,8 +111,8 @@ evidence:
   - when: out(r0) == 0
     then: after(BattleObject(r5).PanelX) in [1,2,3,4,5,6] and after(BattleObject(r5).PanelY) in [1,2,3]
     round: 2
-  - when: BattleObject(r5).Param2 == 0 and BattleObject(r5).PanelY == 2 and BattleObject(r5).PanelX +
-      signed(result(object_getFrontDirection, 0), 32) in [1,2,3,4,5,6]
+  - when: BattleObject(r5).Param2 == 0 and BattleObject(r5).PanelY == 2 and BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
+      0), 32) in [1,2,3,4,5,6]
     then: out(r0) == 0
     round: 2
   - when: out(r0) == 1
@@ -147,11 +142,14 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_tryStepToNextPanel_80D9298. Plays sound 0x10E and steps the object
-    one column in its front direction, with a row step of -1, 0 or +1 picked by Param1. Returns 1 if the
-    column or row limit is hit, or if Param2 is set and the current or target panel has a flag that blocks
-    its alliance (PanelX may already be updated); otherwise sets pixel coordinates, zeroes Z and returns
-    0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_tryStepToNextPanel_80D9298. Plays sound 0x10E and steps the object one column in
+    its front direction, with a row step of -1, 0 or +1 picked by Param1. Returns 1 if the column or row limit is
+    hit, or if Param2 is set and the current or target panel has a flag that blocks its alliance (PanelX may already
+    be updated); otherwise sets pixel coordinates, zeroes Z and returns 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

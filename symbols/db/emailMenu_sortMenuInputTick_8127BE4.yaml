@@ -2,19 +2,17 @@ name: emailMenu_sortMenuInputTick_8127BE4
 address: '0x08127BE4'
 kind: function
 status: confirmed
-summary: 'Proposed name: emailMenu_sortMenuInputTick_8127BE4. E-Mail sort menu input tick (sub-state 0xC):
-  A applies a sort order from dword_8127C54 to byte_2000FE0, and B or START closes the menu without applying
-  one.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: opened by START in
-  the mail list (HandleEmailMenu81279F8); UP/DOWN pick a sort order.
+summary: 'Proposed name: emailMenu_sortMenuInputTick_8127BE4. E-Mail sort menu input tick (sub-state 0xC): A applies
+  a sort order from dword_8127C54 to byte_2000FE0, and B or START closes the menu without applying one.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: opened by START in the mail
+  list (HandleEmailMenu81279F8); UP/DOWN pick a sort order.
 
   '
 evidence:
 - method: runtime
   date: '2026-12-06'
-  detail: 'Scenario scn_w4m_mail (beastsp_r11 at game frame 60928: START, DOWN x4, A, START, then A and
-    DOWN presses): this function, battleObject_animateAndQueueOam and sub_812848C run; no route opened
-    the sort menu before.'
+  detail: 'Scenario scn_w4m_mail (beastsp_r11 at game frame 60928: START, DOWN x4, A, START, then A and DOWN presses):
+    this function, battleObject_animateAndQueueOam and sub_812848C run; no route opened the sort menu before.'
   refs:
   - bn6f/asm/asm33.s
   reproduce: ./wf scenario build scn_w4m_mail && ./wf scenario map scn_w4m_mail --spare && python3 tools/verify/coverage.py
@@ -22,37 +20,36 @@ evidence:
   result: 'scn_w4m_mail: 3 target functions only here; suite 0 mismatches'
 - method: caller-analysis
   date: '2026-12-17'
-  detail: emailMenu_runSubStateTick_8127ACC dispatches to this function as the email menu sub-state handler,
-    so it is one per-frame tick of that menu's input loop.
+  detail: emailMenu_runSubStateTick_8127ACC dispatches to this function as the email menu sub-state handler, so
+    it is one per-frame tick of that menu's input loop.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127BE4|emailMenu_sortMenuInputTick_8127BE4'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8127BE4|emailMenu_sortMenuInputTick_8127BE4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-17'
-  detail: START or B (mask JOYPAD_START | JOYPAD_B) sets the state byte at offset 2 to 4 and plays the
-    exit sound. A plays the select sound, reads the sort order from dword_8127C54 indexed by the cursor
-    halfword at offset 0x2a, and writes it to byte_2000FE0. Choosing the same order again toggles bit
-    4 of byte_2000FE1, and the menu then redraws through battle_fieldLockApply, npc_renderEntryRows and
-    bg_ReloadBackgroundRegion_5_3_81281C0.
+  detail: START or B (mask JOYPAD_START | JOYPAD_B) sets the state byte at offset 2 to 4 and plays the exit sound.
+    A plays the select sound, reads the sort order from dword_8127C54 indexed by the cursor halfword at offset 0x2a,
+    and writes it to byte_2000FE0. Choosing the same order again toggles bit 4 of byte_2000FE1, and the menu then
+    redraws through battle_fieldLockApply, npc_renderEntryRows and bg_ReloadBackgroundRegion_5_3_81281C0.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: assembly-reading
   date: '2026-12-17'
-  detail: With no A, B or START press, the d-pad path calls menu_moveCursorUpDown_811FA22 with keys 0x40
-    and 0x80 and stores the new cursor index back at offset 0x2a. The function ends by calling battleObject_animateAndQueueOam
+  detail: With no A, B or START press, the d-pad path calls menu_moveCursorUpDown_811FA22 with keys 0x40 and 0x80
+    and stores the new cursor index back at offset 0x2a. The function ends by calling battleObject_animateAndQueueOam
     and sub_812848C, which are the common per-frame updates.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check emailMenu_sortMenuInputTick_8127BE4
-  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4m_mail 1 2 60 180 480
   predictions:
   - when: (Joypad.Pressed & 0x0B) == 0
@@ -66,12 +63,12 @@ evidence:
       or changed(SubMenu.JumpOffset03) or changed(SubMenu.SubStateOffset))
     round: 1
   - when: changed(u8(0x2000FE0))
-    then: after(u8(0x2000FE0)) in [u8(0x8127C54), u8(0x8127C55), u8(0x8127C56), u8(0x8127C57), u8(0x8127C58),
-      u8(0x8127C59), u8(0x8127C5A), u8(0x8127C5B)]
+    then: after(u8(0x2000FE0)) in [u8(0x8127C54), u8(0x8127C55), u8(0x8127C56), u8(0x8127C57), u8(0x8127C58), u8(0x8127C59),
+      u8(0x8127C5A), u8(0x8127C5B)]
     round: 1
   - when: '1'
-    then: SubMenu.JumpOffset01 == 0x0C or SubMenu.JumpOffset02 == 0x0C or SubMenu.JumpOffset03 == 0x0C
-      or SubMenu.SubStateOffset == 0x0C
+    then: SubMenu.JumpOffset01 == 0x0C or SubMenu.JumpOffset02 == 0x0C or SubMenu.JumpOffset03 == 0x0C or SubMenu.SubStateOffset
+      == 0x0C
     round: 1
 open_questions: []
 sources:
@@ -90,12 +87,16 @@ changes:
   where: bn6f 94d0da66
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: emailMenu_sortMenuInputTick_8127BE4. E-Mail sort menu (HandleEmailMenu81279F8
-    sub-state 0xC, opened by START in the mail list): UP/DOWN pick a sort order (dword_8127C54), A applies
-    it to byte_2000FE0 (same order again flips bit 4 of byte_2000FE1), B or START closes it.; taken out
-    as wrong against the assembly: same order again flips bit 4 of byte_2000FE1'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: emailMenu_sortMenuInputTick_8127BE4. E-Mail sort menu (HandleEmailMenu81279F8 sub-state
+    0xC, opened by START in the mail list): UP/DOWN pick a sort order (dword_8127C54), A applies it to byte_2000FE0
+    (same order again flips bit 4 of byte_2000FE1), B or START closes it.; taken out as wrong against the assembly:
+    same order again flips bit 4 of byte_2000FE1'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8127BE4

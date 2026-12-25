@@ -2,70 +2,67 @@ name: sub_81089A6
 address: '0x081089A6'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_repeatFrontSpawnStep_81089A6. AI attack step: on first entry sets animation
-  0x0E, spawns a random front object and two type-1 subtype-5 attack objects, plays sound 0xAE and starts
-  a 90-tick timer. Every 3 ticks while it runs, it restarts the animation, spawns another front object,
-  replays the sound and invalidates an anim copy.'
-details: 'Earlier reading by a model, judged not quite right: Runs a charge-up phase of the attack. On
-  first entry it spawns two temporary attack objects, plays sound 0xAE and sets a timer. Each tick it
-  pulses the animation for a set number of cycles, then clears the spawned objects and sets the hit element
-  to 0x28.
+summary: 'Proposed name: aiAttack_repeatFrontSpawnStep_81089A6. AI attack step: on first entry sets animation 0x0E,
+  spawns a random front object and two type-1 subtype-5 attack objects, plays sound 0xAE and starts a 90-tick timer.
+  Every 3 ticks while it runs, it restarts the animation, spawns another front object, replays the sound and invalidates
+  an anim copy.'
+details: 'Earlier reading by a model, judged not quite right: Runs a charge-up phase of the attack. On first entry
+  it spawns two temporary attack objects, plays sound 0xAE and sets a timer. Each tick it pulses the animation for
+  a set number of cycles, then clears the spawned objects and sets the hit element to 0x28.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: of the linked objects (which
-  anim copies are invalidated); When the timer ends it sets the step (HitElement) to 0x28.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: of the linked objects (which anim copies
+  are invalidated); When the timer ends it sets the step (HitElement) to 0x28.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is sub_810874A, which is unnamed, so the role comes from the callees and the
-    shared attack-variable layout with sub_8108986 and sub_8108A3A.
+  detail: Its only caller is sub_810874A, which is unnamed, so the role comes from the callees and the shared attack-variable
+    layout with sub_8108986 and sub_8108A3A.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81089A6|aiAttack_chargeSpawnObjectsTick_81089A6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The first entry spawns two objects through spawn_t1_0x5_tempAttackObject_80B8E30 and stores
-    their pointers in AiAttackParam and PanelParamFlags2. It then plays sound 0xAE and sets StepTimer
-    to 0x5A and ChargeCycles to 3. Later ticks reset the animation, call battle_setEntityField11FF on
-    the stored pointers, and call battle_objectInvalidateAnimCopy. The exit writes HitElement 0x28.
+  detail: The first entry spawns two objects through spawn_t1_0x5_tempAttackObject_80B8E30 and stores their pointers
+    in AiAttackParam and PanelParamFlags2. It then plays sound 0xAE and sets StepTimer to 0x5A and ChargeCycles
+    to 3. Later ticks reset the animation, call battle_setEntityField11FF on the stored pointers, and call battle_objectInvalidateAnimCopy.
+    The exit writes HitElement 0x28.
 - method: assembly-reading
   date: '2026-12-22'
   detail: When AttackElement is 0 it is set to 4, CurAnim is set to 0x0E, battle_spawnRandomLinkedFrontObject_8108EE6
-    and two calls of spawn_t1_0x5_tempAttackObject_80B8E30 run, with results stored in AiAttackParam and
-    PanelParamFlags2. StepTimer is 0x5A and ChargeCycles is 3. Each time ChargeCycles runs out it is reloaded
-    with 3, CurAnim is 0x0E, CurAnimCopy is 0xFF, the front spawn and sound repeat, and battle_setEntityField11FF
-    or battle_objectInvalidateAnimCopy runs on each non-null linked object. None of them is freed here.
-    When StepTimer reaches 0 the halfword 0x28 is stored at HitElement, which the dispatcher uses to pick
-    the next step.
+    and two calls of spawn_t1_0x5_tempAttackObject_80B8E30 run, with results stored in AiAttackParam and PanelParamFlags2.
+    StepTimer is 0x5A and ChargeCycles is 3. Each time ChargeCycles runs out it is reloaded with 3, CurAnim is 0x0E,
+    CurAnimCopy is 0xFF, the front spawn and sound repeat, and battle_setEntityField11FF or battle_objectInvalidateAnimCopy
+    runs on each non-null linked object. None of them is freed here. When StepTimer reaches 0 the halfword 0x28
+    is stored at HitElement, which the dispatcher uses to pick the next step.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The first-entry block, guarded by AttackElement == 0, sets CurAnim 0x0E, makes the three spawns,
-    plays sound 0xAE, and sets StepTimer to 0x5A and ChargeCycles to 3. It then falls through to the countdown
-    in the same call.
+  detail: The first-entry block, guarded by AttackElement == 0, sets CurAnim 0x0E, makes the three spawns, plays
+    sound 0xAE, and sets StepTimer to 0x5A and ChargeCycles to 3. It then falls through to the countdown in the
+    same call.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81089A6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: When ChargeCycles runs out it is reset to 3, the animation and front spawn repeat, and 0xFF
-    is written for the two stored objects and RelatedObject2Ptr. When StepTimer runs out, 0x28 is stored
-    to HitElement.
+  detail: When ChargeCycles runs out it is reset to 3, the animation and front spawn repeat, and 0xFF is written
+    for the two stored objects and RelatedObject2Ptr. When StepTimer runs out, 0x28 is stored to HitElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_81089A6
-  result: 7 predictions held on every call that met their condition (15 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (15 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1 2 3 90; beastsp_r11 1 2 3; scn_n_r11_ai18 1 2 3 4 6 90; scn_w4m_cs_ug 4 6
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -83,8 +80,8 @@ evidence:
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and after(AIAttackVars(r7).StepTimer) > 0 and after(AIAttackVars(r7).StepTimer)
       < 90 and after(AIAttackVars(r7).StepTimer) % 3 == 0
-    then: any_arg(PlaySoundEffect, 0, 0xAE) and calls(battle_spawnRandomLinkedFrontObject_8108EE6) ==
-      1 and calls(battle_objectInvalidateAnimCopy) >= 1
+    then: any_arg(PlaySoundEffect, 0, 0xAE) and calls(battle_spawnRandomLinkedFrontObject_8108EE6) == 1 and calls(battle_objectInvalidateAnimCopy)
+      >= 1
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and after(AIAttackVars(r7).StepTimer) > 0 and after(AIAttackVars(r7).StepTimer)
       % 3 != 0
@@ -116,11 +113,14 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_repeatFrontSpawnStep_81089A6. AI attack step: on first entry
-    sets animation 0x0E, spawns a random front object and two type-1 subtype-5 attack objects, plays sound
-    0xAE and starts a 90-tick timer. Every 3 ticks it restarts the animation, spawns another front object,
-    replays the sound and invalidates the anim copy of the linked objects. When the timer ends it sets
-    the step (HitElement) to 0x28.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_repeatFrontSpawnStep_81089A6. AI attack step: on first entry sets animation 0x0E,
+    spawns a random front object and two type-1 subtype-5 attack objects, plays sound 0xAE and starts a 90-tick
+    timer. Every 3 ticks it restarts the animation, spawns another front object, replays the sound and invalidates
+    the anim copy of the linked objects. When the timer ends it sets the step (HitElement) to 0x28.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

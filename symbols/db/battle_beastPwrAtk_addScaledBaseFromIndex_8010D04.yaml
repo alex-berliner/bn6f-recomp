@@ -4,34 +4,30 @@ kind: function
 previous_names:
 - sub_8010D04
 status: confirmed
-summary: Looks up the 2-byte beast power-Atk base entry at byte_80212D4 + 2*idx, passes its two bytes
-  as the first and second arguments to battle_beastPwrAtk_addScaledBase_8012642, and returns that function's
-  result.
-interface: (r0 = beast-power-Atk table index) -> r0 = ... (forwarded from callee, captured as 0x1e) ;
-  no side effects in this frame
-details: "Sub is a thin wrapper: r0 *= 2 (mul r0, r2 with r2=2), then loads the base address\n  byte_80212D4\
-  \ via ldr from off_8010D50, adds the doubled index to get a pointer\n  into the 2-byte-wide table, and\
-  \ reads two successive bytes into r0 (low) and\n  r1 (high). It then tail-calls sub_8012642 (named\n\
-  \  battle_beastPwrAtk_addScaledBase_8012642 in the callee list). The\n  beast-power-Atk name + \"addScaledBase\"\
-  \ callee make clear this is feeding the\n  power-Atk's per-version base and a second parameter into\
-  \ a routine that adds\n  the scaled base (likely charge-level-scaled) damage to the AI/AttackVars\n\
-  \  buffer. r5 and r10 are callee-saved and restored; the \"in r5, out r5\" pattern\n  in callers shows\
-  \ it threads the AIData or AIData-attached object through.\n  Captured calls always enter with r0=0x0B\
-  \ (the BPwrAtk table index, e.g.\n  Tomahawkman being the 12th beast but here index 0xB is whatever\
-  \ is\n  configured for this beast), r2=0x2C (charge or scaling level), and exit\n  r0=0x1E (the resulting\
-  \ scaled-base value from sub_8012642).\n\nThe summary before the check on recorded calls (2026-12-24):\
-  \ Looks up a 2-byte beast power-Atk base entry at byte_80212D4 + 2*idx and forwards (idx, two table\
-  \ bytes) to sub_8012642.\n"
+summary: Looks up the 2-byte beast power-Atk base entry at byte_80212D4 + 2*idx, passes its two bytes as the first
+  and second arguments to battle_beastPwrAtk_addScaledBase_8012642, and returns that function's result.
+interface: (r0 = beast-power-Atk table index) -> r0 = ... (forwarded from callee, captured as 0x1e) ; no side effects
+  in this frame
+details: "Sub is a thin wrapper: r0 *= 2 (mul r0, r2 with r2=2), then loads the base address\n  byte_80212D4 via\
+  \ ldr from off_8010D50, adds the doubled index to get a pointer\n  into the 2-byte-wide table, and reads two successive\
+  \ bytes into r0 (low) and\n  r1 (high). It then tail-calls sub_8012642 (named\n  battle_beastPwrAtk_addScaledBase_8012642\
+  \ in the callee list). The\n  beast-power-Atk name + \"addScaledBase\" callee make clear this is feeding the\n\
+  \  power-Atk's per-version base and a second parameter into a routine that adds\n  the scaled base (likely charge-level-scaled)\
+  \ damage to the AI/AttackVars\n  buffer. r5 and r10 are callee-saved and restored; the \"in r5, out r5\" pattern\n\
+  \  in callers shows it threads the AIData or AIData-attached object through.\n  Captured calls always enter with\
+  \ r0=0x0B (the BPwrAtk table index, e.g.\n  Tomahawkman being the 12th beast but here index 0xB is whatever is\n\
+  \  configured for this beast), r2=0x2C (charge or scaling level), and exit\n  r0=0x1E (the resulting scaled-base\
+  \ value from sub_8012642).\n\nThe summary before the check on recorded calls (2026-12-24): Looks up a 2-byte beast\
+  \ power-Atk base entry at byte_80212D4 + 2*idx and forwards (idx, two table bytes) to sub_8012642.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- mul r0, r2 ; r2 = 2 -> index is doubled to stride 2 in a u16 table - ldr r2, off_8010D50
-    ; =byte_80212D4 loads a fixed base table address - ldrb r0, [r2] / ldrb r1, [r2,#1] -> reads two consecutive
-    bytes (table entry) - bl battle_beastPwrAtk_addScaledBase_8012642 -> tail call to the only callee
-    - All 40 captured entries have r0_in=0x0B and r0_out=0x1E, with r2=0x2C constant (scaling level) -
-    Caller tomahawkmanBPwrAtk_init_8012258 (Tomahawkman B-power-Atk init) lives at 0x08012258 and is in
-    the same 0x8012xxx beast zone - The struct definition BPwrAtk at AIData offset 0x7 and PwrAtkState/PwrAtkButton
-    at 0x1d/0x1e match a "beast power-Atk setup" interpretation'
+  detail: '- mul r0, r2 ; r2 = 2 -> index is doubled to stride 2 in a u16 table - ldr r2, off_8010D50 ; =byte_80212D4
+    loads a fixed base table address - ldrb r0, [r2] / ldrb r1, [r2,#1] -> reads two consecutive bytes (table entry)
+    - bl battle_beastPwrAtk_addScaledBase_8012642 -> tail call to the only callee - All 40 captured entries have
+    r0_in=0x0B and r0_out=0x1E, with r2=0x2C constant (scaling level) - Caller tomahawkmanBPwrAtk_init_8012258 (Tomahawkman
+    B-power-Atk init) lives at 0x08012258 and is in the same 0x8012xxx beast zone - The struct definition BPwrAtk
+    at AIData offset 0x7 and PwrAtkState/PwrAtkButton at 0x1d/0x1e match a "beast power-Atk setup" interpretation'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08010D04
@@ -47,13 +43,13 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_beastPwrAtk_addScaledBaseFromIndex_8010D04
-  result: 4 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1 2; scn_nv_r2_dust2 1; scn_nv_r2_tom2 1; scn_w4b_r2_dust_b 1
   predictions:
   - when: '1'
@@ -69,10 +65,10 @@ evidence:
     then: out(r0) == result(battle_beastPwrAtk_addScaledBase_8012642, 0)
     round: 2
 open_questions:
-- Exact semantics of sub_8012642 (scaling formula, what it adds the result to) is unknown but doesn't
-  change this function's name
-- The meaning of the second byte at [r2,#1] (loaded into r1 and passed on) is not confirmed; could be
-  element or version
+- Exact semantics of sub_8012642 (scaling formula, what it adds the result to) is unknown but doesn't change this
+  function's name
+- The meaning of the second byte at [r2,#1] (loaded into r1 and passed on) is not confirmed; could be element or
+  version
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -89,8 +85,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Looks up a 2-byte beast power-Atk base entry at byte_80212D4 + 2*idx and forwards (idx,
-    two table bytes) to sub_8012642.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Looks up a 2-byte beast power-Atk base entry at byte_80212D4 + 2*idx and forwards (idx, two table bytes)
+    to sub_8012642.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

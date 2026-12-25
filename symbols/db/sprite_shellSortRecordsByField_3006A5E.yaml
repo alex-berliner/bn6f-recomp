@@ -2,12 +2,12 @@ name: sprite_shellSortRecordsByField_3006A5E
 address: '0x03006A5E'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_shellSortRecordsByField_3006A5E. Shell sort of n 32-byte records at a
-  base pointer into descending order of the word at a field index given as the third argument. Gaps follow
-  h = 3h+1 and shrink by dividing by 3 each pass.'
+summary: 'Proposed name: sprite_shellSortRecordsByField_3006A5E. Shell sort of n 32-byte records at a base pointer
+  into descending order of the word at a field index given as the third argument. Gaps follow h = 3h+1 and shrink
+  by dividing by 3 each pass.'
 details: 'The summary before the check on recorded calls (2026-12-24): Proposed name: sprite_shellSortRecordsByField_3006A5E.
-  Shell sort of n 32-byte records at a base pointer, ordered by the word at a field index given as the
-  third argument. Gaps follow h = 3h+1 and shrink by dividing by 3 each pass.
+  Shell sort of n 32-byte records at a base pointer, ordered by the word at a field index given as the third argument.
+  Gaps follow h = 3h+1 and shrink by dividing by 3 each pass.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-24: moving whole records.
@@ -16,53 +16,50 @@ details: 'The summary before the check on recorded calls (2026-12-24): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function builds gaps of the form 3h+1 and divides by 3 through divsi3_814DA9C, then runs
-    a gapped insertion pass over 0x20-byte records, which is the shell sort pattern.
+  detail: The function builds gaps of the form 3h+1 and divides by 3 through divsi3_814DA9C, then runs a gapped
+    insertion pass over 0x20-byte records, which is the shell sort pattern.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each comparison loads a word at a fixed offset (index r9 times 4) inside each 32-byte record,
-    so the records are ordered by that one field.
+  detail: Each comparison loads a word at a fixed offset (index r9 times 4) inside each 32-byte record, so the records
+    are ordered by that one field.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: No callers are listed, so the purpose is inferred only from the sorting logic. The callee table
-    includes sprite and text helpers, which suggests sprite-related data.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006A5E|sprite_shellSortRecordsByField_3006A5E'
-    bn6f | grep -v '// symdb:'
+  detail: No callers are listed, so the purpose is inferred only from the sorting logic. The callee table includes
+    sprite and text helpers, which suggests sprite-related data.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006A5E|sprite_shellSortRecordsByField_3006A5E' bn6f
+    | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The gap sequence is built with 3*r5+1 until it exceeds the count in r8, then each pass divides
-    the gap by 3 through divsi3 and loops while the result is above zero. This is the 3h+1 shell sort
-    gap schedule.
+  detail: The gap sequence is built with 3*r5+1 until it exceeds the count in r8, then each pass divides the gap
+    by 3 through divsi3 and loops while the result is above zero. This is the 3h+1 shell sort gap schedule.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_3006A5E' bn6f | grep -v '// symdb:'
   result: '2 lines in 1 files: bn6f/asm/asm38.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The inner loop copies each 32-byte record to a stack temporary, then compares the word at byte
-    offset 4*r9 of the element j-gap against the same word of the temporary. It shifts larger elements
-    forward by the gap, so the sort key is the field selected by r9.
+  detail: The inner loop copies each 32-byte record to a stack temporary, then compares the word at byte offset
+    4*r9 of the element j-gap against the same word of the temporary. It shifts larger elements forward by the gap,
+    so the sort key is the field selected by r9.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callees list overstates the links. The only call in the code is divsi3 through off_3006B14.
-    The entries sub_3006C38, sub_3006C3C and the others are words in the jump table after the function,
-    not calls made here.
+  detail: The callees list overstates the links. The only call in the code is divsi3 through off_3006B14. The entries
+    sub_3006C38, sub_3006C3C and the others are words in the jump table after the function, not calls made here.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_shellSortRecordsByField_3006A5E
-  result: 8 predictions held on every call that met their condition (16 different calls from 8 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 2 3 6; beastsp_r2b 1 2 3; beastsp_r6 1 2 3; menus3 5; scn_n_r11_ai3 1; scn_w4m_mail
-    1; story1 1; story8 2 3 4
+  result: 8 predictions held on every call that met their condition (16 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 2 3 6; beastsp_r2b 1 2 3; beastsp_r6 1 2 3; menus3 5; scn_n_r11_ai3 1; scn_w4m_mail 1; story1
+    1; story8 2 3 4
   predictions:
   - when: r1 >= 2 and r1 < 256 and u32(r0 + r2*4) < 0x80000000 and u32(r0 + 32 + r2*4) < 0x80000000
     then: after(u32(r0 + r2*4)) >= after(u32(r0 + 32 + r2*4))
     round: 2
-  - when: r1 >= 3 and r1 < 256 and u32(r0 + (r1-1)*32 + r2*4) < 0x80000000 and u32(r0 + (r1-2)*32 + r2*4)
-      < 0x80000000
+  - when: r1 >= 3 and r1 < 256 and u32(r0 + (r1-1)*32 + r2*4) < 0x80000000 and u32(r0 + (r1-2)*32 + r2*4) < 0x80000000
     then: after(u32(r0 + (r1-2)*32 + r2*4)) >= after(u32(r0 + (r1-1)*32 + r2*4))
     round: 2
   - when: r1 >= 5
@@ -74,16 +71,13 @@ evidence:
   - when: r1 >= 5 and r1 < 256
     then: arg(divsi3_814DA9C, 0) in [4, 13, 40, 121, 364, 1093]
     round: 2
-  - when: r1 >= 4 and r1 < 256 and r2 < 8 and u32(r0 + 32 + r2*4) < 0x80000000 and u32(r0 + 64 + r2*4)
-      < 0x80000000
+  - when: r1 >= 4 and r1 < 256 and r2 < 8 and u32(r0 + 32 + r2*4) < 0x80000000 and u32(r0 + 64 + r2*4) < 0x80000000
     then: after(u32(r0 + 32 + r2*4)) >= after(u32(r0 + 64 + r2*4))
     round: 2
-  - when: r1 >= 6 and r1 < 256 and r2 < 8 and u32(r0 + 64 + r2*4) < 0x80000000 and u32(r0 + 96 + r2*4)
-      < 0x80000000
+  - when: r1 >= 6 and r1 < 256 and r2 < 8 and u32(r0 + 64 + r2*4) < 0x80000000 and u32(r0 + 96 + r2*4) < 0x80000000
     then: after(u32(r0 + 64 + r2*4)) >= after(u32(r0 + 96 + r2*4))
     round: 2
-  - when: r1 >= 8 and r1 < 256 and r2 < 8 and u32(r0 + r2*4) < 0x80000000 and u32(r0 + (r1-1)*32 + r2*4)
-      < 0x80000000
+  - when: r1 >= 8 and r1 < 256 and r2 < 8 and u32(r0 + r2*4) < 0x80000000 and u32(r0 + (r1-1)*32 + r2*4) < 0x80000000
     then: after(u32(r0 + r2*4)) >= after(u32(r0 + (r1-1)*32 + r2*4))
     round: 2
 changes:
@@ -100,15 +94,19 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: sprite_shellSortRecordsByField_3006A5E. Shell sort of n 32-byte records
-    at a base pointer, ordered by the word at a field index given as the third argument. Gaps follow h
-    = 3h+1 and shrink by dividing by 3 each pass.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: sprite_shellSortRecordsByField_3006A5E. Shell sort of n 32-byte records at a base pointer,
+    ordered by the word at a field index given as the third argument. Gaps follow h = 3h+1 and shrink by dividing
+    by 3 each pass.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 open_questions:
-- Which record field is the sort key, and what the records hold (likely sprite or draw entries for display
-  order), is not known from the context.
+- Which record field is the sort key, and what the records hold (likely sprite or draw entries for display order),
+  is not known from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150659 (claude haiku; nothing run, lifted only, so hypothesis)

@@ -2,28 +2,28 @@ name: aiAttack_pickPanelAndHighlightRegion_810629C
 address: '0x0810629C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_pickPanelAndHighlightRegion_810629C. When it picks a target, it gets
-  a panel from sub_8106718 using the stored TimerOrCycles value, moves the object onto it, updates its
-  coordinates and collision, and loads a timer from AttackBoost2. On other calls it highlights panels
-  while the timer runs. When the timer expires, it sets HitElement to 0x10.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: On first entry; counts
-  a cycle counter; in bursts.
+summary: 'Proposed name: aiAttack_pickPanelAndHighlightRegion_810629C. When it picks a target, it gets a panel from
+  sub_8106718 using the stored TimerOrCycles value, moves the object onto it, updates its coordinates and collision,
+  and loads a timer from AttackBoost2. On other calls it highlights panels while the timer runs. When the timer
+  expires, it sets HitElement to 0x10.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: On first entry; counts a cycle
+  counter; in bursts.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it calls sub_8106718 to get a new panel, writes it to the object panel X and
-    Y, then calls object_setCoordinatesFromPanels and object_updateCollisionPanels. It sets a timer from
-    AttackBoost2 and clears ChargeCycles.
+  detail: On first entry it calls sub_8106718 to get a new panel, writes it to the object panel X and Y, then calls
+    object_setCoordinatesFromPanels and object_updateCollisionPanels. It sets a timer from AttackBoost2 and clears
+    ChargeCycles.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Later calls step ChargeCycles and, every 8 cycles, call object_highlightPanelRegion using a
-    lookup table. When the timer expires it sets HitElement to 0x10.
+  detail: Later calls step ChargeCycles and, every 8 cycles, call object_highlightPanelRegion using a lookup table.
+    When the timer expires it sets HitElement to 0x10.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8106718 is described as an RNG-based choice step, and object_highlightPanelRegion highlights
-    a panel shape, which together suggest a panel targeting and highlight step.
+  detail: sub_8106718 is described as an RNG-based choice step, and object_highlightPanelRegion highlights a panel
+    shape, which together suggest a panel targeting and highlight step.
 - method: caller-analysis
   date: '2026-12-11'
   detail: sub_810629C and its callers and callees in bn6f.
@@ -32,20 +32,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first-entry branch passes TimerOrCycles to sub_8106718, stores the returned r0 and r1 into
-    PanelX and PanelY, then calls object_setCoordinatesFromPanels and object_updateCollisionPanels. This
-    is the 'pick a new panel and snap onto it' step.
+  detail: The first-entry branch passes TimerOrCycles to sub_8106718, stores the returned r0 and r1 into PanelX
+    and PanelY, then calls object_setCoordinatesFromPanels and object_updateCollisionPanels. This is the 'pick a
+    new panel and snap onto it' step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810629C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The later branch increments ChargeCycles and shifts it right by 3. The carry flag holds bit
-    2 of the counter, so the highlight call runs only while that bit is clear. That gives on-and-off bursts
-    rather than a plain every-frame highlight.
+  detail: The later branch increments ChargeCycles and shifts it right by 3. The carry flag holds bit 2 of the counter,
+    so the highlight call runs only while that bit is clear. That gives on-and-off bursts rather than a plain every-frame
+    highlight.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The highlight call to object_highlightPanelRegion takes its shape from a table indexed by PanelY
-    minus 1, which supports the 'highlights a panel region' part.
+  detail: The highlight call to object_highlightPanelRegion takes its shape from a table indexed by PanelY minus
+    1, which supports the 'highlights a panel region' part.
 - method: caller-analysis
   date: '2026-12-15'
   detail: StepTimer counts down after the highlight, and HitElement is set to 0x10 when it expires. sub_8106718
@@ -53,20 +53,20 @@ evidence:
     step is clear from this code.
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_pickPanelAndHighlightRegion_810629C
-  result: 11 predictions held on every call that met their condition (8 different calls from 1 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 11 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_hp_r11_falzar 1 2 3 5 6 25 26 50
   predictions:
   - when: calls(sub_8106718) > 0
     then: arg(sub_8106718, 0) == AIAttackVars(r7).TimerOrCycles
     round: 1
   - when: calls(sub_8106718) > 0
-    then: after(BattleObject(r5).PanelX) == (result(sub_8106718, 0) & 0xff) and after(BattleObject(r5).PanelY)
-      == (result(sub_8106718, 1) & 0xff)
+    then: after(BattleObject(r5).PanelX) == (result(sub_8106718, 0) & 0xff) and after(BattleObject(r5).PanelY) ==
+      (result(sub_8106718, 1) & 0xff)
     round: 1
   - when: calls(sub_8106718) > 0
     then: calls(object_setCoordinatesFromPanels) >= 1 and calls(object_updateCollisionPanels) >= 1
@@ -92,16 +92,15 @@ evidence:
   - when: calls(object_highlightPanel) > 0
     then: AIAttackVars(r7).StepTimer > 0
     round: 1
-  - when: calls(sub_8106718) == 0 and AIAttackVars(r7).StepTimer > 0 and after(AIAttackVars(r7).StepTimer)
-      == 0
+  - when: calls(sub_8106718) == 0 and AIAttackVars(r7).StepTimer > 0 and after(AIAttackVars(r7).StepTimer) == 0
     then: after(AIAttackVars(r7).HitElement) == 0x10
     round: 1
   - when: after(AIAttackVars(r7).HitElement) == 0x10 and AIAttackVars(r7).HitElement != 0x10
     then: AIAttackVars(r7).StepTimer <= 1
     round: 1
 open_questions:
-- Whether sub_8106718 always selects a random panel is not confirmed by the context; its description mentions
-  RNG and alliance-dependent choice.
+- Whether sub_8106718 always selects a random panel is not confirmed by the context; its description mentions RNG
+  and alliance-dependent choice.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -127,13 +126,16 @@ changes:
   where: bn6f ce3bb858
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_pickPanelAndHighlightRegion_810629C. On first entry, gets a target
-    panel from sub_8106718 using the stored TimerOrCycles value, moves the object onto it, updates its
-    coordinates and collision, and loads a timer from AttackBoost2. On later calls, it counts a cycle
-    counter and highlights a panel region in bursts while the timer runs. When the timer expires, it sets
-    HitElement to 0x10.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_pickPanelAndHighlightRegion_810629C. On first entry, gets a target panel from sub_8106718
+    using the stored TimerOrCycles value, moves the object onto it, updates its coordinates and collision, and loads
+    a timer from AttackBoost2. On later calls, it counts a cycle counter and highlights a panel region in bursts
+    while the timer runs. When the timer expires, it sets HitElement to 0x10.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_810629C

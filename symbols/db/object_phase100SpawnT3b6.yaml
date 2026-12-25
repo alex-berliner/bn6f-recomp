@@ -2,48 +2,47 @@ name: object_phase100SpawnT3b6
 address: '0x080BF464'
 kind: function
 status: confirmed
-summary: 'Battle-object phase handler: on entry sets a 100-frame timer, animation 3 and palette 0 and
-  spawns a type-3 object 0xB6 at the object''s panel, then counts down and advances to phase 4 when the
-  timer expires.'
-interface: (r0 = battle object ptr in r5 convention) -> void; sets oBattleObject_PhaseInitialized=4 on
-  entry, decrements Timer each frame, writes CurPhaseAndPhaseInitialized=4 on expiry
-details: 'Runs as a per-object phase step keyed on oBattleObject_PhaseInitialized. First execution: Timer=100,
-  CurAnim=3, sprite_setPalette(0), then spawnType3_0xb6_80DC22C(PanelX, PanelY, 0, 0, 2 + (Damage & 0xF000))
-  — the spawned object''s last argument is 2 plus the upper nibble of the Damage field, suggesting the
-  damage field encodes a variant/strength for the spawned effect. It then marks the phase initialized
-  with 4 so the init block runs once. Every subsequent frame it decrements oBattleObject_Timer; when it
-  reaches 0 it writes 4 to CurPhaseAndPhaseInitialized, moving the object to the next phase.
+summary: 'Battle-object phase handler: on entry sets a 100-frame timer, animation 3 and palette 0 and spawns a type-3
+  object 0xB6 at the object''s panel, then counts down and advances to phase 4 when the timer expires.'
+interface: (r0 = battle object ptr in r5 convention) -> void; sets oBattleObject_PhaseInitialized=4 on entry, decrements
+  Timer each frame, writes CurPhaseAndPhaseInitialized=4 on expiry
+details: 'Runs as a per-object phase step keyed on oBattleObject_PhaseInitialized. First execution: Timer=100, CurAnim=3,
+  sprite_setPalette(0), then spawnType3_0xb6_80DC22C(PanelX, PanelY, 0, 0, 2 + (Damage & 0xF000)) — the spawned
+  object''s last argument is 2 plus the upper nibble of the Damage field, suggesting the damage field encodes a
+  variant/strength for the spawned effect. It then marks the phase initialized with 4 so the init block runs once.
+  Every subsequent frame it decrements oBattleObject_Timer; when it reaches 0 it writes 4 to CurPhaseAndPhaseInitialized,
+  moving the object to the next phase.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: with a parameter derived from
-  damage field.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: with a parameter derived from damage
+  field.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized]; tst/bne gates a one-time init block, ending with
-    strb #4 to PhaseInitialized; mov r0,#0x64; strh [oBattleObject_Timer] and mov #3; strb [oBattleObject_CurAnim]
-    set up a 100-frame countdown with animation 3; ldrh r3,[r5,#oBattleObject_Damage]; lsr/lsl #0xc isolates
-    the high nibble, added to r6=2 before bl spawnType3_0xb6_80DC22C with PanelX/PanelY; bl sprite_setPalette
-    with r0=0 recolors the object at phase start; sub r0,#1; strh back to Timer; bgt skip; strh #4 into
-    CurPhaseAndPhaseInitialized transitions to phase 4 on expiry'
+  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized]; tst/bne gates a one-time init block, ending with strb #4
+    to PhaseInitialized; mov r0,#0x64; strh [oBattleObject_Timer] and mov #3; strb [oBattleObject_CurAnim] set up
+    a 100-frame countdown with animation 3; ldrh r3,[r5,#oBattleObject_Damage]; lsr/lsl #0xc isolates the high nibble,
+    added to r6=2 before bl spawnType3_0xb6_80DC22C with PanelX/PanelY; bl sprite_setPalette with r0=0 recolors
+    the object at phase start; sub r0,#1; strh back to Timer; bgt skip; strh #4 into CurPhaseAndPhaseInitialized
+    transitions to phase 4 on expiry'
   refs:
   - bn6f/asm/asm31.s:15715
   - 0x08002D80 sprite_setPalette
   - 0x080DC22C spawnType3_0xb6_80DC22C
   reproduce: python3 tools/asmcat.py 0x080BF464
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_phase100SpawnT3b6
-  result: 8 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 100; scn_w4b_r9_c111 1 2 3 100
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
@@ -59,8 +58,7 @@ evidence:
     then: any_arg(object_spawnType3, 0, 0xB6) == (BattleObject(r5).PhaseInitialized == 0)
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
-    then: arg(spawnType3_0xb6_80DC22C, 0) == BattleObject(r5).PanelX and arg(spawnType3_0xb6_80DC22C,
-      1) == BattleObject(r5).PanelY
+    then: arg(spawnType3_0xb6_80DC22C, 0) == BattleObject(r5).PanelX and arg(spawnType3_0xb6_80DC22C, 1) == BattleObject(r5).PanelY
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).PhaseInitialized) == 4
@@ -72,10 +70,10 @@ evidence:
     then: after(u16(r5 + 10)) == 4
     round: 2
 open_questions:
-- No known callers, so which battle object/attack uses this phase and what type-3 object 0xB6 represents
-  (visual effect vs projectile) is unconfirmed
-- Exact meaning of the 2 + (Damage>>12) argument to the spawned object (variant id? power tier?) needs
-  spawnType3_0xb6_80DC22C analysis
+- No known callers, so which battle object/attack uses this phase and what type-3 object 0xB6 represents (visual
+  effect vs projectile) is unconfirmed
+- Exact meaning of the 2 + (Damage>>12) argument to the spawned object (variant id? power tier?) needs spawnType3_0xb6_80DC22C
+  analysis
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -88,11 +86,15 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object phase handler: on entry sets a 100-frame timer, animation 3 and palette
-    0, spawns a type-3 object 0xB6 at the object''s panel with a parameter derived from the damage field,
-    then counts down and advances to phase 4 when the timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object phase handler: on entry sets a 100-frame timer, animation 3 and palette 0, spawns a type-3
+    object 0xB6 at the object''s panel with a parameter derived from the damage field, then counts down and advances
+    to phase 4 when the timer expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BF464

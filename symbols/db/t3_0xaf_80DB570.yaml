@@ -2,62 +2,61 @@ name: t3_0xaf_80DB570
 address: '0x080DB570'
 kind: function
 status: confirmed
-summary: 'State dispatcher for a type 3 battle object: on CurState 0 it calls sub_80DB590 (collision init),
-  and on CurState 4 it calls sub_80DB5E8 (collision update).'
-details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for a battle
-  object. It runs one of two state handlers picked by CurState, and state 2 destroys the object.
+summary: 'State dispatcher for a type 3 battle object: on CurState 0 it calls sub_80DB590 (collision init), and
+  on CurState 4 it calls sub_80DB5E8 (collision update).'
+details: 'Earlier reading by a model, judged not quite right: Per-frame state dispatcher for a battle object. It
+  runs one of two state handlers picked by CurState, and state 2 destroys the object.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-24: object_genericDestroy for
-  CurState 8; the CurState 4 update is parent-linked; CurState is used as a byte offset into jt_80DB584.
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: object_genericDestroy for CurState 8;
+  the CurState 4 update is parent-linked; CurState is used as a byte offset into jt_80DB584.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function indexes a three-entry jump table by CurState. State 0 goes to sub_80DB590, state
-    1 to sub_80DB5E8, and state 2 to object_genericDestroy. It does not call the sprite updater.
+  detail: The function indexes a three-entry jump table by CurState. State 0 goes to sub_80DB590, state 1 to sub_80DB5E8,
+    and state 2 to object_genericDestroy. It does not call the sprite updater.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The layout matches the t3_0xad and t3_0xae dispatchers, which also end in the generic destructor.
-    That suggests the same per-object lifecycle pattern.
+  detail: The layout matches the t3_0xad and t3_0xae dispatchers, which also end in the generic destructor. That
+    suggests the same per-object lifecycle pattern.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98. The caller's description
-    does not match a per-object dispatcher, so it gives no extra detail about this function's role.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98. The caller's description does
+    not match a per-object dispatcher, so it gives no extra detail about this function's role.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xaf_80DB570' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1, with nothing else done after
-    the handler returns. jt_80DB584 holds sub_80DB590+1, sub_80DB5E8+1 and object_genericDestroy+1. The
-    roles of the first two come from their callee entries.
+  detail: ldrb r0, [r5,#oBattleObject_CurState]; ldr r1, [r1,r0]; bx r1, with nothing else done after the handler
+    returns. jt_80DB584 holds sub_80DB590+1, sub_80DB5E8+1 and object_genericDestroy+1. The roles of the first two
+    come from their callee entries.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly reads CurState as a byte and uses it unscaled to load a handler from jt_80DB584,
-    then calls it.
+  detail: The assembly reads CurState as a byte and uses it unscaled to load a handler from jt_80DB584, then calls
+    it.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xaf_80DB570' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds sub_80DB590, sub_80DB5E8 and object_genericDestroy. The roles of the first two
-    come from their neighbour descriptions, and sub_80DB5E8 is still a hypothesis.
+  detail: The table holds sub_80DB590, sub_80DB5E8 and object_genericDestroy. The roles of the first two come from
+    their neighbour descriptions, and sub_80DB5E8 is still a hypothesis.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0xaf_80DB570
-  result: 4 predictions held on every call that met their condition (11 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r11 1 3; beastsp_r2b 1 3; beastsp_r4 1; beastsp_r5 1 3; beastsp_r6 1 3; beastsp_r9 1
-    3
+  result: 4 predictions held on every call that met their condition (11 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 3; beastsp_r2b 1 3; beastsp_r4 1; beastsp_r5 1 3; beastsp_r6 1 3; beastsp_r9 1 3
   predictions:
   - when: BattleObject(r5).CurState == 0
     then: calls(sub_80DB590) == 1
@@ -94,9 +93,12 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State dispatcher for battle object type 3 #0xAF: uses CurState as a byte offset into
-    jt_80DB584 and calls sub_80DB590 (0, collision init), sub_80DB5E8 (4, parent-linked collision update)
-    or object_genericDestroy (8).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State dispatcher for battle object type 3 #0xAF: uses CurState as a byte offset into jt_80DB584 and calls
+    sub_80DB590 (0, collision init), sub_80DB5E8 (4, parent-linked collision update) or object_genericDestroy (8).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

@@ -2,35 +2,33 @@ name: battle_waitPhaseThenSetCurAction
 address: '0x080B9160'
 kind: function
 status: confirmed
-summary: 'Battle-object state step: on phase 0 it starts anim 0 with a 30-frame timer, then when the timer
-  expires sets CurAction=8 and resets the phase.'
+summary: 'Battle-object state step: on phase 0 it starts anim 0 with a 30-frame timer, then when the timer expires
+  sets CurAction=8 and resets the phase.'
 interface: (r5 = battle object, no register args) -> r0 = scratch only; no return value, flags clobbered
-details: 'Self-styled routine taking the object in r5. If oBattleObject_CurPhase is 0 it writes phase=4,
-  CurAnim=0, and TimerAndTimer2=0x1E (30 frames) and returns. Otherwise it decrements oBattleObject_Timer;
-  while it is still positive it does nothing, and when it reaches 0 it stores 8 into oBattleObject_CurAction
-  and clears CurPhaseAndPhaseInitialized to 0. So it is a one-shot delay/state handler: arm a 30-frame
-  wait, then hand control to action 8. Which gameplay behavior action 8 corresponds to is not visible
-  here.'
+details: 'Self-styled routine taking the object in r5. If oBattleObject_CurPhase is 0 it writes phase=4, CurAnim=0,
+  and TimerAndTimer2=0x1E (30 frames) and returns. Otherwise it decrements oBattleObject_Timer; while it is still
+  positive it does nothing, and when it reaches 0 it stores 8 into oBattleObject_CurAction and clears CurPhaseAndPhaseInitialized
+  to 0. So it is a one-shot delay/state handler: arm a 30-frame wait, then hand control to action 8. Which gameplay
+  behavior action 8 corresponds to is not visible here.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'sub_80B9160+2: ldrb r0,[r5,#oBattleObject_CurPhase]; tst r0,r0 branches to timer wait when
-    nonzero; init branch stores 4 to CurPhase, 0 to CurAnim and 0x1E to oBattleObject_TimerAndTimer2;
-    wait branch decrements oBattleObject_Timer with ''sub r0,#1; bgt'' until it hits zero; on expiry stores
-    8 to oBattleObject_CurAction and 0 to oBattleObject_CurPhaseAndPhaseInitialized'
+  detail: 'sub_80B9160+2: ldrb r0,[r5,#oBattleObject_CurPhase]; tst r0,r0 branches to timer wait when nonzero; init
+    branch stores 4 to CurPhase, 0 to CurAnim and 0x1E to oBattleObject_TimerAndTimer2; wait branch decrements oBattleObject_Timer
+    with ''sub r0,#1; bgt'' until it hits zero; on expiry stores 8 to oBattleObject_CurAction and 0 to oBattleObject_CurPhaseAndPhaseInitialized'
   refs:
   - bn6f/asm/asm31.s:2088
   reproduce: python3 tools/asmcat.py 0x080B9160
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_waitPhaseThenSetCurAction
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c12_1 1 2 3 31; scn_w4b_r9_c121 1 2 3 31
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -43,15 +41,14 @@ evidence:
     then: after(BattleObject(r5).CurAction) == 8
     round: 1
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
-    then: unchanged(BattleObject(r5).CurAction) and after(BattleObject(r5).Timer) == BattleObject(r5).Timer
-      - 1
+    then: unchanged(BattleObject(r5).CurAction) and after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1
     round: 1
   - when: after(BattleObject(r5).CurAction) == 8 and BattleObject(r5).CurAction != 8
     then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 1
 open_questions:
-- no callers known, so the object type and the meaning of CurAction=8 and phase 4 are unconfirmed; callers
-  or the action-8 handler would pin down the gameplay purpose
+- no callers known, so the object type and the meaning of CurAction=8 and phase 4 are unconfirmed; callers or the
+  action-8 handler would pin down the gameplay purpose
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -67,5 +64,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B9160

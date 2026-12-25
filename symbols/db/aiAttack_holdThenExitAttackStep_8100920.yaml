@@ -2,51 +2,49 @@ name: aiAttack_holdThenExitAttackStep_8100920
 address: '0x08100920'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_holdThenExitAttackStep_8100920. AI attack step: on its first call it
-  sets AttackElement to 4, sets the animation to 0 and loads a 10-frame timer; on later calls it counts
-  the timer down and, at zero or below, ends the attack via object_exitAttackState.'
+summary: 'Proposed name: aiAttack_holdThenExitAttackStep_8100920. AI attack step: on its first call it sets AttackElement
+  to 4, sets the animation to 0 and loads a 10-frame timer; on later calls it counts the timer down and, at zero
+  or below, ends the attack via object_exitAttackState.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it sets the attack element to 4, sets the animation to 0 and starts a timer
-    of 10. On later calls it counts the timer down and calls object_exitAttackState when it reaches zero.
+  detail: On the first call it sets the attack element to 4, sets the animation to 0 and starts a timer of 10. On
+    later calls it counts the timer down and calls object_exitAttackState when it reaches zero.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is the table entry at index 3 in the handler table of sub_810084E, so it is one of the element
-    handlers that the dispatcher runs.
+  detail: It is the table entry at index 3 in the handler table of sub_810084E, so it is one of the element handlers
+    that the dispatcher runs.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100920|aiAttack_holdThenExitAttackStep_8100920'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first-call branch in the C and assembly stores 4 to AttackElement (r7 offset), writes 0
-    to CurAnim (r5 offset), and stores 10 to StepTimer, then returns. The name is consistent with this
-    hold-then-exit behaviour.
+  detail: The first-call branch in the C and assembly stores 4 to AttackElement (r7 offset), writes 0 to CurAnim
+    (r5 offset), and stores 10 to StepTimer, then returns. The name is consistent with this hold-then-exit behaviour.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100920' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Later calls decrement StepTimer with sub and strh, branch with bgt to skip the exit, and otherwise
-    call object_exitAttackState. This matches the existing summary's 'waits about ten frames before ending
-    the attack'.
+  detail: Later calls decrement StepTimer with sub and strh, branch with bgt to skip the exit, and otherwise call
+    object_exitAttackState. This matches the existing summary's 'waits about ten frames before ending the attack'.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_exitAttackState is a probable callee that ends the current AI attack, which fits the
-    exit path. sub_810084E is listed as a referrer, which fits a handler that selects this attack step.
+  detail: object_exitAttackState is a probable callee that ends the current AI attack, which fits the exit path.
+    sub_810084E is listed as a referrer, which fits a handler that selects this attack step.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_holdThenExitAttackStep_8100920
-  result: 5 predictions held on every call that met their condition (16 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (16 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2 3 11; beastsp_r2b 1 2 3 11 12 22; beastsp_r6 1 2 3 11 12 22
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -90,5 +88,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8100920

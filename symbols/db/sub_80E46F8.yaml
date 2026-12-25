@@ -2,57 +2,55 @@ name: sub_80E46F8
 address: '0x080E46F8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_initRandomLaunchFallingSprite_80E46F8. Initializes the object at r5: sets
-  the visible flag, loads sprite 0x10/1 with random animation 0 or 1, no shadow and the palette from Param1,
-  gives it random X and Y velocity and upward Z velocity, sets its state to update and runs the first
-  fall-to-ground step.'
-details: 'Earlier reading by a model, judged not quite right: Sets up a debris-like sprite with random
-  animation, palette and launch velocity, then lets it fall to the ground and free itself.'
+summary: 'Proposed name: battle_initRandomLaunchFallingSprite_80E46F8. Initializes the object at r5: sets the visible
+  flag, loads sprite 0x10/1 with random animation 0 or 1, no shadow and the palette from Param1, gives it random
+  X and Y velocity and upward Z velocity, sets its state to update and runs the first fall-to-ground step.'
+details: 'Earlier reading by a model, judged not quite right: Sets up a debris-like sprite with random animation,
+  palette and launch velocity, then lets it fall to the ground and free itself.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0x38_80E46D8 runs this as the state 0 removal step, and the context says the object then
-    falls to the ground and frees itself, which matches the code.
+  detail: t4_0x38_80E46D8 runs this as the state 0 removal step, and the context says the object then falls to the
+    ground and frees itself, which matches the code.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E46F8|battleObject_launchRandomDebrisFall_80E46F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads sprite 0x80, sets a random animation from the RNG, sets the palette from Param1, and
-    gives the object random X and Y velocities in a small range plus a random positive Z velocity. It
-    then sets CurState to UPDATE and calls object_fallToGroundAndFreeSelf, which applies gravity and frees
-    the object.
+  detail: It loads sprite 0x80, sets a random animation from the RNG, sets the palette from Param1, and gives the
+    object random X and Y velocities in a small range plus a random positive Z velocity. It then sets CurState to
+    UPDATE and calls object_fallToGroundAndFreeSelf, which applies gravity and frees the object.
 - method: assembly-reading
   date: '2026-12-22'
   detail: It ORs 2 into the header flags, calls sprite_load with 0x80, 0x10, 1, passes GetRNG()&1 to sprite_setAnimation,
-    calls sprite_noShadow, and passes Param1 to sprite_setPalette. From a second GetRNG value, X and Y
-    velocity are (4-bit field - 7) << 15 and Z velocity is (4-bit field + 12) << 15. It writes CUR_STATE_UPDATE
-    to CurState and calls object_fallToGroundAndFreeSelf. Its one referrer is t4_0x38_80E46D8.
+    calls sprite_noShadow, and passes Param1 to sprite_setPalette. From a second GetRNG value, X and Y velocity
+    are (4-bit field - 7) << 15 and Z velocity is (4-bit field + 12) << 15. It writes CUR_STATE_UPDATE to CurState
+    and calls object_fallToGroundAndFreeSelf. Its one referrer is t4_0x38_80E46D8.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It ORs 2 into Flags, calls sprite_load with 0x80, 0x10, 1, sets animation GetRNG and 1, calls
-    sprite_noShadow, and passes Param1 to sprite_setPalette.
+  detail: It ORs 2 into Flags, calls sprite_load with 0x80, 0x10, 1, sets animation GetRNG and 1, calls sprite_noShadow,
+    and passes Param1 to sprite_setPalette.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E46F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: X and Y velocity are (nibble - 7) << 15 and Z velocity is (nibble + 12) << 15, so Z is always
-    upward. CurState is then set to update and object_fallToGroundAndFreeSelf is called.
+  detail: X and Y velocity are (nibble - 7) << 15 and Z velocity is (nibble + 12) << 15, so Z is always upward.
+    CurState is then set to update and object_fallToGroundAndFreeSelf is called.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80E46F8
-  result: 9 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r9 1 2
   predictions:
   - when: '1'
@@ -107,3 +105,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py

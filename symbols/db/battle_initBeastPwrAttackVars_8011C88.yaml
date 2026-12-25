@@ -2,53 +2,50 @@ name: battle_initBeastPwrAttackVars_8011C88
 address: '0x08011C88'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_initBeastPwrAttackVars_8011C88. Fills in the AI attack variables for an
-  attack, with damage scaled from base 0x28 in steps of 0x14, and returns 0x3F.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: for a Beast-power
-  attack.
+summary: 'Proposed name: battle_initBeastPwrAttackVars_8011C88. Fills in the AI attack variables for an attack,
+  with damage scaled from base 0x28 in steps of 0x14, and returns 0x3F.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-24: for a Beast-power attack.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm00_2.c
   reproduce: git log -1 --format=%h -S'Next sub_8011C88(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls battle_beastPwrAtk_addScaledBase_8012642 with 0x28 and 0x14, stores the result
-    as Damage, then sets AttackBoost to 0, ExtraDamage to 0x94, AiDifficultyTier to 1 and InitFlag to
-    0x20.
+  detail: The function calls battle_beastPwrAtk_addScaledBase_8012642 with 0x28 and 0x14, stores the result as Damage,
+    then sets AttackBoost to 0, ExtraDamage to 0x94, AiDifficultyTier to 1 and InitFlag to 0x20.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler is the B+power attack step dispatcher, which is the context where
-    attack variables are prepared.
+  detail: battle_dispatchBPwrAtkHandler is the B+power attack step dispatcher, which is the context where attack
+    variables are prepared.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011C88|battle_initBeastPwrAttackVars_8011C88'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011C88|battle_initBeastPwrAttackVars_8011C88' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initBeastPwrAttackVars_8011C88
-  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1; beastsp_r6 1; scn_bx_tengu 1; scn_w4b_bxa_tengu 1; scn_x_r11_2 1
   predictions:
   - when: '1'
     then: out(r0) == 0x3F
     round: 1
   - when: '1'
-    then: after(AIAttackVars(r7).Damage) >= 0x28 and (after(AIAttackVars(r7).Damage) - 0x28) % 0x14 ==
-      0
+    then: after(AIAttackVars(r7).Damage) >= 0x28 and (after(AIAttackVars(r7).Damage) - 0x28) % 0x14 == 0
     round: 1
   - when: AIAttackVars(r7).Damage == 0
     then: changed(AIAttackVars(r7).Damage)
@@ -71,10 +68,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-24'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_initBeastPwrAttackVars_8011C88. Fills in the AI attack variables
-    for a Beast-power attack, with damage scaled from base 0x28 and step 0x14, and returns 0x3F.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_initBeastPwrAttackVars_8011C88. Fills in the AI attack variables for a Beast-power
+    attack, with damage scaled from base 0x28 and step 0x14, and returns 0x3F.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_8011C88

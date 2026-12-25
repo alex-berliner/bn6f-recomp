@@ -2,35 +2,33 @@ name: battle_countdownObjectTimer
 address: '0x080DEF1C'
 kind: function
 status: confirmed
-summary: Decrements an object's halfword timer at +0x64 and, when it reaches zero, marks the object finished
-  (sets flag bit 1, CurAction 4, CurPhase 0).
-interface: (r5 = battle object header) -> r0 = 0/4 scratch; updates timer, flags, CurAction, CurPhase;
-  flags not meaningfully set
-details: Every call, the halfword counter at [r5,#0x64] is decremented and stored back. While the counter
-  is nonzero the routine returns immediately. When it reaches zero, oObjectHeader_Flags gets bit 0x2 ORed
-  in, the object's CurAction byte is set to 4 and CurPhase cleared to 0 — the standard way a battle object
-  is told to terminate. r5 is the object pointer, so the function takes no register arguments and relies
-  on the caller having r5 set up.
+summary: Decrements an object's halfword timer at +0x64 and, when it reaches zero, marks the object finished (sets
+  flag bit 1, CurAction 4, CurPhase 0).
+interface: (r5 = battle object header) -> r0 = 0/4 scratch; updates timer, flags, CurAction, CurPhase; flags not
+  meaningfully set
+details: Every call, the halfword counter at [r5,#0x64] is decremented and stored back. While the counter is nonzero
+  the routine returns immediately. When it reaches zero, oObjectHeader_Flags gets bit 0x2 ORed in, the object's
+  CurAction byte is set to 4 and CurPhase cleared to 0 — the standard way a battle object is told to terminate.
+  r5 is the object pointer, so the function takes no register arguments and relies on the caller having r5 set up.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrh r1,[r5,#0x64]; sub/strh: decrements the halfword timer and only acts when it hits zero
-    (cmp r1,#0; bne); on expiry: orr 0x2 into [r5,#oObjectHeader_Flags] — sets the object''s finished/despawn
-    flag; sets oBattleObject_CurAction=4 and oBattleObject_CurPhase=0, the usual end-of-life action/phase
-    pair'
+  detail: 'ldrh r1,[r5,#0x64]; sub/strh: decrements the halfword timer and only acts when it hits zero (cmp r1,#0;
+    bne); on expiry: orr 0x2 into [r5,#oObjectHeader_Flags] — sets the object''s finished/despawn flag; sets oBattleObject_CurAction=4
+    and oBattleObject_CurPhase=0, the usual end-of-life action/phase pair'
   refs:
   - bn6f/asm/asm31.s:85709
   reproduce: python3 tools/asmcat.py 0x080DEF1C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-24'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_countdownObjectTimer
-  result: 5 predictions held on every call that met their condition (8 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1 30 50; scn_c11_5 2; scn_c11_6 1 2 30 50
   predictions:
   - when: '1'
@@ -66,5 +64,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DEF1C
