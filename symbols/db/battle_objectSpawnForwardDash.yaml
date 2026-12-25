@@ -2,28 +2,26 @@ name: battle_objectSpawnForwardDash
 address: '0x080CE83C'
 kind: function
 status: confirmed
-summary: 'Spawn/entry-state handler for a battle object: loads its sprite, positions it on its panel,
-  gives it forward velocity with a sound effect, and switches it to the normal update state (CurState
-  4), returning 4 in r0.'
-interface: (no args; r5 = battle object header) -> r0 = 0 on success path (state set), object freed and
-  returns if sprite init fails
-details: 'Sets flag bit 1 in oObjectHeader_Flags, then initializes the object''s sprite/collision via
-  battleObject_initSpriteAndCollision with sprite resources 0x1000c0b and 0x7050100; on failure it frees
-  the object and returns. On success it recomputes pixel coordinates from panel coordinates, reads the
-  object''s facing direction (object_getFrontDirection, +1/-1) and stores direction*0x50000 into oBattleObject_XVelocity,
-  i.e. a fixed-point 5 px/frame dash in the facing direction. It refreshes collision state via object_presentCollisionData,
-  plays sound effect 0x120, and sets oBattleObject_CurState to CUR_STATE_UPDATE so the per-frame update
-  handler takes over. The r5-based access and state-field write show this runs as a state/spawn handler
-  with the object pointer held in r5 rather than passed in r0.
+summary: 'Spawn/entry-state handler for a battle object: loads its sprite, positions it on its panel, gives it forward
+  velocity with a sound effect, and switches it to the normal update state (CurState 4), returning 4 in r0.'
+interface: (no args; r5 = battle object header) -> r0 = 0 on success path (state set), object freed and returns
+  if sprite init fails
+details: 'Sets flag bit 1 in oObjectHeader_Flags, then initializes the object''s sprite/collision via battleObject_initSpriteAndCollision
+  with sprite resources 0x1000c0b and 0x7050100; on failure it frees the object and returns. On success it recomputes
+  pixel coordinates from panel coordinates, reads the object''s facing direction (object_getFrontDirection, +1/-1)
+  and stores direction*0x50000 into oBattleObject_XVelocity, i.e. a fixed-point 5 px/frame dash in the facing direction.
+  It refreshes collision state via object_presentCollisionData, plays sound effect 0x120, and sets oBattleObject_CurState
+  to CUR_STATE_UPDATE so the per-frame update handler takes over. The r5-based access and state-field write show
+  this runs as a state/spawn handler with the object pointer held in r5 rather than passed in r0.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawn/entry-state handler for a battle
-  object: loads its sprite, positions it on its panel, gives it forward velocity with a sound effect,
-  and switches it to the normal update state.
+  The summary before the check on recorded calls (2026-12-25): Spawn/entry-state handler for a battle object: loads
+  its sprite, positions it on its panel, gives it forward velocity with a sound effect, and switches it to the normal
+  update state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: The object is freed if sprite
-  initialization fails.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: The object is freed if sprite initialization
+  fails.
 
   '
 evidence:
@@ -31,30 +29,28 @@ evidence:
   date: '2026-10-18'
   detail: ldrb/strb sets oObjectHeader_Flags bit 1, then battleObject_initSpriteAndCollision_8011504(0x1000c0b,
     0x7050100) with object_freeMemory on failure (asm at 80CE83C-80CE854); str r0,[r5,#oBattleObject_XVelocity]
-    stores object_getFrontDirection() * 0x50000 (asm at 80CE85C-80CE868); PlaySoundEffect(0x21+0xff =
-    0x120) after object_presentCollisionData (asm at 80CE86C-80CE874); mov r0,#CUR_STATE_UPDATE; strb
-    r0,[r5,#oBattleObject_CurState] transitions to the running state (asm at 80CE878-80CE87C); callee
-    set object_setCoordinatesFromPanels and object_presentCollisionData match a battle-object spawn setup
-    sequence
+    stores object_getFrontDirection() * 0x50000 (asm at 80CE85C-80CE868); PlaySoundEffect(0x21+0xff = 0x120) after
+    object_presentCollisionData (asm at 80CE86C-80CE874); mov r0,#CUR_STATE_UPDATE; strb r0,[r5,#oBattleObject_CurState]
+    transitions to the running state (asm at 80CE878-80CE87C); callee set object_setCoordinatesFromPanels and object_presentCollisionData
+    match a battle-object spawn setup sequence
   refs:
   - bn6f/asm/asm31.s:48937
   - 0x080005CC PlaySoundEffect
   - 0x08011504 battleObject_initSpriteAndCollision_8011504
   - 0x08003458 object_freeMemory
   reproduce: python3 tools/asmcat.py 0x080CE83C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectSpawnForwardDash
-  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie
-    1
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1
   predictions:
   - when: calls(object_freeMemory) == 0
     then: calls(sprite_load) == 1
@@ -63,8 +59,7 @@ evidence:
     then: calls(object_setCoordinatesFromPanels) == 1
     round: 2
   - when: calls(object_freeMemory) == 0
-    then: signed(after(BattleObject(r5).XVelocity), 32) * signed(result(object_getFrontDirection, 0),
-      32) > 0
+    then: signed(after(BattleObject(r5).XVelocity), 32) * signed(result(object_getFrontDirection, 0), 32) > 0
     round: 2
   - when: calls(object_freeMemory) == 0
     then: calls(PlaySoundEffect) == 1
@@ -77,8 +72,8 @@ evidence:
     round: 2
 open_questions:
 - Which object uses this handler — its sprite resources and sound 0x120 would identify the specific enemy/attack
-- 'Exact caller/context: no callers known, so whether this is a spawn state or an action state handler
-  is inferred from the CUR_STATE_UPDATE transition'
+- 'Exact caller/context: no callers known, so whether this is a spawn state or an action state handler is inferred
+  from the CUR_STATE_UPDATE transition'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -91,10 +86,14 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawn/entry-state handler for a battle object: loads its sprite, positions it on its
-    panel, gives it forward velocity with a sound effect, and switches it to the normal update state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawn/entry-state handler for a battle object: loads its sprite, positions it on its panel, gives it forward
+    velocity with a sound effect, and switches it to the normal update state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CE83C

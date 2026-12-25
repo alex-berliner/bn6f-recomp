@@ -2,50 +2,47 @@ name: ai_attackStepWaitCurAnim0
 address: '0x080FF01E'
 kind: function
 status: confirmed
-summary: AI attack-state handler that on its first call sets the object's animation to 0 and arms a duration
-  timer, then counts the timer down and exits the attack state when it expires.
-interface: (r0 = unused here, r7 = oAIAttackVars, r5 = battle object) -> r0 = object_exitAttackState result
-  on expiry; no meaningful return otherwise
-details: 'Reads oAIAttackVars_AttackElement as a state marker: if it is 0, the function initializes the
-  attack — writes element 4 to AttackElement, sets oBattleObject_CurAnim to 0, and copies oAIAttackVars_AttackDuration
-  into oAIAttackVars_StepTimer as the countdown. If the element is already nonzero, it decrements StepTimer
-  each call; once the timer reaches zero it calls object_exitAttackState to leave the attack. So the routine
-  is a two-phase per-frame step: setup on first call, frame-countdown on later calls. Element 4 presumably
-  marks this attack as in progress / a specific element for the AI''s current attack.
+summary: AI attack-state handler that on its first call sets the object's animation to 0 and arms a duration timer,
+  then counts the timer down and exits the attack state when it expires.
+interface: (r0 = unused here, r7 = oAIAttackVars, r5 = battle object) -> r0 = object_exitAttackState result on expiry;
+  no meaningful return otherwise
+details: 'Reads oAIAttackVars_AttackElement as a state marker: if it is 0, the function initializes the attack —
+  writes element 4 to AttackElement, sets oBattleObject_CurAnim to 0, and copies oAIAttackVars_AttackDuration into
+  oAIAttackVars_StepTimer as the countdown. If the element is already nonzero, it decrements StepTimer each call;
+  once the timer reaches zero it calls object_exitAttackState to leave the attack. So the routine is a two-phase
+  per-frame step: setup on first call, frame-countdown on later calls. Element 4 presumably marks this attack as
+  in progress / a specific element for the AI''s current attack.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack-state handler that waits out
-  the configured attack duration, then exits the attack state.
+  The summary before the check on recorded calls (2026-12-25): AI attack-state handler that waits out the configured
+  attack duration, then exits the attack state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst r0,r0; bne loc_80FF034 — zero element selects
-    the init branch; strb r0(4),[r7,#oAIAttackVars_AttackElement]; strb r0(0),[r5,#oBattleObject_CurAnim]
-    — init sets element marker and resets animation; ldrh r0,[r7,#oAIAttackVars_AttackDuration]; strh
-    r0,[r7,#oAIAttackVars_StepTimer] — duration becomes the countdown timer; loc_80FF034: sub r0,#1; strh
-    r0,[r7,#oAIAttackVars_StepTimer]; bgt skip — countdown on repeat calls; bl object_exitAttackState
-    when timer hits 0 — ends the attack state'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst r0,r0; bne loc_80FF034 — zero element selects the init
+    branch; strb r0(4),[r7,#oAIAttackVars_AttackElement]; strb r0(0),[r5,#oBattleObject_CurAnim] — init sets element
+    marker and resets animation; ldrh r0,[r7,#oAIAttackVars_AttackDuration]; strh r0,[r7,#oAIAttackVars_StepTimer]
+    — duration becomes the countdown timer; loc_80FF034: sub r0,#1; strh r0,[r7,#oAIAttackVars_StepTimer]; bgt skip
+    — countdown on repeat calls; bl object_exitAttackState when timer hits 0 — ends the attack state'
   refs:
   - bn6f/asm/asm31.s:151070
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080FF01E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615; the run''s proposed name ai_attackWaitStep was contested;
-    tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3
-    agreed)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615; the run''s proposed name ai_attackWaitStep was contested; tools/investigate_land.py
+    dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3 agreed)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepWaitCurAnim0
-  result: 4 predictions held on every call that met their condition (18 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 3 15 16 30; beastsp_r4 1 2 15; scn_n_r11_aie 1 2 3 15 16 30; scn_r4_boss2 1 2
-    15
+  result: 4 predictions held on every call that met their condition (18 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 3 15 16 30; beastsp_r4 1 2 15; scn_n_r11_aie 1 2 3 15 16 30; scn_r4_boss2 1 2 15
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(BattleObject(r5).CurAnim) == 0
@@ -64,8 +61,7 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- No callers are known, so the AI struct layout meaning of element value 4 (element id vs in-progress
-  flag) is unconfirmed
+- No callers are known, so the AI struct layout meaning of element value 4 (element id vs in-progress flag) is unconfirmed
 - What sets oAIAttackVars_AttackDuration and how this step is scheduled relative to other AI attack steps
 sources:
 - wf investigate investigate-20261018-203615
@@ -79,10 +75,13 @@ changes:
   where: bn6f 9b02e011
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-state handler that waits out the configured attack duration, then exits the
-    attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-state handler that waits out the configured attack duration, then exits the attack state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FF01E

@@ -2,32 +2,31 @@ name: t3_0xbe_80DCE38
 address: '0x080DCE38'
 kind: function
 status: confirmed
-summary: 'Three-state battle object routine: spawns the object on its panel, waits for a related object
-  to reach an action, then destroys it. Each frame it also updates the sprite.'
+summary: 'Three-state battle object routine: spawns the object on its panel, waits for a related object to reach
+  an action, then destroys it. Each frame it also updates the sprite.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry pointer table with the object's CurState byte, calls the matching
-    handler, then always calls object_updateSpritePaused. State 0 is the spawn, state 1 the wait, and
-    state 2 the destroy.
+  detail: The routine indexes a three-entry pointer table with the object's CurState byte, calls the matching handler,
+    then always calls object_updateSpritePaused. State 0 is the spawn, state 1 the wait, and state 2 the destroy.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller listed is scene_perFrame_paletteGroupRecordInit_8003E98, which is a per-frame
-    routine. That suggests this state machine runs once per frame, but the caller's own description does
-    not mention this object, so the link is weak.
+  detail: The only caller listed is scene_perFrame_paletteGroupRecordInit_8003E98, which is a per-frame routine.
+    That suggests this state machine runs once per frame, but the caller's own description does not mention this
+    object, so the link is weak.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xbe_80DCE38' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0xbe_80DCE38
-  result: 5 predictions held on every call that met their condition (14 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 4 484; scn_c11_1 1 484; scn_w4b_bxa_dustf3 1 4 484; scn_w4p_cs2 1 4 484; scn_w4p_cs5
-    1 4 955
+  result: 5 predictions held on every call that met their condition (14 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 4 484; scn_c11_1 1 484; scn_w4b_bxa_dustf3 1 4 484; scn_w4p_cs2 1 4 484; scn_w4p_cs5 1 4
+    955
   predictions:
   - when: '1'
     then: BattleObject(r5).CurState in [0, 4, 8]
@@ -45,8 +44,8 @@ evidence:
     then: calls(object_updateSpritePaused) == 1
     round: 2
 open_questions:
-- Which object the wait state watches for, and what kind of battle object this is. The name only shows
-  an address, so the role is not known from the name.
+- Which object the wait state watches for, and what kind of battle object this is. The name only shows an address,
+  so the role is not known from the name.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -58,3 +57,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

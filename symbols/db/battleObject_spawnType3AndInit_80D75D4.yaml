@@ -2,66 +2,64 @@ name: battleObject_spawnType3AndInit_80D75D4
 address: '0x080D75D4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnType3AndInit_80D75D4. Spawns type 3 battle object 0x92 using
-  the caller''s spawn arguments, and records the caller''s object as the new object''s parent.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: If a slot was free
-  (the failure case is not shown); it fills in the base battle-object fields (beyond the parent pointer).
+summary: 'Proposed name: battleObject_spawnType3AndInit_80D75D4. Spawns type 3 battle object 0x92 using the caller''s
+  spawn arguments, and records the caller''s object as the new object''s parent.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: If a slot was free (the failure
+  case is not shown); it fills in the base battle-object fields (beyond the parent pointer).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads the constant 0x92 as the first argument and calls object_spawnType3. It returns
-    early when the spawn result is zero and otherwise calls BasicBattleObjectInitialize on the new object.
+  detail: The function loads the constant 0x92 as the first argument and calls object_spawnType3. It returns early
+    when the spawn result is zero and otherwise calls BasicBattleObjectInitialize on the new object.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_80EE66E, which is a spawn-related routine, so this is a small
-    spawn wrapper rather than a behaviour routine.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D75D4|battleObject_spawnType3AndInit_80D75D4'
-    bn6f | grep -v '// symdb:'
+  detail: The only listed caller is sub_80EE66E, which is a spawn-related routine, so this is a small spawn wrapper
+    rather than a behaviour routine.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D75D4|battleObject_spawnType3AndInit_80D75D4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The C passes the fixed ID 0x92 to object_spawnType3, which matches the mov r0, #0x92 in the
-    assembly.'
+  detail: 'The C passes the fixed ID 0x92 to object_spawnType3, which matches the mov r0, #0x92 in the assembly.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D75D4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The initializer runs only when the spawned object is non-zero (the beq in the assembly, object
-    != 0 in the C), so the summary's condition is right.
+  detail: The initializer runs only when the spawned object is non-zero (the beq in the assembly, object != 0 in
+    the C), so the summary's condition is right.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller's object (r5) is restored and passed to BasicBattleObjectInitialize as the parent,
-    so the initializer receives the caller as the related object.
+  detail: The caller's object (r5) is restored and passed to BasicBattleObjectInitialize as the parent, so the initializer
+    receives the caller as the related object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The probable caller aiAttack_fireAtPanelAndSetTimer_80EE66E fires an attack through this helper,
-    which fits a spawn-and-initialize helper.
+  detail: The probable caller aiAttack_fireAtPanelAndSetTimer_80EE66E fires an attack through this helper, which
+    fits a spawn-and-initialize helper.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnType3AndInit_80D75D4
-  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1; scn_c11_4 1
   predictions:
   - when: '1'
     then: calls(object_spawnType3) == 1 and arg(object_spawnType3, 0) == 0x92
     round: 1
   - when: '1'
-    then: arg(object_spawnType3, 1) == r1 and arg(object_spawnType3, 2) == r2 and arg(object_spawnType3,
-      3) == r3
+    then: arg(object_spawnType3, 1) == r1 and arg(object_spawnType3, 2) == r2 and arg(object_spawnType3, 3) == r3
     round: 1
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(result(object_spawnType3, 5)).RelatedObject1Ptr) == r5
@@ -89,11 +87,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnType3AndInit_80D75D4. Spawns type 3 battle object 0x92
-    using the caller''s setup and spawn arguments. If a slot was free, it fills in the base battle-object
-    fields with the caller''s object as parent.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnType3AndInit_80D75D4. Spawns type 3 battle object 0x92 using the caller''s
+    setup and spawn arguments. If a slot was free, it fills in the base battle-object fields with the caller''s
+    object as parent.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D75D4

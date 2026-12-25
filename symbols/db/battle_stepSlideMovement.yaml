@@ -2,48 +2,48 @@ name: battle_stepSlideMovement
 address: '0x080DE2B0'
 kind: function
 status: confirmed
-summary: 'Per-frame stepper for a sliding battle object: while the move is in progress it advances Y by
-  its fixed Y velocity and recomputes its panel and collision panels; when the move finishes it runs the
-  arrival routine sub_80DE38C and changes the object''s state.'
+summary: 'Per-frame stepper for a sliding battle object: while the move is in progress it advances Y by its fixed
+  Y velocity and recomputes its panel and collision panels; when the move finishes it runs the arrival routine sub_80DE38C
+  and changes the object''s state.'
 interface: (r5 = battle object pointer) -> updates object fields; r0 clobbered by calls
-details: 'Field 0x60 is a frame counter: each call it decrements and, while nonzero, adds the per-frame
-  displacement at 0x44 to the world position at 0x38, then refreshes PanelX/PanelY via object_setPanelsFromCoordinates
-  and syncs collision/facing via object_updateCollisionPanels. When the counter hits zero, it sets the
-  byte at 0x0A to 1 (a done/arrived flag read by callers), then on the first pass (when 0x0A was 0) calls
-  sub_80DE38C with the byte at 0x62 as argument, probably a landing event or animation id. Finally it
-  clears bit 1 of the status byte at 0x00 (ending the move state) and stores 8 into the word at 0x08 (next
-  state/action id). Note the object is passed in r5, not r0, so callers must set up the high register.
+details: 'Field 0x60 is a frame counter: each call it decrements and, while nonzero, adds the per-frame displacement
+  at 0x44 to the world position at 0x38, then refreshes PanelX/PanelY via object_setPanelsFromCoordinates and syncs
+  collision/facing via object_updateCollisionPanels. When the counter hits zero, it sets the byte at 0x0A to 1 (a
+  done/arrived flag read by callers), then on the first pass (when 0x0A was 0) calls sub_80DE38C with the byte at
+  0x62 as argument, probably a landing event or animation id. Finally it clears bit 1 of the status byte at 0x00
+  (ending the move state) and stores 8 into the word at 0x08 (next state/action id). Note the object is passed in
+  r5, not r0, so callers must set up the high register.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame stepper that slides a battle
-  object by a fixed delta toward its destination panel and triggers an arrival action when the move finishes.
+  The summary before the check on recorded calls (2026-12-25): Per-frame stepper that slides a battle object by
+  a fixed delta toward its destination panel and triggers an arrival action when the move finishes.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: adds [r5,0x44] to [r5,0x38] once per decremented frame counter at 0x60, then calls object_setPanelsFromCoordinates
-    and object_updateCollisionPanels; on counter==0 sets [r5,0xa]=1 before calling sub_80DE38C with [r5,0x62],
-    a one-shot guarded by tst/bne; clears bit 1 of [r5,0] and stores 8 to [r5,8], consistent with ending
-    a movement state; callees' known summaries (recompute PanelX/PanelY from X/Y/Z, sync collision panels)
-    match an interpolated slide across panels
+    and object_updateCollisionPanels; on counter==0 sets [r5,0xa]=1 before calling sub_80DE38C with [r5,0x62], a
+    one-shot guarded by tst/bne; clears bit 1 of [r5,0] and stores 8 to [r5,8], consistent with ending a movement
+    state; callees' known summaries (recompute PanelX/PanelY from X/Y/Z, sync collision panels) match an interpolated
+    slide across panels
   refs:
   - bn6f/asm/asm31.s:82945
   - 0x0800E2AC object_setPanelsFromCoordinates
   - 0x0801A04C object_updateCollisionPanels
   - 0x080DE38C sub_80DE38C
   reproduce: python3 tools/asmcat.py 0x080DE2B0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_stepSlideMovement
-  result: 5 predictions held on every call that met their condition (12 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 7 12; scn_c11_3 1 2 7 12; scn_w4b_r9_c113 1 2 7 12
   predictions:
   - when: calls(sub_80DE38C) == 0
@@ -63,8 +63,7 @@ evidence:
     round: 2
 open_questions:
 - sub_80DE38C and the meaning of the byte at 0x62 (landing event? next action id?)
-- which callers set up the counter/delta fields, to confirm whether this is a slide, knockback or scripted
-  move
+- which callers set up the counter/delta fields, to confirm whether this is a slide, knockback or scripted move
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -77,11 +76,15 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame stepper that slides a battle object by a fixed delta toward its destination
-    panel and triggers an arrival action when the move finishes.; taken out as wrong against the assembly:
-    advances the position along X by its velocity (only the Y advance is tested)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame stepper that slides a battle object by a fixed delta toward its destination panel and triggers
+    an arrival action when the move finishes.; taken out as wrong against the assembly: advances the position along
+    X by its velocity (only the Y advance is tested)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DE2B0

@@ -2,42 +2,41 @@ name: battle_pickFrontTargetPanel
 address: '0x080C6D1E'
 kind: function
 status: confirmed
-summary: Chooses the panel in front of a battle object (or one row up/down from it) as a movement/attack
-  target, remembering the row choice in Param2.
-interface: (r5 = oBattleObject*) -> r0 = target PanelX, r1 = target PanelY; writes oBattleObject_Param2
-  (1 = row-1, 2 = row+1) on first valid pick
+summary: Chooses the panel in front of a battle object (or one row up/down from it) as a movement/attack target,
+  remembering the row choice in Param2.
+interface: (r5 = oBattleObject*) -> r0 = target PanelX, r1 = target PanelY; writes oBattleObject_Param2 (1 = row-1,
+  2 = row+1) on first valid pick
 details: 'Uses r5 as an oBattleObject. If Param2 is already nonzero, it returns the front panel (object_getFrontDirection
-  + PanelX) with Y offset taken from the signed-byte table dword_80C6DC8[Param2-1] = {-1, +1, 0}, validated
-  to stay in rows 0-3. If Param2 is 0, it first tests the front panel via sub_8109708 using a filter byte
-  from byte_80C6DB8 indexed by 8*(Alliance^DirectionFlip)+PanelX (16 entries per side: 8,0x20,7,6,2,1,...
-  and 06 07 00 82); if that test returns 0 it retries with filter 0x16 one row up, then 0x17 one row down,
-  and on success locks in the row by storing Param2 and returns that panel. If no panel passes the test,
-  it falls back to returning the plain front panel. The table''s per-side/per-column values look like
-  reach or occupancy filters for the random-panel picker. No caller is known, so the exact gameplay use
-  (likely a boss/AI reposition step) is inferred.'
+  + PanelX) with Y offset taken from the signed-byte table dword_80C6DC8[Param2-1] = {-1, +1, 0}, validated to stay
+  in rows 0-3. If Param2 is 0, it first tests the front panel via sub_8109708 using a filter byte from byte_80C6DB8
+  indexed by 8*(Alliance^DirectionFlip)+PanelX (16 entries per side: 8,0x20,7,6,2,1,... and 06 07 00 82); if that
+  test returns 0 it retries with filter 0x16 one row up, then 0x17 one row down, and on success locks in the row
+  by storing Param2 and returns that panel. If no panel passes the test, it falls back to returning the plain front
+  panel. The table''s per-side/per-column values look like reach or occupancy filters for the random-panel picker.
+  No caller is known, so the exact gameplay use (likely a boss/AI reposition step) is inferred.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r2,[r5,#oBattleObject_Param2] then dword_80C6DC8 offsets {-1,+1,0} applied to PanelY show
-    Param2 stores the previously chosen row offset; bl object_getFrontDirection + add r0,r0,PanelX computes
-    the facing-side front panel X; byte_80C6DB8 indexed by 8*(Alliance^DirectionFlip)+PanelX supplies
-    per-column filter params for sub_8109708; three sub_8109708 calls with filters 0x16/0x17 for Y-1/Y-1
-    retries, storing Param2=1/2, show a row-escape fallback
+  detail: ldrb r2,[r5,#oBattleObject_Param2] then dword_80C6DC8 offsets {-1,+1,0} applied to PanelY show Param2
+    stores the previously chosen row offset; bl object_getFrontDirection + add r0,r0,PanelX computes the facing-side
+    front panel X; byte_80C6DB8 indexed by 8*(Alliance^DirectionFlip)+PanelX supplies per-column filter params for
+    sub_8109708; three sub_8109708 calls with filters 0x16/0x17 for Y-1/Y-1 retries, storing Param2=1/2, show a
+    row-escape fallback
   refs:
   - bn6f/asm/asm31.s:32404
   - 0x0800E2CA object_getFrontDirection
   - 0x08109708 sub_8109708
   reproduce: python3 tools/asmcat.py 0x080C6D1E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-010606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-010606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_pickFrontTargetPanel
-  result: 5 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1 2 3; scn_c11_4 1; scn_w4b_r9_c114 1
   predictions:
   - when: '1'
@@ -47,8 +46,7 @@ evidence:
     then: out(r0) == BattleObject(r5).PanelX + signed(result(object_getFrontDirection, 0), 32)
     round: 1
   - when: '1'
-    then: out(r1) in [BattleObject(r5).PanelY - 1, BattleObject(r5).PanelY, BattleObject(r5).PanelY +
-      1]
+    then: out(r1) in [BattleObject(r5).PanelY - 1, BattleObject(r5).PanelY, BattleObject(r5).PanelY + 1]
     round: 1
   - when: BattleObject(r5).Param2 == 0 and out(r1) == BattleObject(r5).PanelY - 1
     then: after(BattleObject(r5).Param2) == 1
@@ -74,5 +72,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C6D1E

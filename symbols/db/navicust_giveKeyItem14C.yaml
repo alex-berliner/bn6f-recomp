@@ -5,40 +5,39 @@ status: confirmed
 summary: Grants key item 0x14C to the player (quantity 1) through keyItems_RemoveFromInventoryAndGive_803CDF8.
 interface: () -> r0 = destroyed (callee return); grants key item 0x14C via keyItems_RemoveFromInventoryAndGive_803CDF8(r0=0x14C,
   r1=1)
-details: 'A two-instruction wrapper: loads the constant 0x14C and r1=1, then tail-calls the key-item helper,
-  which clears that key-item slot and calls GiveItem to hand the item to the player. r1=1''s meaning (count,
-  flag, or message display) is set by the callee, not visible here. It is called from battle_initNaviCustomizerScene_81356F4
-  during scene boot, so it likely guarantees the player holds key item 0x14C (probably Beast Out-related,
-  given the beastsp routes). The wrapper has no conditionals; it grants unconditionally every time the
+details: 'A two-instruction wrapper: loads the constant 0x14C and r1=1, then tail-calls the key-item helper, which
+  clears that key-item slot and calls GiveItem to hand the item to the player. r1=1''s meaning (count, flag, or
+  message display) is set by the callee, not visible here. It is called from battle_initNaviCustomizerScene_81356F4
+  during scene boot, so it likely guarantees the player holds key item 0x14C (probably Beast Out-related, given
+  the beastsp routes). The wrapper has no conditionals; it grants unconditionally every time the scene initializes.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: called when the Navi Customizer battle
   scene initializes.
-
-
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: called when the Navi Customizer
-  battle scene initializes.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl keyItems_RemoveFromInventoryAndGive_803CDF8 with r0=0x14C, r1=1 — sole body of the function;
-    callee summary: clears key item slot and calls GiveItem — so this hands item 0x14C over; only caller
-    battle_initNaviCustomizerScene_81356F4 runs it during Navi Customizer scene init; recorded execution
-    on beastsp routes suggests the item is tied to Beast Out mechanics'
+  detail: 'bl keyItems_RemoveFromInventoryAndGive_803CDF8 with r0=0x14C, r1=1 — sole body of the function; callee
+    summary: clears key item slot and calls GiveItem — so this hands item 0x14C over; only caller battle_initNaviCustomizerScene_81356F4
+    runs it during Navi Customizer scene init; recorded execution on beastsp routes suggests the item is tied to
+    Beast Out mechanics'
   refs:
   - bn6f/asm/asm36.s:12107
   - 0x081356F4 battle_initNaviCustomizerScene_81356F4
   - 0x0803CDF8 keyItems_RemoveFromInventoryAndGive_803CDF8
   reproduce: python3 tools/asmcat.py 0x08135D8C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_giveKeyItem14C
-  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r8 1
   predictions:
   - when: '1'
@@ -68,9 +67,13 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Grants key item 0x14C to the player, called when the Navi Customizer battle scene initializes.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Grants key item 0x14C to the player, called when the Navi Customizer battle scene initializes.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8135D8C

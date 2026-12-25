@@ -3,33 +3,32 @@ address: '0x080EE044'
 kind: function
 status: confirmed
 summary: Dispatches an AI attack routine based on the hit element stored in the AI attack vars struct
-interface: (r7 = oAIAttackVars struct) -> tail-calls sub_80EE060 or sub_80ED998 by HitElement; r0 = HitElement
-  unchanged into handler
-details: 'Reads oAIAttackVars_HitElement from the struct at r7, uses it as a direct index into the two-entry
-  table off_80EE058, and performs a Thumb long call (mov lr,pc; bx r1) to the selected handler: sub_80EE060
-  for element 0, sub_80ED998 otherwise. The lr trick preserves the caller''s return address through pop
-  {pc}, so this is a plain call wrapper, not a tail jump. The table has only two entries, so the element
-  byte is effectively treated as a boolean here. Purpose of each branch is unknown without sub_80EE060/sub_80ED998
-  knowledge.'
+interface: (r7 = oAIAttackVars struct) -> tail-calls sub_80EE060 or sub_80ED998 by HitElement; r0 = HitElement unchanged
+  into handler
+details: 'Reads oAIAttackVars_HitElement from the struct at r7, uses it as a direct index into the two-entry table
+  off_80EE058, and performs a Thumb long call (mov lr,pc; bx r1) to the selected handler: sub_80EE060 for element
+  0, sub_80ED998 otherwise. The lr trick preserves the caller''s return address through pop {pc}, so this is a plain
+  call wrapper, not a tail jump. The table has only two entries, so the element byte is effectively treated as a
+  boolean here. Purpose of each branch is unknown without sub_80EE060/sub_80ED998 knowledge.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0] — element byte indexes the jump table;
-    off_80EE058: .word sub_80EE060+1; .word sub_80ED998+1 — exactly two handlers, one per element value;
-    mov lr,pc; bx r1 ... pop {pc} — Thumb long-call wrapper returning to the original caller'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0] — element byte indexes the jump table; off_80EE058:
+    .word sub_80EE060+1; .word sub_80ED998+1 — exactly two handlers, one per element value; mov lr,pc; bx r1 ...
+    pop {pc} — Thumb long-call wrapper returning to the original caller'
   refs:
   - bn6f/asm/asm31.s:118975
   reproduce: python3 tools/asmcat.py 0x080EE044
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackDispatchOnHitElement
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4b_bxa_tengu 1 2 10 11
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -46,8 +45,7 @@ evidence:
     round: 1
 open_questions:
 - what sub_80EE060 (element 0) vs sub_80ED998 (element != 0) each do
-- which battle routine sets oAIAttackVars_HitElement before this dispatch and what r7's full struct layout
-  is
+- which battle routine sets oAIAttackVars_HitElement before this dispatch and what r7's full struct layout is
 sources:
 - wf investigate investigate-20261019-052112
 changes:
@@ -67,5 +65,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE044

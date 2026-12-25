@@ -2,44 +2,44 @@ name: battleObject_spawnChildType43_80CC918
 address: '0x080CC918'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnChildType43_80CC918. Spawns a type-3 child object 0x43, linking
-  it to the parent object and copying the parent''s alliance and facing.'
+summary: 'Proposed name: battleObject_spawnChildType43_80CC918. Spawns a type-3 child object 0x43, linking it to
+  the parent object and copying the parent''s alliance and facing.'
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: at a panel.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80CC918(' -- cport/src/game
   result: 6acee8792
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_spawnType3 with 0x43, stores panel X, panel Y and element into the
-    new object, stores the parent pointer and a damage word, copies the parent's AllianceAndDirectionFlip
-    halfword, and sets bit 0x10 in the new object's header flags.
+  detail: The function calls object_spawnType3 with 0x43, stores panel X, panel Y and element into the new object,
+    stores the parent pointer and a damage word, copies the parent's AllianceAndDirectionFlip halfword, and sets
+    bit 0x10 in the new object's header flags.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackTwoPatternPanels is an AI attack step that launches an attack on chosen panels, which
-    fits spawning a child attack object at a panel. sub_80F55D4 also calls this function.
+  detail: ai_attackTwoPatternPanels is an AI attack step that launches an attack on chosen panels, which fits spawning
+    a child attack object at a panel. sub_80F55D4 also calls this function.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC918|battleObject_spawnChildType43_80CC918'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CC918|battleObject_spawnChildType43_80CC918' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnChildType43_80CC918
-  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1 2
   predictions:
   - when: '1'
@@ -69,10 +69,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnChildType43_80CC918. Spawns a type-3 child object 0x43
-    at a panel, linking it to the parent object and copying the parent''s alliance and facing.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnChildType43_80CC918. Spawns a type-3 child object 0x43 at a panel, linking
+    it to the parent object and copying the parent''s alliance and facing.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CC918

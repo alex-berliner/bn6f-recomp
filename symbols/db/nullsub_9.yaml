@@ -4,15 +4,14 @@ kind: function
 status: confirmed
 summary: An empty stub that does nothing. It is one handler slot in a battle object dispatch table (off_80BDAF4),
   selected by Param3.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: per-state update dispatch
-  (only the table entry selected by Param3 was tested, not what the table dispatches).
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: per-state update dispatch (only
+  the table entry selected by Param3 was tested, not what the table dispatches).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: nullsub_9 sits at 0x080BDB9E in bn6f/asm/asm31.s, at the start of a routine. It is a routine
-    entry.
+  detail: nullsub_9 sits at 0x080BDB9E in bn6f/asm/asm31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm31.s
   reproduce: grep -n -B3 -A6 -E '^nullsub_9::?' bn6f/asm/asm31.s
@@ -20,39 +19,37 @@ evidence:
     / nullsub_9: / mov pc, lr / dword_80BDBA0:'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 5 reference lines name it, from object_runParam3StateHandler, object_timer2CountTo15SetParam3C,
-    do_nothing_nullsub_9.
+  detail: 5 reference lines name it, from object_runParam3StateHandler, object_timer2CountTo15SetParam3C, do_nothing_nullsub_9.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_9' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The C wrapper calls an empty function and returns, and the assembly is only a return (mov pc,
-    lr).
+  detail: The C wrapper calls an empty function and returns, and the assembly is only a return (mov pc, lr).
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'nullsub_9' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The word 0x7FFF after the return is data in the literal area, not executable code, so it does
-    not change the routine's behaviour.
+  detail: The word 0x7FFF after the return is data in the literal area, not executable code, so it does not change
+    the routine's behaviour.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller object_runParam3StateHandler indexes a table of per-state handlers by Param3, and
-    this stub is one entry in that dispatch, so the caller's meaning is only probable.
+  detail: The caller object_runParam3StateHandler indexes a table of per-state handlers by Param3, and this stub
+    is one entry in that dispatch, so the caller's meaning is only probable.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check nullsub_9
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2; scn_w4b_r9_c111 1 2
   predictions:
   - when: '1'
@@ -77,13 +74,17 @@ changes:
   where: bn6f 0f855e22
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: An empty stub that does nothing. It is one state handler slot in the battle object''s
-    per-state update dispatch, selected by Param3.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: An empty stub that does nothing. It is one state handler slot in the battle object''s per-state update
+    dispatch, selected by Param3.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 open_questions:
 - What nullsub_9 does; its entry would settle this label.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)

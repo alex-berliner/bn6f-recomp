@@ -2,9 +2,8 @@ name: t3_0xbc_80DCB1C
 address: '0x080DCB1C'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for a battle object with three states: spawn setup, normal step,
-  and destroy. After the state handler it advances the sprite through either the paused path or the time-stop
-  path.'
+summary: 'Per-frame state dispatcher for a battle object with three states: spawn setup, normal step, and destroy.
+  After the state handler it advances the sprite through either the paused path or the time-stop path.'
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: depending on Param2.
 
   '
@@ -16,25 +15,24 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: After the handler, it checks oBattleObject_Param2. If the value is zero it calls object_updateSpritePaused,
-    otherwise object_updateSpriteTimestop. So the sprite is time-stop immune for one flag value and freezes
-    under time stop for the other.
+    otherwise object_updateSpriteTimestop. So the sprite is time-stop immune for one flag value and freezes under
+    time stop for the other.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: scene_perFrame_paletteGroupRecordInit_8003E98 is the only listed caller and runs once per frame.
-    This fits a per-frame object tick, although its listed purpose is unrelated to sprites.
+  detail: scene_perFrame_paletteGroupRecordInit_8003E98 is the only listed caller and runs once per frame. This
+    fits a per-frame object tick, although its listed purpose is unrelated to sprites.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xbc_80DCB1C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0xbc_80DCB1C
-  result: 5 predictions held on every call that met their condition (14 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 21; scn_c11_1 1 2 21; scn_w4b_bxa_dustf3 1 2 21; scn_w4p_cs2 1 2; scn_w4p_cs5
-    1 2 21
+  result: 5 predictions held on every call that met their condition (14 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 21; scn_c11_1 1 2 21; scn_w4b_bxa_dustf3 1 2 21; scn_w4p_cs2 1 2; scn_w4p_cs5 1 2 21
   predictions:
   - when: BattleObject(r5).CurState == 4
     then: calls(battle_stepObject) == 1 and calls(battle_initBattleObjectSprite) == 0 and calls(object_genericDestroy)
@@ -53,8 +51,8 @@ evidence:
     then: calls(object_updateSpritePaused) + calls(object_updateSpriteTimestop) == 1
     round: 2
 open_questions:
-- What Param2 means for this object, and which battle objects use this dispatcher. The name t3_0xbc is
-  only a type placeholder.
+- What Param2 means for this object, and which battle objects use this dispatcher. The name t3_0xbc is only a type
+  placeholder.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -63,9 +61,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a battle object with three states: spawn setup, normal
-    step, and destroy. After the state handler it advances the sprite, using the paused path or the time-stop
-    path depending on Param2.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a battle object with three states: spawn setup, normal step, and destroy.
+    After the state handler it advances the sprite, using the paused path or the time-stop path depending on Param2.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

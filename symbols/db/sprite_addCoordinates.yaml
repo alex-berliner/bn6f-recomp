@@ -6,15 +6,15 @@ summary: Moves one object's sprite position by a given X and Y offset and return
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function finds the sprite block from the high nibble of the byte at offset 2, adds r0 to
-    the signed 16-bit X at offset 0xC, adds r1 to the signed 16-bit Y at offset 0xE, stores both, and
-    returns the new X in r0.
+  detail: The function finds the sprite block from the high nibble of the byte at offset 2, adds r0 to the signed
+    16-bit X at offset 0xC, adds r1 to the signed 16-bit Y at offset 0xE, stores both, and returns the new X in
+    r0.
   refs:
   - cport/src/game/sprite_8002F2C.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Every listed caller moves a sprite along one axis or both. sprite_fallingObjectStepDown_8116BC0
-    moves a falling object down, battle_moveSpriteLeftUntilX170_8116D90 drifts a sprite left, and sprite_scrollStepAndCullOffscreen_8116C14
+  detail: Every listed caller moves a sprite along one axis or both. sprite_fallingObjectStepDown_8116BC0 moves
+    a falling object down, battle_moveSpriteLeftUntilX170_8116D90 drifts a sprite left, and sprite_scrollStepAndCullOffscreen_8116C14
     applies a scroll speed. This matches a generic position-offset helper.
   refs:
   - cport/src/game/sprite_8002F2C.c
@@ -22,13 +22,13 @@ evidence:
   result: '9 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/sprite.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_addCoordinates
-  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_r9_c122 1; scn_w4m_unl 1; story8 1
   predictions:
   - when: '1'
@@ -45,8 +45,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/sprite_8002F2C.c
 open_questions:
-- The callers' descriptions do not say whether the returned X is used for anything beyond checking bounds,
-  so that use is unconfirmed.
+- The callers' descriptions do not say whether the returned X is used for anything beyond checking bounds, so that
+  use is unconfirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -58,3 +58,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

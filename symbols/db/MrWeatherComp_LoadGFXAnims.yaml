@@ -2,52 +2,50 @@ name: MrWeatherComp_LoadGFXAnims
 address: '0x0806A070'
 kind: function
 status: confirmed
-summary: Loads the graphics animation script list selected by r1, by looking up a pointer in the table
-  at off_806A084 and passing it to LoadGFXAnims.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: weather type; for
-  Mr. Weather''s comp.
+summary: Loads the graphics animation script list selected by r1, by looking up a pointer in the table at off_806A084
+  and passing it to LoadGFXAnims.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: weather type; for Mr. Weather''s
+  comp.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It shifts r1 left by 2 (index times 4), reads a pointer from the table off_806A084 at that offset,
-    and passes it to LoadGFXAnims. The function does nothing else.
+  detail: It shifts r1 left by 2 (index times 4), reads a pointer from the table off_806A084 at that offset, and
+    passes it to LoadGFXAnims. The function does nothing else.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callee LoadGFXAnims loads a NULL-terminated array of GFX animation scripts, which fits a
-    pointer to a script list. No listed caller shows what r1 means.
+  detail: The callee LoadGFXAnims loads a NULL-terminated array of GFX animation scripts, which fits a pointer to
+    a script list. No listed caller shows what r1 means.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MrWeatherComp_LoadGFXAnims' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MrWeatherComp_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/MrWeatherComp/loader.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly shifts r1 left by 2 (a word index), loads the table base from the literal pool,
-    reads the pointer at base + r1, and calls LoadGFXAnims with it. The readable C does the same with
-    R1 * 4 and LD32 on A_off_806A084 plus the offset.
+  detail: The assembly shifts r1 left by 2 (a word index), loads the table base from the literal pool, reads the
+    pointer at base + r1, and calls LoadGFXAnims with it. The readable C does the same with R1 * 4 and LD32 on A_off_806A084
+    plus the offset.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MrWeatherComp_LoadGFXAnims' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MrWeatherComp_LoadGFXAnims' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/maps/MrWeatherComp/loader.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The C comment describes the table as one pointer per weather type, which fits the lookup by
-    weather type in r1.
+  detail: The C comment describes the table as one pointer per weather type, which fits the lookup by weather type
+    in r1.
   refs:
   - cport/src/game/loader.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check MrWeatherComp_LoadGFXAnims
-  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2
   predictions:
   - when: '1'
@@ -58,8 +56,8 @@ evidence:
     round: 1
 readable_c: cport/src/game/loader.c
 open_questions:
-- The value in r1 is not shown by any caller. The 'weather type' wording comes only from the readable
-  C comment, so the meaning of the index is unverified.
+- The value in r1 is not shown by any caller. The 'weather type' wording comes only from the readable C comment,
+  so the meaning of the index is unverified.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -76,8 +74,12 @@ changes:
   where: bn6f 8622f93e
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Loads the graphics animation script list chosen by the weather type in r1 for Mr. Weather''s
-    comp, by looking up a pointer in the table at off_806A084 and passing it to LoadGFXAnims.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Loads the graphics animation script list chosen by the weather type in r1 for Mr. Weather''s comp, by looking
+    up a pointer in the table at off_806A084 and passing it to LoadGFXAnims.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

@@ -2,23 +2,22 @@ name: musicSongHeader_81BA9B8
 address: '0x081BA9B8'
 kind: data
 status: probable
-summary: 'Proposed name: musicSongHeader_81BA9B8. Song header entry for the music table at sound_MusicTable
-  slot 0x137; the word 0x800001 is followed by pointers to a sample or voice block and to the track data
-  at byte_81BA9A0.'
+summary: 'Proposed name: musicSongHeader_81BA9B8. Song header entry for the music table at sound_MusicTable slot
+  0x137; the word 0x800001 is followed by pointers to a sample or voice block and to the track data at byte_81BA9A0.'
 evidence:
 - method: caller-analysis
   date: '2026-12-10'
-  detail: Listed in sound_MusicTable at index 0x9B8 (0x137), next to the other song headers, so it is
-    a song entry in the same table.
+  detail: Listed in sound_MusicTable at index 0x9B8 (0x137), next to the other song headers, so it is a song entry
+    in the same table.
   refs:
   - bn6f/data/dat37.s
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BA9B8|musicSongHeader_81BA9B8' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_81BA9B8|musicSongHeader_81BA9B8' bn6f | grep -v
+    '// symdb:'
   result: '2 lines in 1 files: bn6f/data/dat37.s; referenced from sound_MusicTable; line 1 is the definition'
 - method: data-inspection
   date: '2026-12-10'
-  detail: 'Same layout as dword_81BA994: header word 0x800001, a pointer to byte_815781C, and a pointer
-    to the track stream byte_81BA9A0.'
+  detail: 'Same layout as dword_81BA994: header word 0x800001, a pointer to byte_815781C, and a pointer to the track
+    stream byte_81BA9A0.'
   refs:
   - bn6f/data/dat37.s
   reproduce: grep -n -A8 -E '^(dword_81BA9B8|musicSongHeader_81BA9B8)::' bn6f/data/dat37.s
@@ -37,5 +36,9 @@ changes:
   what: rename dword_81BA9B8 -> musicSongHeader_81BA9B8
   where: bn6f b9fd34cc
   tool: tools/rename_symbol.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - dword_81BA9B8

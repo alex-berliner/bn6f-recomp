@@ -2,39 +2,37 @@ name: GetGroundmanMinigameProgGridCoordsAndTextScriptIndex
 address: '0x08143B88'
 kind: function
 status: confirmed
-summary: For the number in r0, returns r1 = the halfword in the current Groundman minigame map's off_814380C
-  table at index r0 minus that map's word in groundmanMinigameMapActiveFlags_8143bf0, r2 = r0 - EVENT_D98
-  + 0x14, and r0 unchanged.
-details: 'Earlier reading by a model, judged not quite right: For the current Groundman minigame map and
-  the entry in r0, looks up a text script index from a per-map table and computes a grid coordinate index
-  from the entry''s offset against the EVENT_D98 base plus 0x14. Returns r0 unchanged.'
+summary: For the number in r0, returns r1 = the halfword in the current Groundman minigame map's off_814380C table
+  at index r0 minus that map's word in groundmanMinigameMapActiveFlags_8143bf0, r2 = r0 - EVENT_D98 + 0x14, and
+  r0 unchanged.
+details: 'Earlier reading by a model, judged not quite right: For the current Groundman minigame map and the entry
+  in r0, looks up a text script index from a per-map table and computes a grid coordinate index from the entry''s
+  offset against the EVENT_D98 base plus 0x14. Returns r0 unchanged.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls GetGroundmanMinigameMapIndex and uses the result, shifted by 2, to pick a
-    base flag word and a table pointer. It subtracts the base from the input value r4 and uses that difference
-    as a halfword index into the table at off_814380C, giving r1. It also computes r2 as r4 minus EVENT_D98
-    plus 0x14.
+  detail: The function calls GetGroundmanMinigameMapIndex and uses the result, shifted by 2, to pick a base flag
+    word and a table pointer. It subtracts the base from the input value r4 and uses that difference as a halfword
+    index into the table at off_814380C, giving r1. It also computes r2 as r4 minus EVENT_D98 plus 0x14.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is NPCCommand_init_groundman_minigame_prog, which is an NPC command setup
-    routine. That suggests the outputs r1 and r2 are used to place the progress grid and pick the text
-    script for an NPC, but the caller's code is not in the context.
+  detail: Its only listed caller is NPCCommand_init_groundman_minigame_prog, which is an NPC command setup routine.
+    That suggests the outputs r1 and r2 are used to place the progress grid and pick the text script for an NPC,
+    but the caller's code is not in the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetGroundmanMinigameProgGridCoordsAndTextScriptIndex'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/asm/npc.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: The result of GetGroundmanMinigameMapIndex times 4 picks both the base word r3 and the table
-    pointer r7. ldrh r1, [r7,r1] uses (r4 - r3) * 2. ldr r7, groundmanMinigameMapActiveFlags_8143bf0 loads
-    the table's first word, EVENT_D98. Then r2 = r4 - r7 + 0x14, and mov r0, r4 restores the input. The
-    only listed caller is NPCCommand_init_groundman_minigame_prog.
+  detail: The result of GetGroundmanMinigameMapIndex times 4 picks both the base word r3 and the table pointer r7.
+    ldrh r1, [r7,r1] uses (r4 - r3) * 2. ldr r7, groundmanMinigameMapActiveFlags_8143bf0 loads the table's first
+    word, EVENT_D98. Then r2 = r4 - r7 + 0x14, and mov r0, r4 restores the input. The only listed caller is NPCCommand_init_groundman_minigame_prog.
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The map index times 4 selects both the word subtracted from r0 and the halfword table. r1 is
-    loaded from that table at twice the difference.
+  detail: The map index times 4 selects both the word subtracted from r0 and the halfword table. r1 is loaded from
+    that table at twice the difference.
   refs:
   - cport/src/game/asm37_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetGroundmanMinigameProgGridCoordsAndTextScriptIndex'
@@ -42,24 +40,24 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/asm/npc.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r2 subtracts the first word of groundmanMinigameMapActiveFlags_8143bf0 (EVENT_D98), whatever
-    the map, and adds 0x14. mov r0, r4 restores the input.
+  detail: r2 subtracts the first word of groundmanMinigameMapActiveFlags_8143bf0 (EVENT_D98), whatever the map,
+    and adds 0x14. mov r0, r4 restores the input.
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller sets up a Groundman minigame prog NPC with a grid slot and minigame text, which supports
-    the name. The function body alone does not show how r1 and r2 are used.
+  detail: The caller sets up a Groundman minigame prog NPC with a grid slot and minigame text, which supports the
+    name. The function body alone does not show how r1 and r2 are used.
   refs:
   - cport/src/game/asm37_1.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check GetGroundmanMinigameProgGridCoordsAndTextScriptIndex
-  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -72,9 +70,8 @@ evidence:
     then: out(r0) == r0
     round: 1
 open_questions:
-- The code here does not show how the caller uses r2 as a grid coordinate. r0 looks like an event flag
-  number from the EVENT_D98 base, but the caller's code is not given. There is no check for a map index
-  of 0xFF.
+- The code here does not show how the caller uses r2 as a grid coordinate. r0 looks like an event flag number from
+  the EVENT_D98 base, but the caller's code is not given. There is no check for a map index of 0xFF.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -98,3 +95,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

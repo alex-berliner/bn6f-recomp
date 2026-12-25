@@ -4,45 +4,45 @@ kind: function
 status: confirmed
 summary: 'Proposed name: ow_groundmanStoreStateWord_8143F58. Stores the word passed in r0 into the eStruct2001010
   block at offset 0x10 (Unk_10).'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: which holds the GroundMan
-  minigame state word; shared.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: which holds the GroundMan minigame
+  state word; shared.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function stores r0 as a dword at offset 0x10 of the global struct eStruct2001010 and does
-    nothing else.
+  detail: The function stores r0 as a dword at offset 0x10 of the global struct eStruct2001010 and does nothing
+    else.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is ow_groundmanMinigameTick, which updates a coordinate state and sets event
-    flags, so the stored word is probably minigame state. That caller is an overworld minigame tick, which
-    suggests the ow_groundman prefix.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143F58|ow_groundmanStoreStateWord_8143F58'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller is ow_groundmanMinigameTick, which updates a coordinate state and sets event flags, so
+    the stored word is probably minigame state. That caller is an overworld minigame tick, which suggests the ow_groundman
+    prefix.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143F58|ow_groundmanStoreStateWord_8143F58' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_1.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C function store_groundman_state_word assigns its argument to eStruct2001010.Unk_10, and
-    the assembly does str r0, [r5,#0x10] with r5 loaded from eStruct2001010. The two match.
+  detail: The C function store_groundman_state_word assigns its argument to eStruct2001010.Unk_10, and the assembly
+    does str r0, [r5,#0x10] with r5 loaded from eStruct2001010. The two match.
   refs:
   - cport/src/game/asm37_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143F58' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_1.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Nothing else happens in the function apart from register saving and restoring, so it is a plain
-    store with no other side effects.
+  detail: Nothing else happens in the function apart from register saving and restoring, so it is a plain store
+    with no other side effects.
   refs:
   - cport/src/game/asm37_1.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_groundmanStoreStateWord_8143F58
-  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -74,11 +74,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ow_groundmanStoreStateWord_8143F58. Stores the word passed in r0 into
-    the shared eStruct2001010 block at offset 0x10 (Unk_10), which holds the GroundMan minigame state
-    word.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ow_groundmanStoreStateWord_8143F58. Stores the word passed in r0 into the shared eStruct2001010
+    block at offset 0x10 (Unk_10), which holds the GroundMan minigame state word.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8143F58

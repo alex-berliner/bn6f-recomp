@@ -3,55 +3,52 @@ address: '0x0812D6F8'
 kind: function
 status: confirmed
 summary: Returns the pointer to the shared work/state struct for the submenu screen cluster at 0x02037780.
-interface: () -> r0 = pointer to menu work struct (0x02037780); flags unaffected (returns via mov pc,
-  lr)
-details: 'A four-instruction thunk whose literal pool holds the constant address unk_2037780, so it always
-  returns that same pointer without dereferencing anything. Callers stash the result in r7 and use it
-  as the base of a per-screen work structure: submenu_updateCursorAndTiles reads the cursor/menu field
-  at +0x34 and passes it to menu_moveCursorUpDown_811FA22, and sub_812D3E4 reads a halfword at +0x2e.
-  The other callers use it at the start of screen-setup routines (zeroFillVRAM, palette overlay, chatbox_8040818,
-  battle_resetEStructRecords), consistent with this being the state block for a whole menu screen rather
-  than a local variable.'
+interface: () -> r0 = pointer to menu work struct (0x02037780); flags unaffected (returns via mov pc, lr)
+details: 'A four-instruction thunk whose literal pool holds the constant address unk_2037780, so it always returns
+  that same pointer without dereferencing anything. Callers stash the result in r7 and use it as the base of a per-screen
+  work structure: submenu_updateCursorAndTiles reads the cursor/menu field at +0x34 and passes it to menu_moveCursorUpDown_811FA22,
+  and sub_812D3E4 reads a halfword at +0x2e. The other callers use it at the start of screen-setup routines (zeroFillVRAM,
+  palette overlay, chatbox_8040818, battle_resetEStructRecords), consistent with this being the state block for
+  a whole menu screen rather than a local variable.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: sub_812D6F8 body is only `ldr r0, =unk_2037780; mov pc, lr`, returning a constant pointer; submenu_updateCursorAndTiles
-    does `bl sub_812D6F8; mov r7, r0` then reads [r7,#0x34] as cursor data for menu_moveCursorUpDown_811FA22;
-    sub_812D3E4 reads [r7,#0x2e] from the result before building a tile/GFX block from word_2023FA0/unk_202DFA0;
-    sub_812D298 calls it first, then does zeroFillVRAM/ZeroFillGFX/palette overlay/chatbox_8040818 — screen
-    init keyed off this work area; five sibling routines in 0x812D298–0x812D5EC all begin with this same
-    call, tying the cluster to one shared struct
+    does `bl sub_812D6F8; mov r7, r0` then reads [r7,#0x34] as cursor data for menu_moveCursorUpDown_811FA22; sub_812D3E4
+    reads [r7,#0x2e] from the result before building a tile/GFX block from word_2023FA0/unk_202DFA0; sub_812D298
+    calls it first, then does zeroFillVRAM/ZeroFillGFX/palette overlay/chatbox_8040818 — screen init keyed off this
+    work area; five sibling routines in 0x812D298–0x812D5EC all begin with this same call, tying the cluster to
+    one shared struct
   refs:
   - bn6f/asm/asm34.s:490
   - 0x0812D748 submenu_updateCursorAndTiles
   - 0x0812D298 sub_812D298
   - 0x0812D3E4 sub_812D3E4
   reproduce: python3 tools/asmcat.py 0x0812D6F8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-045129'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-045129'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm)
-    submenu states 0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28]), which follow a made connection:
-    the run code writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton
-    loc_8129FCE (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4
-    for the cable, eStruct200BC30 mode 0, needs the SIO multi-player library''s connected status, the
-    RFU library for the wireless adapter); every other 0x10-0x48 store is in a function of these states.
-    Runtime: beastsp_r11 at game frame 60928, PET > Comm > LINK CBL > NetBattle > save, the connect screen
-    sits in state 0xC for 3,000 frames twice and B returns to 8, never 0x10 (mgba_run --watch-writes 0x2009a31
-    1; docs/reviews/never-run-roots.md, Remaining groups) (python3 tools/never_run_roots.py --never build/repro/never.tsv
-    --why submenu_getWork). A single player of the Falzar version cannot run it, so it is left out of
-    the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm) submenu states
+    0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28]), which follow a made connection: the run code writes the
+    state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton loc_8129FCE (asm33.s),
+    0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4 for the cable, eStruct200BC30
+    mode 0, needs the SIO multi-player library''s connected status, the RFU library for the wireless adapter); every
+    other 0x10-0x48 store is in a function of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm
+    > LINK CBL > NetBattle > save, the connect screen sits in state 0xC for 3,000 frames twice and B returns to
+    8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
+    tools/never_run_roots.py --never build/repro/never.tsv --why submenu_getWork). A single player of the Falzar
+    version cannot run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why submenu_getWork
   result: the referrers listed are the gates named in the detail
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_getWork
-  result: 2 predictions held on every call that met their condition (11 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 2 predictions held on every call that met their condition (11 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: link_trade.a 0 1 2 3 4 5 6 7; link_trade.b 1 3 5
   predictions:
   - when: '1'
@@ -61,8 +58,8 @@ evidence:
     then: stores() == 0
     round: 1
 open_questions:
-- Full layout of the 0x02037780 struct (only offsets 0x2e and 0x34 seen) and which exact menu screen this
-  submenu cluster implements
+- Full layout of the 0x02037780 struct (only offsets 0x2e and 0x34 seen) and which exact menu screen this submenu
+  cluster implements
 sources:
 - wf investigate investigate-20261019-045129
 changes:
@@ -78,5 +75,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_812D6F8

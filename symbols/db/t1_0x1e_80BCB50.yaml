@@ -2,29 +2,29 @@ name: t1_0x1e_80BCB50
 address: '0x080BCB50'
 kind: function
 status: confirmed
-summary: 'State dispatcher for a navi battle sprite object: it spawns the sprite, runs its per-phase update,
-  or frees it, then updates the sprite every frame.'
+summary: 'State dispatcher for a navi battle sprite object: it spawns the sprite, runs its per-phase update, or
+  frees it, then updates the sprite every frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code reads the object's current state byte, indexes a three-entry pointer table, and calls
-    the chosen handler. After the handler returns, it always calls object_updateSprite, so the sprite
-    ticks every frame in every state.
+  detail: The code reads the object's current state byte, indexes a three-entry pointer table, and calls the chosen
+    handler. After the handler returns, it always calls object_updateSprite, so the sprite ticks every frame in
+    every state.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_spawnNaviSprite sets up the sprite from its related navi object, battle_naviSpritePhaseUpdate
-    handles the navi object's phases, and object_freeMemory releases the slot. Together they form a spawn,
-    update and free lifecycle. sub_8003C7A only refers to this routine.
+  detail: battle_spawnNaviSprite sets up the sprite from its related navi object, battle_naviSpritePhaseUpdate handles
+    the navi object's phases, and object_freeMemory releases the slot. Together they form a spawn, update and free
+    lifecycle. sub_8003C7A only refers to this routine.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x1e_80BCB50' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t1_0x1e_80BCB50
-  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c12_1 1 2 3 173; scn_w4b_r9_c121 1 2 3 173
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -41,9 +41,9 @@ evidence:
       >= 1
     round: 1
 open_questions:
-- As in the sibling routine, the state byte is used directly as a byte offset into a table of 4-byte pointers,
-  so the state-to-handler mapping is inferred from table order. The real state values and the exact role
-  of sub_8003C7A are not confirmed.
+- As in the sibling routine, the state byte is used directly as a byte offset into a table of 4-byte pointers, so
+  the state-to-handler mapping is inferred from table order. The real state values and the exact role of sub_8003C7A
+  are not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -55,3 +55,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

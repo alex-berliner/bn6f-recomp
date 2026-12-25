@@ -3,57 +3,55 @@ address: '0x08106162'
 kind: function
 status: confirmed
 summary: AI attack state that on its first call dashes the enemy object onto its chosen future panel (FuturePanelX/Y),
-  releasing the panel reservation and setting up animation and collision. Later calls count StepTimer
-  down and then arm the hit element.
-interface: (r5 = battle object, r7 = AI attack vars) -> void; sets up movement/anim on first call, counts
-  oAIAttackVars_StepTimer down on later calls
-details: 'This is a per-frame step of an AI-controlled attack. On entry (AttackElement == 0) it stamps
-  element 4 into oAIAttackVars_AttackElement, plays battle animation 0x16, commits the object''s FuturePanelX/Y
-  into PanelX/Y, releases its reserved panel via object_removePanelReserve, recomputes pixel coordinates
-  and collision panels, zeroes Z, sets collision region 1, clears flag 0x40, and sets the OBJECT_FLAGS_CURRENTLY_MOVING_1
-  bit, with StepTimer = 4. On subsequent frames it just decrements StepTimer; when it reaches 0 it writes
-  0x18 into oAIAttackVars_HitElement, presumably activating the attack''s damage. The pattern matches
-  a lunge/dash-in melee attack state machine entry.
+  releasing the panel reservation and setting up animation and collision. Later calls count StepTimer down and then
+  arm the hit element.
+interface: (r5 = battle object, r7 = AI attack vars) -> void; sets up movement/anim on first call, counts oAIAttackVars_StepTimer
+  down on later calls
+details: 'This is a per-frame step of an AI-controlled attack. On entry (AttackElement == 0) it stamps element 4
+  into oAIAttackVars_AttackElement, plays battle animation 0x16, commits the object''s FuturePanelX/Y into PanelX/Y,
+  releases its reserved panel via object_removePanelReserve, recomputes pixel coordinates and collision panels,
+  zeroes Z, sets collision region 1, clears flag 0x40, and sets the OBJECT_FLAGS_CURRENTLY_MOVING_1 bit, with StepTimer
+  = 4. On subsequent frames it just decrements StepTimer; when it reaches 0 it writes 0x18 into oAIAttackVars_HitElement,
+  presumably activating the attack''s damage. The pattern matches a lunge/dash-in melee attack state machine entry.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack state that dashes the enemy object
-  onto its target panel, then arms the hit element after a short delay
+  The summary before the check on recorded calls (2026-12-25): AI attack state that dashes the enemy object onto
+  its target panel, then arms the hit element after a short delay
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne guards a one-time init branch (state machine);
-    strb 0x16,[r5,#oBattleObject_CurAnim] then FuturePanelX/Y copied into PanelX/Y and object_removePanelReserve/object_setCoordinatesFromPanels/object_updateCollisionPanels
-    called — moves object onto target panel; mov r0,#1; bl object_setCollisionRegion and setFlag1 with
-    bit OBJECT_FLAGS_CURRENTLY_MOVING_1 mark the object as dashing; tail: StepTimer-- ; on 0 writes 0x18
-    to oAIAttackVars_HitElement, timing when the attack becomes live; all callees are battle-object helpers
-    (object_*) with known battle-object summaries, confirming r5 is a battle object'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne guards a one-time init branch (state machine); strb
+    0x16,[r5,#oBattleObject_CurAnim] then FuturePanelX/Y copied into PanelX/Y and object_removePanelReserve/object_setCoordinatesFromPanels/object_updateCollisionPanels
+    called — moves object onto target panel; mov r0,#1; bl object_setCollisionRegion and setFlag1 with bit OBJECT_FLAGS_CURRENTLY_MOVING_1
+    mark the object as dashing; tail: StepTimer-- ; on 0 writes 0x18 to oAIAttackVars_HitElement, timing when the
+    attack becomes live; all callees are battle-object helpers (object_*) with known battle-object summaries, confirming
+    r5 is a battle object'
   refs:
   - bn6f/asm/asm31.s:166848
   - 0x0801A15C object_clearFlag
   - 0x0801BB46 object_removePanelReserve
   - 0x0801A07C object_setCollisionRegion
   reproduce: python3 tools/asmcat.py 0x08106162
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614; the run''s proposed name ai_attackStepLunge was contested;
-    tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3
-    agreed)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614; the run''s proposed name ai_attackStepLunge was contested; tools/investigate_land.py
+    dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3 agreed)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttackStepLunge
-  result: 5 predictions held on every call that met their condition (14 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_bx_dust 1 5; scn_hp_r11_falzar 1 2 5; scn_w4b_bxa_dustf3 1 2; scn_w4p_cs2 1 5; scn_w4p_cs4
-    1 2; scn_w4p_cs5 1 2 5
+  result: 5 predictions held on every call that met their condition (14 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_bx_dust 1 5; scn_hp_r11_falzar 1 2 5; scn_w4b_bxa_dustf3 1 2; scn_w4p_cs2 1 5; scn_w4p_cs4 1 2; scn_w4p_cs5
+    1 2 5
   predictions:
   - when: calls(object_setCoordinatesFromPanels) > 0
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY
     round: 2
   - when: changed(AIAttackVars(r7).HitElement)
     then: AIAttackVars(r7).StepTimer <= 1
@@ -83,10 +81,14 @@ changes:
   where: bn6f ffbdad58
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack state that dashes the enemy object onto its target panel, then arms the hit
-    element after a short delay'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack state that dashes the enemy object onto its target panel, then arms the hit element after a short
+    delay'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8106162

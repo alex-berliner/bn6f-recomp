@@ -2,8 +2,8 @@ name: t3_0x53_80CEB00
 address: '0x080CEB00'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for a battle object: initializes its sprite on entry, runs a middle
-  state, destroys it at the end, and updates its sprite every frame.'
+summary: 'Per-frame state dispatcher for a battle object: initializes its sprite on entry, runs a middle state,
+  destroys it at the end, and updates its sprite every frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,19 +11,19 @@ evidence:
     before returning. The handlers are sprite init, an unnamed middle state and the generic destroy.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per
-    frame. The caller description does not clearly match a state dispatch, so the link is weak.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame. The
+    caller description does not clearly match a state dispatch, so the link is weak.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x53_80CEB00' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x53_80CEB00
-  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 17 116 132; beastsp_r5 1 2 3 17 138 170
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -42,8 +42,8 @@ evidence:
     then: calls(object_updateSprite) == 1
     round: 2
 open_questions:
-- The middle state sub_80CEB66 has no description, so the main action of this object type is unknown.
-  The index is also unscaled, like the other tables.
+- The middle state sub_80CEB66 has no description, so the main action of this object type is unknown. The index
+  is also unscaled, like the other tables.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -55,3 +55,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

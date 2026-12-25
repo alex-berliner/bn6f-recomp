@@ -2,62 +2,60 @@ name: battle_update_8007A44
 address: '0x08007A44'
 kind: function
 status: confirmed
-summary: 'Runs one frame of battle logic: checks whether the battle is terminating, reads the battle mode,
-  updates battle objects and advances the sprite render frame counter.'
-details: 'The summary before the check on recorded calls (2026-12-25): Runs one frame of battle logic.
-  It handles the battle state checks, runs the handler for the current battle mode, then updates objects,
-  panels, chips and sprites, and renders them.
+summary: 'Runs one frame of battle logic: checks whether the battle is terminating, reads the battle mode, updates
+  battle objects and advances the sprite render frame counter.'
+details: 'The summary before the check on recorded calls (2026-12-25): Runs one frame of battle logic. It handles
+  the battle state checks, runs the handler for the current battle mode, then updates objects, panels, chips and
+  sprites, and renders them.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: runs the handling for the
-  current battle mode (only the call to GetBattleMode is tested); On some frames, depending on the battle''s
-  state; updates panels, player chips and sprites for rendering (only that these calls occur together
-  and at most once).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: runs the handling for the current battle
+  mode (only the call to GetBattleMode is tested); On some frames, depending on the battle''s state; updates panels,
+  player chips and sprites for rendering (only that these calls occur together and at most once).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_main_8007800 is described as the per-frame battle tick that dispatches to the active
-    state handler. This function is the body that runs on each of those ticks.
+  detail: battle_main_8007800 is described as the per-frame battle tick that dispatches to the active state handler.
+    This function is the body that runs on each of those ticks.
   refs:
   - cport/src/game/asm00_1_8005C04.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battle_update_8007A44' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_1.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It first reads a state byte through eStruct203F7D8_getUnk01. If the value is 4, it may set the
-    battle index to 0xc or 0x10, or call setTwoStructs_800A840 with phase 9. Otherwise it calls eStruct200BC30_dispatchStateHandler_801FEEE,
-    and if bit 3 of the result is clear, it checks eStruct2038160_getBattleTerminate01 and may end the
-    battle with a phase value.
+  detail: It first reads a state byte through eStruct203F7D8_getUnk01. If the value is 4, it may set the battle
+    index to 0xc or 0x10, or call setTwoStructs_800A840 with phase 9. Otherwise it calls eStruct200BC30_dispatchStateHandler_801FEEE,
+    and if bit 3 of the result is clear, it checks eStruct2038160_getBattleTerminate01 and may end the battle with
+    a phase value.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the battle continues, it indexes a jump table with GetBattleMode and calls the handler
-    for that mode. The symdb note says entry 6 is sub_800961C, the Virus Battle handler, which is marked
-    probable.
+  detail: When the battle continues, it indexes a jump table with GetBattleMode and calls the handler for that mode.
+    The symdb note says entry 6 is sub_800961C, the Virus Battle handler, which is marked probable.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the game is not paused and time is not stopped, it advances two counters in the battle state,
-    one wrapping at 0x14 and one at 0xb4. The function then runs a long list of per-frame updates (objects,
-    camera, panels, chips, damage chips, sprites, OAM) and returns.
+  detail: If the game is not paused and time is not stopped, it advances two counters in the battle state, one wrapping
+    at 0x14 and one at 0xb4. The function then runs a long list of per-frame updates (objects, camera, panels, chips,
+    damage chips, sprites, OAM) and returns.
   refs:
   - cport/src/game/asm00_1_8005C04.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_update_8007A44
-  result: 8 predictions held on every call that met their condition (23 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 4871 4952 5131; beastsp_r2b 56452 56678 56857; beastsp_r6 898; scn_n_r11_ai3 1 331
-    388 1064; scn_st_r11_gs 1 395 574; scn_vm_1 1136 1315; scn_vm_2 1; scn_vm_pc 1355; scn_w4b_bxa_dustf3
-    1 331 510; scn_w4b_r9_c122 1 595
+  result: 8 predictions held on every call that met their condition (23 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 4871 4952 5131; beastsp_r2b 56452 56678 56857; beastsp_r6 898; scn_n_r11_ai3 1 331 388 1064;
+    scn_st_r11_gs 1 395 574; scn_vm_1 1136 1315; scn_vm_2 1; scn_vm_pc 1355; scn_w4b_bxa_dustf3 1 331 510; scn_w4b_r9_c122
+    1 595
   predictions:
   - when: '1'
     then: calls(eStruct2038160_getBattleTerminate01) >= 1
@@ -86,8 +84,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm00_1_8005C04.c
 open_questions:
-- What the state index values (2, 4, 8, 9, 0xc, 0x10) mean in game terms, and what the two wrapping counters
-  track, are not shown in the context.
+- What the state index values (2, 4, 8, 9, 0xc, 0x10) mean in game terms, and what the two wrapping counters track,
+  are not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -96,8 +94,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Runs one frame of battle logic. It handles the battle state checks, runs the handler
-    for the current battle mode, then updates objects, panels, chips and sprites, and renders them.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Runs one frame of battle logic. It handles the battle state checks, runs the handler for the current battle
+    mode, then updates objects, panels, chips and sprites, and renders them.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

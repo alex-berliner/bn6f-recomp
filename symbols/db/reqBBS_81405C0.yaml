@@ -4,50 +4,49 @@ kind: function
 status: confirmed
 summary: Draws a text script by calling renderTextGfx once with a text archive (recorded in S200A220.TextArchivePtr),
   the fixed buffer byte_201CA00 and a VRAM target.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: that the text archive
-  is the Request BBS one; a few flags.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: that the text archive is the
+  Request BBS one; a few flags.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads reqBBS_eTextScript as the archive, index 0x12, buffer byte_201CA00, target 0x6003C00,
-    and constants 8, 1 and dword_86B7AE0, then calls renderTextGfx_8045F8C and returns.
+  detail: Loads reqBBS_eTextScript as the archive, index 0x12, buffer byte_201CA00, target 0x6003C00, and constants
+    8, 1 and dword_86B7AE0, then calls renderTextGfx_8045F8C and returns.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Called by OpenReqBBSMenu813F474, the Request BBS open routine, which also renders request names
-    and applies palettes, so this is the text draw step of the menu open.
+  detail: Called by OpenReqBBSMenu813F474, the Request BBS open routine, which also renders request names and applies
+    palettes, so this is the text draw step of the menu open.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_81405C0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check reqBBS_81405C0
-  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1
   predictions:
   - when: '1'
     then: calls(renderTextGfx_8045F8C) == 1
     round: 2
   - when: '1'
-    then: after(S200A220.TextArchivePtr) in [arg(renderTextGfx_8045F8C, 0), arg(renderTextGfx_8045F8C,
-      1), arg(renderTextGfx_8045F8C, 2), arg(renderTextGfx_8045F8C, 3)]
+    then: after(S200A220.TextArchivePtr) in [arg(renderTextGfx_8045F8C, 0), arg(renderTextGfx_8045F8C, 1), arg(renderTextGfx_8045F8C,
+      2), arg(renderTextGfx_8045F8C, 3)]
     round: 2
   - when: '1'
-    then: any_arg(renderTextGfx_8045F8C, 2, byte_201CA00) or any_arg(renderTextGfx_8045F8C, 1, byte_201CA00)
-      or any_arg(renderTextGfx_8045F8C, 3, byte_201CA00) or any_arg(renderTextGfx_8045F8C, 0, byte_201CA00)
+    then: any_arg(renderTextGfx_8045F8C, 2, byte_201CA00) or any_arg(renderTextGfx_8045F8C, 1, byte_201CA00) or
+      any_arg(renderTextGfx_8045F8C, 3, byte_201CA00) or any_arg(renderTextGfx_8045F8C, 0, byte_201CA00)
     round: 2
   - when: '1'
-    then: max(arg(renderTextGfx_8045F8C, 1), arg(renderTextGfx_8045F8C, 2), arg(renderTextGfx_8045F8C,
-      3)) >= 0x06000000
+    then: max(arg(renderTextGfx_8045F8C, 1), arg(renderTextGfx_8045F8C, 2), arg(renderTextGfx_8045F8C, 3)) >= 0x06000000
     round: 2
 readable_c: cport/src/game/reqBBS.c
 open_questions:
@@ -60,8 +59,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Draws the Request BBS text script by calling renderTextGfx with the BBS text archive,
-    a fixed buffer, a VRAM target and a few flags.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Draws the Request BBS text script by calling renderTextGfx with the BBS text archive, a fixed buffer, a
+    VRAM target and a few flags.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

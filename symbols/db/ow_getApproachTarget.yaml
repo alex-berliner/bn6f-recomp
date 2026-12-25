@@ -4,43 +4,40 @@ kind: function
 status: confirmed
 summary: Looks up a signed byte in the table at 0x2001130, indexed by r0, and returns it as a 16.16 fixed-point
   value without changing memory.
-interface: (r0 = index into byte_2001130 table) -> r0 = signed byte value << 16 (16.16); flags clobbered
-  by lsl
-details: 'Reads a signed byte at byte_2001130[index] via ldrsb, then lsl r0,#0x10 to convert it to a 16.16
-  fixed-point number, so table entries are small integers (likely -128..127 step/target values, e.g. pixels
-  or distance). ow_updateApproachObject uses this as the target its object''s +0x14 16.16 field counts
-  toward one unit per frame, and for object kind 8 sets EVENT_1640 when the high word hits 0x20. ow_initObjectSprite
-  also calls it, presumably to seed the initial +0x14 value. The table at 0x2001130 in IWRAM is likely
-  filled per-map with per-object approach distances. r1 is used as scratch for the table pointer.
+interface: (r0 = index into byte_2001130 table) -> r0 = signed byte value << 16 (16.16); flags clobbered by lsl
+details: 'Reads a signed byte at byte_2001130[index] via ldrsb, then lsl r0,#0x10 to convert it to a 16.16 fixed-point
+  number, so table entries are small integers (likely -128..127 step/target values, e.g. pixels or distance). ow_updateApproachObject
+  uses this as the target its object''s +0x14 16.16 field counts toward one unit per frame, and for object kind
+  8 sets EVENT_1640 when the high word hits 0x20. ow_initObjectSprite also calls it, presumably to seed the initial
+  +0x14 value. The table at 0x2001130 in IWRAM is likely filled per-map with per-object approach distances. r1 is
+  used as scratch for the table pointer.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: an overworld object''s approach
-  target.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: an overworld object''s approach target.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r1, off_80AA054 / ldrsb r0,[r1,r0]: signed-byte table lookup indexed by r0; lsl r0,#0x10:
-    scales the byte to 16.16 fixed point; ow_updateApproachObject steps +0x14 by 1 toward the value returned
-    here, so the return is a target; ow_initObjectSprite also calls it, consistent with initializing the
-    same +0x14 field; target table byte_2001130 lives in IWRAM, so it is map/state-dependent data set
-    elsewhere'
+  detail: 'ldr r1, off_80AA054 / ldrsb r0,[r1,r0]: signed-byte table lookup indexed by r0; lsl r0,#0x10: scales
+    the byte to 16.16 fixed point; ow_updateApproachObject steps +0x14 by 1 toward the value returned here, so the
+    return is a target; ow_initObjectSprite also calls it, consistent with initializing the same +0x14 field; target
+    table byte_2001130 lives in IWRAM, so it is map/state-dependent data set elsewhere'
   refs:
   - bn6f/asm/asm29.s:10125
   - 0x080A9F78 ow_initObjectSprite
   - 0x080A9FB8 ow_updateApproachObject
   reproduce: python3 tools/asmcat.py 0x080AA04C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_getApproachTarget
-  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -53,8 +50,8 @@ coverage:
 - maps
 open_questions:
 - what fills byte_2001130 and what the index (r0) is — object id, kind, or a map-local slot
-- exact semantics of the +0x14 field (distance in pixels? frame counter target?) and why the high word
-  0x20 (32) triggers EVENT_1640 for kind-8 objects
+- exact semantics of the +0x14 field (distance in pixels? frame counter target?) and why the high word 0x20 (32)
+  triggers EVENT_1640 for kind-8 objects
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -67,10 +64,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Looks up an overworld object''s approach target from a byte table and returns it as a
-    16.16 fixed-point value.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Looks up an overworld object''s approach target from a byte table and returns it as a 16.16 fixed-point
+    value.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80AA04C

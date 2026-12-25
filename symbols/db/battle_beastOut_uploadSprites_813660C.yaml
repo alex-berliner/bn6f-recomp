@@ -2,54 +2,52 @@ name: battle_beastOut_uploadSprites_813660C
 address: '0x0813660C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_beastOut_uploadSprites_813660C. Copies sprite data into a working buffer,
-  then writes the Beast Out OAM attributes.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: picking the first
-  or second half by a select flag.
+summary: 'Proposed name: battle_beastOut_uploadSprites_813660C. Copies sprite data into a working buffer, then writes
+  the Beast Out OAM attributes.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: picking the first or second
+  half by a select flag.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm36.c
   reproduce: git log -1 --format=%h -S'Next sub_813660C(' -- cport/src/game
   result: afdc958c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It copies 0x100 words from unk_201CF80 to unk_30019E0 with CopyWords, using either the start
-    of the source or the offset 0x100 bytes in, based on the select argument.
+  detail: It copies 0x100 words from unk_201CF80 to unk_30019E0 with CopyWords, using either the start of the source
+    or the offset 0x100 bytes in, based on the select argument.
   refs:
   - cport/src/game/asm36.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It then calls sprite_writeBeastOutOamAttr0 with 1 or 0 to match the chosen half, and that callee
-    fills the Beast Out transformation sprite slots in OAM.
+  detail: It then calls sprite_writeBeastOutOamAttr0 with 1 or 0 to match the chosen half, and that callee fills
+    the Beast Out transformation sprite slots in OAM.
   refs:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers include battle_initNaviCustomizerScene_81356F4 and several navicust board and exit
-    handlers, which suggests it refreshes the Beast Out sprite when the Navi Customizer screen changes
-    state.
+  detail: Its callers include battle_initNaviCustomizerScene_81356F4 and several navicust board and exit handlers,
+    which suggests it refreshes the Beast Out sprite when the Navi Customizer screen changes state.
   refs:
   - cport/src/game/asm36.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813660C|battle_beastOut_uploadSprites_813660C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813660C|battle_beastOut_uploadSprites_813660C' bn6f
+    | grep -v '// symdb:'
   result: '15 lines in 1 files: bn6f/asm/asm36.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_beastOut_uploadSprites_813660C
-  result: 5 predictions held on every call that met their condition (12 different calls from 6 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r1 1 2; beastsp_r11 1 2; beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2; beastsp_r8
-    1 2
+  result: 5 predictions held on every call that met their condition (12 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r11 1 2; beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2; beastsp_r8 1 2
   predictions:
   - when: '1'
     then: calls(CopyWords) >= 1
@@ -68,8 +66,7 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm36.c
 open_questions:
-- The meaning of the select flag, and which game state picks each half of the sprite data, is not shown
-  in the context.
+- The meaning of the select flag, and which game state picks each half of the sprite data, is not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -82,11 +79,14 @@ changes:
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_beastOut_uploadSprites_813660C. Copies the Beast Out sprite data
-    into the working buffer, picking the first or second half by a select flag, then writes the Beast
-    Out OAM attributes.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_beastOut_uploadSprites_813660C. Copies the Beast Out sprite data into the working
+    buffer, picking the first or second half by a select flag, then writes the Beast Out OAM attributes.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_813660C

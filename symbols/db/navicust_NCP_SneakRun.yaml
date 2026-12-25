@@ -2,27 +2,27 @@ name: navicust_NCP_SneakRun
 address: '0x0813C938'
 kind: function
 status: confirmed
-summary: When this NaviCust program is active, it sets one NaviStats byte (offset 0x1e) of the selected
-  navi to 1.
+summary: When this NaviCust program is active, it sets one NaviStats byte (offset 0x1e) of the selected navi to
+  1.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads r0=0, r1=0x1e and r2=1, then calls SetCurPETNaviStatsByte. The body is the
-    same pattern as the other NCP handlers, with a different offset.
+  detail: The function loads r0=0, r1=0x1e and r2=1, then calls SetCurPETNaviStatsByte. The body is the same pattern
+    as the other NCP handlers, with a different offset.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 dispatches to this handler through navicust_jt_NCPs for each active
-    NaviCust program, which places it in the NaviCust effect path.
+  detail: applyNavicustPrograms_813C684 dispatches to this handler through navicust_jt_NCPs for each active NaviCust
+    program, which places it in the NaviCust effect path.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_SneakRun' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_NCP_SneakRun
-  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_nc_2 1 2
   predictions:
   - when: '1'
@@ -32,8 +32,8 @@ evidence:
     then: stores() <= 1
     round: 1
 open_questions:
-- The stat at offset 0x1e and the gameplay effect it gives are not shown in the context. The name SneakRun
-  is consistent with a stat change but is not confirmed by the code.
+- The stat at offset 0x1e and the gameplay effect it gives are not shown in the context. The name SneakRun is consistent
+  with a stat change but is not confirmed by the code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -45,3 +45,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

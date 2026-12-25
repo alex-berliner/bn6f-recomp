@@ -2,27 +2,27 @@ name: MapScriptCutsceneCmd_jump_if_battle_result_not_equal
 address: '0x0803795C'
 kind: function
 status: confirmed
-summary: Cutscene script command that reads an expected battle result byte and compares it with the current
-  battle result. If they differ, the script jumps to the target word that follows. If they match, the
-  script skips the target word and continues.
+summary: Cutscene script command that reads an expected battle result byte and compares it with the current battle
+  result. If they differ, the script jumps to the target word that follows. If they match, the script skips the
+  target word and continues.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads one byte with ReadMapScriptByte, calls eStruct200A008_getBattleResult, and
-    compares r0 with the expected byte. On equality it adds 6 to the cursor. On inequality it reads a
-    word with ReadMapScriptWord, moves that value into r7, and returns.
+  detail: The function reads one byte with ReadMapScriptByte, calls eStruct200A008_getBattleResult, and compares
+    r0 with the expected byte. On equality it adds 6 to the cursor. On inequality it reads a word with ReadMapScriptWord,
+    moves that value into r7, and returns.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The source comment gives the byte1 values as 0=won, 1=lost, 2=tie, 3=escaped. These values come
-    from the comment, not from code shown in the context.
+  detail: The source comment gives the byte1 values as 0=won, 1=lost, 2=tie, 3=escaped. These values come from the
+    comment, not from code shown in the context.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The listed referrer is ReadCutsceneCameraScriptWord, which reads cutscene script words. This
-    fits a cutscene opcode that branches on the outcome of the last battle.
+  detail: The listed referrer is ReadCutsceneCameraScriptWord, which reads cutscene script words. This fits a cutscene
+    opcode that branches on the outcome of the last battle.
   refs:
   - cport/src/game/map_script_cutscene.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_jump_if_battle_result_not_equal'
@@ -30,15 +30,14 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check MapScriptCutsceneCmd_jump_if_battle_result_not_equal
-  result: 5 predictions held on every call that met their condition (8 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1 7; beastsp_r6 1 2; scn_w4b_r9_c122 1; scn_w5b_r9_yoyo
-    1
+  result: 5 predictions held on every call that met their condition (8 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1 7; beastsp_r6 1 2; scn_w4b_r9_c122 1; scn_w5b_r9_yoyo 1
   predictions:
   - when: '1'
     then: calls(ReadMapScriptByte) == 1 and result(ReadMapScriptByte, 4) == u8(r7 + 1)
@@ -57,8 +56,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- The context does not show whether eStruct200A008_getBattleResult reflects the battle that just ended,
-  and the exact byte layout of the 6-byte skip is taken from the code, not from a format spec.
+- The context does not show whether eStruct200A008_getBattleResult reflects the battle that just ended, and the
+  exact byte layout of the 6-byte skip is taken from the code, not from a format spec.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -70,3 +69,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

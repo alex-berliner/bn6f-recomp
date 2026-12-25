@@ -2,9 +2,9 @@ name: battleObject_clearRelatedAndTickHover_8113108
 address: '0x08113108'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_clearRelatedAndTickHover_8113108. Per-frame tick for a hovering
-  battle object: it calls battleObject_clearRelatedObject1Ptr_8113114 on the object and then runs battle_hoverBobObjectUpdate
-  on it.'
+summary: 'Proposed name: battleObject_clearRelatedAndTickHover_8113108. Per-frame tick for a hovering battle object:
+  it calls battleObject_clearRelatedObject1Ptr_8113114 on the object and then runs battle_hoverBobObjectUpdate on
+  it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,8 +12,8 @@ evidence:
     in that order, with no other logic.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_8113038 is described as advancing an attack state one frame, so this wrapper is a per-frame
-    step that combines a pointer reset with the hover bob update.
+  detail: ai_8113038 is described as advancing an attack state one frame, so this wrapper is a per-frame step that
+    combines a pointer reset with the hover bob update.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113108|battleObject_clearRelatedAndTickHover_8113108'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
@@ -27,25 +27,25 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battleObject_clearRelatedObject1Ptr_8113114 is confirmed to clear RelatedObject1Ptr to 0, which
-    matches the clear step in the name.
+  detail: battleObject_clearRelatedObject1Ptr_8113114 is confirmed to clear RelatedObject1Ptr to 0, which matches
+    the clear step in the name.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_hoverBobObjectUpdate is only probable, but its description (AI dispatch, collision reset,
-    nulling RelatedObject1Ptr, sound) fits the hover tick part of the name. The caller ai_8113038 is confirmed
-    as an attack-state updater that calls this function.
+  detail: battle_hoverBobObjectUpdate is only probable, but its description (AI dispatch, collision reset, nulling
+    RelatedObject1Ptr, sound) fits the hover tick part of the name. The caller ai_8113038 is confirmed as an attack-state
+    updater that calls this function.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_clearRelatedAndTickHover_8113108
-  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_st2_r11_gn 1 2
   predictions:
   - when: '1'
@@ -81,5 +81,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8113108

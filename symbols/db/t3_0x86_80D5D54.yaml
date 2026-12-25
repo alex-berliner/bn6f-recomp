@@ -2,45 +2,43 @@ name: t3_0x86_80D5D54
 address: '0x080D5D54'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for a battle object (its table includes a lobbed bomb step): runs
-  the handler for its current state, then ticks its sprite in paused mode.'
+summary: 'Per-frame state dispatcher for a battle object (its table includes a lobbed bomb step): runs the handler
+  for its current state, then ticks its sprite in paused mode.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Indexes a three-entry word table by the object's CurState byte and calls the chosen handler.
-    The table holds e_initSpawnSprite, battle_lobbedBombStep and sub_80D5EA8. It finishes with object_updateSpritePaused
-    rather than object_updateSprite.
+  detail: Indexes a three-entry word table by the object's CurState byte and calls the chosen handler. The table
+    holds e_initSpawnSprite, battle_lobbedBombStep and sub_80D5EA8. It finishes with object_updateSpritePaused rather
+    than object_updateSprite.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller scene_perFrame_paletteGroupRecordInit_8003E98 is a per-frame routine. The callees
-    show a spawn state, a bomb-specific step and an unnamed state, which fits a lobbed-bomb style battle
-    object.
+  detail: The caller scene_perFrame_paletteGroupRecordInit_8003E98 is a per-frame routine. The callees show a spawn
+    state, a bomb-specific step and an unnamed state, which fits a lobbed-bomb style battle object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x86_80D5D54' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x86_80D5D54
-  result: 3 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai5 1 2 3 603 604 709
   predictions:
   - when: BattleObject(r5).CurState == 4
     then: calls(battle_lobbedBombUpdate) == 1 and calls(e_initSpawnSprite) == 0
     round: 2
   - when: BattleObject(r5).CurState == 8
-    then: calls(battleObject_destroyWithGenericTeardown_80D5EA8) == 1 and calls(e_initSpawnSprite) ==
-      0
+    then: calls(battleObject_destroyWithGenericTeardown_80D5EA8) == 1 and calls(e_initSpawnSprite) == 0
     round: 2
   - when: '1'
     then: calls(object_updateSpritePaused) == 1
     round: 2
 open_questions:
-- The object type is inferred from battle_lobbedBombStep in the table. sub_80D5EA8 is unknown, and the
-  state values (0, 4, 8) are not confirmed.
+- The object type is inferred from battle_lobbedBombStep in the table. sub_80D5EA8 is unknown, and the state values
+  (0, 4, 8) are not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -52,3 +50,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

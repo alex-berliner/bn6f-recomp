@@ -4,29 +4,28 @@ kind: function
 status: confirmed
 summary: Loads battle settings via getBattleSettingsFromList1 (passing its r0) and copyBattleSettingsTo_200AF60,
   starts a screen fade and plays a sound effect to begin the battle.
-interface: (r0 = battleSettings list index, r1 = background/stage id) -> r0 = PlaySoundEffect result;
-  r5[0x12]/r5[0x13] index the flag-mask table
-details: 'Loads the BattleSettings for r0 via getBattleSettingsFromList1 and copies it to 0x200AF60. Computes
-  (r5[0x12]<<1)+r5[0x13] as a word index into the table at 0x812B7AC (masks like 0x200, 0x204, 0x200200)
-  and, if the mask is nonzero, calls battleSettings_setFlags_unkSettings with it, then battleSettings_setBackground
-  with the r1 background id. It then calls SetScreenFade(0x2C, 0x10), turns music state off via musicGameState_8000784,
-  and plays SOUND_BATTLE_START. This is the battle-start transition that stages terrain/flags and the
-  backdrop before fade-in.
+interface: (r0 = battleSettings list index, r1 = background/stage id) -> r0 = PlaySoundEffect result; r5[0x12]/r5[0x13]
+  index the flag-mask table
+details: 'Loads the BattleSettings for r0 via getBattleSettingsFromList1 and copies it to 0x200AF60. Computes (r5[0x12]<<1)+r5[0x13]
+  as a word index into the table at 0x812B7AC (masks like 0x200, 0x204, 0x200200) and, if the mask is nonzero, calls
+  battleSettings_setFlags_unkSettings with it, then battleSettings_setBackground with the r1 background id. It then
+  calls SetScreenFade(0x2C, 0x10), turns music state off via musicGameState_8000784, and plays SOUND_BATTLE_START.
+  This is the battle-start transition that stages terrain/flags and the backdrop before fade-in.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: conditionally applies stage
-  flag-mask from table 0x812B7AC and background; turns off music; the sound played is SOUND_BATTLE_START.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: conditionally applies stage flag-mask
+  from table 0x812B7AC and background; turns off music; the sound played is SOUND_BATTLE_START.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl getBattleSettingsFromList1 + bl copyBattleSettingsTo_200AF60: settings entry r0 is loaded
-    into the working battle settings; ldrb r0,[r5,#0x12]; ldrb r1,[r5,#0x13]; ldr r0,[off_812B7A8+r0*4]:
-    stage-dependent flag mask from table at 0x812B7AC; bl battleSettings_setFlags_unkSettings / battleSettings_setBackground(r1
-    from stack): applies stage flags and background; bl SetScreenFade(0x2C,0x10) + bl musicGameState_8000784
-    + PlaySoundEffect(SOUND_BATTLE_START): screen fade and battle-start audio; sole caller sub_812B608
-    is itself unknown, so selection source (r5 fields) is unconfirmed'
+  detail: 'bl getBattleSettingsFromList1 + bl copyBattleSettingsTo_200AF60: settings entry r0 is loaded into the
+    working battle settings; ldrb r0,[r5,#0x12]; ldrb r1,[r5,#0x13]; ldr r0,[off_812B7A8+r0*4]: stage-dependent
+    flag mask from table at 0x812B7AC; bl battleSettings_setFlags_unkSettings / battleSettings_setBackground(r1
+    from stack): applies stage flags and background; bl SetScreenFade(0x2C,0x10) + bl musicGameState_8000784 + PlaySoundEffect(SOUND_BATTLE_START):
+    screen fade and battle-start audio; sole caller sub_812B608 is itself unknown, so selection source (r5 fields)
+    is unconfirmed'
   refs:
   - bn6f/asm/asm33.s:17458
   - 0x0812B608 sub_812B608
@@ -34,37 +33,35 @@ evidence:
   - 0x08000784 musicGameState_8000784
   - 0x08006270 SetScreenFade
   reproduce: python3 tools/asmcat.py 0x0812B768
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary is accurate but the proposed name ''battle_startApplyStageSettings'' is misleading:
-    this function applies stage flag masks and background only conditionally (when the mask is nonzero),
-    and the order is reverse — background is set second. The unconditional tail (SetScreenFade, music
-    off, PlaySoundEffect SOUND_BATTLE_START) is the actual ''start battle'' transition. A name like ''battle_startBattle''
-    better captures the function''s primary purpose.; run wf investigate investigate-20261018-223614;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    is accurate but the proposed name ''battle_startApplyStageSettings'' is misleading: this function applies stage
+    flag masks and background only conditionally (when the mask is nonzero), and the order is reverse — background
+    is set second. The unconditional tail (SetScreenFade, music off, PlaySoundEffect SOUND_BATTLE_START) is the
+    actual ''start battle'' transition. A name like ''battle_startBattle'' better captures the function''s primary
+    purpose.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
+    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm)
-    submenu states 0x10-0x48 (CommMenuJumpTable81291FC[0x18]), which follow a made connection: the run
-    code writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton
-    loc_8129FCE (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4
-    for the cable, eStruct200BC30 mode 0, needs the SIO multi-player library''s connected status, the
-    RFU library for the wireless adapter); every other 0x10-0x48 store is in a function of these states.
-    Runtime: beastsp_r11 at game frame 60928, PET > Comm > LINK CBL > NetBattle > save, the connect screen
-    sits in state 0xC for 3,000 frames twice and B returns to 8, never 0x10 (mgba_run --watch-writes 0x2009a31
-    1; docs/reviews/never-run-roots.md, Remaining groups) (python3 tools/never_run_roots.py --never build/repro/never.tsv
-    --why battle_startBattle). A single player of the Falzar version cannot run it, so it is left out
-    of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm) submenu states
+    0x10-0x48 (CommMenuJumpTable81291FC[0x18]), which follow a made connection: the run code writes the state byte
+    sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton loc_8129FCE (asm33.s), 0x10
+    when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4 for the cable, eStruct200BC30 mode
+    0, needs the SIO multi-player library''s connected status, the RFU library for the wireless adapter); every
+    other 0x10-0x48 store is in a function of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm
+    > LINK CBL > NetBattle > save, the connect screen sits in state 0xC for 3,000 frames twice and B returns to
+    8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
+    tools/never_run_roots.py --never build/repro/never.tsv --why battle_startBattle). A single player of the Falzar
+    version cannot run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why battle_startBattle
   result: the referrers listed are the gates named in the detail
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_startBattle
-  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_battle.a 0 1
   predictions:
   - when: '1'
@@ -83,14 +80,14 @@ evidence:
     then: out(r0) == result(PlaySoundEffect,0)
     round: 1
 open_questions:
-- What r5 is and what r5[0x12]/r5[0x13] encode (stage selection state?) — the unknown caller sub_812B608
-  would show it
+- What r5 is and what r5[0x12]/r5[0x13] encode (stage selection state?) — the unknown caller sub_812B608 would show
+  it
 - Exact meaning of each flag mask in the 0x812B7AC table and how many entries it has
-- 'The summary is accurate but the proposed name ''battle_startApplyStageSettings'' is misleading: this
-  function applies stage flag masks and background only conditionally (when the mask is nonzero), and
-  the order is reverse — background is set second. The unconditional tail (SetScreenFade, music off, PlaySoundEffect
-  SOUND_BATTLE_START) is the actual ''start battle'' transition. A name like ''battle_startBattle'' better
-  captures the function''s primary purpose.'
+- 'The summary is accurate but the proposed name ''battle_startApplyStageSettings'' is misleading: this function
+  applies stage flag masks and background only conditionally (when the mask is nonzero), and the order is reverse
+  — background is set second. The unconditional tail (SetScreenFade, music off, PlaySoundEffect SOUND_BATTLE_START)
+  is the actual ''start battle'' transition. A name like ''battle_startBattle'' better captures the function''s
+  primary purpose.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -103,11 +100,15 @@ changes:
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Loads battle settings via getBattleSettingsFromList1/copyBattleSettingsTo_200AF60, conditionally
-    applies stage flag-mask from table 0x812B7AC and background, then fades screen, turns off music, and
-    plays SOUND_BATTLE_START to begin the battle.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Loads battle settings via getBattleSettingsFromList1/copyBattleSettingsTo_200AF60, conditionally applies
+    stage flag-mask from table 0x812B7AC and background, then fades screen, turns off music, and plays SOUND_BATTLE_START
+    to begin the battle.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_812B768

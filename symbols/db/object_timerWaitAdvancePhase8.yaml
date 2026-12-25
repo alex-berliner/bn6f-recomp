@@ -2,16 +2,15 @@ name: object_timerWaitAdvancePhase8
 address: '0x080CDB2C'
 kind: function
 status: confirmed
-summary: Battle-object phase step that counts down a frame timer and, on expiry, plays sound 0xC1, reloads
-  the timer with 60, and moves the object to phase 8.
-interface: (r5 = battle object ptr, r0 unused) -> r0 = 8 after trigger, else timer-decrement result; sets
-  oBattleObject_CurPhase
-details: 'Standard battle-object state handler: decrements the halfword at oBattleObject_Timer and returns
-  until it reaches zero. On expiry it calls sprite_setUnk0x2c with 0x2C000000 (packed sprite-field write,
-  probably animation/display bits in the high byte 0x2C), reloads oBattleObject_Timer with 0x3C (60 frames)
-  for the next cycle, plays sound effect 0xC1 via PlaySoundEffect, and stores phase 8 into oBattleObject_CurPhase
-  so the next tick runs a different handler. The 60-frame reload implies the action repeats every second
-  while the object stays in phase 7 (this handler''s phase).
+summary: Battle-object phase step that counts down a frame timer and, on expiry, plays sound 0xC1, reloads the timer
+  with 60, and moves the object to phase 8.
+interface: (r5 = battle object ptr, r0 unused) -> r0 = 8 after trigger, else timer-decrement result; sets oBattleObject_CurPhase
+details: 'Standard battle-object state handler: decrements the halfword at oBattleObject_Timer and returns until
+  it reaches zero. On expiry it calls sprite_setUnk0x2c with 0x2C000000 (packed sprite-field write, probably animation/display
+  bits in the high byte 0x2C), reloads oBattleObject_Timer with 0x3C (60 frames) for the next cycle, plays sound
+  effect 0xC1 via PlaySoundEffect, and stores phase 8 into oBattleObject_CurPhase so the next tick runs a different
+  handler. The 60-frame reload implies the action repeats every second while the object stays in phase 7 (this handler''s
+  phase).
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: sets a sprite field.
@@ -20,25 +19,24 @@ details: 'Standard battle-object state handler: decrements the halfword at oBatt
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrh/sub/strh on oBattleObject_Timer with bne exit: per-frame countdown gate; bl sprite_setUnk0x2c
-    with dword_80CDB4C = 0x2C000000 on trigger; mov r0,#0x3C; strh -> timer reset to 60 frames; mov r0,#0xC1;
-    bl PlaySoundEffect — audible cue when timer lapses; mov r0,#8; strb into oBattleObject_CurPhase —
-    transitions to phase 8'
+  detail: 'ldrh/sub/strh on oBattleObject_Timer with bne exit: per-frame countdown gate; bl sprite_setUnk0x2c with
+    dword_80CDB4C = 0x2C000000 on trigger; mov r0,#0x3C; strh -> timer reset to 60 frames; mov r0,#0xC1; bl PlaySoundEffect
+    — audible cue when timer lapses; mov r0,#8; strb into oBattleObject_CurPhase — transitions to phase 8'
   refs:
   - bn6f/asm/asm31.s:47359
   - 0x080005CC PlaySoundEffect
   - 0x08002FA6 sprite_setUnk0x2c
   reproduce: python3 tools/asmcat.py 0x080CDB2C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_timerWaitAdvancePhase8
-  result: 6 predictions held on every call that met their condition (3 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (3 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_pa_r9_2 1 2 113
   predictions:
   - when: BattleObject(r5).Timer > 1
@@ -74,10 +72,14 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object phase step that counts down a frame timer and, on expiry, sets a sprite
-    field, plays sound 0xC1, reloads the timer with 60, and moves the object to phase 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object phase step that counts down a frame timer and, on expiry, sets a sprite field, plays sound
+    0xC1, reloads the timer with 60, and moves the object to phase 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CDB2C

@@ -3,33 +3,33 @@ address: '0x08010460'
 kind: function
 status: confirmed
 summary: Returns the squared distance from a point (r0,r1) to a point stored in a struct passed in r3.
-interface: (r0 = x, r1 = y, r3 = pointer to struct {x, y} at +0/+4) -> r0 = (ref.x - x)^2 + (ref.y - y)^2;
-  flags from final add
-details: Loads a reference x from [r3] and reference y from [r3+4], subtracts the given coordinates, squares
-  each difference with mul, and sums them into r0. It never multiplies the whole sum out to a true distance,
-  so callers presumably compare it against a squared threshold. The struct is only ever read, and r3 (not
-  a stack-passed or normal register arg) carries it, suggesting an ABI quirk or a 'this'-like fourth argument.
-  Coordinates could be screen pixels or field/tile positions; nothing here disambiguates.
+interface: (r0 = x, r1 = y, r3 = pointer to struct {x, y} at +0/+4) -> r0 = (ref.x - x)^2 + (ref.y - y)^2; flags
+  from final add
+details: Loads a reference x from [r3] and reference y from [r3+4], subtracts the given coordinates, squares each
+  difference with mul, and sums them into r0. It never multiplies the whole sum out to a true distance, so callers
+  presumably compare it against a squared threshold. The struct is only ever read, and r3 (not a stack-passed or
+  normal register arg) carries it, suggesting an ABI quirk or a 'this'-like fourth argument. Coordinates could be
+  screen pixels or field/tile positions; nothing here disambiguates.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldr r2,[r3] / sub r0,r2,r0 / mul r0,r2 computes (ref.x - x)^2 (asm lines 1-3); ldr r2,[r3,#4]
-    / sub r1,r2,r1 / mul r1,r2 computes (ref.y - y)^2 (asm lines 5-7); add r0,r0,r1 returns the sum of
-    squares in r0 (asm line 8); no callee calls and no known caller; recorded on many routes (battles,
-    menus, story) so it is a generic utility
+  detail: ldr r2,[r3] / sub r0,r2,r0 / mul r0,r2 computes (ref.x - x)^2 (asm lines 1-3); ldr r2,[r3,#4] / sub r1,r2,r1
+    / mul r1,r2 computes (ref.y - y)^2 (asm lines 5-7); add r0,r0,r1 returns the sum of squares in r0 (asm line
+    8); no callee calls and no known caller; recorded on many routes (battles, menus, story) so it is a generic
+    utility
   refs:
   - bn6f/asm/asm00_2.s:3520
   reproduce: python3 tools/asmcat.py 0x08010460
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check get_sqDistToPoint
-  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_st2_r11_gn 1; scn_vm_1 1; story8 1
   predictions:
   - when: '1'
@@ -52,8 +52,8 @@ coverage:
 - story8
 - story9
 open_questions:
-- No caller is known, so the meaning of the reference point struct and the coordinate space (screen vs.
-  field) is unknown
+- No caller is known, so the meaning of the reference point struct and the coordinate space (screen vs. field) is
+  unknown
 - Which callers use it to threshold distances vs. sort by proximity
 sources:
 - wf investigate investigate-20261018-212108
@@ -70,5 +70,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8010460

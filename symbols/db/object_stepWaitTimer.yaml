@@ -2,45 +2,42 @@ name: object_stepWaitTimer
 address: '0x080CABD0'
 kind: function
 status: confirmed
-summary: Battle-object behavior step that waits for a number of frames counted down in Timer, then ends
-  the object's action.
+summary: Battle-object behavior step that waits for a number of frames counted down in Timer, then ends the object's
+  action.
 interface: (r5 = battle object ptr) -> r0 = 0/4 clobbered; sets oBattleObject_CurPhase, Timer, then CurAction=4
   and CurPhase=0 when the timer expires
-details: 'On first entry (CurPhase==0) the step writes phase 4, reads oBattleObject_Param1 as an index
-  into the byte table at dword_80CABFC (entries 0x50,0x3C,0x30,0x30 — 80,60,48,48 frames) and stores the
-  selected value into oBattleObject_Timer. On subsequent frames it decrements the 16-bit Timer with sub/bge,
-  so it also fires when the timer is negative (e.g. preinitialized to 0xFFFF means ''expire immediately'').
-  When the count runs out it writes CurAction=4 (action finished) and zeroes CurPhaseAndPhaseInitialized
-  so the next action starts from phase 0. It uses r5 as the object pointer with no argument in r0, matching
-  the project''s object-step calling convention.
+details: 'On first entry (CurPhase==0) the step writes phase 4, reads oBattleObject_Param1 as an index into the
+  byte table at dword_80CABFC (entries 0x50,0x3C,0x30,0x30 — 80,60,48,48 frames) and stores the selected value into
+  oBattleObject_Timer. On subsequent frames it decrements the 16-bit Timer with sub/bge, so it also fires when the
+  timer is negative (e.g. preinitialized to 0xFFFF means ''expire immediately''). When the count runs out it writes
+  CurAction=4 (action finished) and zeroes CurPhaseAndPhaseInitialized so the next action starts from phase 0. It
+  uses r5 as the object pointer with no argument in r0, matching the project''s object-step calling convention.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Param1-selected number of
-  frames.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Param1-selected number of frames.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; tst/bne splits first tick vs. countdown (sub_80CABD0);
-    ldrb r0,[r5,#oBattleObject_Param1]; ldrb r0,[r1,r0] indexes dword_80CABFC into oBattleObject_Timer;
-    dword_80CABFC holds 0x50,0x3C,0x30,0x30 — a small set of frame delays; ldrh/sub/strh on Timer with
-    bge falls through only when negative, then mov #4 strb [r5,#oBattleObject_CurAction] and phase cleared
-    to 0'
+  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase]; tst/bne splits first tick vs. countdown (sub_80CABD0); ldrb r0,[r5,#oBattleObject_Param1];
+    ldrb r0,[r1,r0] indexes dword_80CABFC into oBattleObject_Timer; dword_80CABFC holds 0x50,0x3C,0x30,0x30 — a
+    small set of frame delays; ldrh/sub/strh on Timer with bge falls through only when negative, then mov #4 strb
+    [r5,#oBattleObject_CurAction] and phase cleared to 0'
   refs:
   - bn6f/asm/asm31.s:40825
   reproduce: python3 tools/asmcat.py 0x080CABD0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_stepWaitTimer
-  result: 6 predictions held on every call that met their condition (13 different calls from 4 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (13 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: battle 1 2 62; beastsp_r1 1 2 3 82 83; beastsp_r2a 2 62; beastsp_r2b 1 3 63
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
@@ -69,8 +66,8 @@ coverage:
 - beastsp
 - chips
 open_questions:
-- exact battle-object semantics of CurAction=4 (assumed 'action complete') and which behaviors select
-  Param1 0..3; no callers captured to confirm
+- exact battle-object semantics of CurAction=4 (assumed 'action complete') and which behaviors select Param1 0..3;
+  no callers captured to confirm
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -83,10 +80,13 @@ changes:
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object behavior step that waits a Param1-selected number of frames, then ends
-    the object''s action.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object behavior step that waits a Param1-selected number of frames, then ends the object''s action.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CABD0

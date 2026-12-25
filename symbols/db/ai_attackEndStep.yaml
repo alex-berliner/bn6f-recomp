@@ -2,46 +2,44 @@ name: ai_attackEndStep
 address: '0x080F7B9C'
 kind: function
 status: confirmed
-summary: 'AI attack-script tail step: counts down a step timer and, when it expires, restores the object
-  to its idle/finished-attack state (object flags and idle animation) and advances the attack step held
-  in HitElement.'
+summary: 'AI attack-script tail step: counts down a step timer and, when it expires, restores the object to its
+  idle/finished-attack state (object flags and idle animation) and advances the attack step held in HitElement.'
 interface: (r5 = battle object, r7 = AI attack vars) -> r0 = undefined; no meaningful return
-details: 'Decrement-and-wait pattern: each call decrements oAIAttackVars_StepTimer and returns early while
-  it is still positive. When it reaches zero it resets oBattleObject_CurAnim to 0 (idle animation), clears
-  flag bit 0x40 via object_clearFlag, sets the OBJECT_FLAGS_CURRENTLY_MOVING_1 bit via object_setFlag1,
-  and stores 0xC into oAIAttackVars_HitElement, terminating the attack''s hit-state window. It is a per-frame
-  step invoked from AI attack data with r7 pointing at the AIAttackVars struct.
+details: 'Decrement-and-wait pattern: each call decrements oAIAttackVars_StepTimer and returns early while it is
+  still positive. When it reaches zero it resets oBattleObject_CurAnim to 0 (idle animation), clears flag bit 0x40
+  via object_clearFlag, sets the OBJECT_FLAGS_CURRENTLY_MOVING_1 bit via object_setFlag1, and stores 0xC into oAIAttackVars_HitElement,
+  terminating the attack''s hit-state window. It is a per-frame step invoked from AI attack data with r7 pointing
+  at the AIAttackVars struct.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack-script tail step: counts down
-  a step timer and, when it expires, restores the object to idle/finished-attack state
+  The summary before the check on recorded calls (2026-12-25): AI attack-script tail step: counts down a step timer
+  and, when it expires, restores the object to idle/finished-attack state
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrh r0,[r7,#oAIAttackVars_StepTimer]; sub #1; bgt locret -> per-frame countdown of the attack
-    step; mov r0,#0; strb r0,[r5,#oBattleObject_CurAnim] -> resets the object''s current animation to
-    idle; object_clearFlag(0x40) then object_setFlag1(1<<CURRENTLY_MOVING_1) -> updates CollisionData
-    ObjectFlags1 to end the moving/attack state; strh 0xC into oAIAttackVars_HitElement -> clears/sets
-    the hit element field as the attack concludes; callees are only object_clearFlag and object_setFlag1,
-    matching a small state-reset helper'
+  detail: 'ldrh r0,[r7,#oAIAttackVars_StepTimer]; sub #1; bgt locret -> per-frame countdown of the attack step;
+    mov r0,#0; strb r0,[r5,#oBattleObject_CurAnim] -> resets the object''s current animation to idle; object_clearFlag(0x40)
+    then object_setFlag1(1<<CURRENTLY_MOVING_1) -> updates CollisionData ObjectFlags1 to end the moving/attack state;
+    strh 0xC into oAIAttackVars_HitElement -> clears/sets the hit element field as the attack concludes; callees
+    are only object_clearFlag and object_setFlag1, matching a small state-reset helper'
   refs:
   - bn6f/asm/asm31.s:135816
   - 0x0801A15C object_clearFlag
   - 0x0801A152 object_setFlag1
   reproduce: python3 tools/asmcat.py 0x080F7B9C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackEndStep
-  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 8; beastsp_r6 1 2 16
   predictions:
   - when: AIAttackVars(r7).StepTimer > 1
@@ -57,16 +55,14 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == AIAttackVars(r7).HitElement + 4
     round: 2
   - when: AIAttackVars(r7).StepTimer > 1
-    then: calls(object_clearFlag) == 0 and calls(object_setFlag1) == 0 and unchanged(BattleObject(r5).CurAnim,
-      AIAttackVars(r7).HitElement)
+    then: calls(object_clearFlag) == 0 and calls(object_setFlag1) == 0 and unchanged(BattleObject(r5).CurAnim, AIAttackVars(r7).HitElement)
     round: 2
 coverage:
 - battlesweep
 - beastsp
 - chips
 open_questions:
-- which AI attack command(s) reference this step (callers are data tables, not code), to name it after
-  the move
+- which AI attack command(s) reference this step (callers are data tables, not code), to name it after the move
 - what flag bit 0x40 means in ObjectFlags1 and what HitElement value 0xC denotes
 sources:
 - wf investigate investigate-20261018-182231
@@ -80,10 +76,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-script tail step: counts down a step timer and, when it expires, restores the
-    object to idle/finished-attack state'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-script tail step: counts down a step timer and, when it expires, restores the object to idle/finished-attack
+    state'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F7B9C

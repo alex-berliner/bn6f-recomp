@@ -3,42 +3,39 @@ address: '0x080E74F4'
 kind: function
 status: confirmed
 summary: Dispatches to one of four screen-effect handlers based on the current battle object's action/phase.
-interface: (r5 = battle object) -> nothing; branches (tail-calls) into handler via jump table, no return
-  value
-details: Reads the byte at oBattleObject_CurAction from the battle object in r5 and uses it to index a
-  4-entry thumb-function pointer table at off_80E7508, then long-calls the selected handler with lr=pc.
-  The targets are object_dimScreen, object_drawChipName, battle_hideRelatedObjectPhase, and object_undimScreen,
-  so the table alternates screen-dimming/chip-name-draw style overlays keyed to the battle phase (likely
-  custom/open/dim/restore). No arguments are set up beyond r5, and the call is a tail branch (pop {pc}
-  after bx), so it runs these handlers in the caller's place.
+interface: (r5 = battle object) -> nothing; branches (tail-calls) into handler via jump table, no return value
+details: Reads the byte at oBattleObject_CurAction from the battle object in r5 and uses it to index a 4-entry thumb-function
+  pointer table at off_80E7508, then long-calls the selected handler with lr=pc. The targets are object_dimScreen,
+  object_drawChipName, battle_hideRelatedObjectPhase, and object_undimScreen, so the table alternates screen-dimming/chip-name-draw
+  style overlays keyed to the battle phase (likely custom/open/dim/restore). No arguments are set up beyond r5,
+  and the call is a tail branch (pop {pc} after bx), so it runs these handlers in the caller's place.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_CurAction] indexes ldr r1,[r1,r0] then bx r1 — a phase-indexed jump
-    table; table entries: object_dimScreen+1, object_drawChipName+1, battle_hideRelatedObjectPhase+1,
-    object_undimScreen+1; mov lr,pc / bx r1 / pop {pc} — tail-call into the chosen handler, no result
-    used; callee set (dim/undim screen, draw chip name) shows it drives on-screen battle-phase overlay
-    effects'
+  detail: 'ldrb r0,[r5,#oBattleObject_CurAction] indexes ldr r1,[r1,r0] then bx r1 — a phase-indexed jump table;
+    table entries: object_dimScreen+1, object_drawChipName+1, battle_hideRelatedObjectPhase+1, object_undimScreen+1;
+    mov lr,pc / bx r1 / pop {pc} — tail-call into the chosen handler, no result used; callee set (dim/undim screen,
+    draw chip name) shows it drives on-screen battle-phase overlay effects'
   refs:
   - bn6f/asm/asm31.s:104635
   reproduce: python3 tools/asmcat.py 0x080E74F4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_dispatchScreenOverlay
-  result: 5 predictions held on every call that met their condition (16 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r11 18 109; beastsp_r2b 18 78 109; beastsp_r3 1 18 78; beastsp_r4 1 18 78; beastsp_r6
-    1 18 78; beastsp_r9 1 18
+  result: 5 predictions held on every call that met their condition (16 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r11 18 109; beastsp_r2b 18 78 109; beastsp_r3 1 18 78; beastsp_r4 1 18 78; beastsp_r6 1 18 78;
+    beastsp_r9 1 18
   predictions:
   - when: '1'
-    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(battle_hideRelatedObjectPhase)
-      + calls(object_undimScreen) == 1
+    then: calls(object_dimScreen) + calls(object_drawChipName) + calls(battle_hideRelatedObjectPhase) + calls(object_undimScreen)
+      == 1
     round: 2
   - when: '1'
     then: calls(object_dimScreen) == (BattleObject(r5).CurAction == 0)
@@ -53,8 +50,7 @@ evidence:
     then: calls(object_undimScreen) == (BattleObject(r5).CurAction == 12)
     round: 2
 open_questions:
-- no callers known, so which battle flow invokes it and which CurAction values 0-3 map to which phase
-  is unconfirmed
+- no callers known, so which battle flow invokes it and which CurAction values 0-3 map to which phase is unconfirmed
 - exact meaning of each of the four handler slots in the phase sequence
 sources:
 - wf investigate investigate-20261019-055111
@@ -71,5 +67,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E74F4

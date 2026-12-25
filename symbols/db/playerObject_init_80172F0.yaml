@@ -2,41 +2,39 @@ name: playerObject_init_80172F0
 address: '0x080172F0'
 kind: function
 status: confirmed
-summary: 'Initializes the player navi battle object at battle start: loads its sprite, palette and facing,
-  builds its collision data, reads its stats and HP, and then moves it to the update state.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: sets up weaknesses;
-  sets up custom arm.
+summary: 'Initializes the player navi battle object at battle start: loads its sprite, palette and facing, builds
+  its collision data, reads its stats and HP, and then moves it to the update state.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: sets up weaknesses; sets up
+  custom arm.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is playerObject_main_80EA460, which dispatches the player battle object
-    state machine. The init path is consistent with a one-time setup called before the main state loop.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerObject_init_80172F0' bn6f | grep -v '//
-    symdb:'
+  detail: Its only listed caller is playerObject_main_80EA460, which dispatches the player battle object state machine.
+    The init path is consistent with a one-time setup called before the main state loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'playerObject_init_80172F0' bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/constants/enums/sprite_categories.inc'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads navi stats bytes for the object's alliance, loads the sprite and animation, sets the
-    palette from battle_pickPaletteIndexForNavi_801002C, sets the facing from object_getFlip, and creates
-    collision data (freeing the object on failure). It then calls battleObject_initPlayerMaxHPFromStats_80141C8
-    and battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C.
+  detail: It reads navi stats bytes for the object's alliance, loads the sprite and animation, sets the palette
+    from battle_pickPaletteIndexForNavi_801002C, sets the facing from object_getFlip, and creates collision data
+    (freeing the object on failure). It then calls battleObject_initPlayerMaxHPFromStats_80141C8 and battleObject_setupSecondaryElementWeaknessFromNaviStats_801086C.
 - method: assembly-reading
   date: '2026-12-09'
   detail: Near the end it calls battle_beginTurnOpenProcess_80144C0 and battleObject_registerCustomArm_801DB84,
-    and it finishes by storing CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized,
-    which marks the hand-off to the normal update state.
+    and it finishes by storing CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized, which
+    marks the hand-off to the normal update state.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check playerObject_init_80172F0
-  result: 9 predictions held on every call that met their condition (10 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 18; beastsp_r2b 6; scn_n_r11_ai3 1; scn_nv_r2_dust2 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3
-    1; scn_w4b_r2_m7_idle 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1
+  result: 9 predictions held on every call that met their condition (10 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 18; beastsp_r2b 6; scn_n_r11_ai3 1; scn_nv_r2_dust2 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1;
+    scn_w4b_r2_m7_idle 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1
   predictions:
   - when: '1'
     then: after(BattleObject(r5).CurState) == 4
@@ -66,9 +64,8 @@ evidence:
     then: after(BattleObject(r5).PaletteIndex) == (arg(sprite_setPalette, 0) & 0xFF)
     round: 1
 open_questions:
-- No readable C is available, so the exact meaning of several calls (such as battle_networkInvert and
-  releaseSlotByValue_801DC36) and the meaning of the stat byte offsets 0x17, 0x29 and 0x2C are not known
-  from the context.
+- No readable C is available, so the exact meaning of several calls (such as battle_networkInvert and releaseSlotByValue_801DC36)
+  and the meaning of the stat byte offsets 0x17, 0x29 and 0x2C are not known from the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -77,9 +74,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes the player navi battle object at battle start: loads its sprite, palette
-    and facing, builds its collision data, reads its stats and HP, sets up weaknesses and custom arm,
-    and then moves it to the update state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes the player navi battle object at battle start: loads its sprite, palette and facing, builds
+    its collision data, reads its stats and HP, sets up weaknesses and custom arm, and then moves it to the update
+    state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

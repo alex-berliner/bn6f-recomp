@@ -2,8 +2,8 @@ name: t4_0x25_80E309C
 address: '0x080E309C'
 kind: function
 status: confirmed
-summary: State dispatcher for a battle object that begins a time freeze, runs the chip name action, or
-  ends the time freeze, depending on its current state.
+summary: State dispatcher for a battle object that begins a time freeze, runs the chip name action, or ends the
+  time freeze, depending on its current state.
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: Per-frame.
 
   '
@@ -14,19 +14,19 @@ evidence:
     state 1 goes to object_dispatchChipNameAction, and state 2 goes to object_timefreezeEnd.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, and the callees describe the same time freeze and chip name
-    display lifecycle.
+  detail: sub_80042A6 refers to this routine, and the callees describe the same time freeze and chip name display
+    lifecycle.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x25_80E309C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x25_80E309C
-  result: 3 predictions held on every call that met their condition (9 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (9 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 3 129 256; scn_w4b_r11_erase 1 2 3 128
   predictions:
   - when: '1'
@@ -48,8 +48,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a battle object that begins a time freeze, runs the chip
-    name action, or ends the time freeze, depending on its current state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a battle object that begins a time freeze, runs the chip name action, or
+    ends the time freeze, depending on its current state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

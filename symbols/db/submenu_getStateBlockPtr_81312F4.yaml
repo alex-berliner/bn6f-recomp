@@ -2,48 +2,46 @@ name: submenu_getStateBlockPtr_81312F4
 address: '0x081312F4'
 kind: function
 status: confirmed
-summary: 'Proposed name: submenu_getStateBlockPtr_81312F4. Returns a pointer to the fixed RAM block at
-  0x2037700, without changing memory.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: that holds the submenu
-  state.
+summary: 'Proposed name: submenu_getStateBlockPtr_81312F4. Returns a pointer to the fixed RAM block at 0x2037700,
+  without changing memory.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: that holds the submenu state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function is a two-instruction leaf that loads the constant address unk_2037700 into r0 and
-    returns, so it is a plain pointer getter for a fixed RAM block.
+  detail: The function is a two-instruction leaf that loads the constant address unk_2037700 into r0 and returns,
+    so it is a plain pointer getter for a fixed RAM block.
 - method: caller-analysis
   date: '2026-12-11'
   detail: Its callers are submenu_drawCursorHighlight_8117CD4, submenu_isStateChanged_81198B0 and battleObject_checkPwrAtkTargetSwitch_8119880.
-    Those callers read the submenu cursor and state, and submenu_isStateChanged_81198B0 compares bytes
-    of sSubmenu.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312F4|submenu_getStateBlockPtr_81312F4'
-    bn6f | grep -v '// symdb:'
+    Those callers read the submenu cursor and state, and submenu_isStateChanged_81198B0 compares bytes of sSubmenu.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312F4|submenu_getStateBlockPtr_81312F4' bn6f |
+    grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads the literal 0x2037700 into r0 and returns. It is a pure pointer getter, so
-    the pointer claim is correct.
+  detail: The assembly loads the literal 0x2037700 into r0 and returns. It is a pure pointer getter, so the pointer
+    claim is correct.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81312F4' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm32.s, bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The confirmed callers submenu_drawCursorHighlight_8117CD4 and submenu_isStateChanged_81198B0
-    both work on submenu state, which supports the submenu meaning.
+  detail: The confirmed callers submenu_drawCursorHighlight_8117CD4 and submenu_isStateChanged_81198B0 both work
+    on submenu state, which supports the submenu meaning.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The probable caller battleObject_checkPwrAtkTargetSwitch_8119880 also reads submenu select
-    and switch slots. A caveat: pet_applyStatModsToCurNavi reads unk_2037700 directly, so the block may
-    be shared beyond the submenu.'
+  detail: 'The probable caller battleObject_checkPwrAtkTargetSwitch_8119880 also reads submenu select and switch
+    slots. A caveat: pet_applyStatModsToCurNavi reads unk_2037700 directly, so the block may be shared beyond the
+    submenu.'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_getStateBlockPtr_81312F4
-  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r9 1 2
   predictions:
   - when: '1'
@@ -53,8 +51,8 @@ evidence:
     then: stores() == 0
     round: 1
 open_questions:
-- pet_applyStatModsToCurNavi also touches the block at 0x2037700 for stat overrides, so the block may
-  be shared or may have a different owner. The submenu name follows the callers, not a confirmed layout.
+- pet_applyStatModsToCurNavi also touches the block at 0x2037700 for stat overrides, so the block may be shared
+  or may have a different owner. The submenu name follows the callers, not a confirmed layout.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -76,10 +74,14 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: submenu_getStateBlockPtr_81312F4. Returns a pointer to the fixed RAM block
-    at 0x2037700 that holds the submenu state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: submenu_getStateBlockPtr_81312F4. Returns a pointer to the fixed RAM block at 0x2037700
+    that holds the submenu state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_81312F4

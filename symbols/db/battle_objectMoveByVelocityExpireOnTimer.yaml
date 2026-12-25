@@ -2,57 +2,55 @@ name: battle_objectMoveByVelocityExpireOnTimer
 address: '0x080C84E0'
 kind: function
 status: confirmed
-summary: 'Per-frame battle-object update: integrates X/Y velocity into position, refreshes panel and collision
-  panels, highlights a panel, and clears the collision region and sets CurState to destroy once the lifetime
-  timer runs out.'
+summary: 'Per-frame battle-object update: integrates X/Y velocity into position, refreshes panel and collision panels,
+  highlights a panel, and clears the collision region and sets CurState to destroy once the lifetime timer runs
+  out.'
 interface: (r5 = battle object pointer; r0/r1 unused on entry) -> r0 = destroyed (returns with state CUR_STATE_DESTROY
   on timer expiry); no meaningful return otherwise
 details: 'Uses r5 as the battle object: adds oBattleObject_XVelocity to oBattleObject_X and oBattleObject_YVelocity
-  to oBattleObject_YFraction, then recomputes PanelX/PanelY via object_setPanelsFromCoordinates and syncs
-  collision/facing via object_updateCollisionPanels. It calls object_highlightPanel with the object''s
-  PanelX/PanelY to mark the tile it occupies. It decrements oBattleObject_Timer; while it stays positive
-  the object lives for another frame, but once it hits 0 the collision region is cleared with object_clearCollisionRegion
-  and the state word is set to CUR_STATE_DESTROY. This looks like the standard scripted movement routine
-  for projectiles or moving hazards that fly across the field for a fixed number of frames. The register-based
-  r5 ''this'' calling convention matches other battle-object update routines.
+  to oBattleObject_YFraction, then recomputes PanelX/PanelY via object_setPanelsFromCoordinates and syncs collision/facing
+  via object_updateCollisionPanels. It calls object_highlightPanel with the object''s PanelX/PanelY to mark the
+  tile it occupies. It decrements oBattleObject_Timer; while it stays positive the object lives for another frame,
+  but once it hits 0 the collision region is cleared with object_clearCollisionRegion and the state word is set
+  to CUR_STATE_DESTROY. This looks like the standard scripted movement routine for projectiles or moving hazards
+  that fly across the field for a fixed number of frames. The register-based r5 ''this'' calling convention matches
+  other battle-object update routines.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the highlighted panel is the
-  occupied one.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the highlighted panel is the occupied
+  one.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: adds oBattleObject_XVelocity/YVelocity to X/Y then calls object_setPanelsFromCoordinates and
-    object_updateCollisionPanels (lines 2-15); loads PanelX/PanelY and calls object_highlightPanel to
-    mark the current tile (lines 16-19); decrements oBattleObject_Timer and branches back while > 0 (lines
-    20-22); on timer expiry calls object_clearCollisionRegion and stores CUR_STATE_DESTROY into the state
-    field (lines 24-26)
+  detail: adds oBattleObject_XVelocity/YVelocity to X/Y then calls object_setPanelsFromCoordinates and object_updateCollisionPanels
+    (lines 2-15); loads PanelX/PanelY and calls object_highlightPanel to mark the current tile (lines 16-19); decrements
+    oBattleObject_Timer and branches back while > 0 (lines 20-22); on timer expiry calls object_clearCollisionRegion
+    and stores CUR_STATE_DESTROY into the state field (lines 24-26)
   refs:
   - bn6f/asm/asm31.s:35294
   - 0x0801A074 object_clearCollisionRegion
   - 0x0800CBD8 object_highlightPanel
   - 0x0800E2AC object_setPanelsFromCoordinates
   reproduce: python3 tools/asmcat.py 0x080C84E0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The code exactly matches the described steps: X+=XVelocity, Y+=YVelocity (lines 2-9), bl object_setPanelsFromCoordinates/object_updateCollisionPanels
-    (lines 10-11), bl object_highlightPanel with PanelX/PanelY (lines 12-14), timer decrement with bgt
-    (lines 15-17), and on expiry bl object_clearCollisionRegion + store CUR_STATE_DESTROY (lines 18-20).
-    The summary and interface are accurate. However, the name ''battle_objectUpdateMoveByVelocity'' undersells
-    the destroy-on-timer logic that is integral to the routine; a name capturing both movement and expiration
-    is clearer. The ''r0 = destroyed'' interface note is slightly off—r0 at return is the decremented
-    timer (non-destroy path) or CUR_STATE_DESTROY (destroy path), neither a true return-value contract.;
-    run wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The code
+    exactly matches the described steps: X+=XVelocity, Y+=YVelocity (lines 2-9), bl object_setPanelsFromCoordinates/object_updateCollisionPanels
+    (lines 10-11), bl object_highlightPanel with PanelX/PanelY (lines 12-14), timer decrement with bgt (lines 15-17),
+    and on expiry bl object_clearCollisionRegion + store CUR_STATE_DESTROY (lines 18-20). The summary and interface
+    are accurate. However, the name ''battle_objectUpdateMoveByVelocity'' undersells the destroy-on-timer logic
+    that is integral to the routine; a name capturing both movement and expiration is clearer. The ''r0 = destroyed''
+    interface note is slightly off—r0 at return is the decremented timer (non-destroy path) or CUR_STATE_DESTROY
+    (destroy path), neither a true return-value contract.; run wf investigate investigate-20261018-155607; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectMoveByVelocityExpireOnTimer
-  result: 7 predictions held on every call that met their condition (12 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (12 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r4 1 2 61 62; scn_c11_3 1 2 136 137; scn_w4b_r9_c113 1 2 91 92
   predictions:
   - when: '1'
@@ -74,21 +72,20 @@ evidence:
     then: after(BattleObject(r5).CurState) == 8
     round: 1
   - when: BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurState)
-      != 8
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurState) != 8
     round: 1
 coverage:
 - battlesweep
 open_questions:
-- No caller is known, so it is unconfirmed which object types use this routine vs. the other movement
-  updates; the meaning of the timer's initial value is set by callers not yet identified
+- No caller is known, so it is unconfirmed which object types use this routine vs. the other movement updates; the
+  meaning of the timer's initial value is set by callers not yet identified
 - 'The code exactly matches the described steps: X+=XVelocity, Y+=YVelocity (lines 2-9), bl object_setPanelsFromCoordinates/object_updateCollisionPanels
-  (lines 10-11), bl object_highlightPanel with PanelX/PanelY (lines 12-14), timer decrement with bgt (lines
-  15-17), and on expiry bl object_clearCollisionRegion + store CUR_STATE_DESTROY (lines 18-20). The summary
-  and interface are accurate. However, the name ''battle_objectUpdateMoveByVelocity'' undersells the destroy-on-timer
-  logic that is integral to the routine; a name capturing both movement and expiration is clearer. The
-  ''r0 = destroyed'' interface note is slightly off—r0 at return is the decremented timer (non-destroy
-  path) or CUR_STATE_DESTROY (destroy path), neither a true return-value contract.'
+  (lines 10-11), bl object_highlightPanel with PanelX/PanelY (lines 12-14), timer decrement with bgt (lines 15-17),
+  and on expiry bl object_clearCollisionRegion + store CUR_STATE_DESTROY (lines 18-20). The summary and interface
+  are accurate. However, the name ''battle_objectUpdateMoveByVelocity'' undersells the destroy-on-timer logic that
+  is integral to the routine; a name capturing both movement and expiration is clearer. The ''r0 = destroyed'' interface
+  note is slightly off—r0 at return is the decremented timer (non-destroy path) or CUR_STATE_DESTROY (destroy path),
+  neither a true return-value contract.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -101,11 +98,15 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame battle-object update: integrates X/Y velocity into position, refreshes panel/collision/facing,
-    highlights the occupied panel, and clears collision + sets CUR_STATE_DESTROY once the lifetime timer
-    reaches zero.; taken out as wrong against the assembly: refreshes facing'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame battle-object update: integrates X/Y velocity into position, refreshes panel/collision/facing,
+    highlights the occupied panel, and clears collision + sets CUR_STATE_DESTROY once the lifetime timer reaches
+    zero.; taken out as wrong against the assembly: refreshes facing'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C84E0

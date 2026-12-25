@@ -2,16 +2,16 @@ name: battleObject_spawnType1BChild_80E2388
 address: '0x080E2388'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnType1BChild_80E2388. Spawns a type-4 object with ID 0x1B at
-  x, y, z with the given params. If the spawn succeeds, it copies the parent''s AllianceAndDirectionFlip
-  onto the child. It returns the parent in r5.'
+summary: 'Proposed name: battleObject_spawnType1BChild_80E2388. Spawns a type-4 object with ID 0x1B at x, y, z with
+  the given params. If the spawn succeeds, it copies the parent''s AllianceAndDirectionFlip onto the child. It returns
+  the parent in r5.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80E2208 calls this function once its spawn timer reaches zero, so it is the periodic spawn
-    step of that object's loop.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2388|battleObject_spawnType1BChild_80E2388'
-    bn6f | grep -v '// symdb:'
+  detail: sub_80E2208 calls this function once its spawn timer reaches zero, so it is the periodic spawn step of
+    that object's loop.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2388|battleObject_spawnType1BChild_80E2388' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
@@ -19,41 +19,41 @@ evidence:
     but this one does not set RelatedObject1Ptr.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C passes 0x1B as the first argument to object_spawnType4 and takes the child from r5 of
-    the spawner result. It copies the parent's AllianceAndDirectionFlip only when the child is non-zero.
+  detail: The C passes 0x1B as the first argument to object_spawnType4 and takes the child from r5 of the spawner
+    result. It copies the parent's AllianceAndDirectionFlip only when the child is non-zero.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E2388' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'In the assembly, ''mov r0, #0x1b'' and ''bl object_spawnType4'' spawn the child. ''mov r0,
-    r5'' keeps the child in r0 while ''pop {r5}'' restores the parent. The ''beq'' skips the copy when
-    the spawn failed, and ''ldrh r1, [r5, ...]'' / ''strh r1, [r0, ...]'' do the copy.'
+  detail: 'In the assembly, ''mov r0, #0x1b'' and ''bl object_spawnType4'' spawn the child. ''mov r0, r5'' keeps
+    the child in r0 while ''pop {r5}'' restores the parent. The ''beq'' skips the copy when the spawn failed, and
+    ''ldrh r1, [r5, ...]'' / ''strh r1, [r0, ...]'' do the copy.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller sub_80E2208 is described as spawning a type 0x1B child every cycle, which matches
-    this routine's role as a periodic child spawner.
+  detail: The caller sub_80E2208 is described as spawning a type 0x1B child every cycle, which matches this routine's
+    role as a periodic child spawner.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnType1BChild_80E2388
-  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2
   predictions:
   - when: '1'
     then: calls(object_spawnType4) == 1 and arg(object_spawnType4,0) == 0x1B
     round: 1
   - when: '1'
-    then: arg(object_spawnType4,1) == r1 and arg(object_spawnType4,2) == r2 and arg(object_spawnType4,3)
-      == r3 and arg(object_spawnType4,4) == r4
+    then: arg(object_spawnType4,1) == r1 and arg(object_spawnType4,2) == r2 and arg(object_spawnType4,3) == r3 and
+      arg(object_spawnType4,4) == r4
     round: 1
   - when: result(object_spawnType4,5) != 0
     then: after(BattleObject(result(object_spawnType4,5)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(result(object_spawnType4,5)).DirectionFlip)
@@ -88,5 +88,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E2388

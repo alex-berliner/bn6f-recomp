@@ -2,57 +2,53 @@ name: navicust_NCP_SuperArmor
 address: '0x0813C80C'
 kind: function
 status: confirmed
-summary: When applied, it sets stats byte 0x23 of the current PET navi to 1 through SetCurPETNaviStatsByte,
-  which is the flag that turns on Super Armor.
+summary: When applied, it sets stats byte 0x23 of the current PET navi to 1 through SetCurPETNaviStatsByte, which
+  is the flag that turns on Super Armor.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls SetCurPETNaviStatsByte with field offset 0x23 and value 1, then returns.
-    It does nothing else.
+  detail: The function calls SetCurPETNaviStatsByte with field offset 0x23 and value 1, then returns. It does nothing
+    else.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The dispatcher applyNavicustPrograms_813C684 runs NCP handlers from a jump table, so this is
-    one of the per-program effects. navicust_NCP_BodyPack also calls it, which suggests a body pack bundles
-    this effect.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_SuperArmor' bn6f | grep -v '//
-    symdb:'
+  detail: The dispatcher applyNavicustPrograms_813C684 runs NCP handlers from a jump table, so this is one of the
+    per-program effects. navicust_NCP_BodyPack also calls it, which suggests a body pack bundles this effect.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_SuperArmor' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly sets r0=0, r1=0x23 and r2=1, then calls SetCurPETNaviStatsByte. That is a write
-    of 1 to offset 0x23 in the current navi's stats, as the summary says.
+  detail: The assembly sets r0=0, r1=0x23 and r2=1, then calls SetCurPETNaviStatsByte. That is a write of 1 to offset
+    0x23 in the current navi's stats, as the summary says.
   refs:
   - cport/src/game/asm37_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_SuperArmor' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_SuperArmor' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: SetCurPETNaviStatsByte is confirmed as the write of one byte into the selected navi's NaviStats
-    record, so the effect lands on the current PET navi.
+  detail: SetCurPETNaviStatsByte is confirmed as the write of one byte into the selected navi's NaviStats record,
+    so the effect lands on the current PET navi.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The handler is run by applyNavicustPrograms_813C684, which is confirmed, so it runs when its
-    program is active.
+  detail: The handler is run by applyNavicustPrograms_813C684, which is confirmed, so it runs when its program is
+    active.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: navicust_NCP_BodyPack is a probable grouping handler that calls this function, which fits a
-    body-and-shoe effect group. The Super Armor reading of offset 0x23 is still an interpretation from
-    the name.
+  detail: navicust_NCP_BodyPack is a probable grouping handler that calls this function, which fits a body-and-shoe
+    effect group. The Super Armor reading of offset 0x23 is still an interpretation from the name.
   refs:
   - cport/src/game/asm37_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_NCP_SuperArmor
-  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_nc_3 1; scn_w4b_bxa_tengu 1
   predictions:
   - when: '1'
@@ -63,8 +59,8 @@ evidence:
     then: arg(SetCurPETNaviStatsByte, 0) == GameState.CurPETNavi
     round: 1
 open_questions:
-- The field at offset 0x23 is not identified. The name suggests super armor, but the code only shows that
-  a flag is set to 1. Whether this flag controls armor or something else is not shown here.
+- The field at offset 0x23 is not identified. The name suggests super armor, but the code only shows that a flag
+  is set to 1. Whether this flag controls armor or something else is not shown here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -84,3 +80,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

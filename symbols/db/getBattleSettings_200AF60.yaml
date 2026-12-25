@@ -6,27 +6,25 @@ summary: Returns the address of the BattleSettings_200AF60 data block, so caller
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function is a two-instruction getter. It loads the address of BattleSettings_200AF60 into
-    r0 from a literal pool and returns with mov pc, lr, with no other work.
+  detail: The function is a two-instruction getter. It loads the address of BattleSettings_200AF60 into r0 from
+    a literal pool and returns with mov pc, lr, with no other work.
 - method: caller-analysis
   date: '2026-12-09'
   detail: battleSettings_802D2B2 calls it, which fits the name and the role of reading the settings table.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'getBattleSettings_200AF60' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'getBattleSettings_200AF60' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ow_postBattleResetState is listed as a caller in the post-battle reset, so the settings block
-    may be read again when transient battle state is cleared. This is only a sign of use, not proof of
-    what it is reset to.
+  detail: ow_postBattleResetState is listed as a caller in the post-battle reset, so the settings block may be read
+    again when transient battle state is cleared. This is only a sign of use, not proof of what it is reset to.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check getBattleSettings_200AF60
-  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_battle.a 0 1
   predictions:
   - when: '1'
@@ -36,8 +34,7 @@ evidence:
     then: stores() == 0
     round: 1
 open_questions:
-- What fields the BattleSettings_200AF60 block holds and whether ow_postBattleResetState reads or writes
-  it.
+- What fields the BattleSettings_200AF60 block holds and whether ow_postBattleResetState reads or writes it.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -49,3 +46,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

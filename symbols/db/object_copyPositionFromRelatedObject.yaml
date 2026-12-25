@@ -2,39 +2,36 @@ name: object_copyPositionFromRelatedObject
 address: '0x080D5CC8'
 kind: function
 status: confirmed
-summary: Copies the world X/Y/Z position of the battle object's related object onto the object itself
-  and recomputes its panel coordinates.
-interface: (r5 = battle object) -> r0 = passed through to object_setPanelsFromCoordinates; flags clobbered
-  by bl
-details: Takes the pointer at oBattleObject_RelatedObject1Ptr of the battle object in r5, and block-copies
-  the three words at offset 0x34 (the related object's world X, Y, Z position fields) to offset 0x34 of
-  the object itself via ldmia/stmia. It then calls object_setPanelsFromCoordinates so the object's PanelX/PanelY
-  are recomputed from the new world position. Effectively this snaps the object to the same tile/position
-  as its related object (e.g. a linked or parent entity). The 0x34 offset for position is consistent with
-  the callee operating on world X/Y/Z.
+summary: Copies the world X/Y/Z position of the battle object's related object onto the object itself and recomputes
+  its panel coordinates.
+interface: (r5 = battle object) -> r0 = passed through to object_setPanelsFromCoordinates; flags clobbered by bl
+details: Takes the pointer at oBattleObject_RelatedObject1Ptr of the battle object in r5, and block-copies the three
+  words at offset 0x34 (the related object's world X, Y, Z position fields) to offset 0x34 of the object itself
+  via ldmia/stmia. It then calls object_setPanelsFromCoordinates so the object's PanelX/PanelY are recomputed from
+  the new world position. Effectively this snaps the object to the same tile/position as its related object (e.g.
+  a linked or parent entity). The 0x34 offset for position is consistent with the callee operating on world X/Y/Z.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldr r0,[r5,#oBattleObject_RelatedObject1Ptr]; add r0,#0x34; ldmia r0!,{r1-r3} reads three position
-    words from the related object; mov r0,#0x34; add r0,r0,r5; stmia r0!,{r1-r3} writes them to the same
-    offset of the own object; bl object_setPanelsFromCoordinates then refreshes PanelX/PanelY from the
-    copied world position (callee summary); Single call site sub_80D5C9A immediately precedes it, consistent
-    with a small position-sync helper
+  detail: ldr r0,[r5,#oBattleObject_RelatedObject1Ptr]; add r0,#0x34; ldmia r0!,{r1-r3} reads three position words
+    from the related object; mov r0,#0x34; add r0,r0,r5; stmia r0!,{r1-r3} writes them to the same offset of the
+    own object; bl object_setPanelsFromCoordinates then refreshes PanelX/PanelY from the copied world position (callee
+    summary); Single call site sub_80D5C9A immediately precedes it, consistent with a small position-sync helper
   refs:
   - bn6f/asm/asm31.s:65297
   - 0x080D5C9A sub_80D5C9A
   - 0x0800E2AC object_setPanelsFromCoordinates
   reproduce: python3 tools/asmcat.py 0x080D5CC8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_copyPositionFromRelatedObject
-  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bl_tom 1; scn_bo_r9_1 1 2; scn_c11_3 1; scn_w4b_r9_c113 1 2
   predictions:
   - when: '1'
@@ -53,8 +50,8 @@ evidence:
     then: out(r0) == result(object_setPanelsFromCoordinates, 0)
     round: 1
 open_questions:
-- Which entity types use RelatedObject1Ptr (parent, mirrored boss part, etc.) and when this sync runs
-  is unknown without seeing the caller sub_80D5C9A
+- Which entity types use RelatedObject1Ptr (parent, mirrored boss part, etc.) and when this sync runs is unknown
+  without seeing the caller sub_80D5C9A
 - Exact field names of the three words at +0x34 (X/Y/Z order) not confirmed
 sources:
 - wf investigate investigate-20261019-015108
@@ -71,5 +68,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D5CC8

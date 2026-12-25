@@ -3,32 +3,32 @@ address: '0x08011F84'
 kind: function
 status: confirmed
 summary: Sets the AI attack-state chip-use delay counter to 40 and returns 0x58 to the caller
-interface: (r7 = pointer to AI attack vars struct, no other args) -> r0 = 0x58; flags from the mov (no
-  meaningful compare)
-details: 'A two-effect helper: it stores the immediate 0x28 into the byte field oAIAttackVars_ChipUseDelay
-  of the struct at r7, which the project has already labeled as part of the AI attack vars (the delay
-  before the AI uses its chip), then loads 0x58 into r0 and returns. The returned 0x58 looks like a state/opcode
-  value consumed by an AI dispatch loop, but with no caller known its meaning is unverified. There is
-  no branch logic; it always performs the same store and return. Thumb, falls through to mov pc, lr.'
+interface: (r7 = pointer to AI attack vars struct, no other args) -> r0 = 0x58; flags from the mov (no meaningful
+  compare)
+details: 'A two-effect helper: it stores the immediate 0x28 into the byte field oAIAttackVars_ChipUseDelay of the
+  struct at r7, which the project has already labeled as part of the AI attack vars (the delay before the AI uses
+  its chip), then loads 0x58 into r0 and returns. The returned 0x58 looks like a state/opcode value consumed by
+  an AI dispatch loop, but with no caller known its meaning is unverified. There is no branch logic; it always performs
+  the same store and return. Thumb, falls through to mov pc, lr.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: strb r0, [r7,#oAIAttackVars_ChipUseDelay] with r0=0x28 directly writes the already-named chip-use-delay
-    field; the 'ai' prefix matches the existing oAIAttackVars_* structure naming for this subsystem; mov
-    r0,#0x58 immediately before mov pc,lr shows the function's second job is returning the constant 0x58
+    field; the 'ai' prefix matches the existing oAIAttackVars_* structure naming for this subsystem; mov r0,#0x58
+    immediately before mov pc,lr shows the function's second job is returning the constant 0x58
   refs:
   - bn6f/asm/asm00_2.s:7247
   reproduce: python3 tools/asmcat.py 0x08011F84
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-045129'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-045129'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_setChipUseDelay
-  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bx_dust 1; scn_dc_5 2
   predictions:
   - when: '1'
@@ -41,8 +41,7 @@ evidence:
     then: only(AIAttackVars(r7), ChipUseDelay) and stores() <= 1
     round: 1
 open_questions:
-- 'no callers known: who calls this and what they do with the returned 0x58 (a state ID? an AI script
-  opcode?)'
+- 'no callers known: who calls this and what they do with the returned 0x58 (a state ID? an AI script opcode?)'
 - whether 0x28 (40) is frames and how oAIAttackVars_ChipUseDelay is decremented elsewhere
 sources:
 - wf investigate investigate-20261019-045129
@@ -59,5 +58,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8011F84

@@ -3,35 +3,34 @@ address: '0x08013846'
 kind: function
 status: confirmed
 summary: Resets the first navi stats record in the 203CCE0 buffer to its default values.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: It is used when the
-  PET navi stats are rebuilt.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: It is used when the PET navi
+  stats are rebuilt.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function sets r0 to 0, gets the record address with GetNaviStats203CCE0Addr, then passes
-    that pointer to initNaviStats_WithDefaultStatsMaybe_8013438. This resets record 0 of the 203CCE0 table.
+  detail: The function sets r0 to 0, gets the record address with GetNaviStats203CCE0Addr, then passes that pointer
+    to initNaviStats_WithDefaultStatsMaybe_8013438. This resets record 0 of the 203CCE0 table.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: pet_applyStatModsToCurNavi calls this function first, and its description says it re-initializes
-    the current PET navi stat block at 203CCE0 before applying stat overrides. That matches a reset step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initNaviStats203CCE0_8013846' bn6f | grep -v
-    '// symdb:'
+  detail: pet_applyStatModsToCurNavi calls this function first, and its description says it re-initializes the current
+    PET navi stat block at 203CCE0 before applying stat overrides. That matches a reset step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'initNaviStats203CCE0_8013846' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee description says it initializes a 0x64 byte navi battle stats structure to default
-    values, which matches the record being reset.
+  detail: The callee description says it initializes a 0x64 byte navi battle stats structure to default values,
+    which matches the record being reset.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check initNaviStats203CCE0_8013846
-  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_random.a 0 1 2 3 4
   predictions:
   - when: '1'
@@ -44,15 +43,15 @@ evidence:
     then: unchanged(u32(0x203CCE0 + 0x64), u32(0x203CCE0 + 0xA0), u32(0x203CCE0 + 0xA4))
     round: 2
   - when: '1'
-    then: after(u16(0x203CCE0 + 0x40)) == after(u16(0x203CCE0 + 0x42)) and after(u16(0x203CCE0 + 0x42))
-      == after(u16(0x203CCE0 + 0x3E))
+    then: after(u16(0x203CCE0 + 0x40)) == after(u16(0x203CCE0 + 0x42)) and after(u16(0x203CCE0 + 0x42)) == after(u16(0x203CCE0
+      + 0x3E))
     round: 2
   - when: '1'
     then: after(u16(0x203CCE0 + 0x42)) > 0
     round: 2
 open_questions:
-- Why index 0 is always used, and whether the name should mention PET navi. The name only says 203CCE0,
-  and the PET link comes from the caller.
+- Why index 0 is always used, and whether the name should mention PET navi. The name only says 203CCE0, and the
+  PET link comes from the caller.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -61,8 +60,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Resets the first navi stats record in the 203CCE0 buffer to its default values. It is
-    used when the PET navi stats are rebuilt.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Resets the first navi stats record in the 203CCE0 buffer to its default values. It is used when the PET
+    navi stats are rebuilt.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

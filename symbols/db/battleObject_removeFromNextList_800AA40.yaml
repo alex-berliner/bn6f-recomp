@@ -41,14 +41,14 @@ details: 'The function pushes r0 (as a placeholder) and lr, then calls
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: "- `bl getNextEntryAddress_800AAAE` then `mov r3, r0` returns the entry base\n  at 0x2038170\
-    \ (per callee contract).\n- The loop `loc_800AA4C` iterates r0 = 0,4,8,...,0x1C (8 word slots) and\n\
-    \  does `cmp r1, r5; bne ...; mov r1,#0; str r1,[r3,r0]`, exactly zeroing\n  slots that hold r5.\n\
-    - Final `bl compactEntryWords_800AA64` (confirmed to compact the 7-word\n  payload to remove holes)\
-    \ is called with the original index in r0.\n- All 5 callers are battle-object tick/teardown helpers;\
-    \ every captured\n  r5 is a pointer/handle to AI/state data (0x0203ab18 / 0x0203abf0 in\n  calls from\
-    \ 0x0801641a and 0x0810a0fa-style sites) consistent with\n  \"drop this reference from the Next list\"\
-    .\n- Exit r0=0 and ZC flags indicate no value is returned; function is void."
+  detail: "- `bl getNextEntryAddress_800AAAE` then `mov r3, r0` returns the entry base\n  at 0x2038170 (per callee\
+    \ contract).\n- The loop `loc_800AA4C` iterates r0 = 0,4,8,...,0x1C (8 word slots) and\n  does `cmp r1, r5;\
+    \ bne ...; mov r1,#0; str r1,[r3,r0]`, exactly zeroing\n  slots that hold r5.\n- Final `bl compactEntryWords_800AA64`\
+    \ (confirmed to compact the 7-word\n  payload to remove holes) is called with the original index in r0.\n- All\
+    \ 5 callers are battle-object tick/teardown helpers; every captured\n  r5 is a pointer/handle to AI/state data\
+    \ (0x0203ab18 / 0x0203abf0 in\n  calls from 0x0801641a and 0x0810a0fa-style sites) consistent with\n  \"drop\
+    \ this reference from the Next list\".\n- Exit r0=0 and ZC flags indicate no value is returned; function is\
+    \ void."
   refs:
   - bn6f/asm/asm00_1.s
   reproduce: 'python3 tools/asmcat.py 0x0800AA40
@@ -57,12 +57,12 @@ evidence:
   result: the body read as described above
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_removeFromNextList_800AA40
-  result: 2 predictions held on every call that met their condition (3 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (3 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_r9_c122 1
   predictions:
   - when: r5 != 0 and u32(0x2038170) == r5
@@ -72,10 +72,10 @@ evidence:
     then: after(u32(0x2038170)) != 0
     round: 1
 open_questions:
-- Whether the "Next" array here is the same Next list as the broader `getNextEntryAddress_800AAAE` (confirmed
-  base 0x2038170) or a per-table variant; the entry index source is the pushed r0 whose origin across
-  callers is not fully traced. The semantics of "value to remove" being either an AIData pointer or a
-  related handle would settle naming.
+- Whether the "Next" array here is the same Next list as the broader `getNextEntryAddress_800AAAE` (confirmed base
+  0x2038170) or a per-table variant; the entry index source is the pushed r0 whose origin across callers is not
+  fully traced. The semantics of "value to remove" being either an AIData pointer or a related handle would settle
+  naming.
 sources:
 - discovery session 2026-10-14 batch 36 (outside model minimax/MiniMax-M3)
 changes:
@@ -88,8 +88,12 @@ changes:
   where: bn6f 98444f5f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Removes a battle object''s AI attack reference from the "Next" entries list at 0x2038170,
-    then compacts the entry.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Removes a battle object''s AI attack reference from the "Next" entries list at 0x2038170, then compacts
+    the entry.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

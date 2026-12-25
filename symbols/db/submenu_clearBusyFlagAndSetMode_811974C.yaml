@@ -2,17 +2,16 @@ name: submenu_clearBusyFlagAndSetMode_811974C
 address: '0x0811974C'
 kind: function
 status: confirmed
-summary: 'Proposed name: submenu_clearBusyFlagAndSetMode_811974C. Clears bit 1 of the status byte at the
-  object''s base address, then sets the byte at offset +9 to 0x0C.'
-interface: void state_ClearBit1AndSetFieldC(void *state /* r5 */) — trashes r0 (=0xC), r1 (=2), NZ flags;
-  tail-calls back via popped lr
-details: 'Two-byte-poke routine on a caller-provided struct in r5. It reads the byte at [r5], clears bit
-  1 (bic with r1=2 — probably an "active"/"busy" style flag in that state byte), stores it back, then
-  writes the constant 0xC to the byte at [r5,#9], which looks like a mode/animation/timer field of the
-  same small state block. It is a leaf helper: pushes lr only and returns with pop {pc}. Return values
-  are incidental — r0=0xC, r1=2 and the NZ flags from "mov r0,#0xC" are what callers see per the contract,
-  so callers that read r0/r1 would see these constants rather than anything meaningful. Without caller
-  context, the meaning of bit 1 and the 0xC value is unknown.'
+summary: 'Proposed name: submenu_clearBusyFlagAndSetMode_811974C. Clears bit 1 of the status byte at the object''s
+  base address, then sets the byte at offset +9 to 0x0C.'
+interface: void state_ClearBit1AndSetFieldC(void *state /* r5 */) — trashes r0 (=0xC), r1 (=2), NZ flags; tail-calls
+  back via popped lr
+details: 'Two-byte-poke routine on a caller-provided struct in r5. It reads the byte at [r5], clears bit 1 (bic
+  with r1=2 — probably an "active"/"busy" style flag in that state byte), stores it back, then writes the constant
+  0xC to the byte at [r5,#9], which looks like a mode/animation/timer field of the same small state block. It is
+  a leaf helper: pushes lr only and returns with pop {pc}. Return values are incidental — r0=0xC, r1=2 and the NZ
+  flags from "mov r0,#0xC" are what callers see per the contract, so callers that read r0/r1 would see these constants
+  rather than anything meaningful. Without caller context, the meaning of bit 1 and the 0xC value is unknown.'
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -20,16 +19,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm32_8119438.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
-    sub_811974C
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_811974C
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_811974C
 
     ./wf verify --function sub_811974C --snapshots build-snapshots'
-  result: 'captured calls: 17 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    171 out of domain (verify run convert-20261008-230952-verify-9)'
+  result: 'captured calls: 17 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 171 out
+    of domain (verify run convert-20261008-230952-verify-9)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -50,8 +48,8 @@ evidence:
   reproduce: grep -l '^0811974c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is submenu_dispatchByCurAction_81196C4, a submenu action dispatcher,
-    so this is a small submenu state helper.
+  detail: Its only listed caller is submenu_dispatchByCurAction_81196C4, a submenu action dispatcher, so this is
+    a small submenu state helper.
   refs:
   - cport/src/game/asm32_8119438.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811974C|submenu_clearBusyFlagAndSetMode_811974C'
@@ -59,39 +57,39 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It clears bit 1 of the byte at [r5] and writes 0xC to the byte at [r5,#9]. This reads as turning
-    off an active flag and moving the state block into a new mode.
+  detail: It clears bit 1 of the byte at [r5] and writes 0xC to the byte at [r5,#9]. This reads as turning off an
+    active flag and moving the state block into a new mode.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads the byte at [r5], does bic with 2 (clearing bit 1), and stores it back to
-    [r5]. It then stores 0x0C to [r5,#9]. The C matches this exactly.
+  detail: The assembly loads the byte at [r5], does bic with 2 (clearing bit 1), and stores it back to [r5]. It
+    then stores 0x0C to [r5,#9]. The C matches this exactly.
   refs:
   - cport/src/game/asm32_8119438.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811974C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The function is a leaf helper with no callees. It only pushes and pops lr, so the summary's
-    description of it as a two-byte-poke routine is accurate.
+  detail: The function is a leaf helper with no callees. It only pushes and pops lr, so the summary's description
+    of it as a two-byte-poke routine is accurate.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: submenu_dispatchByCurAction_81196C4 is listed as the referring function. It reads CurAction
-    at offset +9, which is the same byte this routine writes, so the offset-9 field is plausibly a mode
-    or action byte. That supports the name but does not confirm the meaning of bit 1.
+  detail: submenu_dispatchByCurAction_81196C4 is listed as the referring function. It reads CurAction at offset
+    +9, which is the same byte this routine writes, so the offset-9 field is plausibly a mode or action byte. That
+    supports the name but does not confirm the meaning of bit 1.
   refs:
   - cport/src/game/asm32_8119438.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_clearBusyFlagAndSetMode_811974C
-  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1; scn_n_r11_ai3 1
   predictions:
   - when: '1'
@@ -113,8 +111,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32_8119438.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm32_8119438.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -137,6 +135,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm32_8119438.c
 coverage:
 - battles1
@@ -163,8 +165,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 17 calls, ram eStructArr2008450'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:6f4258e2080e0daa

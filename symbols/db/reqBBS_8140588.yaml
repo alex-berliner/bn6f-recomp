@@ -2,41 +2,40 @@ name: reqBBS_8140588
 address: '0x08140588'
 kind: function
 status: confirmed
-summary: Queues a 0x80-byte GFX transfer from the ROM data byte_813F22C to offset 0x180 in the buffer
-  at the toolkit's iBGTileIdBlocks pointer.
-details: 'Earlier reading by a model, judged not quite right: Queues a block of BBS background tile data
-  from the toolkit tile table to be copied into video memory.'
+summary: Queues a 0x80-byte GFX transfer from the ROM data byte_813F22C to offset 0x180 in the buffer at the toolkit's
+  iBGTileIdBlocks pointer.
+details: 'Earlier reading by a model, judged not quite right: Queues a block of BBS background tile data from the
+  toolkit tile table to be copied into video memory.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads iBGTileIdBlocks from the toolkit pointer in r10, adds 0x180, and passes that
-    address with source byte_813F22C and size 0x80 to QueueEightWordAlignedGFXTransfer.
+  detail: The function loads iBGTileIdBlocks from the toolkit pointer in r10, adds 0x180, and passes that address
+    with source byte_813F22C and size 0x80 to QueueEightWordAlignedGFXTransfer.
   refs:
   - cport/src/game/reqBBS.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function only queues one transfer and saves and restores r4 to r7 and lr, so it has no other
-    effect.
+  detail: The function only queues one transfer and saves and restores r4 to r7 and lr, so it has no other effect.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Three callers, reqBBS_813F65C, reqBBS_813FBC0 and reqBBS_813FC8C, use it, but none has a described
-    purpose, so the screen or event that needs the tiles is unknown.
+  detail: Three callers, reqBBS_813F65C, reqBBS_813FBC0 and reqBBS_813FC8C, use it, but none has a described purpose,
+    so the screen or event that needs the tiles is unknown.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140588' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: r0 = byte_813F22C is the source, r1 = oToolkit_iBGTileIdBlocks_Ptr + (6 << 6) is the destination,
-    r2 = 0x80 is the size. bl QueueEightWordAlignedGFXTransfer takes (queued_src, mut_queued_dest, queued_size).
+  detail: r0 = byte_813F22C is the source, r1 = oToolkit_iBGTileIdBlocks_Ptr + (6 << 6) is the destination, r2 =
+    0x80 is the size. bl QueueEightWordAlignedGFXTransfer takes (queued_src, mut_queued_dest, queued_size).
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: r0 is byte_813F22C, r1 is 6 << 6 (0x180) plus the iBGTileIdBlocks pointer, and r2 is 0x80. These
-    are the source, destination and size of QueueEightWordAlignedGFXTransfer.
+  detail: r0 is byte_813F22C, r1 is 6 << 6 (0x180) plus the iBGTileIdBlocks pointer, and r2 is 0x80. These are the
+    source, destination and size of QueueEightWordAlignedGFXTransfer.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140588' bn6f | grep -v '// symdb:'
@@ -48,17 +47,16 @@ evidence:
   - cport/src/game/reqBBS.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check reqBBS_8140588
-  result: 3 predictions held on every call that met their condition (3 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (3 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r4 1; beastsp_r6 2
   predictions:
   - when: '1'
-    then: calls(QueueEightWordAlignedGFXTransfer) == 1 and arg(QueueEightWordAlignedGFXTransfer, 2) ==
-      0x80
+    then: calls(QueueEightWordAlignedGFXTransfer) == 1 and arg(QueueEightWordAlignedGFXTransfer, 2) == 0x80
     round: 1
   - when: '1'
     then: arg(QueueEightWordAlignedGFXTransfer, 0) == 0x813F22C
@@ -92,3 +90,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

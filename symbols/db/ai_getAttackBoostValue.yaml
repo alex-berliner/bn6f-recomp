@@ -2,29 +2,26 @@ name: ai_getAttackBoostValue
 address: '0x08107F24'
 kind: function
 status: confirmed
-summary: Calls sub_800FE28 twice, on byte_8107F40 and byte_8107F40+4, and returns the first call's result
-  in r0.
-interface: () -> r0 = value from byte_8107F40[...] via sub_800FE28, r1 = value from byte_8107F40+4 lookup;
-  flags clobbered
-details: 'Takes no arguments; calls sub_800FE28 with &byte_8107F40, saves the result, then calls it again
-  with &byte_8107F40+4, returning the first result in r0 and the second in r1. byte_8107F40 is a small
-  ROM table {0x10,0x10,0xC,0xC,0x8,0x8,0x8,0x8}, and the base/+4 split suggests two adjacent sub-tables
-  (or a pair of values per entry) selected inside sub_800FE28, likely by the AI difficulty tier fetched
-  just before in the caller. The caller (sub_8108046, an AI attack initializer that sets InitFlag, loads
-  attack params with ai_loadAttackParams(1), and sets attack 0xb) uses only r0, storing it to both oAIAttackVars_AttackBoost2
-  and oAIAttackVars_TimerOrCycles; the r1 result is unused there.
+summary: Calls sub_800FE28 twice, on byte_8107F40 and byte_8107F40+4, and returns the first call's result in r0.
+interface: () -> r0 = value from byte_8107F40[...] via sub_800FE28, r1 = value from byte_8107F40+4 lookup; flags
+  clobbered
+details: 'Takes no arguments; calls sub_800FE28 with &byte_8107F40, saves the result, then calls it again with &byte_8107F40+4,
+  returning the first result in r0 and the second in r1. byte_8107F40 is a small ROM table {0x10,0x10,0xC,0xC,0x8,0x8,0x8,0x8},
+  and the base/+4 split suggests two adjacent sub-tables (or a pair of values per entry) selected inside sub_800FE28,
+  likely by the AI difficulty tier fetched just before in the caller. The caller (sub_8108046, an AI attack initializer
+  that sets InitFlag, loads attack params with ai_loadAttackParams(1), and sets attack 0xb) uses only r0, storing
+  it to both oAIAttackVars_AttackBoost2 and oAIAttackVars_TimerOrCycles; the r1 result is unused there.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the values looked up are AI
-  attack boost parameters; indexed by difficulty tier set just before in the caller; the second result
-  in r1 is unused.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the values looked up are AI attack boost
+  parameters; indexed by difficulty tier set just before in the caller; the second result in r1 is unused.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'sub_8107F24 body: two bl sub_800FE28 calls with byte_8107F40 and byte_8107F40+4, returning
-    first in r0, second in r1 (push/pop {r0}); caller 0x0810805E: strb r0 from sub_8107F24 into both oAIAttackVars_AttackBoost2
+  detail: 'sub_8107F24 body: two bl sub_800FE28 calls with byte_8107F40 and byte_8107F40+4, returning first in r0,
+    second in r1 (push/pop {r0}); caller 0x0810805E: strb r0 from sub_8107F24 into both oAIAttackVars_AttackBoost2
     and oAIAttackVars_TimerOrCycles; caller context: battle_getAiDifficultyTier_800FE36 and ai_loadAttackParams(1)
     immediately precede, so the lookup is part of AI attack setup; byte_8107F40 = {0x10,0x10,0xC,0xC,0x8,0x8,0x8,0x8}:
     two 4-byte groups matching the base and base+4 lookups'
@@ -33,22 +30,21 @@ evidence:
   - 0x08108046 sub_8108046
   - 0x0800FE28 sub_800FE28
   reproduce: python3 tools/asmcat.py 0x08107F24
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The assembly confirms two calls to sub_800FE28 with byte_8107F40 and byte_8107F40+4, returning r0
-    and r1. However, the proposal''s interface says r1 is returned, but the code pops r0 back as the return
-    value and r1 is only moved into r1 (discarded since it''s not popped). The caller stores only r0 to
-    both AttackBoost2 and TimerOrCycles, so the r1 result is genuinely unused. A more accurate name reflecting
-    that this fetches an AI attack boost/duration parameter would be ''ai_getAttackBoostValue''.; run
-    wf investigate investigate-20261019-055111; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The assembly
+    confirms two calls to sub_800FE28 with byte_8107F40 and byte_8107F40+4, returning r0 and r1. However, the proposal''s
+    interface says r1 is returned, but the code pops r0 back as the return value and r1 is only moved into r1 (discarded
+    since it''s not popped). The caller stores only r0 to both AttackBoost2 and TimerOrCycles, so the r1 result
+    is genuinely unused. A more accurate name reflecting that this fetches an AI attack boost/duration parameter
+    would be ''ai_getAttackBoostValue''.; run wf investigate investigate-20261019-055111; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_getAttackBoostValue
-  result: 4 predictions held on every call that met their condition (3 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (3 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1; beastsp_r2b 1; scn_n_r11_ai18 1
   predictions:
   - when: '1'
@@ -64,15 +60,15 @@ evidence:
     then: out(r0) == result(sub_800FE28, 0)
     round: 1
 open_questions:
-- what sub_800FE28 does with the table pointer (index by difficulty tier, random pick, or sequential read)
-  — its disassembly is not shown
+- what sub_800FE28 does with the table pointer (index by difficulty tier, random pick, or sequential read) — its
+  disassembly is not shown
 - whether the r1 result is consumed by any other caller
 - exact meaning of AttackBoost2 vs TimerOrCycles fields
-- The assembly confirms two calls to sub_800FE28 with byte_8107F40 and byte_8107F40+4, returning r0 and
-  r1. However, the proposal's interface says r1 is returned, but the code pops r0 back as the return value
-  and r1 is only moved into r1 (discarded since it's not popped). The caller stores only r0 to both AttackBoost2
-  and TimerOrCycles, so the r1 result is genuinely unused. A more accurate name reflecting that this fetches
-  an AI attack boost/duration parameter would be 'ai_getAttackBoostValue'.
+- The assembly confirms two calls to sub_800FE28 with byte_8107F40 and byte_8107F40+4, returning r0 and r1. However,
+  the proposal's interface says r1 is returned, but the code pops r0 back as the return value and r1 is only moved
+  into r1 (discarded since it's not popped). The caller stores only r0 to both AttackBoost2 and TimerOrCycles, so
+  the r1 result is genuinely unused. A more accurate name reflecting that this fetches an AI attack boost/duration
+  parameter would be 'ai_getAttackBoostValue'.
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -85,11 +81,15 @@ changes:
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Calls sub_800FE28 twice on byte_8107F40 and byte_8107F40+4 to look up AI attack boost
-    parameters (indexed by difficulty tier set just before in the caller), returning only the first result
-    in r0; the second result in r1 is unused.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Calls sub_800FE28 twice on byte_8107F40 and byte_8107F40+4 to look up AI attack boost parameters (indexed
+    by difficulty tier set just before in the caller), returning only the first result in r0; the second result
+    in r1 is unused.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8107F24

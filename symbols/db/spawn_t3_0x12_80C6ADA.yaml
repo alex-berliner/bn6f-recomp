@@ -3,37 +3,36 @@ address: '0x080C6ADA'
 kind: function
 status: confirmed
 summary: Spawns a type 3 battle object with ID 0x12 through object_spawnType3.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: runs its base initializer
-  if the spawn returned a handle; places an attack object for the calling AI.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: runs its base initializer if
+  the spawn returned a handle; places an attack object for the calling AI.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code sets r0 to 0x12, calls object_spawnType3, and tests the returned r5. If r5 is nonzero
-    it calls BasicBattleObjectInitialize, which fills in position, element, related object, and flags.
-    Otherwise it returns without initializing.
+  detail: The code sets r0 to 0x12, calls object_spawnType3, and tests the returned r5. If r5 is nonzero it calls
+    BasicBattleObjectInitialize, which fills in position, element, related object, and flags. Otherwise it returns
+    without initializing.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'Five attack AI routines call this helper: ai_spawnAheadRandomHeightPhase, battle_stepRandomColumnAttack,
-    ai_fire3RandomOffsetShots, ai_attackChargedRepeatSpawner, and ai_attackFrontStrikeStep. Each one spawns
-    damage or hit objects in front of the actor, which fits a helper that creates attack objects.'
+    ai_fire3RandomOffsetShots, ai_attackChargedRepeatSpawner, and ai_attackFrontStrikeStep. Each one spawns damage
+    or hit objects in front of the actor, which fits a helper that creates attack objects.'
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawn_t3_0x12_80C6ADA' bn6f | grep -v '// symdb:'
   result: '7 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check spawn_t3_0x12_80C6ADA
-  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_w4b_bxa_dustf3
-    1
+  result: 2 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_w4b_bxa_dustf3 1
   predictions:
   - when: '1'
     then: calls(object_spawnType3) == 1
@@ -43,8 +42,7 @@ evidence:
     round: 1
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The exact visual or gameplay form of object 0x12 (projectile, hit box, or other) is not given in the
-  context.
+- The exact visual or gameplay form of object 0x12 (projectile, hit box, or other) is not given in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -53,8 +51,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a type 3 battle object with ID 0x12 and runs its base initializer if the spawn
-    returned a handle. It is a helper that places an attack object for the calling AI.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a type 3 battle object with ID 0x12 and runs its base initializer if the spawn returned a handle.
+    It is a helper that places an attack object for the calling AI.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

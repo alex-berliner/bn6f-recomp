@@ -2,16 +2,15 @@ name: object_startDestroyState
 address: '0x080DD584'
 kind: function
 status: confirmed
-summary: 'Begins a battle object''s destruction: removes it from its collision region, switches its animation,
-  and moves it to the destroy state.'
+summary: 'Begins a battle object''s destruction: removes it from its collision region, switches its animation, and
+  moves it to the destroy state.'
 interface: (r5 = battle object) -> void; writes oBattleObject_CurAnim = 1 and CurState = CUR_STATE_DESTROY
-details: The routine first clears the object's collision region via object_clearCollisionRegion, so it
-  no longer participates in collision handling. It then writes 1 into the object's current animation byte
-  at r5+oBattleObject_CurAnim (likely a destroy/despawn animation) and stores CUR_STATE_DESTROY into the
-  combined current-state/phase word at r5+oBattleObject_CurStateActionPhaseAndPhaseInitialized, which
-  is what drives the state machine to run the destruction sequence. It takes its object in r5, not r0,
-  and returns nothing. The animation value 1 being hardcoded suggests this is the standard death/despawn
-  path for a particular object class.
+details: The routine first clears the object's collision region via object_clearCollisionRegion, so it no longer
+  participates in collision handling. It then writes 1 into the object's current animation byte at r5+oBattleObject_CurAnim
+  (likely a destroy/despawn animation) and stores CUR_STATE_DESTROY into the combined current-state/phase word at
+  r5+oBattleObject_CurStateActionPhaseAndPhaseInitialized, which is what drives the state machine to run the destruction
+  sequence. It takes its object in r5, not r0, and returns nothing. The animation value 1 being hardcoded suggests
+  this is the standard death/despawn path for a particular object class.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
@@ -22,16 +21,16 @@ evidence:
   - 0x080DD438 sub_80DD438
   - 0x0801A074 object_clearCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080DD584
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_startDestroyState
-  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1
   predictions:
   - when: '1'
@@ -62,5 +61,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DD584

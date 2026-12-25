@@ -2,24 +2,24 @@ name: aiAttack_endCurrentAttack_80F9932
 address: '0x080F9932'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_endCurrentAttack_80F9932. Ends the battle object''s current attack by
-  forwarding to object_exitAttackState.'
+summary: 'Proposed name: aiAttack_endCurrentAttack_80F9932. Ends the battle object''s current attack by forwarding
+  to object_exitAttackState.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function does nothing except call object_exitAttackState and return, so it is a thin wrapper
-    around that exit routine.
+  detail: The function does nothing except call object_exitAttackState and return, so it is a thin wrapper around
+    that exit routine.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its listed caller is sub_80F96C2, and object_exitAttackState is described as ending the current
-    AI attack, which matches the wrapper's purpose.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9932|aiAttack_endCurrentAttack_80F9932'
-    bn6f | grep -v '// symdb:'
+  detail: Its listed caller is sub_80F96C2, and object_exitAttackState is described as ending the current AI attack,
+    which matches the wrapper's purpose.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9932|aiAttack_endCurrentAttack_80F9932' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly is only push lr, bl object_exitAttackState, pop pc. The function does nothing else,
-    so it is a plain forwarder.
+  detail: The assembly is only push lr, bl object_exitAttackState, pop pc. The function does nothing else, so it
+    is a plain forwarder.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9932' bn6f | grep -v '// symdb:'
@@ -32,19 +32,18 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The callee summary says object_exitAttackState clears the attack's animation, invincibility,
-    and hit-element data, which is what 'ending the attack' means here. Its status is only probable, so
-    this rests on that summary.
+  detail: The callee summary says object_exitAttackState clears the attack's animation, invincibility, and hit-element
+    data, which is what 'ending the attack' means here. Its status is only probable, so this rests on that summary.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_endCurrentAttack_80F9932
-  result: 1 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 1 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai8 1 2
   predictions:
   - when: '1'
@@ -76,5 +75,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F9932

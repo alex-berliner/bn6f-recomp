@@ -3,31 +3,29 @@ address: '0x080F6310'
 kind: function
 status: confirmed
 summary: Places an AI attack effect on up to five panels ahead of the actor, in its facing direction.
-interface: (r5 = battle object, r7 = oAIAttackVars attack-state struct) -> r0 = void (early-outs silently);
-  no meaningful return flags
-details: 'Loops r6 = 1..5: target panel is (PanelX + frontDir*r6, PanelY + dy), where frontDir comes from
-  object_getFrontDirection (so ''ahead'' flips with alliance/DirectionFlip) and dy is a signed byte indexed
-  by (AttackStepIndex-1) into dword_80F6360 (bytes -1,-1,+1,0). object_isValidPanel guards the 6x3 grid;
-  on the first out-of-grid panel the whole routine returns. Otherwise it calls sub_80D18AE with r0/r1
-  = target x/y, r2 = oAIAttackVars_HitElementFlags, r4 = (StepTimer<<8)|(AttackStepIndex-1) packed, and
-  r6 = oAIAttackVars_Damage, most plausibly spawning a hitbox/damage at that panel. The valid-panel guard
-  inside the loop means the attack covers a contiguous line forward, truncated at the field edge. Runs
-  in the AI attack-step state machine driven by the caller sub_80F5FF4.
+interface: (r5 = battle object, r7 = oAIAttackVars attack-state struct) -> r0 = void (early-outs silently); no meaningful
+  return flags
+details: 'Loops r6 = 1..5: target panel is (PanelX + frontDir*r6, PanelY + dy), where frontDir comes from object_getFrontDirection
+  (so ''ahead'' flips with alliance/DirectionFlip) and dy is a signed byte indexed by (AttackStepIndex-1) into dword_80F6360
+  (bytes -1,-1,+1,0). object_isValidPanel guards the 6x3 grid; on the first out-of-grid panel the whole routine
+  returns. Otherwise it calls sub_80D18AE with r0/r1 = target x/y, r2 = oAIAttackVars_HitElementFlags, r4 = (StepTimer<<8)|(AttackStepIndex-1)
+  packed, and r6 = oAIAttackVars_Damage, most plausibly spawning a hitbox/damage at that panel. The valid-panel
+  guard inside the loop means the attack covers a contiguous line forward, truncated at the field edge. Runs in
+  the AI attack-step state machine driven by the caller sub_80F5FF4.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: with a row offset taken from
-  the current attack step.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: with a row offset taken from the current
+  attack step.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'loc_80F6314: object_getFrontDirection * r6 added to oBattleObject_PanelX gives successive forward
-    columns 1..5; ldrsb from dword_80F6360+(AttackStepIndex-1) multiplied by frontDir and added to PanelY
-    gives the per-step row offset; object_isValidPanel with beq to locret_80F6358 aborts the line at the
-    grid edge; sub_80D18AE receives target x/y plus oAIAttackVars InitFlag, (StepTimer<<8)|(step-1) and
-    Damage, consistent with spawning a panel-anchored attack; Data around off_80F6454 (battle phase/action
-    handlers) confirms this is battle AI attack code'
+  detail: 'loc_80F6314: object_getFrontDirection * r6 added to oBattleObject_PanelX gives successive forward columns
+    1..5; ldrsb from dword_80F6360+(AttackStepIndex-1) multiplied by frontDir and added to PanelY gives the per-step
+    row offset; object_isValidPanel with beq to locret_80F6358 aborts the line at the grid edge; sub_80D18AE receives
+    target x/y plus oAIAttackVars InitFlag, (StepTimer<<8)|(step-1) and Damage, consistent with spawning a panel-anchored
+    attack; Data around off_80F6454 (battle phase/action handlers) confirms this is battle AI attack code'
   refs:
   - bn6f/asm/asm31.s:134646
   - 0x080F5FF4 sub_80F5FF4
@@ -35,17 +33,17 @@ evidence:
   - 0x0800CC72 object_isValidPanel
   - 0x080D18AE sub_80D18AE
   reproduce: python3 tools/asmcat.py 0x080F6310
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-010606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-010606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackSpawnPanelLine
-  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2 3 4
   predictions:
   - when: '1'
@@ -65,10 +63,8 @@ evidence:
     then: unchanged(BattleObject(r5).PanelX, BattleObject(r5).PanelY)
     round: 2
 open_questions:
-- Exact effect spawned by sub_80D18AE (hitbox, projectile, direct damage?) is unknown without its body
-  or callers
-- Meaning of the r2 (InitFlag) and packed r4 arguments to sub_80D18AE needs confirmation from sub_80D18AE
-  itself
+- Exact effect spawned by sub_80D18AE (hitbox, projectile, direct damage?) is unknown without its body or callers
+- Meaning of the r2 (InitFlag) and packed r4 arguments to sub_80D18AE needs confirmation from sub_80D18AE itself
 sources:
 - wf investigate investigate-20261019-010606
 changes:
@@ -81,10 +77,14 @@ changes:
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Places an AI attack effect on each of up to five panels straight ahead of the actor,
-    with a row offset taken from the current attack step.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Places an AI attack effect on each of up to five panels straight ahead of the actor, with a row offset
+    taken from the current attack step.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F6310

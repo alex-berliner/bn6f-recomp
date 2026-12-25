@@ -2,30 +2,28 @@ name: snakearmRelated_80DED58
 address: '0x080DED58'
 kind: function
 status: confirmed
-summary: Updates the object's collision region only when it has moved to a different panel since the last
-  check.
+summary: Updates the object's collision region only when it has moved to a different panel since the last check.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function compares the object's current panel X and Y (PanelX, PanelY) with two stored bytes
-    in ExtraVars 0xe and 0xf. If either differs, it stores the new coordinates and calls object_setCollisionRegion
-    with region 1. If they match, it returns without change.
+  detail: The function compares the object's current panel X and Y (PanelX, PanelY) with two stored bytes in ExtraVars
+    0xe and 0xf. If either differs, it stores the new coordinates and calls object_setCollisionRegion with region
+    1. If they match, it returns without change.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is snakearmRelated_action0x4_80DEB94, which shares the snakearm prefix. The
-    caller's own description is empty, so the role of the snake arm in the wider action is not confirmed.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_80DED58' bn6f | grep -v '//
-    symdb:'
+  detail: The only caller is snakearmRelated_action0x4_80DEB94, which shares the snakearm prefix. The caller's own
+    description is empty, so the role of the snake arm in the wider action is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelated_80DED58' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearmRelated_80DED58
-  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1 9; scn_c11_5 2; scn_c11_6 1 2 9
   predictions:
   - when: u16(r5 + 0x6e) != BattleObject(r5).PanelXY
@@ -50,3 +48,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

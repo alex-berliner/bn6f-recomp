@@ -2,57 +2,55 @@ name: battleObject_spawnAtPanelPosition_80E1E20
 address: '0x080E1E20'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnAtPanelPosition_80E1E20. Spawns a 0x15 battle object, copies
-  the parent''s alliance and direction flags to it, stores the owner slot from r7 in the new object''s
-  extra variables, and writes the new object pointer back into that slot.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: at the given panel
-  X and Y.
+summary: 'Proposed name: battleObject_spawnAtPanelPosition_80E1E20. Spawns a 0x15 battle object, copies the parent''s
+  alliance and direction flags to it, stores the owner slot from r7 in the new object''s extra variables, and writes
+  the new object pointer back into that slot.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: at the given panel X and Y.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_actionVanish calls this function while handling the vanish action and sets PanelX and
-    PanelY through it, so the function places a new object on a panel.
+  detail: battle_actionVanish calls this function while handling the vanish action and sets PanelX and PanelY through
+    it, so the function places a new object on a panel.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1E20|battleObject_spawnAtPanelPosition_80E1E20'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType4 with type 0x15, writes the panel coordinates from its arguments into
-    PanelX and PanelY, stores the caller's extra pointer in ExtraVars, saves the new object pointer through
-    that pointer, and copies AllianceAndDirectionFlip from the source object.
+  detail: It calls object_spawnType4 with type 0x15, writes the panel coordinates from its arguments into PanelX
+    and PanelY, stores the caller's extra pointer in ExtraVars, saves the new object pointer through that pointer,
+    and copies AllianceAndDirectionFlip from the source object.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly pushes r0, r1 and r5, calls object_spawnType4 with r0 set to 0x15, then pops panelX
-    into r1, panelY into r2 and the parent into r5. The strb instructions store panelX and panelY into
-    the new object, which matches the C.
+  detail: The assembly pushes r0, r1 and r5, calls object_spawnType4 with r0 set to 0x15, then pops panelX into
+    r1, panelY into r2 and the parent into r5. The strb instructions store panelX and panelY into the new object,
+    which matches the C.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E1E20' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On success it stores r7 at oBattleObject_ExtraVars and stores the new object pointer into [r7],
-    which registers the object in the caller slot as the summary says.
+  detail: On success it stores r7 at oBattleObject_ExtraVars and stores the new object pointer into [r7], which
+    registers the object in the caller slot as the summary says.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It copies AllianceAndDirectionFlip from the parent (r5) to the new object, and the readable
-    C shows the same copy. The caller battle_actionVanish is probable and sets up the vanish action that
-    uses this spawn. The C comment about panelX serving as nothing else is noise and does not affect the
-    meaning.
+  detail: It copies AllianceAndDirectionFlip from the parent (r5) to the new object, and the readable C shows the
+    same copy. The caller battle_actionVanish is probable and sets up the vanish action that uses this spawn. The
+    C comment about panelX serving as nothing else is noise and does not affect the meaning.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnAtPanelPosition_80E1E20
-  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2
   predictions:
   - when: after(u32(r7)) != 0 and after(u32(r7)) != u32(r7)
@@ -91,12 +89,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnAtPanelPosition_80E1E20. Spawns a type 0x15 battle object
-    at the given panel X and Y. It copies the parent''s alliance and direction flags, stores the owner
-    slot from r7 in the new object''s extra variables, and writes the new object pointer back into that
-    slot.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnAtPanelPosition_80E1E20. Spawns a type 0x15 battle object at the given
+    panel X and Y. It copies the parent''s alliance and direction flags, stores the owner slot from r7 in the new
+    object''s extra variables, and writes the new object pointer back into that slot.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E1E20

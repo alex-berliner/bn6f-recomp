@@ -2,43 +2,43 @@ name: riskyHoneyAttack_update_sub_80EDE4A
 address: '0x080EDE4A'
 kind: function
 status: confirmed
-summary: Spawns a risky honey object for the risky honey attack, querying the attacker's facing, gives
-  it the attack damage, and plays a sound effect.
-details: 'The summary before the check on recorded calls (2026-12-25): Spawns a risky honey object for
-  the risky honey attack at a panel offset from the attacker, using the attacker''s facing and the attack
-  damage and boost, then sets its animation and plays a sound effect.
+summary: Spawns a risky honey object for the risky honey attack, querying the attacker's facing, gives it the attack
+  damage, and plays a sound effect.
+details: 'The summary before the check on recorded calls (2026-12-25): Spawns a risky honey object for the risky
+  honey attack at a panel offset from the attacker, using the attacker''s facing and the attack damage and boost,
+  then sets its animation and plays a sound effect.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: at a panel offset from the
-  attacker; boost; its starting animation.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: at a panel offset from the attacker;
+  boost; its starting animation.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine gets the front direction, adds it to the attacker's PanelX, and reads PanelY. It
-    then passes the attack damage plus the AttackBoost value, along with the InitFlag and a fixed value
-    0x10 shifted left 16 bits, into spawnRiskyHoneyObject_80D32FE.
+  detail: The routine gets the front direction, adds it to the attacker's PanelX, and reads PanelY. It then passes
+    the attack damage plus the AttackBoost value, along with the InitFlag and a fixed value 0x10 shifted left 16
+    bits, into spawnRiskyHoneyObject_80D32FE.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The spawned object, read from the temp attack object pointer, gets CurAnim set to 1 and CurAnimCopy
-    set to 0xff. The routine then plays sound effect 0x1A8 through PlaySoundEffect.
+  detail: The spawned object, read from the temp attack object pointer, gets CurAnim set to 1 and CurAnimCopy set
+    to 0xff. The routine then plays sound effect 0x1A8 through PlaySoundEffect.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both riskyHoneyAttack_update_80EDDE0 and riskyHoneyAttack_exit_80EDDFC call this routine, which
-    fits it being the shared spawn step for the attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyAttack_update_sub_80EDE4A' bn6f |
-    grep -v '// symdb:'
+  detail: Both riskyHoneyAttack_update_80EDDE0 and riskyHoneyAttack_exit_80EDDFC call this routine, which fits it
+    being the shared spawn step for the attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyAttack_update_sub_80EDE4A' bn6f | grep -v '//
+    symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check riskyHoneyAttack_update_sub_80EDE4A
-  result: 5 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_3 1; scn_c11_4 1; scn_c12_2 1; scn_w4b_r9_c113 1; scn_w4b_r9_c122 1 2
   predictions:
   - when: '1'
@@ -59,8 +59,8 @@ evidence:
     then: calls(PlaySoundEffect) == 1
     round: 2
 open_questions:
-- The meaning of the fixed 0x10 argument and the InitFlag value, and what the spawned honey object does
-  after it appears.
+- The meaning of the fixed 0x10 argument and the InitFlag value, and what the spawned honey object does after it
+  appears.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -69,9 +69,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a risky honey object for the risky honey attack at a panel offset from the attacker,
-    using the attacker''s facing and the attack damage and boost, then sets its animation and plays a
-    sound effect.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a risky honey object for the risky honey attack at a panel offset from the attacker, using the attacker''s
+    facing and the attack damage and boost, then sets its animation and plays a sound effect.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

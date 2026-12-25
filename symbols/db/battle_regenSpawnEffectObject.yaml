@@ -2,29 +2,28 @@ name: battle_regenSpawnEffectObject
 address: '0x0810EB42'
 kind: function
 status: confirmed
-summary: Lazily spawns a tethered battle object 0x54 owned by the object in r5, if none is stored yet,
-  and stores its handle.
-interface: (r5 = owner battle object, r4/r6/r7 preserved) -> r0 = spawned object handle or existing handle;
-  no meaningful flags
-details: 'Reads the owner''s ExtraVars+4; if it already holds a spawned-object handle the function does
-  nothing. Otherwise it calls battle_spawnOwnedObject54 with arguments r0=0, r1=0, r2=7, r3=0, creating
-  auxiliary battle object 0x54 tethered to the owner (inheriting position and alliance), and stores the
-  returned handle in the owner''s ExtraVars+4. The parameter 7 passed as the third argument presumably
-  selects the effect''s animation/behavior. This is a one-time lazy initialization, so the effect object
-  persists for the object''s lifetime and is presumably freed with the owner.
+summary: Lazily spawns a tethered battle object 0x54 owned by the object in r5, if none is stored yet, and stores
+  its handle.
+interface: (r5 = owner battle object, r4/r6/r7 preserved) -> r0 = spawned object handle or existing handle; no meaningful
+  flags
+details: 'Reads the owner''s ExtraVars+4; if it already holds a spawned-object handle the function does nothing.
+  Otherwise it calls battle_spawnOwnedObject54 with arguments r0=0, r1=0, r2=7, r3=0, creating auxiliary battle
+  object 0x54 tethered to the owner (inheriting position and alliance), and stores the returned handle in the owner''s
+  ExtraVars+4. The parameter 7 passed as the third argument presumably selects the effect''s animation/behavior.
+  This is a one-time lazy initialization, so the effect object persists for the object''s lifetime and is presumably
+  freed with the owner.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: regen-effect; for a regenerating
-  enemy.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: regen-effect; for a regenerating enemy.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'cmp r0,#0 / bne locret_810EB5A: early exit when ExtraVars+4 already holds a handle, i.e. lazy
-    one-time spawn; bl battle_spawnOwnedObject54 with r2=7: spawns auxiliary object 0x54 tethered to owner;
-    str r0,[r5,#oBattleObject_ExtraVars+4]: caches the spawned handle in the owner object; caller battle_regenEnemyUpdate
-    regenerates HP and switches animations, matching an HP-regen visual effect companion object'
+  detail: 'cmp r0,#0 / bne locret_810EB5A: early exit when ExtraVars+4 already holds a handle, i.e. lazy one-time
+    spawn; bl battle_spawnOwnedObject54 with r2=7: spawns auxiliary object 0x54 tethered to owner; str r0,[r5,#oBattleObject_ExtraVars+4]:
+    caches the spawned handle in the owner object; caller battle_regenEnemyUpdate regenerates HP and switches animations,
+    matching an HP-regen visual effect companion object'
   refs:
   - bn6f/asm/asm32.s:2199
   - 0x0810E854 battle_regenEnemyUpdate
@@ -32,17 +31,17 @@ evidence:
   - 0x0810E928 sub_810E928
   - 0x080C4038 battle_spawnOwnedObject54
   reproduce: python3 tools/asmcat.py 0x0810EB42
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_regenSpawnEffectObject
-  result: 5 predictions held on every call that met their condition (10 different calls from 4 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1 5 6; beastsp_r6 1 2 3 7; scn_battles1_virus2 1
   predictions:
   - when: BattleObject(r5).ExtraWord64 == 0
@@ -55,8 +54,7 @@ evidence:
     then: after(BattleObject(r5).ExtraWord64) == out(r0)
     round: 2
   - when: BattleObject(r5).ExtraWord64 != 0
-    then: calls(battle_spawnOwnedObject54) == 0 and out(r0) == BattleObject(r5).ExtraWord64 and stores()
-      == 0
+    then: calls(battle_spawnOwnedObject54) == 0 and out(r0) == BattleObject(r5).ExtraWord64 and stores() == 0
     round: 2
   - when: calls(battle_spawnOwnedObject54) == 1 and out(r0) != 0
     then: after(BattleObject(out(r0)).RelatedObject1Ptr) == r5
@@ -64,8 +62,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- exact role of object 0x54 and meaning of the r2=7 parameter (likely effect type/animation index), not
-  shown without object 0x54's update handler
+- exact role of object 0x54 and meaning of the r2=7 parameter (likely effect type/animation index), not shown without
+  object 0x54's update handler
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -78,10 +76,13 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Lazily spawns the tethered regen-effect battle object 0x54 for a regenerating enemy and
-    stores its handle.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Lazily spawns the tethered regen-effect battle object 0x54 for a regenerating enemy and stores its handle.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_810EB42

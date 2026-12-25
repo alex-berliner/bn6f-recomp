@@ -2,39 +2,39 @@ name: t3_0xd2_80DFC38
 address: '0x080DFC38'
 kind: function
 status: confirmed
-summary: 'Lifecycle dispatcher for a third battle object type: it activates the object with collision
-  on the first state and steps its frame in the second.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: destroys it fully
-  in the third state.
+summary: 'Lifecycle dispatcher for a third battle object type: it activates the object with collision on the first
+  state and steps its frame in the second.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: destroys it fully in the third
+  state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The three table entries run in order: activation with collision, a per-frame step, and generic
-    destruction. That is a spawn, update, remove lifecycle.'
+  detail: 'The three table entries run in order: activation with collision, a per-frame step, and generic destruction.
+    That is a spawn, update, remove lifecycle.'
 - method: assembly-reading
   date: '2026-12-09'
   detail: Unlike the 0xD0 and 0xD1 handlers, this one makes no separate sprite update call after the dispatch.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_stepObjectFrame is described as the per-frame step for a live object, with a destruction
-    path when the battle ends. That matches the middle state being the active update.
+  detail: battle_stepObjectFrame is described as the per-frame step for a live object, with a destruction path when
+    the battle ends. That matches the middle state being the active update.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xd2_80DFC38' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The same per-frame scene function calls this dispatcher each frame, so it runs as part of the
-    regular object loop.
+  detail: The same per-frame scene function calls this dispatcher each frame, so it runs as part of the regular
+    object loop.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0xd2_80DFC38
-  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 6497
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -47,8 +47,8 @@ evidence:
     then: calls(object_genericDestroy) == 0 and calls(object_createCollisionData) == 0
     round: 2
 open_questions:
-- Whether battle_stepObjectFrame covers sprite animation, since no sprite step is called here. The 0xD2
-  tag in the name is unknown.
+- Whether battle_stepObjectFrame covers sprite animation, since no sprite step is called here. The 0xD2 tag in the
+  name is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -57,8 +57,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Lifecycle dispatcher for a third battle object type. It activates the object with collision
-    on the first state, steps its frame in the second, and destroys it fully in the third.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Lifecycle dispatcher for a third battle object type. It activates the object with collision on the first
+    state, steps its frame in the second, and destroys it fully in the third.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

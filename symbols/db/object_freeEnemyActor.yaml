@@ -2,16 +2,15 @@ name: object_freeEnemyActor
 address: '0x080BFCB2'
 kind: function
 status: confirmed
-summary: 'Destructor for a battle object: unpacks its NameID into version, actor type and AI index, runs
-  the teardown for that NameID, and frees the object slot.'
+summary: 'Destructor for a battle object: unpacks its NameID into version, actor type and AI index, runs the teardown
+  for that NameID, and frees the object slot.'
 interface: (r5 = battle object pointer, not passed in r0-r3) -> r0 = clobbered; frees the object
-details: 'Reads the object''s NameID from r5+oBattleObject_NameID and unpacks it into {version, actor
-  type, AI index} via unpackVerActorTyAndAIIdx_800F29C, then calls sub_8011044 with r2=1, likely unregistering/removing
-  that enemy from some battle-side tracking. If the object''s ExtraVars+4 pointer is non-null, it stores
-  0 into the byte it points at (resetting a per-object counter/state kept outside the slot). Finally it
-  calls object_freeMemory, which clears the object''s flags, frees its bitmap slot, unlinks it from the
-  active-object list, and resets sprite scaling. Note the object pointer is expected in r5, so this is
-  a tail-style destructor invoked with r5 already set up.
+details: 'Reads the object''s NameID from r5+oBattleObject_NameID and unpacks it into {version, actor type, AI index}
+  via unpackVerActorTyAndAIIdx_800F29C, then calls sub_8011044 with r2=1, likely unregistering/removing that enemy
+  from some battle-side tracking. If the object''s ExtraVars+4 pointer is non-null, it stores 0 into the byte it
+  points at (resetting a per-object counter/state kept outside the slot). Finally it calls object_freeMemory, which
+  clears the object''s flags, frees its bitmap slot, unlinks it from the active-object list, and resets sprite scaling.
+  Note the object pointer is expected in r5, so this is a tail-style destructor invoked with r5 already set up.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: enemy.
@@ -20,44 +19,42 @@ details: 'Reads the object''s NameID from r5+oBattleObject_NameID and unpacks it
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrh r0,[r5,#oBattleObject_NameID]; bl unpackVerActorTyAndAIIdx_800F29C — identifies which enemy
-    is being torn down; mov r2,#1; bl sub_8011044 — passes the unpacked identity plus a flag to an unknown
-    registry-like callee; strb r1,[r0] after tst on [r5,#oBattleObject_ExtraVars+4] — zeroes a byte in
-    an externally allocated block before it is dropped; bl object_freeMemory — final act is releasing
-    the battle object slot, marking this as teardown; no return value is computed; the routine only mutates
-    state and pops {r4,pc}
+  detail: ldrh r0,[r5,#oBattleObject_NameID]; bl unpackVerActorTyAndAIIdx_800F29C — identifies which enemy is being
+    torn down; mov r2,#1; bl sub_8011044 — passes the unpacked identity plus a flag to an unknown registry-like
+    callee; strb r1,[r0] after tst on [r5,#oBattleObject_ExtraVars+4] — zeroes a byte in an externally allocated
+    block before it is dropped; bl object_freeMemory — final act is releasing the battle object slot, marking this
+    as teardown; no return value is computed; the routine only mutates state and pops {r4,pc}
   refs:
   - bn6f/asm/asm31.s:16905
   - 0x08003458 object_freeMemory
   - 0x0800F29C unpackVerActorTyAndAIIdx_800F29C
   - 0x08011044 sub_8011044
   reproduce: python3 tools/asmcat.py 0x080BFCB2
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_freeEnemyActor
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2; scn_w4b_r9_c111 1 2
   predictions:
   - when: '1'
     then: calls(object_freeMemory) == 1 and arg(object_freeMemory, 5) == r5
     round: 2
   - when: '1'
-    then: calls(unpackVerActorTyAndAIIdx_800F29C) >= 1 and arg(unpackVerActorTyAndAIIdx_800F29C, 0) ==
-      BattleObject(r5).NameID
+    then: calls(unpackVerActorTyAndAIIdx_800F29C) >= 1 and arg(unpackVerActorTyAndAIIdx_800F29C, 0) == BattleObject(r5).NameID
     round: 2
   - when: '1'
     then: calls(battle_runObjectTeardownByNameID) == 1
     round: 2
 open_questions:
-- What sub_8011044 does with {version, actorType, AI index} and r2=1 (removal from a roster, UI, or AI
-  list?) would confirm the exact semantics
+- What sub_8011044 does with {version, actorType, AI index} and r2=1 (removal from a roster, UI, or AI list?) would
+  confirm the exact semantics
 - Which structure ExtraVars+4 points to and what its zeroed byte counts
 sources:
 - wf investigate investigate-20261019-003606
@@ -71,11 +68,14 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Destructor for an enemy battle object: unregisters it by version/actor-type/AI index,
-    clears its extra-var byte, and frees the object slot.; taken out as wrong against the assembly: clears
-    its extra-var byte'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Destructor for an enemy battle object: unregisters it by version/actor-type/AI index, clears its extra-var
+    byte, and frees the object slot.; taken out as wrong against the assembly: clears its extra-var byte'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BFCB2

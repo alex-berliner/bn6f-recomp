@@ -2,59 +2,57 @@ name: battle_spawnPanelObjectAndLink_80C7382
 address: '0x080C7382'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnPanelObjectAndLink_80C7382. Spawns a type-3 battle object, reserves
-  a panel for it, and copies alliance and direction from the parent object.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: on a given panel (which
-  panel is used and reserved).
+summary: 'Proposed name: battle_spawnPanelObjectAndLink_80C7382. Spawns a type-3 battle object, reserves a panel
+  for it, and copies alliance and direction from the parent object.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: on a given panel (which panel
+  is used and reserved).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 5b46f4fa0; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80C7382(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls object_spawnType3 with object type 0x19, stores the panel X and Y into the new object,
-    then calls object_reservePanel with the same panel coordinates.
+  detail: Calls object_spawnType3 with object type 0x19, stores the panel X and Y into the new object, then calls
+    object_reservePanel with the same panel coordinates.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Copies the parent's AllianceAndDirectionFlip halfword into the new object, stores the element
-    and damage words, and writes the object pointer to the slot at r7. Sets bit 0x10 in the object's header
-    flags.
+  detail: Copies the parent's AllianceAndDirectionFlip halfword into the new object, stores the element and damage
+    words, and writes the object pointer to the slot at r7. Sets bit 0x10 in the object's header flags.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_80C761C, passes a battle object's element, Param1 and damage word, plus
-    a slot pointer, which fits a function that spawns a linked panel object for a parent.
+  detail: Its only caller, sub_80C761C, passes a battle object's element, Param1 and damage word, plus a slot pointer,
+    which fits a function that spawns a linked panel object for a parent.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7382|battle_spawnPanelObjectAndLink_80C7382'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C7382|battle_spawnPanelObjectAndLink_80C7382' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnPanelObjectAndLink_80C7382
-  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2
   predictions:
   - when: '1'
     then: calls(object_spawnType3) == 1
     round: 1
   - when: result(object_spawnType3, 5) != 0
-    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 5) == result(object_spawnType3,
-      5)
+    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 5) == result(object_spawnType3, 5)
     round: 1
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance
@@ -77,10 +75,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_spawnPanelObjectAndLink_80C7382. Spawns a type-3 battle object
-    on a given panel, reserves that panel for it, and copies alliance and direction from the parent object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_spawnPanelObjectAndLink_80C7382. Spawns a type-3 battle object on a given panel,
+    reserves that panel for it, and copies alliance and direction from the parent object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C7382

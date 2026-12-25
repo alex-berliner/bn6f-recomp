@@ -4,10 +4,10 @@ kind: function
 previous_names:
 - sub_8080DA0
 status: confirmed
-summary: 'Sets up battle background graphics: installs the BG scroll callbacks, loads BG-anim data and
-  GFX anim scripts, sets the LCD control, and loads the death GFX when the battle mode is not 1.'
-interface: '(r10 = toolkit) -> void ; side effects: writes DISPCNT via SetRenderInfoLCDControl, arms IRQ4
-  HBlank via SetBGScrollCallbacks, queues GFX anim scripts via LoadGFXAnims, and conditionally loads battle-loadDeathAnims_8035424
+summary: 'Sets up battle background graphics: installs the BG scroll callbacks, loads BG-anim data and GFX anim
+  scripts, sets the LCD control, and loads the death GFX when the battle mode is not 1.'
+interface: '(r10 = toolkit) -> void ; side effects: writes DISPCNT via SetRenderInfoLCDControl, arms IRQ4 HBlank
+  via SetBGScrollCallbacks, queues GFX anim scripts via LoadGFXAnims, and conditionally loads battle-loadDeathAnims_8035424
   when battle mode != 1.'
 details: 'Computes a "puzzle status" via sub_8081308; the returned byte (r4) is used as an
 
@@ -34,23 +34,22 @@ details: 'Computes a "puzzle status" via sub_8081308; the returned byte (r4) is 
   from the caller''s view.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: per-puzzle-field GFX anim
-  scripts (that the choice depends on the puzzle field); conditionally loads the death GFX (the skipping
-  case, battle mode 1, never ran).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: per-puzzle-field GFX anim scripts (that
+  the choice depends on the puzzle field); conditionally loads the death GFX (the skipping case, battle mode 1,
+  never ran).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: "- `bl sub_8081308` at 0x08080da4 returns r0 used as `lsl r1, r4, #4` indexing into\n  off_8080E34\
-    \ entry table.\n- `ldr r0,[r7]; ldr r1,[r7,#4]; ldr r2,[r7,#8]; bl SetBGScrollCallbacks` at 0x08080db0\n\
-    \  shows three args sourced from the indexed entry — exactly the\n  {Callback0,HBlankCallback,Callback1}\
-    \ layout from BGScrollCallbacks.inc.\n- `bl GetRenderInfoLCDControl`/`orr r0,r1`/`bl SetRenderInfoLCDControl`\
-    \ at 0x08080db6\n  merges the entry's +0xc word into DISPCNT.\n- `ldr r6,[r6,r1]; bl LoadBGAnimData`\
-    \ at 0x08080dc2 indexes a u32 array of BGAnimData\n  by puzzle byte, scaled by 2 (lsl #2).\n- `ldr\
-    \ r0,[r0,r1]; bl LoadGFXAnims` at 0x08080dcc indexes a u32 array of\n  GFXAnimScript arrays by puzzle\
-    \ byte.\n- `bl GetBattleMode; cmp r0,#1; beq locret_8080DE8` at 0x08080dd4-0x08080dd8 confirms\n \
-    \ the death-load path is skipped when battle mode == 1.\n- `bl sub_803537C` followed by `bl battle_loadDeathAnims_8035424`\
+  detail: "- `bl sub_8081308` at 0x08080da4 returns r0 used as `lsl r1, r4, #4` indexing into\n  off_8080E34 entry\
+    \ table.\n- `ldr r0,[r7]; ldr r1,[r7,#4]; ldr r2,[r7,#8]; bl SetBGScrollCallbacks` at 0x08080db0\n  shows three\
+    \ args sourced from the indexed entry — exactly the\n  {Callback0,HBlankCallback,Callback1} layout from BGScrollCallbacks.inc.\n\
+    - `bl GetRenderInfoLCDControl`/`orr r0,r1`/`bl SetRenderInfoLCDControl` at 0x08080db6\n  merges the entry's\
+    \ +0xc word into DISPCNT.\n- `ldr r6,[r6,r1]; bl LoadBGAnimData` at 0x08080dc2 indexes a u32 array of BGAnimData\n\
+    \  by puzzle byte, scaled by 2 (lsl #2).\n- `ldr r0,[r0,r1]; bl LoadGFXAnims` at 0x08080dcc indexes a u32 array\
+    \ of\n  GFXAnimScript arrays by puzzle byte.\n- `bl GetBattleMode; cmp r0,#1; beq locret_8080DE8` at 0x08080dd4-0x08080dd8\
+    \ confirms\n  the death-load path is skipped when battle mode == 1.\n- `bl sub_803537C` followed by `bl battle_loadDeathAnims_8035424`\
     \ matches their\n  confirmed summaries."
   refs:
   - bn6f/asm/asm21.s
@@ -63,14 +62,13 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initBGScrollAndAnimForPuzzleField_8080DA0
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug
-    1
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
   predictions:
   - when: '1'
     then: calls(SetBGScrollCallbacks) == 1
@@ -88,9 +86,8 @@ evidence:
     then: calls(SetRenderInfoLCDControl) >= 1
     round: 1
 open_questions:
-- Exact meaning of the index returned by sub_8081308 across the four values it can return (7 / raw byte
-  / 0x15 / 0x10) and how each maps to entries in the three parallel tables — would be settled by inspecting
-  off_8080E34/off_8080F98/off_8081220.
+- Exact meaning of the index returned by sub_8081308 across the four values it can return (7 / raw byte / 0x15 /
+  0x10) and how each maps to entries in the three parallel tables — would be settled by inspecting off_8080E34/off_8080F98/off_8081220.
 sources:
 - discovery session 2026-10-14 batch 42 (outside model minimax/MiniMax-M3)
 changes:
@@ -103,11 +100,15 @@ changes:
   where: bn6f c4e8f87c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Installs the BG scroll callbacks, BG-anim data and per-puzzle-field GFX anim scripts
-    for the current battle, then conditionally loads the death GFX.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Installs the BG scroll callbacks, BG-anim data and per-puzzle-field GFX anim scripts for the current battle,
+    then conditionally loads the death GFX.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 stamp:
   rom: rom:a1b47708c1fb958d
   range: 0x08080DA0-0x08080DEA

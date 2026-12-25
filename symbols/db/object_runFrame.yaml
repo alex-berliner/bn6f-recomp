@@ -2,48 +2,46 @@ name: object_runFrame
 address: '0x080DBFC0'
 kind: function
 status: confirmed
-summary: 'Per-frame tick for one battle object: removes and re-presents its collision data, spawns any
-  hit effect, runs an action handler, and updates its sprite.'
-interface: (r5 = battle object pointer; uses no argument registers) -> r0 = handler/last-call result;
-  flags clobbered
-details: 'Acts as the main update driver for a battle object: it first removes stale collision data, spawns
-  the hit-effect object for the object''s last collision, then indexes a 3-entry jump table (off_80DBFF4)
-  with oBattleObject_CurAction and tail-dispatches to that action handler using the mov lr,pc/bx r1 ARM-THUMB
-  interwork trick so the handler returns into the remaining steps. After the handler returns it advances
-  the object''s sprite animation and finally refreshes/present the object''s collision state for this
-  frame. The code after the first pop {pc} (clearing the collision region, storing 8 to [r5,#8], and clearing
-  bit 1 of the flags byte at [r5]) belongs to one of the action handlers (likely the shared tail of sub_80DC000/18/AC),
-  resetting the object''s collision region and a state flag.
+summary: 'Per-frame tick for one battle object: removes and re-presents its collision data, spawns any hit effect,
+  runs an action handler, and updates its sprite.'
+interface: (r5 = battle object pointer; uses no argument registers) -> r0 = handler/last-call result; flags clobbered
+details: 'Acts as the main update driver for a battle object: it first removes stale collision data, spawns the
+  hit-effect object for the object''s last collision, then indexes a 3-entry jump table (off_80DBFF4) with oBattleObject_CurAction
+  and tail-dispatches to that action handler using the mov lr,pc/bx r1 ARM-THUMB interwork trick so the handler
+  returns into the remaining steps. After the handler returns it advances the object''s sprite animation and finally
+  refreshes/present the object''s collision state for this frame. The code after the first pop {pc} (clearing the
+  collision region, storing 8 to [r5,#8], and clearing bit 1 of the flags byte at [r5]) belongs to one of the action
+  handlers (likely the shared tail of sub_80DC000/18/AC), resetting the object''s collision region and a state flag.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the handler dispatched
-  is chosen by the current action.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the handler dispatched is chosen
+  by the current action.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl sequence object_removeCollisionData / object_spawnCollisionEffect / object_updateSprite /
-    object_presentCollisionData matches a full per-object frame update; ldrb r0,[r5,#oBattleObject_CurAction];
-    ldr r1,[r1,r0]; mov lr,pc; bx r1 dispatches one of 3 action handlers at off_80DBFF4; all callees are
-    battle-object subsystem routines documented as per-frame collision/sprite services
+  detail: bl sequence object_removeCollisionData / object_spawnCollisionEffect / object_updateSprite / object_presentCollisionData
+    matches a full per-object frame update; ldrb r0,[r5,#oBattleObject_CurAction]; ldr r1,[r1,r0]; mov lr,pc; bx
+    r1 dispatches one of 3 action handlers at off_80DBFF4; all callees are battle-object subsystem routines documented
+    as per-frame collision/sprite services
   refs:
   - bn6f/asm/asm31.s:77945
   - 0x0801A018 object_presentCollisionData
   - 0x0801A00E object_removeCollisionData
   - 0x0801A0D4 object_spawnCollisionEffect
   reproduce: python3 tools/asmcat.py 0x080DBFC0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_runFrame
-  result: 5 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 21 39; scn_w4b_r9_c111 2 3 16 21 39
   predictions:
   - when: '1'
@@ -63,10 +61,10 @@ evidence:
     then: calls(object_updateSprite) == 1
     round: 2
 open_questions:
-- no caller is known, so the exact r5 object structure ownership and when this is called in the battle
-  loop is inferred only from callees
-- the identities/semantics of the three action handlers (sub_80DC000/18/AC) and which owns the tail code
-  after pop {pc} are not shown
+- no caller is known, so the exact r5 object structure ownership and when this is called in the battle loop is inferred
+  only from callees
+- the identities/semantics of the three action handlers (sub_80DC000/18/AC) and which owns the tail code after pop
+  {pc} are not shown
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -79,10 +77,14 @@ changes:
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame tick for one battle object: tear down/refresh its collision data, spawn any
-    hit effect, dispatch its current action handler, and update its sprite.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame tick for one battle object: tear down/refresh its collision data, spawn any hit effect, dispatch
+    its current action handler, and update its sprite.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DBFC0

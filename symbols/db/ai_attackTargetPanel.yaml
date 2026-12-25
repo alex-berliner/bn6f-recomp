@@ -2,14 +2,14 @@ name: ai_attackTargetPanel
 address: '0x0810108E'
 kind: function
 status: confirmed
-summary: Dispatches an AI attack against the panel target stored in the AI attack-vars struct, passing
-  panel X/Y and the damage value to the attack routine and returning its result.
-interface: (r0 = AI attack-vars struct in r7 on entry; reads oAIAttackVars) -> calls sub_80D6D18(x, y,
-  initFlag, damage); r0 after return is that callee's return; flags from callee.
+summary: Dispatches an AI attack against the panel target stored in the AI attack-vars struct, passing panel X/Y
+  and the damage value to the attack routine and returning its result.
+interface: (r0 = AI attack-vars struct in r7 on entry; reads oAIAttackVars) -> calls sub_80D6D18(x, y, initFlag,
+  damage); r0 after return is that callee's return; flags from callee.
 details: 'This is a thin wrapper over sub_80D6D18: it loads the target panel coordinates (oAIAttackVars_TargetPanelX/Y),
-  the InitFlag field and the Damage field from the AI attack-vars struct addressed by r7, then tail-invokes
-  sub_80D6D18 with (x, y, flag, damage). r4 is zeroed (likely an unused/fifth argument slot kept at 0).
-  It preserves only r4/r6, so it is a leaf-style dispatcher inside the battle AI attack machinery.
+  the InitFlag field and the Damage field from the AI attack-vars struct addressed by r7, then tail-invokes sub_80D6D18
+  with (x, y, flag, damage). r4 is zeroed (likely an unused/fifth argument slot kept at 0). It preserves only r4/r6,
+  so it is a leaf-style dispatcher inside the battle AI attack machinery.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: passing ... a flag.
@@ -19,25 +19,25 @@ evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: ldrb r0/r1 from oAIAttackVars_TargetPanelX/Y show the attack is panel-targeted; ldr r6 of oAIAttackVars_Damage
-    and mov r4,#0 form the (x,y,flag,damage,0) argument set; single callee sub_80D6D18 receives exactly
-    the struct fields, so the function only forwards AI attack-vars data; called from sub_81009E8, another
-    AI attack-vars consumer, fitting an attack-execution step
+    and mov r4,#0 form the (x,y,flag,damage,0) argument set; single callee sub_80D6D18 receives exactly the struct
+    fields, so the function only forwards AI attack-vars data; called from sub_81009E8, another AI attack-vars consumer,
+    fitting an attack-execution step
   refs:
   - bn6f/asm/asm31.s:158558
   - 0x081009E8 sub_81009E8
   - 0x080D6D18 sub_80D6D18
   reproduce: python3 tools/asmcat.py 0x0810108E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-033611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-033611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackTargetPanel
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -72,10 +72,14 @@ changes:
   where: bn6f e4cd4d22
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches an AI attack against the panel target stored in the AI attack-vars struct,
-    passing panel X/Y, a flag and the damage value to the attack routine.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches an AI attack against the panel target stored in the AI attack-vars struct, passing panel X/Y,
+    a flag and the damage value to the attack routine.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_810108E

@@ -3,29 +3,27 @@ address: '0x0806A1DE'
 kind: function
 previous_names: []
 status: confirmed
-summary: 'Mr. Weather comp (map group 0x83): spawns the current map''s map objects by passing its spawn
-  list (off_806A1F8[MapNumber]) to SpawnObjectsFromList.'
-interface: (r10 = toolkit) -> r0 = the number of objects spawned (SpawnObjectsFromList's result); no register
-  arguments; r4-r7 preserved
+summary: 'Mr. Weather comp (map group 0x83): spawns the current map''s map objects by passing its spawn list (off_806A1F8[MapNumber])
+  to SpawnObjectsFromList.'
+interface: (r10 = toolkit) -> r0 = the number of objects spawned (SpawnObjectsFromList's result); no register arguments;
+  r4-r7 preserved
 details: "Body (maps/MrWeatherComp/loader.s:204-215): r0 = GameState.MapNumber (through oToolkit_GameStatePtr),\n\
-  r0 = off_806A1F8[MapNumber], bl SpawnObjectsFromList, return. off_806A1F8 has one list per comp map\n\
-  (MR_WEATHER_COMP_NUM_MAPS = 3), each a map_object_spawn_data_struct list (type 5 = OBJECT_SPAWN_TYPE_OVERWORLD_MAP,\n\
-  so SpawnOverworldMapObject) ended by a 0xFF word (maps/MrWeatherComp/data.s:2-37):\n  map 0 byte_806A204:\
-  \ Index 0x03, ObjectID 0x1D at (-0x2A, -0xB6, -0xC) px\n  map 1 byte_806A21C: Index 0x03, ObjectID 0x1E\
-  \ at (0x182, 0xE, 0) px\n  map 2 byte_806A234: Index 0x03, ObjectID 0x1F at (0x1C2, 0xE, 0) px; Index\
-  \ 0x00, ObjectID 0x2E at (0x1D4, -0x32, -0x40) px\n(Index is the map object's header byte +1, which\
-  \ picks its update routine in OverworldMapObjectUpdateJumptable;\nObjectID goes to +4.) The Weather\
-  \ comp's tornadoes (type 0x1A) and orbs (0x1B) are not in these lists.\nTwo callers: MrWeatherComp_EnterMapGroup\
-  \ calls it directly when a comp map is entered (loader.s:35), and\nmapObject_spawnMapObjectsForMap reaches\
-  \ it through InternetSpawnMapObjectJumptable[0x83 - 0x80] (the respawn\npath a script command and sub_80893F4\
-  \ use). vidsync's BN6F_SYMBOLS.md lists it (level A) as the example of\nthat table's entries; vidsync\
-  \ never reads or writes anything of it.\n"
+  r0 = off_806A1F8[MapNumber], bl SpawnObjectsFromList, return. off_806A1F8 has one list per comp map\n(MR_WEATHER_COMP_NUM_MAPS\
+  \ = 3), each a map_object_spawn_data_struct list (type 5 = OBJECT_SPAWN_TYPE_OVERWORLD_MAP,\nso SpawnOverworldMapObject)\
+  \ ended by a 0xFF word (maps/MrWeatherComp/data.s:2-37):\n  map 0 byte_806A204: Index 0x03, ObjectID 0x1D at (-0x2A,\
+  \ -0xB6, -0xC) px\n  map 1 byte_806A21C: Index 0x03, ObjectID 0x1E at (0x182, 0xE, 0) px\n  map 2 byte_806A234:\
+  \ Index 0x03, ObjectID 0x1F at (0x1C2, 0xE, 0) px; Index 0x00, ObjectID 0x2E at (0x1D4, -0x32, -0x40) px\n(Index\
+  \ is the map object's header byte +1, which picks its update routine in OverworldMapObjectUpdateJumptable;\nObjectID\
+  \ goes to +4.) The Weather comp's tornadoes (type 0x1A) and orbs (0x1B) are not in these lists.\nTwo callers:\
+  \ MrWeatherComp_EnterMapGroup calls it directly when a comp map is entered (loader.s:35), and\nmapObject_spawnMapObjectsForMap\
+  \ reaches it through InternetSpawnMapObjectJumptable[0x83 - 0x80] (the respawn\npath a script command and sub_80893F4\
+  \ use). vidsync's BN6F_SYMBOLS.md lists it (level A) as the example of\nthat table's entries; vidsync never reads\
+  \ or writes anything of it.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-17'
   detail: Body, spawn lists and both call paths read; the lists' field meanings come from include/rom_structs/MapObjectSpawnData.inc
-    and ObjectSpawnData.inc and from SpawnOverworldMapObject (asm00_1.s:3169), which stores r0 at +1 and
-    r4 at +4.
+    and ObjectSpawnData.inc and from SpawnOverworldMapObject (asm00_1.s:3169), which stores r0 at +1 and r4 at +4.
   refs:
   - bn6f/maps/MrWeatherComp/loader.s:204
   - bn6f/maps/MrWeatherComp/loader.s:35
@@ -40,9 +38,8 @@ evidence:
     grep -rn ''MrWeatherComp_SpawnMapObjectsForMap'' bn6f/asm bn6f/maps
 
     '
-  result: 'the body above (loader.s:204-215), the three lists (data.s:2-37), and the two references: bl
-    at loader.s:35 (MrWeatherComp_EnterMapGroup) and .word at asm03_1_0.s:1806 (InternetSpawnMapObjectJumptable
-    entry 3)'
+  result: 'the body above (loader.s:204-215), the three lists (data.s:2-37), and the two references: bl at loader.s:35
+    (MrWeatherComp_EnterMapGroup) and .word at asm03_1_0.s:1806 (InternetSpawnMapObjectJumptable entry 3)'
 - method: coverage
   date: '2026-10-17'
   detail: Executed in two recorded routes, beastsp and maps, so lockstep checks it there.
@@ -50,12 +47,12 @@ evidence:
   result: tools/traces/coverage/beastsp.prof, tools/traces/coverage/maps.prof
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check MrWeatherComp_SpawnMapObjectsForMap
-  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2
   predictions:
   - when: '1'
@@ -79,8 +76,8 @@ related:
 - mapObject_spawnMapObjectsForMap
 - MrWeatherComp_EnterMapGroup
 open_questions:
-- What the map objects of type 3 with ObjectID 0x1D/0x1E/0x1F, and type 0 with ObjectID 0x2E, are in the
-  comp (not read).
+- What the map objects of type 3 with ObjectID 0x1D/0x1E/0x1F, and type 0 with ObjectID 0x2E, are in the comp (not
+  read).
 sources:
 - vidsync docs/vidsync/BN6F_SYMBOLS.md
 - Claude session_01DywpM9x1GYhwUsv45iVPi1 (review of Hyper glm-5.3-flash drafts)
@@ -93,3 +90,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

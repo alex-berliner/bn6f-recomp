@@ -6,22 +6,21 @@ previous_names:
 status: confirmed
 summary: Returns the byte at offset 0xB of the scenario/effect state (eScenarioEffectState2000780).
 interface: () -> r0 = byte at state + 0xB ; no side effects
-details: "Loads the static address `eScenarioEffectState2000780` (a global EWRAM byte array at\n  0x02000780)\
-  \ into r5, then performs a single `ldrb r0, [r5, #0xb]`, reading byte 0xB of\n  that state. Returns\
-  \ that byte directly in r0; the `push {r4-r7,lr}` / `pop {r4-r7,pc}`\n  pair is a no-cost leaf-frame\
-  \ trick (lr saved into the saved-PC slot of the pop). The\n  eight named callers (e.g. 0x08089704, 0x080a86b4,\
-  \ 0x0811e2b4, 0x081429ca) all read this\n  byte as a flag/selector that varies per frame in the captured\
-  \ beastspecialization samples.\n"
+details: "Loads the static address `eScenarioEffectState2000780` (a global EWRAM byte array at\n  0x02000780) into\
+  \ r5, then performs a single `ldrb r0, [r5, #0xb]`, reading byte 0xB of\n  that state. Returns that byte directly\
+  \ in r0; the `push {r4-r7,lr}` / `pop {r4-r7,pc}`\n  pair is a no-cost leaf-frame trick (lr saved into the saved-PC\
+  \ slot of the pop). The\n  eight named callers (e.g. 0x08089704, 0x080a86b4, 0x0811e2b4, 0x081429ca) all read\
+  \ this\n  byte as a flag/selector that varies per frame in the captured beastspecialization samples.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldr r5, off_8142308 // =eScenarioEffectState2000780` (r5 holds the global state base) -
-    `ldrb r0, [r5,#0xb]` is the only data access in the body - `push {r4-r7,lr}` / `pop {r4-r7,pc}` shows
-    this is a leaf that returns r0 unchanged to callers; r4-r6 in `out` are callee-saved noise from the
-    save area - Captured exit r0==0 in every shown sample while the rest of r0-r3 were unrelated input
-    args, confirming the function disregards its arguments and just reads +0xB - The address being dereferenced
-    is named `eScenarioEffectState...` with `200` (EWRAM) prefix and lives in the battle/scenario subsystem
-    used by beast-sp (game-mode = beast specialization) callers like 0x0811e2b4 / 0x0811e3cc'
+  detail: '- `ldr r5, off_8142308 // =eScenarioEffectState2000780` (r5 holds the global state base) - `ldrb r0,
+    [r5,#0xb]` is the only data access in the body - `push {r4-r7,lr}` / `pop {r4-r7,pc}` shows this is a leaf that
+    returns r0 unchanged to callers; r4-r6 in `out` are callee-saved noise from the save area - Captured exit r0==0
+    in every shown sample while the rest of r0-r3 were unrelated input args, confirming the function disregards
+    its arguments and just reads +0xB - The address being dereferenced is named `eScenarioEffectState...` with `200`
+    (EWRAM) prefix and lives in the battle/scenario subsystem used by beast-sp (game-mode = beast specialization)
+    callers like 0x0811e2b4 / 0x0811e3cc'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x081421D0
@@ -37,12 +36,12 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_getScenarioEffectStateField_81421D0
-  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -69,3 +68,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

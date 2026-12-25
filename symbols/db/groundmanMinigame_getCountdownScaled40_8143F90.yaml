@@ -2,22 +2,21 @@ name: groundmanMinigame_getCountdownScaled40_8143F90
 address: '0x08143F90'
 kind: function
 status: confirmed
-summary: 'Returns the Groundman minigame countdown left as a 16.16 fixed-point share of 40: (0x280000
-  / start value) * remaining.'
-interface: () -> r0 = (0x280000 / groundmanMinigame_getCountdownStart_8143BFC()) * eStruct2001010[+0xC];
-  r1, r4 clobbered; calls SWI 6 (Div)
-details: 'Reads the remaining countdown through sub_8143F72 (eStruct2001010+0xC), the start value through
-  groundmanMinigame_getCountdownStart_8143BFC, divides 40<<16 by the start value with svc 6 (SWI_Div)
-  and multiplies the quotient by the remaining count. Both callers use only the upper half: sound_applyBiasWithSpriteFade
-  passes r0 >> 16 and 8 to svc 6 (Div on the GBA BIOS, despite the name of that function), and sub_811E980
-  computes a y coordinate 0x42 - (r0 >> 16) for sprite_setCoordinates, so the value falls from 40 toward
-  0 as e_decrementCountdown lowers the remaining count.'
+summary: 'Returns the Groundman minigame countdown left as a 16.16 fixed-point share of 40: (0x280000 / start value)
+  * remaining.'
+interface: () -> r0 = (0x280000 / groundmanMinigame_getCountdownStart_8143BFC()) * eStruct2001010[+0xC]; r1, r4
+  clobbered; calls SWI 6 (Div)
+details: 'Reads the remaining countdown through sub_8143F72 (eStruct2001010+0xC), the start value through groundmanMinigame_getCountdownStart_8143BFC,
+  divides 40<<16 by the start value with svc 6 (SWI_Div) and multiplies the quotient by the remaining count. Both
+  callers use only the upper half: sound_applyBiasWithSpriteFade passes r0 >> 16 and 8 to svc 6 (Div on the GBA
+  BIOS, despite the name of that function), and sub_811E980 computes a y coordinate 0x42 - (r0 >> 16) for sprite_setCoordinates,
+  so the value falls from 40 toward 0 as e_decrementCountdown lowers the remaining count.'
 evidence:
 - method: assembly-reading
   date: '2026-12-04'
-  detail: 'ldr r5,=eStruct2001010; bl sub_8143F72 (r0 = [r5+0xC]); mov r4,r0; bl sub_8143BFC; mov r1,r0;
-    mov r0,#0x28; lsl r0,r0,#0x10; svc 6; mul r0,r4. Callers shift the result right by 16 (sound_applyBiasWithSpriteFade:
-    lsr r0,r0,#0x10; mov r1,#8; svc 6; sub_811E980: lsr r2,r0,#0x10; r1 = 0x42 - r2).'
+  detail: 'ldr r5,=eStruct2001010; bl sub_8143F72 (r0 = [r5+0xC]); mov r4,r0; bl sub_8143BFC; mov r1,r0; mov r0,#0x28;
+    lsl r0,r0,#0x10; svc 6; mul r0,r4. Callers shift the result right by 16 (sound_applyBiasWithSpriteFade: lsr
+    r0,r0,#0x10; mov r1,#8; svc 6; sub_811E980: lsr r2,r0,#0x10; r1 = 0x42 - r2).'
   refs:
   - bn6f/asm/asm37_1.s:4519
   - bn6f/asm/asm32.s:35026 sound_applyBiasWithSpriteFade
@@ -31,30 +30,28 @@ evidence:
   result: 08143f90 40428
 - method: runtime
   date: '2026-12-04'
-  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame
-    376457 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames.
-    No anchor changed in any intervention (skip, return:0, return:1: 0 differing frames; the null run
-    is deterministic with 0). It returns a scaled countdown value, a RAM-only result with no hardware
-    effect inside the window. The entry stays probable. Screenshots were not available in the run directory;
-    the verdict rests on the anchor diffs.'
+  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame 376457 (window
+    120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames. No anchor changed in
+    any intervention (skip, return:0, return:1: 0 differing frames; the null run is deterministic with 0). It returns
+    a scaled countdown value, a RAM-only result with no hardware effect inside the window. The entry stays probable.
+    Screenshots were not available in the run directory; the verdict rests on the anchor diffs.'
   refs:
   - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
-  reproduce: ./wf intervene --function groundmanMinigame_getCountdownScaled40_8143F90 --intervention skip
-    --route beastsp_r2
+  reproduce: ./wf intervene --function groundmanMinigame_getCountdownScaled40_8143F90 --intervention skip --route
+    beastsp_r2
   result: no anchor changed in any intervention
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check groundmanMinigame_getCountdownScaled40_8143F90
-  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2
   predictions:
   - when: result(groundmanMinigame_getCountdownStart_8143BFC, 0) > 0
-    then: out(r0) == ((0x280000 // result(groundmanMinigame_getCountdownStart_8143BFC, 0)) * u32(0x200101C))
-      & 0xFFFFFFFF
+    then: out(r0) == ((0x280000 // result(groundmanMinigame_getCountdownStart_8143BFC, 0)) * u32(0x200101C)) & 0xFFFFFFFF
     round: 1
   - when: '1'
     then: stores() == 0
@@ -75,5 +72,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8143F90

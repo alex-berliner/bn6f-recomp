@@ -2,44 +2,44 @@ name: ai_applyAttackDamage
 address: '0x08106660'
 kind: function
 status: confirmed
-summary: Wrapper that passes the attack's target panel coordinates, HitElementFlags and Damage to sub_80DCDD4
-  and returns its result.
-interface: (no args; reads oAIAttackVars_TargetPanelX/Y, oAIAttackVars_HitElementFlags, oAIAttackVars_Damage
-  from r7 struct) -> r0 = result of sub_80DCDD4
-details: 'A near-empty trampoline: it loads the target panel X and Y, the init flag and the damage value
-  from the AI attack variable block pointed to by r7 and calls sub_80DCDD4 with them as r0-r3, returning
-  its result. It exists only to adapt the boss AI attack struct layout to the generic damage/strike helper''s
-  parameter convention. Given the caller is the repeated-strike step of a boss attack, sub_80DCDD4 is
-  almost certainly the routine that applies a hit to a battle panel.
+summary: Wrapper that passes the attack's target panel coordinates, HitElementFlags and Damage to sub_80DCDD4 and
+  returns its result.
+interface: (no args; reads oAIAttackVars_TargetPanelX/Y, oAIAttackVars_HitElementFlags, oAIAttackVars_Damage from
+  r7 struct) -> r0 = result of sub_80DCDD4
+details: 'A near-empty trampoline: it loads the target panel X and Y, the init flag and the damage value from the
+  AI attack variable block pointed to by r7 and calls sub_80DCDD4 with them as r0-r3, returning its result. It exists
+  only to adapt the boss AI attack struct layout to the generic damage/strike helper''s parameter convention. Given
+  the caller is the repeated-strike step of a boss attack, sub_80DCDD4 is almost certainly the routine that applies
+  a hit to a battle panel.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: init flag (the third argument
-  is HitElementFlags; its meaning is not tested); shared.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: init flag (the third argument is HitElementFlags;
+  its meaning is not tested); shared.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0/r1 from oAIAttackVars_TargetPanelX/Y then ldrb r2 InitFlag and ldr r6 Damage before
-    single call to sub_80DCDD4; sole caller 0x0810610A ai_attackCycleRepeatStep, which strikes a target
-    panel over several cycles and marks the hit element 0x14; function body is only the parameter loads
-    plus bl/pop, so its purpose is entirely defined by the call it tailors
+  detail: ldrb r0/r1 from oAIAttackVars_TargetPanelX/Y then ldrb r2 InitFlag and ldr r6 Damage before single call
+    to sub_80DCDD4; sole caller 0x0810610A ai_attackCycleRepeatStep, which strikes a target panel over several cycles
+    and marks the hit element 0x14; function body is only the parameter loads plus bl/pop, so its purpose is entirely
+    defined by the call it tailors
   refs:
   - bn6f/asm/asm31.s:169357
   - 0x0810610A ai_attackCycleRepeatStep
   - 0x080DCDD4 sub_80DCDD4
   reproduce: python3 tools/asmcat.py 0x08106660
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_applyAttackDamage
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bx_dust 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs4 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
@@ -58,8 +58,8 @@ evidence:
     then: out(r0) == result(sub_80DCDD4, 0)
     round: 2
 open_questions:
-- sub_80DCDD4 is undocumented; reading it would confirm the parameter meaning (panel damage vs. spawn-strike)
-  and the role of the InitFlag and the return value
+- sub_80DCDD4 is undocumented; reading it would confirm the parameter meaning (panel damage vs. spawn-strike) and
+  the role of the InitFlag and the return value
 sources:
 - wf investigate investigate-20261019-022109
 changes:
@@ -80,10 +80,14 @@ changes:
   where: bn6f 8d10de41
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Wrapper that forwards the boss attack''s target panel coords, init flag and damage to
-    the shared panel-damage routine.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Wrapper that forwards the boss attack''s target panel coords, init flag and damage to the shared panel-damage
+    routine.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8106660

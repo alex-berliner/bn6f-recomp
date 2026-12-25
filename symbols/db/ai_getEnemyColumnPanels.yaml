@@ -3,47 +3,45 @@ address: '0x08111CBA'
 kind: function
 status: confirmed
 summary: AI helper that returns the number of panels in a filtered column, as counted by object_getPanelsInColumnFiltered.
-interface: (r5 = battle object, r7 = AI attack vars) -> r0 = number of panel IDs written by the filtered
-  column scan, or 0 if the early-out check matched; clobbers r4/r7 use internal to caller frame
-details: 'Reads oBattleObject_Alliance and flips it with eor #1 to get the opposing team, then computes
-  (alliance^1)*5+1, an index into the alliance-dependent panel-effect parameter table (stride 5, +1 for
-  the non-zero variant). If this index equals oAIAttackVars_AttackBoost2 the function returns 0 without
-  doing anything. Otherwise it calls GetAllianceDependentPanelParamArgs with that index to fetch the enemy
-  side''s panel-effect param word and args pointer, then swaps r7/r4 and calls object_getPanelsInColumnFiltered,
-  which fills a caller buffer with panel IDs passing object_checkPanelParameters and returns the count.
-  The count (or 0) is the function''s return value.
+interface: (r5 = battle object, r7 = AI attack vars) -> r0 = number of panel IDs written by the filtered column
+  scan, or 0 if the early-out check matched; clobbers r4/r7 use internal to caller frame
+details: 'Reads oBattleObject_Alliance and flips it with eor #1 to get the opposing team, then computes (alliance^1)*5+1,
+  an index into the alliance-dependent panel-effect parameter table (stride 5, +1 for the non-zero variant). If
+  this index equals oAIAttackVars_AttackBoost2 the function returns 0 without doing anything. Otherwise it calls
+  GetAllianceDependentPanelParamArgs with that index to fetch the enemy side''s panel-effect param word and args
+  pointer, then swaps r7/r4 and calls object_getPanelsInColumnFiltered, which fills a caller buffer with panel IDs
+  passing object_checkPanelParameters and returns the count. The count (or 0) is the function''s return value.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: on the opponent''s side; skipping
-  the lookup when a stored AI attack variable already matches that side''s parameter index.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: on the opponent''s side; skipping the
+  lookup when a stored AI attack variable already matches that side''s parameter index.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r5,#oBattleObject_Alliance]; eor r0,#1; mul r0,#5; add r0,#1 — indexes the panel-param
-    table by the opposite team; ldrb r1,[r7,#oAIAttackVars_AttackBoost2]; cmp; beq-style early return
-    0; bl GetAllianceDependentPanelParamArgs with the computed index fetches enemy-side panel effect params;
-    bl object_getPanelsInColumnFiltered — fills a buffer with filtered panel IDs and its return value
-    is the function's result; recorded on battlesweep and beastsp routes, both AI decision contexts
+  detail: ldrb r0,[r5,#oBattleObject_Alliance]; eor r0,#1; mul r0,#5; add r0,#1 — indexes the panel-param table
+    by the opposite team; ldrb r1,[r7,#oAIAttackVars_AttackBoost2]; cmp; beq-style early return 0; bl GetAllianceDependentPanelParamArgs
+    with the computed index fetches enemy-side panel effect params; bl object_getPanelsInColumnFiltered — fills
+    a buffer with filtered panel IDs and its return value is the function's result; recorded on battlesweep and
+    beastsp routes, both AI decision contexts
   refs:
   - bn6f/asm/asm32.s:8012
   - 0x081096FA GetAllianceDependentPanelParamArgs
   - 0x0800CFDC object_getPanelsInColumnFiltered
   reproduce: python3 tools/asmcat.py 0x08111CBA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_getEnemyColumnPanels
-  result: 3 predictions held on every call that met their condition (9 different calls from 6 routes or
-    scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1 10; beastsp_r6 1 2 3; scn_st2_r11_sw
-    1
+  result: 3 predictions held on every call that met their condition (9 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1 10; beastsp_r6 1 2 3; scn_st2_r11_sw 1
   predictions:
   - when: calls(object_getPanelsInColumnFiltered) == 1
     then: out(r0) == result(object_getPanelsInColumnFiltered, 0) and out(r0) <= 3
@@ -52,17 +50,15 @@ evidence:
     then: calls(GetAllianceDependentPanelParamArgs) == calls(object_getPanelsInColumnFiltered)
     round: 2
   - when: calls(object_getPanelsInColumnFiltered) == 1
-    then: arg(object_getPanelsInColumnFiltered, 0) >= 1 and arg(object_getPanelsInColumnFiltered, 0) <=
-      6
+    then: arg(object_getPanelsInColumnFiltered, 0) >= 1 and arg(object_getPanelsInColumnFiltered, 0) <= 6
     round: 2
 coverage:
 - battlesweep
 - beastsp
 open_questions:
-- meaning of oAIAttackVars_AttackBoost2 and why matching the param index suppresses the scan (cooldown?
-  already-selected attack?)
-- which register holds the caller-supplied panel-ID buffer, and what filters object_checkPanelParameters
-  applies
+- meaning of oAIAttackVars_AttackBoost2 and why matching the param index suppresses the scan (cooldown? already-selected
+  attack?)
+- which register holds the caller-supplied panel-ID buffer, and what filters object_checkPanelParameters applies
 - what the caller does with the returned panel count (no callers captured)
 sources:
 - wf investigate investigate-20261018-200615
@@ -76,10 +72,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI helper that counts the panels of a filtered column on the opponent''s side, skipping
-    the lookup when a stored AI attack variable already matches that side''s parameter index.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI helper that counts the panels of a filtered column on the opponent''s side, skipping the lookup when
+    a stored AI attack variable already matches that side''s parameter index.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8111CBA

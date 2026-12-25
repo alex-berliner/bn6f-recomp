@@ -4,12 +4,10 @@ kind: function
 previous_names:
 - sub_801A100
 status: confirmed
-summary: Conditionally spawns a child effect object at the panel the battle object (r5) currently occupies,
-  randomly jittered around that panel's coordinates.
-interface: '(r5 = BattleObject*) -> r0 = 0x2 (seldomly read) ; side effects: may spawn a child effect
-  object'
-details: 'Pulls the BattleObject''s CollisionDataPtr from r5+oBattleObject_CollisionDataPtr and reads
-  its
+summary: Conditionally spawns a child effect object at the panel the battle object (r5) currently occupies, randomly
+  jittered around that panel's coordinates.
+interface: '(r5 = BattleObject*) -> r0 = 0x2 (seldomly read) ; side effects: may spawn a child effect object'
+details: 'Pulls the BattleObject''s CollisionDataPtr from r5+oBattleObject_CollisionDataPtr and reads its
 
   oCollisionData_FlagsFromCollision. Bails out if bit 0x3F800000 is set OR if bit 0x1 is set OR if
 
@@ -28,23 +26,22 @@ details: 'Pulls the BattleObject''s CollisionDataPtr from r5+oBattleObject_Colli
   passed along. Pop restores r4/r6/pc.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawns the visual hit-effect child object
-  at the panel the battle object currently occupies, jittered around the panel center.
+  The summary before the check on recorded calls (2026-12-25): Spawns the visual hit-effect child object at the
+  panel the battle object currently occupies, jittered around the panel center.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `ldr r3, [r5,#oBattleObject_CollisionDataPtr]` then `ldr r6, [r3,#oCollisionData_FlagsFromCollision]`
-    dereferences the CollisionData struct of the battle object - `tst r6, r1` with r1 = 0x3F800000 (loaded
-    from dword_801A13C) early-returns: a "shield"/no-effect flag set in FlagsFromCollision skips the spawn
-    - `tst r6, r1` with r1 = 1 also early-returns: another FlagsFromCollision bit suppresses the spawn
-    - `ldrb r0, [r3,#oCollisionData_HitEffect]` then `cmp r0, #0xff` early-returns when no hit effect
-    is configured (0xFF = none) - `ldr r0, [r5,#oBattleObject_X]`/`Y` then `bl convertXYToPanelXY_800E258`
-    and `bl object_getCoordinatesForPanels` round-trip pixel→panel→pixel to anchor the spawn on the current
-    panel center - `mov r3, #0x10; lsl r3, r3, #0x10` + `mov r0, #0xf` then `bl AddRandomVarianceToTwoCoords`
-    jitters both 16.16 coords in the sub-pixel range within the panel - `bl sub_80E08C4` finally spawns
-    the related child effect; r4 still holds the HitEffect index from the earlier read - callee summaries
+    dereferences the CollisionData struct of the battle object - `tst r6, r1` with r1 = 0x3F800000 (loaded from
+    dword_801A13C) early-returns: a "shield"/no-effect flag set in FlagsFromCollision skips the spawn - `tst r6,
+    r1` with r1 = 1 also early-returns: another FlagsFromCollision bit suppresses the spawn - `ldrb r0, [r3,#oCollisionData_HitEffect]`
+    then `cmp r0, #0xff` early-returns when no hit effect is configured (0xFF = none) - `ldr r0, [r5,#oBattleObject_X]`/`Y`
+    then `bl convertXYToPanelXY_800E258` and `bl object_getCoordinatesForPanels` round-trip pixel→panel→pixel to
+    anchor the spawn on the current panel center - `mov r3, #0x10; lsl r3, r3, #0x10` + `mov r0, #0xf` then `bl
+    AddRandomVarianceToTwoCoords` jitters both 16.16 coords in the sub-pixel range within the panel - `bl sub_80E08C4`
+    finally spawns the related child effect; r4 still holds the HitEffect index from the earlier read - callee summaries
     confirm: `convertXYToPanelXY_800E258` converts screen pixels to panel (col,row); `object_getCoordinatesForPanels`
     does the inverse; `AddRandomVarianceToTwoCoords` jitters two coords'
   refs:
@@ -55,13 +52,13 @@ evidence:
   result: the body read as described above
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnHitEffectAtPanel_801A100
-  result: 5 predictions held on every call that met their condition (10 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2 20 21; scn_bl_tom 1 33; scn_nv_r2_tom2 1 9
   predictions:
   - when: '1'
@@ -81,10 +78,10 @@ evidence:
     then: calls(AddRandomVarianceToTwoCoords) == 1
     round: 2
 open_questions:
-- The exact bit meaning of 0x3F800000 in FlagsFromCollision (looks like a non-standard "in mid-effect"
-  / "frozen" style guard; could be checked by correlating with neighbouring handlers). - sub_80E08C4's
-  exact contract for the r4 HitEffect argument — likely passed through to identify which child object
-  to spawn but not directly confirmed by the captured calls.
+- The exact bit meaning of 0x3F800000 in FlagsFromCollision (looks like a non-standard "in mid-effect" / "frozen"
+  style guard; could be checked by correlating with neighbouring handlers). - sub_80E08C4's exact contract for the
+  r4 HitEffect argument — likely passed through to identify which child object to spawn but not directly confirmed
+  by the captured calls.
 sources:
 - discovery session 2026-10-14 batch 36 (outside model minimax/MiniMax-M3)
 changes:
@@ -97,9 +94,12 @@ changes:
   where: bn6f 98444f5f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns the visual hit-effect child object at the panel the battle object currently occupies,
-    jittered around the panel center.; taken out as wrong against the assembly: hit-effect (nothing shows
-    the effect is for a hit)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns the visual hit-effect child object at the panel the battle object currently occupies, jittered around
+    the panel center.; taken out as wrong against the assembly: hit-effect (nothing shows the effect is for a hit)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

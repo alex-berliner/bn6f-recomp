@@ -4,42 +4,41 @@ kind: function
 status: confirmed
 summary: Thin wrapper that invokes the M4A sound engine's per-frame update, m4aSoundMain.
 interface: () -> r0 = clobbered (return of m4aSoundMain); no meaningful args or return
-details: 'The routine is a small 12-instruction stub whose only substantive action is calling m4aSoundMain
-  at 0x0814E918, the M4A engine''s main sequencer tick that processes all active channels and enqueues
-  OAM-free audio work for the frame. Its sole caller is the IWRAM VCount interrupt callback sound_vcountCallback
-  (0x03005D78), which per its known summary runs m4aSoundVSync followed by this call, so this function
-  is simply the ROM-side trampoline for the main audio update step in that interrupt sequence. Because
-  it is placed near the start of ROM (0x080005AC) and runs on every recorded route (battle, menus, story,
-  overworld), it is a global engine service rather than scene-specific logic. Any remaining instructions
-  are likely register save/restore or a pointer load around the call, not additional logic.
+details: 'The routine is a small 12-instruction stub whose only substantive action is calling m4aSoundMain at 0x0814E918,
+  the M4A engine''s main sequencer tick that processes all active channels and enqueues OAM-free audio work for
+  the frame. Its sole caller is the IWRAM VCount interrupt callback sound_vcountCallback (0x03005D78), which per
+  its known summary runs m4aSoundVSync followed by this call, so this function is simply the ROM-side trampoline
+  for the main audio update step in that interrupt sequence. Because it is placed near the start of ROM (0x080005AC)
+  and runs on every recorded route (battle, menus, story, overworld), it is a global engine service rather than
+  scene-specific logic. Any remaining instructions are likely register save/restore or a pointer load around the
+  call, not additional logic.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: used by the VCount interrupt
-  path.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: used by the VCount interrupt path.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'callees list: sole callee 0x0814E918 m4aSoundMain, the M4A main update; caller list: only caller
-    0x03005D78 sound_vcountCallback, whose summary says m4aSoundVSync then m4aSoundMain; runs on every
-    recorded route (battle, menus, story, wander), consistent with a per-frame audio tick; 12-instruction
-    size at 0x080005AC fits a trampoline/stub, not standalone logic'
+  detail: 'callees list: sole callee 0x0814E918 m4aSoundMain, the M4A main update; caller list: only caller 0x03005D78
+    sound_vcountCallback, whose summary says m4aSoundVSync then m4aSoundMain; runs on every recorded route (battle,
+    menus, story, wander), consistent with a per-frame audio tick; 12-instruction size at 0x080005AC fits a trampoline/stub,
+    not standalone logic'
   refs:
   - bn6f/asm/asm00_0.s:7
   - 0x03005D78 sound_vcountCallback
   - 0x0814E918 m4aSoundMain
   reproduce: python3 tools/asmcat.py 0x080005AC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check call_m4aSoundMain
-  result: 1 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 1 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
   predictions:
   - when: '1'
@@ -67,10 +66,9 @@ coverage:
 - story9
 - wander
 open_questions:
-- the instruction listing was empty, so the exact wrapping code (register saves, any flag/variable touched
-  around the call) could not be verified
-- whether the stub passes or sets any global state before calling m4aSoundMain is unknown without the
-  asm body
+- the instruction listing was empty, so the exact wrapping code (register saves, any flag/variable touched around
+  the call) could not be verified
+- whether the stub passes or sets any global state before calling m4aSoundMain is unknown without the asm body
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -83,8 +81,11 @@ changes:
   where: bn6f d05e5daa
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Thin wrapper the VCount interrupt path uses to invoke the M4A sound sequencer''s per-frame
-    update.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Thin wrapper the VCount interrupt path uses to invoke the M4A sound sequencer''s per-frame update.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

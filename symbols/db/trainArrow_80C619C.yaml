@@ -2,12 +2,12 @@ name: trainArrow_80C619C
 address: '0x080C619C'
 kind: function
 status: confirmed
-summary: State handler for a train arrow projectile. It presents its collision each frame and, while in
-  flight, moves the arrow by its velocity and updates and checks its panel, going to the destroy state
-  when the panel becomes invalid.
-details: 'The summary before the check on recorded calls (2026-12-25): State handler for a train arrow
-  projectile. Each frame it moves the arrow, checks its panel, applies hit effects, and sends it to the
-  destroy state when its panel becomes invalid or its hit timers run out.
+summary: State handler for a train arrow projectile. It presents its collision each frame and, while in flight,
+  moves the arrow by its velocity and updates and checks its panel, going to the destroy state when the panel becomes
+  invalid.
+details: 'The summary before the check on recorded calls (2026-12-25): State handler for a train arrow projectile.
+  Each frame it moves the arrow, checks its panel, applies hit effects, and sends it to the destroy state when its
+  panel becomes invalid or its hit timers run out.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: applies hit effects.
@@ -16,36 +16,35 @@ details: 'The summary before the check on recorded calls (2026-12-25): State han
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: t3_0xb_80C60A8 is described as the per-frame dispatcher for the train arrow object and runs
-    this handler from its table. battleObject_initTrainArrowVariant_80C60CC sets up the arrow's config
-    from Param1, which matches the Param1 checks here.
+  detail: t3_0xb_80C60A8 is described as the per-frame dispatcher for the train arrow object and runs this handler
+    from its table. battleObject_initTrainArrowVariant_80C60CC sets up the arrow's config from Param1, which matches
+    the Param1 checks here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'trainArrow_80C619C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Param1 equal to 2 selects the panel hit effect, while other values use the collision effect.
-    Param1 equal to 5 spawns a t1_0x0 effect at the arrow position once its Param4 countdown ends.
+  detail: Param1 equal to 2 selects the panel hit effect, while other values use the collision effect. Param1 equal
+    to 5 spawns a t1_0x0 effect at the arrow position once its Param4 countdown ends.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: While the collision flags are zero, the handler moves the arrow by its Z and X velocities and
-    checks whether X lies between panel coordinates using IsR2BetweenR0AndR1. If the arrow leaves the
-    panel, it re-syncs the panel and checks validity. If the panel is invalid, it clears the flag bit
-    and sets the state to DESTROY.
+  detail: While the collision flags are zero, the handler moves the arrow by its Z and X velocities and checks whether
+    X lies between panel coordinates using IsR2BetweenR0AndR1. If the arrow leaves the panel, it re-syncs the panel
+    and checks validity. If the panel is invalid, it clears the flag bit and sets the state to DESTROY.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the Param2 countdown reaches zero and Param1 is 2, the code plays sound effect 0x18A. This
-    is a timed sound cue for that arrow type.
+  detail: When the Param2 countdown reaches zero and Param1 is 2, the code plays sound effect 0x18A. This is a timed
+    sound cue for that arrow type.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check trainArrow_80C619C
-  result: 4 predictions held on every call that met their condition (24 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 2 3 16 17 34 45; beastsp_r2b 12 25 169; beastsp_r6 1 4 6 22 309; scn_bl_tom 1 23
-    25 33 40 74; scn_w4m_cs_ug 1 2 21
+  result: 4 predictions held on every call that met their condition (24 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 16 17 34 45; beastsp_r2b 12 25 169; beastsp_r6 1 4 6 22 309; scn_bl_tom 1 23 25 33 40
+    74; scn_w4m_cs_ug 1 2 21
   predictions:
   - when: '1'
     then: calls(object_presentCollisionData) == 1
@@ -61,8 +60,8 @@ evidence:
     then: after(BattleObject(r5).CurState) == 8
     round: 2
 open_questions:
-- The exact meaning of Param2, Param4 and the Param1 value 5 case is inferred from the code only. The
-  names of the t1_0x0 effect and the arrow variant config table are not known here.
+- The exact meaning of Param2, Param4 and the Param1 value 5 case is inferred from the code only. The names of the
+  t1_0x0 effect and the arrow variant config table are not known here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -71,10 +70,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State handler for a train arrow projectile. Each frame it moves the arrow, checks its
-    panel, applies hit effects, and sends it to the destroy state when its panel becomes invalid or its
-    hit timers run out.; taken out as wrong against the assembly: going to the destroy state when its
-    hit timers run out'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State handler for a train arrow projectile. Each frame it moves the arrow, checks its panel, applies hit
+    effects, and sends it to the destroy state when its panel becomes invalid or its hit timers run out.; taken
+    out as wrong against the assembly: going to the destroy state when its hit timers run out'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

@@ -2,40 +2,40 @@ name: camera_802FFF4
 address: '0x0802FFF4'
 kind: function
 status: confirmed
-summary: Runs one frame of the camera. It applies the shake effect, updates the dispatch, runs the mode
-  handler, and saves the camera position.
+summary: Runs one frame of the camera. It applies the shake effect, updates the dispatch, runs the mode handler,
+  and saves the camera position.
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'Three callers are listed: the overworld per-frame tick, the overworld frame render, and the
-    battle update. This suggests the camera is updated once per frame in both the overworld and battle.'
+  detail: 'Three callers are listed: the overworld per-frame tick, the overworld frame render, and the battle update.
+    This suggests the camera is updated once per frame in both the overworld and battle.'
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'camera_802FFF4' bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the camera pointer from the toolkit (oToolkit_CameraPtr) and calls a shake
-    handler picked from a word table by the shake index. It then calls camera_doShakeEffect_80301e8, camera_dispatchUpdate_8030054,
+  detail: The function loads the camera pointer from the toolkit (oToolkit_CameraPtr) and calls a shake handler
+    picked from a word table by the shake index. It then calls camera_doShakeEffect_80301e8, camera_dispatchUpdate_8030054,
     a mode handler picked from a table by the camera mode byte, and camera_SavePosition_803011A.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees named camera_* match the per-frame steps. The mode handler table holds scroll and
-    position functions (camera_applyDeltaToRenderInfoScroll, camera_applyScrollToBgLayers, camera_applyScrollDeltaToBgScroll),
+  detail: The callees named camera_* match the per-frame steps. The mode handler table holds scroll and position
+    functions (camera_applyDeltaToRenderInfoScroll, camera_applyScrollToBgLayers, camera_applyScrollDeltaToBgScroll),
     which suggests the mode handlers move the view and the background.
   refs:
   - cport/src/game/asm03_0_802F2C8.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check camera_802FFF4
-  result: 6 predictions held on every call that met their condition (14 different calls from 8 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (14 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 16927; beastsp_r6 7996; scn_n_r11_ai3 1 50; scn_w4b_bxa_dustf3 1 141 1057; scn_w4b_r9_c111
     7661; scn_w4b_r9_c122 1 160; scn_w4m_cs_ug 1 309 310; scn_w4m_unl 1
   predictions:
@@ -46,8 +46,8 @@ evidence:
     then: calls(camera_dispatchUpdate_8030054) == 1
     round: 2
   - when: Camera.Mode == 0
-    then: calls(camera_dispatchUpdate_8030054) == 1 and calls(camera_LoadPositionFromSource_8030126) +
-      calls(nullsub_7) >= 0 and calls(camera_SavePosition_803011A) == 1
+    then: calls(camera_dispatchUpdate_8030054) == 1 and calls(camera_LoadPositionFromSource_8030126) + calls(nullsub_7)
+      >= 0 and calls(camera_SavePosition_803011A) == 1
     round: 2
   - when: '1'
     then: calls(camera_SavePosition_803011A) == 1
@@ -60,9 +60,9 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm03_0_802F2C8.c
 open_questions:
-- The handler tables hold a few entries that are not named here, and the exact meaning of each shake and
-  mode index is not in the context. The function name is only an address, so the description is what the
-  code does, not a name the game uses.
+- The handler tables hold a few entries that are not named here, and the exact meaning of each shake and mode index
+  is not in the context. The function name is only an address, so the description is what the code does, not a name
+  the game uses.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -74,3 +74,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

@@ -4,34 +4,33 @@ kind: function
 previous_names:
 - sub_814E168
 status: confirmed
-summary: 'Music-track tempo command: reads the next byte of the track''s command stream (track in r1),
-  stores twice that value at player+0x1c (player in r0) and that doubled value times the halfword at player+0x1e,
-  divided by 256, at player+0x20. Returns with r0 preserved.'
+summary: 'Music-track tempo command: reads the next byte of the track''s command stream (track in r1), stores twice
+  that value at player+0x1c (player in r0) and that doubled value times the halfword at player+0x1e, divided by
+  256, at player+0x20. Returns with r0 preserved.'
 interface: '(r0 = BattleObject*, r1 = ?) -> r0 = BattleObject* ; side effects: writes halfwords to BattleObject+0x1c
   and +0x20, clobbers r1..r3 and flags'
-details: "Saved-lr dispatch (mov r12, lr / bx r12) so this is invoked from a tail-call / jump-table\n\
-  \  entry, not via BL. Calls battleObject_runUpdateRoutineAndAdvancePC_814E0D0 once with the\n  caller-supplied\
-  \ arguments preserved (returns a new r0, writes the routine's r0..r2 into\n  r0..r2 of the captured\
-  \ calls).\n  After the call it reads the u16 at BattleObject+0x1c (Unk_1c), doubles it (lsl #1), writes\n\
-  \  it back as a u16 (so effectively *= 2 saturated to 16 bits), then multiplies the\n  u16 at +0x1e\
-  \ (Unk_1e_Unk_1f low byte, the captured-call value looks like PwrAtkButton-style\n  data) by that doubled\
-  \ value, takes the high byte (lsr #8) and stores the result at\n  BattleObject+0x20 (Timer).\n  PwrAtkButton\
-  \ is at +0x1e in the BattleObject struct, and +0x1c/0x20 are the small\n  charge-state fields directly\
-  \ below PwrAtkState — strongly suggests this computes a chip\n  charge bar / power-atk charge frame\
-  \ value.\n  Returns the original BattleObject* in r0 (r0 is preserved through the callee).\n\nThe summary\
-  \ before the check on recorded calls (2026-12-25): Advances the buster/chip-charge frame on a battle\
-  \ object and stores a damage-scaled value\n"
+details: "Saved-lr dispatch (mov r12, lr / bx r12) so this is invoked from a tail-call / jump-table\n  entry, not\
+  \ via BL. Calls battleObject_runUpdateRoutineAndAdvancePC_814E0D0 once with the\n  caller-supplied arguments preserved\
+  \ (returns a new r0, writes the routine's r0..r2 into\n  r0..r2 of the captured calls).\n  After the call it reads\
+  \ the u16 at BattleObject+0x1c (Unk_1c), doubles it (lsl #1), writes\n  it back as a u16 (so effectively *= 2\
+  \ saturated to 16 bits), then multiplies the\n  u16 at +0x1e (Unk_1e_Unk_1f low byte, the captured-call value\
+  \ looks like PwrAtkButton-style\n  data) by that doubled value, takes the high byte (lsr #8) and stores the result\
+  \ at\n  BattleObject+0x20 (Timer).\n  PwrAtkButton is at +0x1e in the BattleObject struct, and +0x1c/0x20 are\
+  \ the small\n  charge-state fields directly below PwrAtkState — strongly suggests this computes a chip\n  charge\
+  \ bar / power-atk charge frame value.\n  Returns the original BattleObject* in r0 (r0 is preserved through the\
+  \ callee).\n\nThe summary before the check on recorded calls (2026-12-25): Advances the buster/chip-charge frame\
+  \ on a battle object and stores a damage-scaled value\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `mov r12, lr ; bl battleObject_runUpdateRoutineAndAdvancePC_814E0D0 ; bx r12` shows a routine
-    that ends by tail-returning to the caller''s lr, dispatching through the callee. - r0 across captured
-    calls is stable (02010890, 02010be0, 020108d0, 02010990), confirming it is the BattleObject* being
-    threaded through. - `strh r3, [r0,#0x1c]` after `lsl r3, r3, #1` is a *2-and-truncate on the field
-    at +0x1c. - `ldrh r2, [r0,#0x1e]; mul r3, r2; lsr r3, r3, #8; strh r3, [r0,#0x20]` is a (Unk_1e *
-    new_Unk_1c) >> 8 stored at +0x20 — a classic Q.8 / fixed-point multiply used for charge bar advance.
-    - In BattleObject.inc, +0x1c sits between ChipsHeld (+0x1a) and Unk_1e_Unk_1f (+0x1e), and +0x20 is
-    `Timer`; +0x1e is a halfword that captures look like PwrAtkButton — matches a charge-step computation.'
+  detail: '- `mov r12, lr ; bl battleObject_runUpdateRoutineAndAdvancePC_814E0D0 ; bx r12` shows a routine that
+    ends by tail-returning to the caller''s lr, dispatching through the callee. - r0 across captured calls is stable
+    (02010890, 02010be0, 020108d0, 02010990), confirming it is the BattleObject* being threaded through. - `strh
+    r3, [r0,#0x1c]` after `lsl r3, r3, #1` is a *2-and-truncate on the field at +0x1c. - `ldrh r2, [r0,#0x1e]; mul
+    r3, r2; lsr r3, r3, #8; strh r3, [r0,#0x20]` is a (Unk_1e * new_Unk_1c) >> 8 stored at +0x20 — a classic Q.8
+    / fixed-point multiply used for charge bar advance. - In BattleObject.inc, +0x1c sits between ChipsHeld (+0x1a)
+    and Unk_1e_Unk_1f (+0x1e), and +0x20 is `Timer`; +0x1e is a halfword that captures look like PwrAtkButton —
+    matches a charge-step computation.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0814E168
@@ -40,22 +39,22 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story1, story2, story3, story4, story5, story6, story7, story8, story9, wander'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander'
   reproduce: 'grep -l ''^0814e168 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9, wander
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9, wander
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_updateChipCharge_814E168
-  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
   predictions:
   - when: '1'
@@ -89,15 +88,18 @@ changes:
   where: bn6f eb615ac5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Advances the buster/chip-charge frame on a battle object and stores a damage-scaled value'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Advances the buster/chip-charge frame on a battle object and stores a damage-scaled value'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 stamp:
   rom: rom:0ee365d54babf205
   range: 0x0814E168-0x0814E17C
-  contract: r0 r1 r4 r5 r6 r7 r8 r9 r10 r11 lr -> r4 r5 r6 r7 r8 r9 r10 r11 r12 lr; clobbers nz c v r0
-    r1 r2 r3
+  contract: r0 r1 r4 r5 r6 r7 r8 r9 r10 r11 lr -> r4 r5 r6 r7 r8 r9 r10 r11 r12 lr; clobbers nz c v r0 r1 r2 r3
   callees:
     battleObject_runUpdateRoutineAndAdvancePC_814E0D0: nz c v r0 r2 r3
   headers: d7292fbf040d

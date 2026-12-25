@@ -4,13 +4,13 @@ kind: function
 status: confirmed
 summary: 'Per-frame update dispatcher for a battle object: calls exactly one of two phase handlers, sub_80CE8F4
   or object_panelSlideMovementStep, with phase 0 selecting sub_80CE8F4.'
-interface: (r5 = battle object) -> tail-calls phase handler (r5 preserved); phase 0 -> sub_80CE8F4, phase
-  1 -> object_panelSlideMovementStep; phases >=2 fall through/crash (table has no bounds check)
-details: 'Loads the object''s oBattleObject_CurPhase byte from r5 and indexes a jump table at off_80CE8EC,
-  then performs a Thumb call (mov lr, pc; bx r1) so the handler can return normally. The table holds exactly
-  two entries: phase 0 goes to sub_80CE8F4 and phase 1 to object_panelSlideMovementStep (a panel slide
-  movement step, matching the panelSlide naming). This is the standard BN6 battle-object phase dispatch
-  pattern, used as an object''s update function.
+interface: (r5 = battle object) -> tail-calls phase handler (r5 preserved); phase 0 -> sub_80CE8F4, phase 1 -> object_panelSlideMovementStep;
+  phases >=2 fall through/crash (table has no bounds check)
+details: 'Loads the object''s oBattleObject_CurPhase byte from r5 and indexes a jump table at off_80CE8EC, then
+  performs a Thumb call (mov lr, pc; bx r1) so the handler can return normally. The table holds exactly two entries:
+  phase 0 goes to sub_80CE8F4 and phase 1 to object_panelSlideMovementStep (a panel slide movement step, matching
+  the panelSlide naming). This is the standard BN6 battle-object phase dispatch pattern, used as an object''s update
+  function.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: from a two-entry jump table.
@@ -19,23 +19,22 @@ details: 'Loads the object''s oBattleObject_CurPhase byte from r5 and indexes a 
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase] + ldr r1,[r1,r0] reads handler by phase; mov lr, pc; bx
-    r1 is the Thumb dispatch call to the selected handler; off_80CE8EC contains exactly 2 entries: sub_80CE8F4+1
-    and object_panelSlideMovementStep+1; object_panelSlideMovementStep as phase-1 handler ties this to
-    an object whose phases animate a panel slide'
+  detail: 'ldrb r0,[r5,#oBattleObject_CurPhase] + ldr r1,[r1,r0] reads handler by phase; mov lr, pc; bx r1 is the
+    Thumb dispatch call to the selected handler; off_80CE8EC contains exactly 2 entries: sub_80CE8F4+1 and object_panelSlideMovementStep+1;
+    object_panelSlideMovementStep as phase-1 handler ties this to an object whose phases animate a panel slide'
   refs:
   - bn6f/asm/asm31.s:49896
   reproduce: python3 tools/asmcat.py 0x080CE8D8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_dispatchPhaseUpdate
-  result: 2 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2; scn_n_r11_ai3 2; scn_n_r11_ai4 2; scn_n_r11_aie 1 2
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -45,8 +44,8 @@ evidence:
     then: calls(sub_80CE8F4) + calls(object_panelSlideMovementStep) == 1
     round: 1
 open_questions:
-- No caller found, so which battle object uses this and what sub_80CE8F4 (phase 0) does remain unknown;
-  phase range beyond 1 unverified
+- No caller found, so which battle object uses this and what sub_80CE8F4 (phase 0) does remain unknown; phase range
+  beyond 1 unverified
 sources:
 - wf investigate investigate-20261019-052112
 changes:
@@ -59,11 +58,15 @@ changes:
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update dispatcher for a battle object: reads the object''s current phase and
-    tail-calls that phase''s handler from a two-entry jump table.; taken out as wrong against the assembly:
-    tail-calls; phase 1 selects object_panelSlideMovementStep'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update dispatcher for a battle object: reads the object''s current phase and tail-calls that
+    phase''s handler from a two-entry jump table.; taken out as wrong against the assembly: tail-calls; phase 1
+    selects object_panelSlideMovementStep'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CE8D8

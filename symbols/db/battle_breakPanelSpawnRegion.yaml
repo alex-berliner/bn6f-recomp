@@ -2,47 +2,46 @@ name: battle_breakPanelSpawnRegion
 address: '0x080DC4DE'
 kind: function
 status: confirmed
-summary: Spawns a dimming collision region at the break-panel object's tile with the object's Element,
-  and returns the spawner's result.
+summary: Spawns a dimming collision region at the break-panel object's tile with the object's Element, and returns
+  the spawner's result.
 interface: (r5 = battle object) -> r0 = result of object_spawnDimmingCollisionRegion; reads oBattleObject_PanelX,
   PanelY, Element, DamageAndStaminaDamageCounterDisabler
-details: 'Reads the object''s panel X/Y and Element, then calls object_spawnDimmingCollisionRegion with
-  r3=0, a fixed word 0x00A050301 in r4, a word loaded from the object''s DamageAndStaminaDamageCounterDisabler
-  field in r6, and 3 in r7. It sits immediately after battle_breakPanelExpireUpdate (0x080DC484) in the
-  same handler, so it is almost certainly a second state/mode of the same break-panel object type. Given
-  the caller spawns the break effect, plays sound 0x12E and destroys the object, this variant likely handles
-  the persistent side: the dimmed/darkened region marking the affected tile(s) while the broken panel
-  state is active. The packed constant 0xA050301 and the value 3 are likely region/visual parameters (the
-  3 plausibly a panel or region kind). It is a thin wrapper: no state writes of its own besides argument
-  marshalling from the object struct.
+details: 'Reads the object''s panel X/Y and Element, then calls object_spawnDimmingCollisionRegion with r3=0, a
+  fixed word 0x00A050301 in r4, a word loaded from the object''s DamageAndStaminaDamageCounterDisabler field in
+  r6, and 3 in r7. It sits immediately after battle_breakPanelExpireUpdate (0x080DC484) in the same handler, so
+  it is almost certainly a second state/mode of the same break-panel object type. Given the caller spawns the break
+  effect, plays sound 0x12E and destroys the object, this variant likely handles the persistent side: the dimmed/darkened
+  region marking the affected tile(s) while the broken panel state is active. The packed constant 0xA050301 and
+  the value 3 are likely region/visual parameters (the 3 plausibly a panel or region kind). It is a thin wrapper:
+  no state writes of its own besides argument marshalling from the object struct.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: using the panel''s stored
-  parameters (any stored parameter other than the tile and Element).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: using the panel''s stored parameters
+  (any stored parameter other than the tile and Element).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb PanelX/PanelY/Element from r5 then 'bl object_spawnDimmingCollisionRegion' — position+element
-    args for the region spawn; r7=3 and r4=0x00A050301 are fixed constants passed to the region spawner;
-    r6 loads oBattleObject_DamageAndStaminaDamageCounterDisabler, reused as a spawner argument; immediately
-    follows battle_breakPanelExpireUpdate at 0x080DC484 in the same break-panel handler
+  detail: ldrb PanelX/PanelY/Element from r5 then 'bl object_spawnDimmingCollisionRegion' — position+element args
+    for the region spawn; r7=3 and r4=0x00A050301 are fixed constants passed to the region spawner; r6 loads oBattleObject_DamageAndStaminaDamageCounterDisabler,
+    reused as a spawner argument; immediately follows battle_breakPanelExpireUpdate at 0x080DC484 in the same break-panel
+    handler
   refs:
   - bn6f/asm/asm31.s:79313
   - 0x080DC484 battle_breakPanelExpireUpdate
   - 0x080C53A6 object_spawnDimmingCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080DC4DE
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_breakPanelSpawnRegion
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_dc_5 1 2; scn_w4b_r9_c121 1 2
   predictions:
   - when: '1'
@@ -74,10 +73,14 @@ changes:
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a dimming collision region at the break-panel object''s tile, using the panel''s
-    stored parameters, as part of the break-panel object''s behavior.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a dimming collision region at the break-panel object''s tile, using the panel''s stored parameters,
+    as part of the break-panel object''s behavior.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DC4DE

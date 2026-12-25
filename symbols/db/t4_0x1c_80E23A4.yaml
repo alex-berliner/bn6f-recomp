@@ -2,36 +2,34 @@ name: t4_0x1c_80E23A4
 address: '0x080E23A4'
 kind: function
 status: confirmed
-summary: 'Three-state dispatcher for a battle object that runs a time freeze: it starts the freeze, runs
-  a middle step, then ends it, based on the object''s current state byte.'
+summary: 'Three-state dispatcher for a battle object that runs a time freeze: it starts the freeze, runs a middle
+  step, then ends it, based on the object''s current state byte.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads oBattleObject_CurState from the object in r5, uses it as an index into a
-    three-entry pointer table, and calls the matching handler. The table holds object_timefreezeBegin,
-    sub_80E23C4 and object_timefreezeEnd, in that order.
+  detail: The function loads oBattleObject_CurState from the object in r5, uses it as an index into a three-entry
+    pointer table, and calls the matching handler. The table holds object_timefreezeBegin, sub_80E23C4 and object_timefreezeEnd,
+    in that order.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this function. The name t4_0x1c only encodes a table index and address,
-    so the freeze meaning comes from the handlers it calls.
+  detail: sub_80042A6 refers to this function. The name t4_0x1c only encodes a table index and address, so the freeze
+    meaning comes from the handlers it calls.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x1c_80E23A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The first and last handlers are named for starting and ending a time freeze, and the context
-    describes object_timefreezeBegin as switching the object to a later state, which matches a begin,
-    middle, end sequence.
+  detail: The first and last handlers are named for starting and ending a time freeze, and the context describes
+    object_timefreezeBegin as switching the object to a later state, which matches a begin, middle, end sequence.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x1c_80E23A4
-  result: 3 predictions held on every call that met their condition (13 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r11 2 168; beastsp_r6 1 2 168; scn_bx_tengu 1 168; scn_nc_1 1 2 168; scn_nc_3 1 2; scn_nc_4
-    168
+  result: 3 predictions held on every call that met their condition (13 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r11 2 168; beastsp_r6 1 2 168; scn_bx_tengu 1 168; scn_nc_1 1 2 168; scn_nc_3 1 2; scn_nc_4 168
   predictions:
   - when: '1'
     then: calls(object_timefreezeBegin) == (BattleObject(r5).CurState == 0)
@@ -55,3 +53,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

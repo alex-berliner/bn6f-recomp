@@ -2,16 +2,15 @@ name: battle_clearRecordAndResetPhase
 address: '0x0810EA3E'
 kind: function
 status: confirmed
-summary: Marks the battle object's extra-var flag, releases its status-list slot, and resets its phase
-  to 0.
+summary: Marks the battle object's extra-var flag, releases its status-list slot, and resets its phase to 0.
 interface: (r5 = battle object ptr, also used as record id by callee) -> r0 = 0; no meaningful return
-details: 'Sets the qword-sized field at oBattleObject_ExtraVars+8 to 1 on the object in r5, then calls
-  sub_801DD34, which scans four entries at byte_203EB50 for one whose id equals r5 and clears its flag
-  byte (success when found). Finally it stores 0 into oBattleObject_CurPhaseAndPhaseInitialized, returning
-  the object to phase 0. The pattern is consistent with a phase/step handler that finishes a staged action
-  and tears down whatever registered the object in that table. The same r5 serving as both object pointer
-  and table id suggests the table entries store the object pointer (or an id derived from it). No callers
-  are known, so the exact battle context (which phase handler or object type uses it) is unconfirmed.
+details: 'Sets the qword-sized field at oBattleObject_ExtraVars+8 to 1 on the object in r5, then calls sub_801DD34,
+  which scans four entries at byte_203EB50 for one whose id equals r5 and clears its flag byte (success when found).
+  Finally it stores 0 into oBattleObject_CurPhaseAndPhaseInitialized, returning the object to phase 0. The pattern
+  is consistent with a phase/step handler that finishes a staged action and tears down whatever registered the object
+  in that table. The same r5 serving as both object pointer and table id suggests the table entries store the object
+  pointer (or an id derived from it). No callers are known, so the exact battle context (which phase handler or
+  object type uses it) is unconfirmed.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: four-slot table.
@@ -20,25 +19,25 @@ details: 'Sets the qword-sized field at oBattleObject_ExtraVars+8 to 1 on the ob
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: str r0,[r5,#oBattleObject_ExtraVars+8] with r0=1 sets an extra-var flag on the object (asm line
-    3-4); bl sub_801DD34 whose known summary is 'clears the flag byte of the table entry at byte_203EB50
-    whose id equals r5'; strh r0,[r5,#oBattleObject_CurPhaseAndPhaseInitialized] with r0=0 resets the
-    object's phase to 0, typical of a handler ending its step
+  detail: str r0,[r5,#oBattleObject_ExtraVars+8] with r0=1 sets an extra-var flag on the object (asm line 3-4);
+    bl sub_801DD34 whose known summary is 'clears the flag byte of the table entry at byte_203EB50 whose id equals
+    r5'; strh r0,[r5,#oBattleObject_CurPhaseAndPhaseInitialized] with r0=0 resets the object's phase to 0, typical
+    of a handler ending its step
   refs:
   - bn6f/asm/asm32.s:2097
   - 0x0801DD34 sub_801DD34
   reproduce: python3 tools/asmcat.py 0x0810EA3E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_clearRecordAndResetPhase
-  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -69,10 +68,14 @@ changes:
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Marks the battle object''s extra-var flag, unregisters its record from a four-slot table,
-    and resets its phase to 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Marks the battle object''s extra-var flag, unregisters its record from a four-slot table, and resets its
+    phase to 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_810EA3E

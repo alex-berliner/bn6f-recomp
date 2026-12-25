@@ -3,61 +3,57 @@ address: '0x0812ED2C'
 kind: function
 status: confirmed
 summary: Returns the address of the submenu state structure, which is located at 0x2037780.
-interface: () -> r0 = pointer to the active submenu state struct; no flags set intentionally (movs not
-  used)
-details: 'Body is just ''ldr r0, =unk_2037780; mov pc, lr'', i.e. it dereferences a fixed word at 0x2037780
-  and returns the pointer stored there. Callers treat the result as the base of a state struct: submenu_renderSelectedWindow
-  reads halfword fields 0x20 and 0x24 from it as the selected-entry index/delta into the window-id table
-  at word_2023FA0, and sub_812EAC4 writes words/halfwords into word_2023FA0 right after. Since several
-  callers also reset VRAM, palettes and E-struct records, these are submenu init/render routines sharing
-  this state object.
+interface: () -> r0 = pointer to the active submenu state struct; no flags set intentionally (movs not used)
+details: 'Body is just ''ldr r0, =unk_2037780; mov pc, lr'', i.e. it dereferences a fixed word at 0x2037780 and
+  returns the pointer stored there. Callers treat the result as the base of a state struct: submenu_renderSelectedWindow
+  reads halfword fields 0x20 and 0x24 from it as the selected-entry index/delta into the window-id table at word_2023FA0,
+  and sub_812EAC4 writes words/halfwords into word_2023FA0 right after. Since several callers also reset VRAM, palettes
+  and E-struct records, these are submenu init/render routines sharing this state object.
 
 
-  The summary before the check on recorded calls (2026-12-25): Returns the pointer to the current submenu
-  state structure kept in the global at 0x2037780.
+  The summary before the check on recorded calls (2026-12-25): Returns the pointer to the current submenu state
+  structure kept in the global at 0x2037780.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'sub_812ED2C body: ldr r0, off_812ED30 (=unk_2037780); mov pc, lr — pure pointer getter; submenu_renderSelectedWindow
-    0x812EF22: bl sub_812ED2C; mov r7,r0; ldrh r0,[r7,#0x20]; ldrh r1,[r7,#0x24] — uses result as struct
-    base; sub_812EAC4 0x812EACE: bl sub_812ED2C; mov r5,r0, then stores 0x90 and 1 into word_2023FA0 fields;
-    sub_812E9AC 0x812E9AE: first call of a routine that zero-fills VRAM/palettes and resets E-struct records
-    — submenu init context; five callers, all using the result immediately as a state pointer; no other
-    use seen'
+    0x812EF22: bl sub_812ED2C; mov r7,r0; ldrh r0,[r7,#0x20]; ldrh r1,[r7,#0x24] — uses result as struct base; sub_812EAC4
+    0x812EACE: bl sub_812ED2C; mov r5,r0, then stores 0x90 and 1 into word_2023FA0 fields; sub_812E9AC 0x812E9AE:
+    first call of a routine that zero-fills VRAM/palettes and resets E-struct records — submenu init context; five
+    callers, all using the result immediately as a state pointer; no other use seen'
   refs:
   - bn6f/asm/asm35.s:366
   - 0x0812EF20 submenu_renderSelectedWindow
   - 0x0812E9AC sub_812E9AC
   - 0x0812EAC4 sub_812EAC4
   reproduce: python3 tools/asmcat.py 0x0812ED2C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-045129'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-045129'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm)
-    submenu states 0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28,0x2C]), which follow a made connection:
-    the run code writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton
-    loc_8129FCE (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4
-    for the cable, eStruct200BC30 mode 0, needs the SIO multi-player library''s connected status, the
-    RFU library for the wireless adapter); every other 0x10-0x48 store is in a function of these states.
-    Runtime: beastsp_r11 at game frame 60928, PET > Comm > LINK CBL > NetBattle > save, the connect screen
-    sits in state 0xC for 3,000 frames twice and B returns to 8, never 0x10 (mgba_run --watch-writes 0x2009a31
-    1; docs/reviews/never-run-roots.md, Remaining groups) (python3 tools/never_run_roots.py --never build/repro/never.tsv
-    --why submenu_getStatePtr). A single player of the Falzar version cannot run it, so it is left out
-    of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm) submenu states
+    0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24,0x28,0x2C]), which follow a made connection: the run code writes
+    the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton loc_8129FCE
+    (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4 for the cable, eStruct200BC30
+    mode 0, needs the SIO multi-player library''s connected status, the RFU library for the wireless adapter); every
+    other 0x10-0x48 store is in a function of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm
+    > LINK CBL > NetBattle > save, the connect screen sits in state 0xC for 3,000 frames twice and B returns to
+    8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
+    tools/never_run_roots.py --never build/repro/never.tsv --why submenu_getStatePtr). A single player of the Falzar
+    version cannot run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why submenu_getStatePtr
   result: the referrers listed are the gates named in the detail
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_getStatePtr
-  result: 3 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: link_program.a 0 1 2 3 4 5 6 7; link_program.b 4 6
   predictions:
   - when: '1'
@@ -70,8 +66,8 @@ evidence:
     then: out(r1) == r1 and out(r2) == r2 and out(r3) == r3 and out(r5) == r5
     round: 2
 open_questions:
-- exact layout of the state struct and whether 0x2037780 is exclusive to this submenu subsystem (would
-  confirm a 'submenu_' prefix over a generic getter name)
+- exact layout of the state struct and whether 0x2037780 is exclusive to this submenu subsystem (would confirm a
+  'submenu_' prefix over a generic getter name)
 sources:
 - wf investigate investigate-20261019-045129
 changes:
@@ -84,9 +80,13 @@ changes:
   where: bn6f 3e7e443d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns the pointer to the current submenu state structure kept in the global at 0x2037780.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns the pointer to the current submenu state structure kept in the global at 0x2037780.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_812ED2C

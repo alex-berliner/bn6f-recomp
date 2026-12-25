@@ -2,48 +2,48 @@ name: object_updateRelatedObject2Sprite
 address: '0x080E5700'
 kind: function
 status: confirmed
-summary: Advances the sprite animation of the object reachable via this->RelatedObject1Ptr->RelatedObject2Ptr
-  by calling object_updateSpriteTimestop on it.
+summary: Advances the sprite animation of the object reachable via this->RelatedObject1Ptr->RelatedObject2Ptr by
+  calling object_updateSpriteTimestop on it.
 interface: (r5 = battle object) -> r0 = result of object_updateSpriteTimestop; flags from that call
-details: 'Takes the battle object in r5 and reads its RelatedObject1Ptr (oBattleObject_RelatedObject1Ptr),
-  then from that object reads RelatedObject2Ptr. If the resulting pointer is non-null, it calls object_updateSpriteTimestop
-  on it, advancing that linked object''s sprite animation one frame unless paused or time-stopped. It
-  is essentially a sprite-tick helper that redirects the update from the current object to a dependent/attached
-  object. The r5 ''this'' convention is the standard battle-object calling convention.
+details: 'Takes the battle object in r5 and reads its RelatedObject1Ptr (oBattleObject_RelatedObject1Ptr), then
+  from that object reads RelatedObject2Ptr. If the resulting pointer is non-null, it calls object_updateSpriteTimestop
+  on it, advancing that linked object''s sprite animation one frame unless paused or time-stopped. It is essentially
+  a sprite-tick helper that redirects the update from the current object to a dependent/attached object. The r5
+  ''this'' convention is the standard battle-object calling convention.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if non-null (no recorded call
-  had a null RelatedObject2Ptr).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if non-null (no recorded call had a
+  null RelatedObject2Ptr).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldr r0,[r5,#oBattleObject_RelatedObject1Ptr]; ldr r5,[r0,#oBattleObject_RelatedObject2Ptr] —
-    chains two related-object pointers to find the target; tst r5,r5; beq locret — skips the update when
-    the linked object pointer is NULL; bl object_updateSpriteTimestop — sole call, so the only action
-    is animating the target object's sprite; Called from sub_80E566C/sub_80E569C, wrapper objects that
-    own a secondary linked object needing sprite updates
+  detail: ldr r0,[r5,#oBattleObject_RelatedObject1Ptr]; ldr r5,[r0,#oBattleObject_RelatedObject2Ptr] — chains two
+    related-object pointers to find the target; tst r5,r5; beq locret — skips the update when the linked object
+    pointer is NULL; bl object_updateSpriteTimestop — sole call, so the only action is animating the target object's
+    sprite; Called from sub_80E566C/sub_80E569C, wrapper objects that own a secondary linked object needing sprite
+    updates
   refs:
   - bn6f/asm/asm31.s:98013
   - 0x080E566C sub_80E566C
   - 0x080E569C sub_80E569C
   - 0x0801BBF4 object_updateSpriteTimestop
   reproduce: python3 tools/asmcat.py 0x080E5700
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code at 0x080E5700 matches the proposal: it dereferences r5->RelatedObject1Ptr then ->RelatedObject2Ptr
-    (two-level indirection via ldr at +0 and +4), null-checks, then calls object_updateSpriteTimestop.
-    The summary is accurate, but the name ''updateRelatedObjectSprite'' is ambiguous about which related
-    object (1 vs 2).; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    at 0x080E5700 matches the proposal: it dereferences r5->RelatedObject1Ptr then ->RelatedObject2Ptr (two-level
+    indirection via ldr at +0 and +4), null-checks, then calls object_updateSpriteTimestop. The summary is accurate,
+    but the name ''updateRelatedObjectSprite'' is ambiguous about which related object (1 vs 2).; run wf investigate
+    investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
+    (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_updateRelatedObject2Sprite
-  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r5 2; beastsp_r6 1
   predictions:
   - when: '1'
@@ -59,12 +59,11 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- What kind of object owns RelatedObject2 (the callers' purpose is unknown), which would confirm the exact
-  relationship, e.g. an attached effect or a follower object
-- 'The code at 0x080E5700 matches the proposal: it dereferences r5->RelatedObject1Ptr then ->RelatedObject2Ptr
-  (two-level indirection via ldr at +0 and +4), null-checks, then calls object_updateSpriteTimestop. The
-  summary is accurate, but the name ''updateRelatedObjectSprite'' is ambiguous about which related object
-  (1 vs 2).'
+- What kind of object owns RelatedObject2 (the callers' purpose is unknown), which would confirm the exact relationship,
+  e.g. an attached effect or a follower object
+- 'The code at 0x080E5700 matches the proposal: it dereferences r5->RelatedObject1Ptr then ->RelatedObject2Ptr (two-level
+  indirection via ldr at +0 and +4), null-checks, then calls object_updateSpriteTimestop. The summary is accurate,
+  but the name ''updateRelatedObjectSprite'' is ambiguous about which related object (1 vs 2).'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -77,10 +76,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Advances the sprite animation of the object reachable via this->RelatedObject1Ptr->RelatedObject2Ptr
-    by calling object_updateSpriteTimestop on it if non-null.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Advances the sprite animation of the object reachable via this->RelatedObject1Ptr->RelatedObject2Ptr by
+    calling object_updateSpriteTimestop on it if non-null.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E5700

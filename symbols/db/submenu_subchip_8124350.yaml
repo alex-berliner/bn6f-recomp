@@ -2,43 +2,40 @@ name: submenu_subchip_8124350
 address: '0x08124350'
 kind: function
 status: confirmed
-summary: 'Per-frame tick for the sub-chip submenu: updates sprites and entities, waits for the screen
-  fade to finish, then leaves to the map.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: clearing a PET menu
-  flag first when a sub-chip was used.
+summary: 'Per-frame tick for the sub-chip submenu: updates sprites and entities, waits for the screen fade to finish,
+  then leaves to the map.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: clearing a PET menu flag first
+  when a sub-chip was used.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: DispatchSubChipMenu8123F5C calls this function, so it is part of the submenu's main loop.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_8124350' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_8124350' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It runs the OAM tick, the entity update handlers and the sprite update each frame. It then calls
-    IsScreenFadeActive and returns early while the fade is running.
+  detail: It runs the OAM tick, the entity update handlers and the sprite update each frame. It then calls IsScreenFadeActive
+    and returns early while the fade is running.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It tests bit 2 of the byte at offset 0x11. That bit is set by submenu_subchip_8124308 when an
-    item is used. When set, it clears PET menu flag 1 and calls next_exitToMap_811F728. When clear, it
-    calls pet_menuExitToMap_811F708.
+  detail: It tests bit 2 of the byte at offset 0x11. That bit is set by submenu_subchip_8124308 when an item is
+    used. When set, it clears PET menu flag 1 and calls next_exitToMap_811F728. When clear, it calls pet_menuExitToMap_811F708.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The exit path ties to the item use in submenu_subchip_8124308, which sets the bit before this
-    tick runs.
+  detail: The exit path ties to the item use in submenu_subchip_8124308, which sets the bit before this tick runs.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_subchip_8124350
-  result: 6 predictions held on every call that met their condition (13 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 16; beastsp_r2b 1 16; beastsp_r5 1 16; beastsp_r6 1 16; beastsp_r8 1 16; scn_w4m_unl
-    1 16 17
+  result: 6 predictions held on every call that met their condition (13 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 16; beastsp_r2b 1 16; beastsp_r5 1 16; beastsp_r6 1 16; beastsp_r8 1 16; scn_w4m_unl 1 16
+    17
   predictions:
   - when: '1'
     then: calls(battle_updateEStructSprites_80465F8) >= 1
@@ -60,8 +57,8 @@ evidence:
     then: changed(GameState.SubsystemIndex)
     round: 2
 open_questions:
-- The exact meaning of PET menu flag 1 and why a used sub-chip exits by the map route while an unused
-  one takes the PET exit route are not confirmed.
+- The exact meaning of PET menu flag 1 and why a used sub-chip exits by the map route while an unused one takes
+  the PET exit route are not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -70,8 +67,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame tick for the sub-chip submenu. It updates sprites and entities, waits for the
-    fade to finish, then leaves to the map, clearing a PET menu flag first when a sub-chip was used.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame tick for the sub-chip submenu. It updates sprites and entities, waits for the fade to finish,
+    then leaves to the map, clearing a PET menu flag first when a sub-chip was used.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

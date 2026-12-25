@@ -6,20 +6,19 @@ previous_names:
 status: confirmed
 summary: Returns the AIData +0x4c field (AIScriptCounter) of a BattleObject without changing memory.
 interface: (r5 = BattleObject*) -> r0 = *(BattleObject->AIData + 0x4c) ; side effects none
-details: "Tiny thunk: ldr r0, [r5, #oBattleObject_AIDataPtr] (offset 0x58) loads the AIData pointer\n\
-  \  belonging to the BattleObject in r5, then ldr r0, [r0, #oAIData_Unk_4c] (offset 0x4c)\n  dereferences\
-  \ through it. Returns the resulting value in r0. Only caller is sub_80142DC,\n  which uses it inside\
-  \ the battle AI walk/dispatch loop; callee list is empty so it never\n  triggers another routine. Acts\
-  \ as the r5-based equivalent of \"AIData->Unk_4c\".\n\nRead from the code, not shown by the recorded\
-  \ calls tested on 2026-12-25: for the AI script helpers.\n"
+details: "Tiny thunk: ldr r0, [r5, #oBattleObject_AIDataPtr] (offset 0x58) loads the AIData pointer\n  belonging\
+  \ to the BattleObject in r5, then ldr r0, [r0, #oAIData_Unk_4c] (offset 0x4c)\n  dereferences through it. Returns\
+  \ the resulting value in r0. Only caller is sub_80142DC,\n  which uses it inside the battle AI walk/dispatch loop;\
+  \ callee list is empty so it never\n  triggers another routine. Acts as the r5-based equivalent of \"AIData->Unk_4c\"\
+  .\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: for the AI script helpers.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- asm `ldr r0, [r5, #oBattleObject_AIDataPtr]` followed by `ldr r0, [r0, #oAIData_Unk_4c]`
-    shows the two-step indirection through BattleObject->AIDataPtr (offset 0x58) and AIData field at 0x4c.
-    - `mov pc, lr` is a thumb-1 leaf returning r0 to the caller. - Single caller sub_80142DC, which the
-    project lists as an inlined AI routine fed by r5. - Contract says `in=[''r5'',''lr''] out=[''r0'']`,
-    matching a pointer-fetch leaf with no other state.'
+  detail: '- asm `ldr r0, [r5, #oBattleObject_AIDataPtr]` followed by `ldr r0, [r0, #oAIData_Unk_4c]` shows the
+    two-step indirection through BattleObject->AIDataPtr (offset 0x58) and AIData field at 0x4c. - `mov pc, lr`
+    is a thumb-1 leaf returning r0 to the caller. - Single caller sub_80142DC, which the project lists as an inlined
+    AI routine fed by r5. - Contract says `in=[''r5'',''lr''] out=[''r0'']`, matching a pointer-fetch leaf with
+    no other state.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0801442C
@@ -28,21 +27,21 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^0801442c '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
-    story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_aiGetUnk4cPtr_801442C
-  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: beastsp_r6 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; story8 1
   predictions:
   - when: '1'
@@ -65,7 +64,11 @@ changes:
   where: bn6f 0c53d483
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Loads AIData +0x4c from a BattleObject for the AI script helpers'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Loads AIData +0x4c from a BattleObject for the AI script helpers'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

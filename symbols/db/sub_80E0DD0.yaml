@@ -2,23 +2,22 @@ name: sub_80E0DD0
 address: '0x080E0DD0'
 kind: function
 status: confirmed
-summary: 'Proposed name: object_setByte0CTo1_80E0DD0. Writes 1 to the byte at +0x0C of the object in r0
-  and returns.'
-details: 'Earlier reading by a model, judged not quite right: Marks a battle object''s state byte at offset
-  0xC as 1, a teardown step used when a linked object is being removed.'
+summary: 'Proposed name: object_setByte0CTo1_80E0DD0. Writes 1 to the byte at +0x0C of the object in r0 and returns.'
+details: 'Earlier reading by a model, judged not quite right: Marks a battle object''s state byte at offset 0xC
+  as 1, a teardown step used when a linked object is being removed.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: Both callers are object teardown routines (battle_killObjectWithDependents and battle_flagSelfAndRelatedForRemoval)
-    that call it on a subordinate object while flagging objects for deletion, so it acts as a removal-related
-    step on a linked object.
+    that call it on a subordinate object while flagging objects for deletion, so it acts as a removal-related step
+    on a linked object.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0DD0|battleObject_clearDeleteFlagAndSetState_80E0DD0'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function only writes the value 1 to byte offset 0xC of its argument and returns. The rest
-    of the body is literal pool data, so the exact field is unknown.
+  detail: The function only writes the value 1 to byte offset 0xC of its argument and returns. The rest of the body
+    is literal pool data, so the exact field is unknown.
 - method: assembly-reading
   date: '2026-12-22'
   detail: 'mov r1, #1; strb r1, [r0,#0xc]; mov pc, lr. battle_killObjectWithDependents and battle_flagSelfAndRelatedForRemoval
@@ -27,26 +26,26 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'The body is only mov r1, #1, then strb r1, [r0,#0xc], then return. The words that follow are
-    data and not part of its logic.'
+  detail: 'The body is only mov r1, #1, then strb r1, [r0,#0xc], then return. The words that follow are data and
+    not part of its logic.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E0DD0' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Both callers are removal routines. The function itself does not show what the byte controls,
-    and the C labels it DirectionAngle, which sub_80E0D98 also sets to 1 on a newly spawned object.
+  detail: Both callers are removal routines. The function itself does not show what the byte controls, and the C
+    labels it DirectionAngle, which sub_80E0D98 also sets to 1 on a newly spawned object.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80E0DD0
-  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1; scn_w4b_r9_c113 1
   predictions:
   - when: '1'
@@ -80,3 +79,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

@@ -4,41 +4,41 @@ kind: function
 status: confirmed
 summary: Spawns an object of type 0x6B and links it to the object in r5 as its RelatedObject1.
 interface: (r5 = damaged battle object) -> battle object type 0x6B spawned at arm slot 5; void
-details: 'Reads oBattleObject_NameID, oBattleObject_Alliance, and oBattleObject_DirectionFlip from the
-  target battle object at r5 to compute the mirrored attach offset for fixed slot id 5 via getBattleArmPositionMaybe_8018810.
-  The offset (x<<16, y<<16) plus direction are passed to battle_spawnObject6B_linkRelated_80E8124, which
-  spawns object type 0x6B at that position and stores r5 into the new object''s RelatedObject1Ptr so the
-  impact sprite tracks its parent.
+details: 'Reads oBattleObject_NameID, oBattleObject_Alliance, and oBattleObject_DirectionFlip from the target battle
+  object at r5 to compute the mirrored attach offset for fixed slot id 5 via getBattleArmPositionMaybe_8018810.
+  The offset (x<<16, y<<16) plus direction are passed to battle_spawnObject6B_linkRelated_80E8124, which spawns
+  object type 0x6B at that position and stores r5 into the new object''s RelatedObject1Ptr so the impact sprite
+  tracks its parent.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: hit-impact; the damaged object''s;
-  arm slot 5.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: hit-impact; the damaged object''s; arm
+  slot 5.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
-  detail: 'ldr of NameID, Alliance, DirectionFlip and fixed slot #5 fed to getBattleArmPositionMaybe_8018810;
-    bl battle_spawnObject6B_linkRelated_80E8124 spawns type 0x6B with caller''s r5 linked as RelatedObject1Ptr;
-    Caller at 0x080F21C6 runs after damage is applied and anim 0x1F (hit react) is set, before PlaySoundEffect(HIT_6B)
-    — consistent with spawning the hit-impact sprite; Object type 0x6B reused here as a hit-impact effect,
-    parented to the damaged object so it follows'
+  detail: 'ldr of NameID, Alliance, DirectionFlip and fixed slot #5 fed to getBattleArmPositionMaybe_8018810; bl
+    battle_spawnObject6B_linkRelated_80E8124 spawns type 0x6B with caller''s r5 linked as RelatedObject1Ptr; Caller
+    at 0x080F21C6 runs after damage is applied and anim 0x1F (hit react) is set, before PlaySoundEffect(HIT_6B)
+    — consistent with spawning the hit-impact sprite; Object type 0x6B reused here as a hit-impact effect, parented
+    to the damaged object so it follows'
   refs:
   - bn6f/asm/asm31.s:131870
   - 0x080F2180 sub_80F2180
   - 0x080E8124 battle_spawnObject6B_linkRelated_80E8124
   - 0x08018810 getBattleArmPositionMaybe_8018810
   reproduce: python3 tools/asmcat.py 0x080F22DA
-  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-024121'
+  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-024121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnHitImpactSprite
-  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -51,8 +51,7 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Which exact arm slot id maps to the hit-impact attach point (fixed 5 here, but is it always 5 in every
-  caller?).
+- Which exact arm slot id maps to the hit-impact attach point (fixed 5 here, but is it always 5 in every caller?).
 - What data the spawned type-0x6B object renders (the project's symbol for type 0x6B is not in scope here).
 sources:
 - wf investigate investigate-20261021-024121
@@ -66,10 +65,13 @@ changes:
   where: bn6f 36db7a37
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns the hit-impact effect sprite (object type 0x6B) at the damaged object''s arm slot
-    5, linked as RelatedObject1.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns the hit-impact effect sprite (object type 0x6B) at the damaged object''s arm slot 5, linked as RelatedObject1.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F22DA

@@ -2,51 +2,47 @@ name: battle_objectIsOffscreenLeft
 address: '0x080DFB2C'
 kind: function
 status: confirmed
-summary: Returns 1 if a battle object's X coordinate has reached the far-left offscreen sentinel (X <=
-  0xFF740000), else 0. For some offscreen objects of type 3/4 it also plays a sound and spawns a field
-  hitbox.
-interface: (r5 = battle object pointer, r0 unused on entry) -> r0 = 1 if obj->X <= 0xFF740000 (offscreen
-  sentinel), else 0; no flags meaningful
-details: 'Reads the object''s X field at offset 0x00 of the battle object struct pointed to by r5 and
-  compares it (signed) against constant 0xFF740000, which looks like a fixed-point ''removed/offscreen
-  far left'' position. If X is greater than the sentinel it returns 0 immediately. Otherwise it reads
-  the byte at object offset 0x60 (an object type/kind field): if it is 3 or 4 it calls sub_80DFB56 and
-  plays sound effect 0xC3 (PlaySoundEffect); either way it then returns 1. Note r5 is not set up in this
-  function, so the caller sub_80DFAA8 must hold the object pointer in r5 across the call. The asymmetric
-  handling of types 3/4 suggests those objects trigger an extra effect (in sub_80DFB56) when they leave
-  the field.
+summary: Returns 1 if a battle object's X coordinate has reached the far-left offscreen sentinel (X <= 0xFF740000),
+  else 0. For some offscreen objects of type 3/4 it also plays a sound and spawns a field hitbox.
+interface: (r5 = battle object pointer, r0 unused on entry) -> r0 = 1 if obj->X <= 0xFF740000 (offscreen sentinel),
+  else 0; no flags meaningful
+details: 'Reads the object''s X field at offset 0x00 of the battle object struct pointed to by r5 and compares it
+  (signed) against constant 0xFF740000, which looks like a fixed-point ''removed/offscreen far left'' position.
+  If X is greater than the sentinel it returns 0 immediately. Otherwise it reads the byte at object offset 0x60
+  (an object type/kind field): if it is 3 or 4 it calls sub_80DFB56 and plays sound effect 0xC3 (PlaySoundEffect);
+  either way it then returns 1. Note r5 is not set up in this function, so the caller sub_80DFAA8 must hold the
+  object pointer in r5 across the call. The asymmetric handling of types 3/4 suggests those objects trigger an extra
+  effect (in sub_80DFB56) when they leave the field.
 
 
-  The summary before the check on recorded calls (2026-12-25): Returns whether a battle object''s X coordinate
-  has reached the far-offscreen sentinel position, playing a sound and calling a helper for object types
-  3/4.
+  The summary before the check on recorded calls (2026-12-25): Returns whether a battle object''s X coordinate has
+  reached the far-offscreen sentinel position, playing a sound and calling a helper for object types 3/4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldr r0,[r5,#oBattleObject_X]; cmp against dword_80DFC2C = 0xFF740000 sentinel, returning 0
-    when X exceeds it (loc_80DFB3A entry path); ldrb r0,[r5,#0x60] with cmp #3 / cmp #4 gating the bl
-    sub_80DFB56 + PlaySoundEffect(0xC3) branch; both surviving paths fall through to mov r0,#1, so the
-    return value is a boolean condition; sole caller sub_80DFAA8 (undocumented) supplies r5; callee PlaySoundEffect
-    is the known M4A wrapper'
+  detail: 'ldr r0,[r5,#oBattleObject_X]; cmp against dword_80DFC2C = 0xFF740000 sentinel, returning 0 when X exceeds
+    it (loc_80DFB3A entry path); ldrb r0,[r5,#0x60] with cmp #3 / cmp #4 gating the bl sub_80DFB56 + PlaySoundEffect(0xC3)
+    branch; both surviving paths fall through to mov r0,#1, so the return value is a boolean condition; sole caller
+    sub_80DFAA8 (undocumented) supplies r5; callee PlaySoundEffect is the known M4A wrapper'
   refs:
   - bn6f/asm/asm31.s:85286
   - 0x080DFAA8 sub_80DFAA8
   - 0x080005CC PlaySoundEffect
   - 0x080DFB56 sub_80DFB56
   reproduce: python3 tools/asmcat.py 0x080DFB2C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectIsOffscreenLeft
-  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2b 1 2 661 1413 1720 1848
   predictions:
   - when: '1'
@@ -56,8 +52,8 @@ evidence:
     then: stores() == 0
     round: 2
   - when: calls(PlaySoundEffect) >= 1
-    then: signed(BattleObject(r5).XCoord, 32) <= signed(0xFF740000, 32) and (BattleObject(r5).Type & 0xF)
-      in [3, 4]
+    then: signed(BattleObject(r5).XCoord, 32) <= signed(0xFF740000, 32) and (BattleObject(r5).Type & 0xF) in [3,
+      4]
     round: 2
   - when: signed(BattleObject(r5).XCoord, 32) > signed(0xFF740000, 32)
     then: calls(PlaySoundEffect) == 0
@@ -84,10 +80,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns whether a battle object''s X coordinate has reached the far-offscreen sentinel
-    position, playing a sound and calling a helper for object types 3/4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns whether a battle object''s X coordinate has reached the far-offscreen sentinel position, playing
+    a sound and calling a helper for object types 3/4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DFB2C

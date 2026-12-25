@@ -5,32 +5,32 @@ status: confirmed
 summary: Trivial wrapper that immediately tail-calls the spawn-panel confirmation routine.
 interface: (r0 = spawn context/panel pick, r1 = secondary arg) -> r0 = passthrough result of battle_confirmSpawnPanel;
   flags clobbered by callee
-details: 'The function only saves LR, branches to battle_confirmSpawnPanel (0x08133C9C), and returns with
-  the callee''s r0, so it is a pure forwarding thunk preserving the same argument and return convention.
-  It adds no logic of its own, so its behavior is entirely that of confirmSpawnPanel: re-picking the same
-  panel cancels, occupied/blocked panels are rejected, otherwise eStruct records are spawned and the handler
-  advances. With no recorded callers, it is likely an alternate entry point (e.g. for a second handler
-  state or event table) kept separate from the direct call site.'
+details: 'The function only saves LR, branches to battle_confirmSpawnPanel (0x08133C9C), and returns with the callee''s
+  r0, so it is a pure forwarding thunk preserving the same argument and return convention. It adds no logic of its
+  own, so its behavior is entirely that of confirmSpawnPanel: re-picking the same panel cancels, occupied/blocked
+  panels are rejected, otherwise eStruct records are spawned and the handler advances. With no recorded callers,
+  it is likely an alternate entry point (e.g. for a second handler state or event table) kept separate from the
+  direct call site.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'asm: push {lr}; bl battle_confirmSpawnPanel; pop {pc} — nothing else happens; callee 0x08133C9C
-    battle_confirmSpawnPanel summary matches spawn/eStruct panel-selection handling; no other arithmetic,
-    structure access, or register setup in the 4-instruction body'
+  detail: 'asm: push {lr}; bl battle_confirmSpawnPanel; pop {pc} — nothing else happens; callee 0x08133C9C battle_confirmSpawnPanel
+    summary matches spawn/eStruct panel-selection handling; no other arithmetic, structure access, or register setup
+    in the 4-instruction body'
   refs:
   - bn6f/asm/asm36.s:6764
   - 0x08133C9C battle_confirmSpawnPanel
   reproduce: python3 tools/asmcat.py 0x081335B8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_confirmSpawnPanelWrap
-  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -62,5 +62,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_81335B8

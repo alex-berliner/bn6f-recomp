@@ -2,36 +2,36 @@ name: battleObject_spawnChildObject15OnPanel_80BB7F6
 address: '0x080BB7F6'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnChildObject15OnPanel_80BB7F6. Spawns a child battle object
-  with index 0x15, linked to a parent object, and returns it.'
+summary: 'Proposed name: battleObject_spawnChildObject15OnPanel_80BB7F6. Spawns a child battle object with index
+  0x15, linked to a parent object, and returns it.'
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: on a given panel.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB7F6(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It calls object_spawnType1 with object index 0x15, then copies the panel X and Y, element, parent
-    pointer, alliance flags, damage value and collision pointer onto the new object.
+  detail: It calls object_spawnType1 with object index 0x15, then copies the panel X and Y, element, parent pointer,
+    alliance flags, damage value and collision pointer onto the new object.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It sets the flag byte at the collision data pointer to 1 and returns the new object in r0, with
-    Z set when the spawn fails.
+  detail: It sets the flag byte at the collision data pointer to 1 and returns the new object in r0, with Z set
+    when the spawn fails.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_clearPhaseFlagByte4_802CCAE is listed as a referrer that also touches a flag byte at
-    offset 4, which fits the caller side of this spawn helper.
+  detail: battle_clearPhaseFlagByte4_802CCAE is listed as a referrer that also touches a flag byte at offset 4,
+    which fits the caller side of this spawn helper.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB7F6|battleObject_spawnChildObject15OnPanel_80BB7F6'
@@ -39,12 +39,12 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnChildObject15OnPanel_80BB7F6
-  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1; scn_c11_6 1
   predictions:
   - when: out(r0) != 0
@@ -71,10 +71,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnChildObject15OnPanel_80BB7F6. Spawns a child battle
-    object of type 0x15 on a given panel, linked to a parent object, and returns it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnChildObject15OnPanel_80BB7F6. Spawns a child battle object of type 0x15
+    on a given panel, linked to a parent object, and returns it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BB7F6

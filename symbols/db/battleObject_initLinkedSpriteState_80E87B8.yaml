@@ -2,19 +2,19 @@ name: battleObject_initLinkedSpriteState_80E87B8
 address: '0x080E87B8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initLinkedSpriteState_80E87B8. Initial state for a linked battle
-  object: copies the related object''s 0x34 block, loads sprite 0x59 with no shadow, sets the animation
-  from Param1, clears the palette, applies the facing, then moves the object to CUR_STATE_UPDATE.'
+summary: 'Proposed name: battleObject_initLinkedSpriteState_80E87B8. Initial state for a linked battle object: copies
+  the related object''s 0x34 block, loads sprite 0x59 with no shadow, sets the animation from Param1, clears the
+  palette, applies the facing, then moves the object to CUR_STATE_UPDATE.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls sprite_load with a fixed sprite ID, then sprite_loadAnimationData, sprite_noShadow,
-    and sprite_setAnimation with the value from Param1. It writes CUR_STATE_UPDATE to the state field
-    at the end, which marks it as a setup step that hands over to the update step.
+  detail: It calls sprite_load with a fixed sprite ID, then sprite_loadAnimationData, sprite_noShadow, and sprite_setAnimation
+    with the value from Param1. It writes CUR_STATE_UPDATE to the state field at the end, which marks it as a setup
+    step that hands over to the update step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0x72_80E8794 dispatches on the object's current state, and this function is one of the handlers
-    it can reach, which fits an init state before the update state.
+  detail: t4_0x72_80E8794 dispatches on the object's current state, and this function is one of the handlers it
+    can reach, which fits an init state before the update state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E87B8|battleObject_initLinkedSpriteState_80E87B8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
@@ -25,33 +25,32 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sprite_load is called with 0x80, 0x10 and 0x59, then sprite_loadAnimationData and sprite_noShadow
-    follow. This shows the sprite 0x59 load with the shadow suppressed.
+  detail: sprite_load is called with 0x80, 0x10 and 0x59, then sprite_loadAnimationData and sprite_noShadow follow.
+    This shows the sprite 0x59 load with the shadow suppressed.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Param1 is stored into CurAnim and CurAnimCopy, then sprite_setAnimation is called with it. This
-    matches the animation-from-Param1 claim.
+  detail: Param1 is stored into CurAnim and CurAnimCopy, then sprite_setAnimation is called with it. This matches
+    the animation-from-Param1 claim.
 - method: caller-analysis
   date: '2026-12-15'
   detail: Palette 0 is set, the flip is applied from object_getFlip, and the state field is set to CUR_STATE_UPDATE.
     The header flags also get bit 0x02 set, which the meaning does not mention but the code shows.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initLinkedSpriteState_80E87B8
-  result: 7 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_nv_r2_dust2 2
   predictions:
   - when: '1'
     then: after(BattleObject(r5).CurState) == 4
     round: 1
   - when: BattleObject(r5).RelatedObject1Ptr != 0
-    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and
-      after(BattleObject(r5).YCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord and after(BattleObject(r5).ZCoord)
-      == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
+    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and after(BattleObject(r5).YCoord)
+      == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord and after(BattleObject(r5).ZCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
     round: 1
   - when: '1'
     then: calls(sprite_load) == 1 and (arg(sprite_load, 1) == 0x59 or arg(sprite_load, 2) == 0x59)
@@ -69,8 +68,7 @@ evidence:
     then: calls(sprite_setFlip) >= 1
     round: 1
 open_questions:
-- Which state number this is in t4_0x72_80E8794 and the meaning of sprite ID 0x59 are not confirmed by
-  the context.
+- Which state number this is in t4_0x72_80E8794 and the meaning of sprite ID 0x59 are not confirmed by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -95,5 +93,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E87B8

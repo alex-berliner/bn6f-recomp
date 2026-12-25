@@ -2,8 +2,8 @@ name: t4_0x61_80E7788
 address: '0x080E7788'
 kind: function
 status: confirmed
-summary: Per-frame state handler for a battle object that takes its sprite from a related object, runs
-  its current state, then updates its sprite with pause or time stop rules depending on Param1.
+summary: Per-frame state handler for a battle object that takes its sprite from a related object, runs its current
+  state, then updates its sprite with pause or time stop rules depending on Param1.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -12,24 +12,24 @@ evidence:
     (non-zero).
 - method: assembly-reading
   date: '2026-12-09'
-  detail: object_adoptSpriteFromRelated copies the sprite from a related object, so the state 0 step sets
-    up a sprite borrowed from another object. The two sprite update variants show that Param1 chooses
-    whether the object keeps animating during a time stop.
+  detail: object_adoptSpriteFromRelated copies the sprite from a related object, so the state 0 step sets up a sprite
+    borrowed from another object. The two sprite update variants show that Param1 chooses whether the object keeps
+    animating during a time stop.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is sub_80042A6, which has no description. Its use of this handler is
-    not shown in the context.
+  detail: The only listed caller is sub_80042A6, which has no description. Its use of this handler is not shown
+    in the context.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x61_80E7788' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x61_80E7788
-  result: 5 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1 2 3 6; beastsp_r2b 1 2 3 158 159 336
   predictions:
   - when: '1'
@@ -60,3 +60,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

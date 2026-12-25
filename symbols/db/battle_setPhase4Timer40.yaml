@@ -5,30 +5,29 @@ status: confirmed
 summary: Advances a battle object to phase 4 and arms its Timer2 with 40 frames.
 interface: (r5 = battle object pointer; r0 scratch) -> void; r0 clobbered, LR returned to directly
 details: 'Stores 0x28 (40) into the object''s Timer2 field at oBattleObject_Timer2 and 4 into oBattleObject_CurPhaseAndPhaseInitialized,
-  marking phase 4 as the current (initialized) phase. This is the standard small phase-setter thunk pattern
-  used by battle objects: a phase handler or init routine jumps here to schedule the next phase after
-  a 40-frame delay. It touches no other fields and calls nothing, so all behavior (including which object
-  and which phase-4 handler takes over) is determined by r5 set by the caller.'
+  marking phase 4 as the current (initialized) phase. This is the standard small phase-setter thunk pattern used
+  by battle objects: a phase handler or init routine jumps here to schedule the next phase after a 40-frame delay.
+  It touches no other fields and calls nothing, so all behavior (including which object and which phase-4 handler
+  takes over) is determined by r5 set by the caller.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strh r0(0x28), [r5,#oBattleObject_Timer2] — sets a 40-frame timer on the object; strh r0(4),
-    [r5,#oBattleObject_CurPhaseAndPhaseInitialized] — switches object to phase 4; 5-instruction body with
-    no bl and direct mov pc, lr — pure field-setter thunk on caller-provided r5; Recorded routes list
-    'chips', consistent with a battle/chip-related object's phase transition
+  detail: strh r0(0x28), [r5,#oBattleObject_Timer2] — sets a 40-frame timer on the object; strh r0(4), [r5,#oBattleObject_CurPhaseAndPhaseInitialized]
+    — switches object to phase 4; 5-instruction body with no bl and direct mov pc, lr — pure field-setter thunk
+    on caller-provided r5; Recorded routes list 'chips', consistent with a battle/chip-related object's phase transition
   refs:
   - bn6f/asm/asm31.s:73464
   reproduce: python3 tools/asmcat.py 0x080DA1A4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_setPhase4Timer40
-  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_2 1; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
@@ -43,10 +42,10 @@ evidence:
 coverage:
 - chips
 open_questions:
-- No callers are known, so the identity of the object (which chip-related entity uses this) and the meaning
-  of phase 4 for it are unconfirmed
-- Need a caller to confirm whether this is entered from a phase handler table and what phase-4 handler
-  runs after the 40 frames expire
+- No callers are known, so the identity of the object (which chip-related entity uses this) and the meaning of phase
+  4 for it are unconfirmed
+- Need a caller to confirm whether this is entered from a phase handler table and what phase-4 handler runs after
+  the 40 frames expire
 sources:
 - wf investigate investigate-20261018-212108
 changes:
@@ -62,5 +61,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DA1A4

@@ -4,17 +4,17 @@ kind: function
 previous_names:
 - sub_80316F8
 status: confirmed
-summary: 'Turns an overworld object''s position into a cell index of the layer-region grid: stores (unk06
-  & ~1) * (y/8 + unk07/2) + x/8 + unk06/2 as a halfword at [r5+8], x & ~7 at [r5+0xC] and y & ~7 at [r5+0x10],
-  and returns the index in r1 with r3 = 7.'
-interface: (r0 = object coords, r5 = grid header (Ex2011a20)) -> [r5+8] = (unk06 & ~1) * (y/8 + unk07/2)
-  + x/8 + unk06/2; [r5+0xC] = x & ~7, [r5+0x10] = y & ~7; r1 = the index, r3 = 7
-details: 'x and y are the high halves of the object''s 16.16 coordinates (ldrsh at +2/+6). unk06/unk07
-  look like the grid''s width/height in tiles (0xFE seen).
+summary: 'Turns an overworld object''s position into a cell index of the layer-region grid: stores (unk06 & ~1)
+  * (y/8 + unk07/2) + x/8 + unk06/2 as a halfword at [r5+8], x & ~7 at [r5+0xC] and y & ~7 at [r5+0x10], and returns
+  the index in r1 with r3 = 7.'
+interface: (r0 = object coords, r5 = grid header (Ex2011a20)) -> [r5+8] = (unk06 & ~1) * (y/8 + unk07/2) + x/8 +
+  unk06/2; [r5+0xC] = x & ~7, [r5+0x10] = y & ~7; r1 = the index, r3 = 7
+details: 'x and y are the high halves of the object''s 16.16 coordinates (ldrsh at +2/+6). unk06/unk07 look like
+  the grid''s width/height in tiles (0xFE seen).
 
 
-  The summary before the check on recorded calls (2026-12-25): Turn an overworld object''s position into
-  a cell index of the layer-region grid.
+  The summary before the check on recorded calls (2026-12-25): Turn an overworld object''s position into a cell
+  index of the layer-region grid.
 
   '
 evidence:
@@ -25,15 +25,15 @@ evidence:
   - bn6f/asm/asm03_0.s:23730
 - method: readable-c
   date: '2026-10-08'
-  detail: Drafted by hyper/glm-5.3-flash with tools/convert/farm.py; accepted after matching the lifted
-    function on 40 calls captured from the original on tools/traces/wander.trace and on random inputs;
-    reviewed and integrated by Claude (offset enums, LDS16 for ldrsh).
+  detail: Drafted by hyper/glm-5.3-flash with tools/convert/farm.py; accepted after matching the lifted function
+    on 40 calls captured from the original on tools/traces/wander.trace and on random inputs; reviewed and integrated
+    by Claude (offset enums, LDS16 for ldrsh).
   refs:
   - cport/src/game/asm03_0_802F2C8.c
   reproduce: 'tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 getOWObjectGridCellIndex_80316F8
 
-    ./wf farm --model hyper/glm-5.3-flash --snapshots build/repro/snaps getOWObjectGridCellIndex_80316F8   #
-    accepted versions: its accepted folder (tag archive-2026-12)'
+    ./wf farm --model hyper/glm-5.3-flash --snapshots build/repro/snaps getOWObjectGridCellIndex_80316F8   # accepted
+    versions: its accepted folder (tag archive-2026-12)'
 - method: difftest
   date: '2026-10-08'
   detail: 'Host difftest: readable vs lifted on random inputs.'
@@ -43,8 +43,8 @@ evidence:
   result: 'ok: 2000 trials, 0 failures, 1711 out of domain (2026-10-08)'
 - method: cpu-oracle
   date: '2026-10-08'
-  detail: 'Original (mGBA) vs readable version from real game states (base: the 30 benchmark functions''
-    captured calls).'
+  detail: 'Original (mGBA) vs readable version from real game states (base: the 30 benchmark functions'' captured
+    calls).'
   reproduce: '# base states: any calls captured from the original, e.g.
 
     tools/convert/capture.sh build/repro/snaps tools/traces/wander.trace 1000 7900 40 TestEventFlag setBGTileIdsBlocks1And2_8030628
@@ -52,12 +52,12 @@ evidence:
     python3 tools/verify/oracle.py --base build/repro/snaps --states 24 --out build/repro/oracle getOWObjectGridCellIndex_80316F8
 
     cat build/repro/oracle/report.txt   # ok / fail / ood per function'
-  result: 'ok=4 fail=1 ood=19, then ok=1 fail=0 ood=23 after the fix; the failing state (odd object pointer)
-    re-run: 0 differences'
+  result: 'ok=4 fail=1 ood=19, then ok=1 fail=0 ood=23 after the fix; the failing state (odd object pointer) re-run:
+    0 differences'
 - method: lockstep
   date: '2026-10-08'
-  detail: 'Port ROM with the readable version: palette, VRAM and OAM identical to the original at every
-    checkpoint on all 8 recorded routes.'
+  detail: 'Port ROM with the readable version: palette, VRAM and OAM identical to the original at every checkpoint
+    on all 8 recorded routes.'
   reproduce: 'make -C cport
 
     tools/verify/lockstep.sh cport/build/bn6f_lifted.gba tools/traces/battles1.trace 20111
@@ -78,25 +78,25 @@ evidence:
   result: 8/8 routes OK at recomp 4d2bee5 (2026-10-08)
 - method: coverage
   date: '2026-10-08'
-  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3,
-    wander; lockstep checks it there.'
+  detail: 'Executed by: battle, battles1, battlesweep, chips, fuzz, maps, menus2, story1, story2, story3, wander;
+    lockstep checks it there.'
   reproduce: 'python3 tools/verify/coverage.py tools/traces/coverage/*.prof
 
     # per function: map the profiles'' PCs to the lifted unit''s range (cport/src/lifted header comments)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check getOWObjectGridCellIndex_80316F8
-  result: 9 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
   predictions:
   - when: '1'
-    then: after(u16(r5 + 8)) == (((u8(r5 + 6) & ~1) * ((after(s32(r5 + 16)) >> 3) + (u8(r5 + 7) >> 1))
-      + (after(s32(r5 + 12)) >> 3) + (u8(r5 + 6) >> 1)) & 0xffff)
+    then: after(u16(r5 + 8)) == (((u8(r5 + 6) & ~1) * ((after(s32(r5 + 16)) >> 3) + (u8(r5 + 7) >> 1)) + (after(s32(r5
+      + 12)) >> 3) + (u8(r5 + 6) >> 1)) & 0xffff)
     round: 2
   - when: '1'
     then: unchanged(u16(r5 + 10))
@@ -120,8 +120,7 @@ evidence:
     then: after(u32(r5 + 16)) == ((s16(r0 + 6) & ~7) & 0xffffffff)
     round: 2
   - when: '1'
-    then: (after(s32(r5 + 12)) >> 3) == (s16(r0 + 2) >> 3) and (after(s32(r5 + 16)) >> 3) == (s16(r0 +
-      6) >> 3)
+    then: (after(s32(r5 + 12)) >> 3) == (s16(r0 + 2) >> 3) and (after(s32(r5 + 16)) >> 3) == (s16(r0 + 6) >> 3)
     round: 2
 changes:
 - date: '2026-10-08'
@@ -137,14 +136,18 @@ changes:
   where: bn6f 40249438
   tool: tools/symdoc.py
 - date: '2026-12-23'
-  what: moved from cport/src/game/ow_objects.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py
-    (typed C in the layout's part form; the function's text unchanged)
+  what: moved from cport/src/game/ow_objects.c to cport/src/game/asm03_0_802F2C8.c by tools/layout.py (typed C in
+    the layout's part form; the function's text unchanged)
   tool: tools/layout.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Turn an overworld object''s position into a cell index of the layer-region grid.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Turn an overworld object''s position into a cell index of the layer-region grid.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0_802F2C8.c
 coverage:
 - battle
@@ -182,11 +185,10 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read r0 r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r0 r5'
-  - 'r0: captures: 40 calls, ram eOverworldNPCObject0_X, eOverworldNPCObject1_X, eOverworldNPCObject2_X,
-    eOverworldNPCObject3_X'
+  - 'r0: captures: 40 calls, ram eOverworldNPCObject0_X, eOverworldNPCObject1_X, eOverworldNPCObject2_X, eOverworldNPCObject3_X'
   - 'r5: captures: 40 calls, ram dword_2011A20, eOverworldMapObjectsEnd, dword_2013940'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:30d4bfd5abbf8ea4

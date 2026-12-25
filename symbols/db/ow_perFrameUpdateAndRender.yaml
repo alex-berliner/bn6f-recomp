@@ -2,21 +2,21 @@ name: ow_perFrameUpdateAndRender
 address: '0x08138848'
 kind: function
 status: confirmed
-summary: 'Runs the overworld frame: updates player/NPC/map objects, resolves interactions, then queues
-  and flushes all overworld sprites.'
+summary: 'Runs the overworld frame: updates player/NPC/map objects, resolves interactions, then queues and flushes
+  all overworld sprites.'
 interface: () -> (); no arguments or return value, r0-r3 clobbered by the calls
-details: 'This is the overworld''s single per-frame entry point. It first zeroes the object interaction-area
-  pool, then dispatches updates for the player object, NPC objects, and map objects (each gated by their
-  own pause/battle conditions), and resolves pairwise interaction-area hits (snapping the player to touched
-  objects). It then runs the camera and the render pipeline: set render-flush state and reset the palette
-  count, render map objects, initialize per-frame palette-group records, draw NPC sprites, and finalize
-  the battle-sprite-group queue, finish groups, and queue map-object sprites for OAM.'
+details: 'This is the overworld''s single per-frame entry point. It first zeroes the object interaction-area pool,
+  then dispatches updates for the player object, NPC objects, and map objects (each gated by their own pause/battle
+  conditions), and resolves pairwise interaction-area hits (snapping the player to touched objects). It then runs
+  the camera and the render pipeline: set render-flush state and reset the palette count, render map objects, initialize
+  per-frame palette-group records, draw NPC sprites, and finalize the battle-sprite-group queue, finish groups,
+  and queue map-object sprites for OAM.'
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: ZeroFillObjectInteractionAreas_800378C then checkOWObjectInteractions_80037f4 bracket the object-update
-    calls, matching the update-then-interact frame order; TryUpdateEachOWPlayerObject/NPCObject/MapObject
-    called in sequence = the overworld's per-frame update dispatchers; camera_802FFF4 plus sprite_setRenderFlushState/sprite_resetPaletteCount
+    calls, matching the update-then-interact frame order; TryUpdateEachOWPlayerObject/NPCObject/MapObject called
+    in sequence = the overworld's per-frame update dispatchers; camera_802FFF4 plus sprite_setRenderFlushState/sprite_resetPaletteCount
     begin the render half of the frame; ends with npc_drawSprites_800467C, sprite_finalizeBattleSpriteGroupQueue,
     sprite_finishGroup, owMapObject_queueSprites_8004934 — the OAM-building tail of a render pass
   refs:
@@ -26,17 +26,17 @@ evidence:
   - 0x080048D2 TryUpdateEachOverworldMapObject_80048D2
   - 0x0800461E TryUpdateEachOverworldNPCObject_800461E
   reproduce: python3 tools/asmcat.py 0x08138848
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_perFrameUpdateAndRender
-  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -55,12 +55,11 @@ evidence:
     then: calls(npc_drawSprites_800467C) == 1 and calls(owMapObject_queueSprites_8004934) == 1
     round: 2
   - when: '1'
-    then: calls(sprite_finalizeBattleSpriteGroupQueue_8004298) >= 1 and calls(sprite_finishGroup_8004590)
-      >= 1
+    then: calls(sprite_finalizeBattleSpriteGroupQueue_8004298) >= 1 and calls(sprite_finishGroup_8004590) >= 1
     round: 2
 open_questions:
-- whether this is called directly from the main overworld loop or via a state dispatcher; caller sub_8138348's
-  own role is unrenamed
+- whether this is called directly from the main overworld loop or via a state dispatcher; caller sub_8138348's own
+  role is unrenamed
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -76,5 +75,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8138848

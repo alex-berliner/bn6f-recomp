@@ -2,33 +2,32 @@ name: object_syncSpriteWithRelated
 address: '0x080BFFC0'
 kind: function
 status: confirmed
-summary: Copies a related object's sprite appearance state (flags, color shader, palette, flip, alpha
-  mode) onto this object, then runs a follow-up handler.
-interface: (r5 = battle object with oBattleObject_RelatedObject1Ptr set) -> tail-dispatches via off_80C001C
-  jump table indexed by oBattleObject_CurAction; no r0 return of its own
-details: 'Reads the object''s RelatedObject1Ptr and mirrors the parent''s visual state onto itself: ORs
-  the parent''s 0x02 Flags bit into its own, copies the color shader (get then set on self), the final
-  palette byte, the sprite flag-10/render-info-high pair (loc_8002F02 setter), the DirectionFlip-derived
-  flip via object_getFlip/sprite_setFlip, and the mosaic/scaling parameters fed into sprite_setAlpha.
-  It then loads a handler from off_80C001C using oBattleObject_CurAction (five entries, sub_80C0030..sub_80C0072)
-  and tail-jumps to it with lr set so the handler returns to this function''s caller. This looks like
-  an attached/mirrored battle entity (shadow, clone, or effect object) that inherits its related object''s
-  rendering every tick.
+summary: Copies a related object's sprite appearance state (flags, color shader, palette, flip, alpha mode) onto
+  this object, then runs a follow-up handler.
+interface: (r5 = battle object with oBattleObject_RelatedObject1Ptr set) -> tail-dispatches via off_80C001C jump
+  table indexed by oBattleObject_CurAction; no r0 return of its own
+details: 'Reads the object''s RelatedObject1Ptr and mirrors the parent''s visual state onto itself: ORs the parent''s
+  0x02 Flags bit into its own, copies the color shader (get then set on self), the final palette byte, the sprite
+  flag-10/render-info-high pair (loc_8002F02 setter), the DirectionFlip-derived flip via object_getFlip/sprite_setFlip,
+  and the mosaic/scaling parameters fed into sprite_setAlpha. It then loads a handler from off_80C001C using oBattleObject_CurAction
+  (five entries, sub_80C0030..sub_80C0072) and tail-jumps to it with lr set so the handler returns to this function''s
+  caller. This looks like an attached/mirrored battle entity (shadow, clone, or effect object) that inherits its
+  related object''s rendering every tick.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: mosaic; per-action (how the
-  handler is selected).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: mosaic; per-action (how the handler
+  is selected).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'push/ldr RelatedObject1Ptr then flag bit 0x02 OR-copy: ldrb [r4,#oObjectHeader_Flags] ... orr/strb
-    [r5,#oObjectHeader_Flags]; paired get/set on related vs self: bl sprite_getColorShader; bl sprite_setColorShader;
-    bl sprite_getFinalPalette; bl sprite_setFinalPalette; flip and alpha copying: object_getFlip -> sprite_setFlip,
-    and sprite_getMosaicScalingParameters -> sprite_setAlpha; tail dispatch: ldrb r0,[r5,#oBattleObject_CurAction];
-    ldr r1,[r1,r0]; mov lr,pc; bx r1 through off_80C001C table; callee summaries (obj_getSpriteFlag10AndRenderInfoHigh,
-    sprite_get*) all read the related object''s sprite record, confirming a visual-state mirror'
+  detail: 'push/ldr RelatedObject1Ptr then flag bit 0x02 OR-copy: ldrb [r4,#oObjectHeader_Flags] ... orr/strb [r5,#oObjectHeader_Flags];
+    paired get/set on related vs self: bl sprite_getColorShader; bl sprite_setColorShader; bl sprite_getFinalPalette;
+    bl sprite_setFinalPalette; flip and alpha copying: object_getFlip -> sprite_setFlip, and sprite_getMosaicScalingParameters
+    -> sprite_setAlpha; tail dispatch: ldrb r0,[r5,#oBattleObject_CurAction]; ldr r1,[r1,r0]; mov lr,pc; bx r1 through
+    off_80C001C table; callee summaries (obj_getSpriteFlag10AndRenderInfoHigh, sprite_get*) all read the related
+    object''s sprite record, confirming a visual-state mirror'
   refs:
   - bn6f/asm/asm31.s:17217
   - 0x080BFF88 sub_80BFF88
@@ -36,23 +35,21 @@ evidence:
   - 0x0800E456 object_getFlip
   - 0x08002EDC sprite_getColorShader
   reproduce: python3 tools/asmcat.py 0x080BFFC0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_syncSpriteWithRelated
-  result: 6 predictions held on every call that met their condition (13 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r2b 828 829; beastsp_r6 1 2 117 5661 5662; beastsp_r7 1 116; beastsp_r8 1 84; beastsp_r9
-    1 116
+  result: 6 predictions held on every call that met their condition (13 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 828 829; beastsp_r6 1 2 117 5661 5662; beastsp_r7 1 116; beastsp_r8 1 84; beastsp_r9 1 116
   predictions:
   - when: BattleObject(r5).RelatedObject1Ptr != 0
-    then: after(BattleObject(r5).Flags) & 2 == after(BattleObject(BattleObject(r5).RelatedObject1Ptr).Flags)
-      & 2
+    then: after(BattleObject(r5).Flags) & 2 == after(BattleObject(BattleObject(r5).RelatedObject1Ptr).Flags) & 2
     round: 2
   - when: BattleObject(r5).RelatedObject1Ptr != 0
     then: calls(sprite_setColorShader) >= 1 and after(BattleObject(r5).ColorShader) == after(BattleObject(BattleObject(r5).RelatedObject1Ptr).ColorShader)
@@ -74,8 +71,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- What the five CurAction handlers (sub_80C0030..sub_80C0072) do, which would pin down the exact entity
-  type (shadow vs clone vs effect)
+- What the five CurAction handlers (sub_80C0030..sub_80C0072) do, which would pin down the exact entity type (shadow
+  vs clone vs effect)
 - Whether sub_80BFF88 is this object's update entry or a shared dispatcher
 sources:
 - wf investigate investigate-20261018-155607
@@ -89,10 +86,14 @@ changes:
   where: bn6f be30f643
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Copies a related object''s sprite appearance state (flags, shader, palette, flip, mosaic/alpha)
-    onto this object, then dispatches to a per-action handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Copies a related object''s sprite appearance state (flags, shader, palette, flip, mosaic/alpha) onto this
+    object, then dispatches to a per-action handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BFFC0

@@ -3,14 +3,14 @@ address: '0x0809EE12'
 kind: function
 status: confirmed
 summary: NPC script command that turns an object on, making it both active and visible on the map.
-interface: void NPCCommand_set_active_and_visible(ObjectHeader *r5, NPCScript *r6 /* in/out, advanced
-  by 1 */); sets nz/cv from the pointer increment
-details: 'Executes one NPC script command. Writes the byte (ACTIVE|VISIBLE) = 0x03 to the object header''s
-  flags field at offset 0 (oObjectHeader_Flags), which both enables the object''s logic and makes it render
-  on screen. Then it advances the NPC script pointer (r6) by one byte, since this command takes no arguments.
-  The final ADD r6,#1 is the last flag-setting instruction, so callers see NZCV from the pointer increment
-  rather than from the flag write. Returns via mov pc,lr, so it must be called with a return address in
-  lr (i.e. via BL from thumb mode is fine, but it does not push/pop anything).
+interface: void NPCCommand_set_active_and_visible(ObjectHeader *r5, NPCScript *r6 /* in/out, advanced by 1 */);
+  sets nz/cv from the pointer increment
+details: 'Executes one NPC script command. Writes the byte (ACTIVE|VISIBLE) = 0x03 to the object header''s flags
+  field at offset 0 (oObjectHeader_Flags), which both enables the object''s logic and makes it render on screen.
+  Then it advances the NPC script pointer (r6) by one byte, since this command takes no arguments. The final ADD
+  r6,#1 is the last flag-setting instruction, so callers see NZCV from the pointer increment rather than from the
+  flag write. Returns via mov pc,lr, so it must be called with a return address in lr (i.e. via BL from thumb mode
+  is fine, but it does not push/pop anything).
 
   '
 evidence:
@@ -20,16 +20,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/npc.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 4' --file leaves_farm_4.c
-    NPCCommand_set_active_and_visible
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 4' --file leaves_farm_4.c NPCCommand_set_active_and_visible
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function NPCCommand_set_active_and_visible
 
     ./wf verify --function NPCCommand_set_active_and_visible --snapshots build-snapshots'
-  result: 'captured calls: 38 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    184 out of domain (verify run convert-20261008-231243-verify-6)'
+  result: 'captured calls: 38 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 184 out
+    of domain (verify run convert-20261008-231243-verify-6)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -50,12 +49,12 @@ evidence:
   reproduce: grep -l '^0809ee12 ' tools/traces/coverage/*.prof
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check NPCCommand_set_active_and_visible
-  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 2 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r6 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_bc 1; scn_w4m_cs_ug 1
   predictions:
   - when: '1'
@@ -74,17 +73,16 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_4.c to cport/src/game/npc.c by tools/layout.py (the regroup
-    of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_4.c to cport/src/game/npc.c by tools/layout.py (the regroup of the
+    model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-10-11'
-  what: 'readable C taken out of cport/src/game/npc.c after review against the assembly (the lifted original
-    runs again); status confirmed -> probable, as the checks that confirmed it ran code that differs from
-    the original: the original sets C and V (contract outputs) from add r6, #1 on the entry r6; the readable
-    C increments R6 first and then computes the flags with SET_FLAGS_ADD(R6, 1), i.e. from r6 + 1 + 1,
-    so C/V differ when r6 is 0xFFFFFFFE/0xFFFFFFFF or 0x7FFFFFFE/0x7FFFFFFF (random-input difftest of
-    verify-20261011-173830: C flag differs with r6 = 0xFFFFFFFF)'
+  what: 'readable C taken out of cport/src/game/npc.c after review against the assembly (the lifted original runs
+    again); status confirmed -> probable, as the checks that confirmed it ran code that differs from the original:
+    the original sets C and V (contract outputs) from add r6, #1 on the entry r6; the readable C increments R6 first
+    and then computes the flags with SET_FLAGS_ADD(R6, 1), i.e. from r6 + 1 + 1, so C/V differ when r6 is 0xFFFFFFFE/0xFFFFFFFF
+    or 0x7FFFFFFE/0x7FFFFFFF (random-input difftest of verify-20261011-173830: C flag differs with r6 = 0xFFFFFFFF)'
   tool: review (Claude, workstream J)
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
@@ -94,6 +92,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 coverage:
 - battle
 - battlesweep
@@ -126,9 +128,8 @@ signature:
   evidence:
   - 'contract (lifter, refined): may read r5 r6; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5 r6'
-  - 'r5: captures: 38 calls, struct eOverworldNPCObject0, eOverworldNPCObject1, eOverworldNPCObject10,
-    eOverworldNPCObject11'
+  - 'r5: captures: 38 calls, struct eOverworldNPCObject0, eOverworldNPCObject1, eOverworldNPCObject10, eOverworldNPCObject11'
   - 'r6: captures: 38 calls, rom dword_8051B64, byte_8051BA8, byte_806CB04, byte_806CB17+0x1'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'

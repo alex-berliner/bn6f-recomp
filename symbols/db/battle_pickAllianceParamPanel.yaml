@@ -5,42 +5,41 @@ status: confirmed
 summary: Picks a random candidate panel for a battle object, using alliance-dependent panel parameters.
 interface: (r5 = battle object) -> r0 = result of panelFlagCheck (panel pick / success); no flags documented
 details: 'Reads the object''s PanelX/PanelY and passes them with the table byte_8114160 to GetAllianceDependentPanelParamArgs,
-  which resolves an 8-byte entry indexed by the object''s alliance (team) field, yielding a param word
-  and args pointer. It then calls panelFlagCheck_8015D80 with the candidate list byte_8114150, which walks
-  relative panel offsets (0x7F-terminated), transforms them by the object''s facing, and applies a filter
-  (the param/args just fetched) to pick a random valid panel. The object pointer is taken from r5 rather
-  than r0, so r0 is consumed as PanelX immediately. The result is whatever panelFlagCheck_8015D80 returns,
-  presumably the chosen panel coords or a success flag for the caller at 0x08113F94.
+  which resolves an 8-byte entry indexed by the object''s alliance (team) field, yielding a param word and args
+  pointer. It then calls panelFlagCheck_8015D80 with the candidate list byte_8114150, which walks relative panel
+  offsets (0x7F-terminated), transforms them by the object''s facing, and applies a filter (the param/args just
+  fetched) to pick a random valid panel. The object pointer is taken from r5 rather than r0, so r0 is consumed as
+  PanelX immediately. The result is whatever panelFlagCheck_8015D80 returns, presumably the chosen panel coords
+  or a success flag for the caller at 0x08113F94.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: a fixed relative-offset panel
-  list; parameter table.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a fixed relative-offset panel list;
+  parameter table.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r5,#oBattleObject_PanelX]/ldrb r1,...PanelY shows it operates on a battle object's
-    panel position; bl GetAllianceDependentPanelParamArgs with table byte_8114160 ties the filter args
-    to the object's alliance; bl panelFlagCheck_8015D80 with list byte_8114150 shows it selects a panel
-    from a relative-offset candidate list; caller sub_8113F94 and 'battlesweep' routes place it inside
-    battle-side AI/effect logic
+  detail: ldrb r0,[r5,#oBattleObject_PanelX]/ldrb r1,...PanelY shows it operates on a battle object's panel position;
+    bl GetAllianceDependentPanelParamArgs with table byte_8114160 ties the filter args to the object's alliance;
+    bl panelFlagCheck_8015D80 with list byte_8114150 shows it selects a panel from a relative-offset candidate list;
+    caller sub_8113F94 and 'battlesweep' routes place it inside battle-side AI/effect logic
   refs:
   - bn6f/asm/asm32.s:12232
   - 0x08113F94 sub_8113F94
   - 0x081096FA GetAllianceDependentPanelParamArgs
   - 0x08015D80 panelFlagCheck_8015D80
   reproduce: python3 tools/asmcat.py 0x08114060
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_pickAllianceParamPanel
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: out(r0) != 0
@@ -73,10 +72,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Picks a random candidate panel for a battle object, using an alliance-dependent parameter
-    table and a fixed relative-offset panel list.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Picks a random candidate panel for a battle object, using an alliance-dependent parameter table and a fixed
+    relative-offset panel list.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8114060

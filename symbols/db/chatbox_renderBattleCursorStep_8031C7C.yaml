@@ -4,31 +4,29 @@ kind: function
 previous_names:
 - sub_8031C7C
 status: confirmed
-summary: Advances the battle textbox cursor blink animation, computes the relative position to the target,
-  and returns the cursor blink state in r0.
+summary: Advances the battle textbox cursor blink animation, computes the relative position to the target, and returns
+  the cursor blink state in r0.
 interface: '(r0 = AIData pointer 0x02009f5c) -> r0 = 2 ; side effects: writes to scratch buffer via calcRelPosToTarget,
   updates textbox cursor blink state'
-details: "- Pushes lr, then calls battle_calcRelPosToTarget_803172E with the incoming r0 (a pointer\n\
-  \    in EWRAM, captured as 0x02009f5c, which is an AIData struct instance).\n  - Loads constants r2=0xE,\
-  \ r4=0, r3=0xE, r5=0x10, then calls\n    textbox_computeCursorBlinkAdvance_80315B8 (named that way by\
-  \ the project; takes an\n    AIData-like struct and blink params).\n  - Calls sub_8031B7C, which (per\
-  \ its summary) returns the byte at offset 0x14 of an inner\n    struct pointed at by dword_2013920 when\
-  \ r0==1, else 0.\n  - The 0xE/0x10 constants match offsets in the AIData struct (ChipLockoutTimer=0x19,\n\
-  \    Unk_1a=0x1a... close but not exact; more likely these are textbox/joypad inner offsets).\n  - Returns\
-  \ 2 every time in story3 snapshots (r0=0x02009f5c → exit r0=2 with ZC flags set).\n  - Pops pc (tail-call\
-  \ style: push {lr} ... pop {pc} acts as bx lr).\n\nThe summary before the check on recorded calls (2026-12-25):\
-  \ Advances the battle textbox cursor blink animation and reads back its visible/on state.\n\nRead from\
-  \ the code, not shown by the recorded calls tested on 2026-12-25: into a scratch buffer; such as 0 or\
-  \ 2.\n"
+details: "- Pushes lr, then calls battle_calcRelPosToTarget_803172E with the incoming r0 (a pointer\n    in EWRAM,\
+  \ captured as 0x02009f5c, which is an AIData struct instance).\n  - Loads constants r2=0xE, r4=0, r3=0xE, r5=0x10,\
+  \ then calls\n    textbox_computeCursorBlinkAdvance_80315B8 (named that way by the project; takes an\n    AIData-like\
+  \ struct and blink params).\n  - Calls sub_8031B7C, which (per its summary) returns the byte at offset 0x14 of\
+  \ an inner\n    struct pointed at by dword_2013920 when r0==1, else 0.\n  - The 0xE/0x10 constants match offsets\
+  \ in the AIData struct (ChipLockoutTimer=0x19,\n    Unk_1a=0x1a... close but not exact; more likely these are\
+  \ textbox/joypad inner offsets).\n  - Returns 2 every time in story3 snapshots (r0=0x02009f5c → exit r0=2 with\
+  \ ZC flags set).\n  - Pops pc (tail-call style: push {lr} ... pop {pc} acts as bx lr).\n\nThe summary before the\
+  \ check on recorded calls (2026-12-25): Advances the battle textbox cursor blink animation and reads back its\
+  \ visible/on state.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: into a scratch\
+  \ buffer; such as 0 or 2.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- Captured entry r0=0x02009f5c (AIData region) and exit r0=0x2 with -ZC- flags, across 6+ snapshots.
     - Direct calls to battle_calcRelPosToTarget_803172E (rel-pos calc) and textbox_computeCursorBlinkAdvance_80315B8
     (cursor blink advance) at asm offsets +0x4 and +0x10. - sub_8031B7C summary says it inspects [[dword_2013920]+0x14]
-    for a flag; passing r0=1 selects the inner byte path; final returned r0=2 likely comes from this callee.
-    - push {lr} / pop {pc} tail-call pattern, so the function''s "return value" is whatever sub_8031B7C
-    returned (2).'
+    for a flag; passing r0=1 selects the inner byte path; final returned r0=2 likely comes from this callee. - push
+    {lr} / pop {pc} tail-call pattern, so the function''s "return value" is whatever sub_8031B7C returned (2).'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08031C7C
@@ -44,13 +42,13 @@ evidence:
   result: beastsp, fuzz, maps, story3, story8
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_renderBattleCursorStep_8031C7C
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; story3 1; story8 1
   predictions:
   - when: '1'
@@ -85,10 +83,14 @@ changes:
   where: bn6f 6a79e2de
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Advances the battle textbox cursor blink animation and reads back its visible/on state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Advances the battle textbox cursor blink animation and reads back its visible/on state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 stamp:
   rom: rom:99109128fa956709
   range: 0x08031C7C-0x08031C94

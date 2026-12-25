@@ -2,39 +2,36 @@ name: copyBattleSettingsTo_200AF60
 address: '0x0802D280'
 kind: function
 status: confirmed
-summary: Copies a 16-byte battle settings block from the caller's buffer into the global battle settings
-  block at BattleSettings_200AF60.
+summary: Copies a 16-byte battle settings block from the caller's buffer into the global battle settings block at
+  BattleSettings_200AF60.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the global BattleSettings_200AF60 into r1 (the destination slot) and sets
-    a size of 0x10, then calls CopyWords. The caller's argument in r0 stays in place as the source, so
-    the copy goes into the global block. The name fits this direction.
+  detail: The function loads the global BattleSettings_200AF60 into r1 (the destination slot) and sets a size of
+    0x10, then calls CopyWords. The caller's argument in r0 stays in place as the source, so the copy goes into
+    the global block. The name fits this direction.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_startBattle is described as loading battle settings through getBattleSettingsFromList1
-    and copyBattleSettingsTo_200AF60 before starting the battle, which matches filling the global block
-    with a settings record before the fight.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'copyBattleSettingsTo_200AF60' bn6f | grep -v
-    '// symdb:'
+  detail: battle_startBattle is described as loading battle settings through getBattleSettingsFromList1 and copyBattleSettingsTo_200AF60
+    before starting the battle, which matches filling the global block with a settings record before the fight.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'copyBattleSettingsTo_200AF60' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm33.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check copyBattleSettingsTo_200AF60
-  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_battle.a 0 1
   predictions:
   - when: '1'
-    then: after(u32(BattleSettings_200AF60)) == u32(r0) and after(u32(BattleSettings_200AF60 + 4)) ==
-      u32(r0 + 4)
+    then: after(u32(BattleSettings_200AF60)) == u32(r0) and after(u32(BattleSettings_200AF60 + 4)) == u32(r0 + 4)
     round: 1
   - when: '1'
-    then: after(u32(BattleSettings_200AF60 + 8)) == u32(r0 + 8) and after(u32(BattleSettings_200AF60 +
-      12)) == u32(r0 + 12)
+    then: after(u32(BattleSettings_200AF60 + 8)) == u32(r0 + 8) and after(u32(BattleSettings_200AF60 + 12)) == u32(r0
+      + 12)
     round: 1
   - when: '1'
     then: stores() <= 16
@@ -52,3 +49,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

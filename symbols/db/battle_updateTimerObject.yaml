@@ -2,25 +2,25 @@ name: battle_updateTimerObject
 address: '0x080D072C'
 kind: function
 status: confirmed
-summary: 'Per-frame handler that drives a battle object''s timer: removes and re-presents its collision
-  data, spawns a hit effect, highlights its panel each tick, and destroys the object once its timer expires.'
-interface: (r0/r5 = battle object) -> r0 = 0 or next-state; sets oBattleObject state to CUR_STATE_DESTROY
-  when timer runs out
-details: State handler operating on the object in r5. Each tick it tears down and re-refreshes collision
-  data (object_removeCollisionData, object_presentCollisionData), spawns a hit-effect object at the last
-  collision position (object_spawnCollisionEffect, which itself may skip if flags/hit-effect rules say
-  so), and marks the object's current panel (PanelX/PanelY) highlighted. If the collision data reports
-  flags from the last collision, it also clears the object's collision region byte. It decrements oBattleObject_Timer;
-  while positive it continues, and when it hits zero it clears the collision region and writes CUR_STATE_DESTROY
-  into oBattleObject_CurStateActionPhaseAndPhaseInitialized, ending the object.
+summary: 'Per-frame handler that drives a battle object''s timer: removes and re-presents its collision data, spawns
+  a hit effect, highlights its panel each tick, and destroys the object once its timer expires.'
+interface: (r0/r5 = battle object) -> r0 = 0 or next-state; sets oBattleObject state to CUR_STATE_DESTROY when timer
+  runs out
+details: State handler operating on the object in r5. Each tick it tears down and re-refreshes collision data (object_removeCollisionData,
+  object_presentCollisionData), spawns a hit-effect object at the last collision position (object_spawnCollisionEffect,
+  which itself may skip if flags/hit-effect rules say so), and marks the object's current panel (PanelX/PanelY)
+  highlighted. If the collision data reports flags from the last collision, it also clears the object's collision
+  region byte. It decrements oBattleObject_Timer; while positive it continues, and when it hits zero it clears the
+  collision region and writes CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized, ending
+  the object.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_spawnCollisionEffect / object_presentCollisionData each frame before timer check
-    (80D072C block); ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; ble loc_80D075C gates destruction on
-    timer expiry; loc_80D075C: mov r0,#CUR_STATE_DESTROY; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized];
-    bl object_highlightPanel with r0=PanelX, r1=PanelY marks the panel the object occupies; tst r0,r0
-    on oCollisionData_FlagsFromCollision guards object_clearCollisionRegion call'
+  detail: 'bl object_spawnCollisionEffect / object_presentCollisionData each frame before timer check (80D072C block);
+    ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; ble loc_80D075C gates destruction on timer expiry; loc_80D075C:
+    mov r0,#CUR_STATE_DESTROY; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]; bl object_highlightPanel
+    with r0=PanelX, r1=PanelY marks the panel the object occupies; tst r0,r0 on oCollisionData_FlagsFromCollision
+    guards object_clearCollisionRegion call'
   refs:
   - bn6f/asm/asm31.s:53104
   - 0x080D0634 sub_80D0634
@@ -28,23 +28,22 @@ evidence:
   - 0x0800CBD8 object_highlightPanel
   - 0x0801A018 object_presentCollisionData
   reproduce: python3 tools/asmcat.py 0x080D072C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code at 0x080D072C-0x80D0764 does match: removeCollisionData, spawnCollisionEffect, conditional
-    clearCollisionRegion on flags, decrement Timer, then branch on zero to either presentCollisionData
-    + sub_80D0766 + highlightPanel(PanelX,PanelY) or clearCollisionRegion + write CUR_STATE_DESTROY. The
-    summary is accurate but the name ''battle_timerHighlightObjectUpdate'' awkwardly combines two behaviors;
-    a simpler name fits the single primary purpose (timer-driven object lifecycle) better.; run wf investigate
-    investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
-    (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    at 0x080D072C-0x80D0764 does match: removeCollisionData, spawnCollisionEffect, conditional clearCollisionRegion
+    on flags, decrement Timer, then branch on zero to either presentCollisionData + sub_80D0766 + highlightPanel(PanelX,PanelY)
+    or clearCollisionRegion + write CUR_STATE_DESTROY. The summary is accurate but the name ''battle_timerHighlightObjectUpdate''
+    awkwardly combines two behaviors; a simpler name fits the single primary purpose (timer-driven object lifecycle)
+    better.; run wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
+    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_updateTimerObject
-  result: 7 predictions held on every call that met their condition (15 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (15 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_1 1 2 10 478 479; scn_hp_r11_bass 1 2 594 595 642 1242; scn_w4b_r9_c111 1 2 664 665
   predictions:
   - when: BattleObject(r5).Timer > 1
@@ -70,13 +69,13 @@ evidence:
     round: 2
 open_questions:
 - Purpose of callee sub_80D0766 is unknown
-- Which gameplay object/attack uses this handler (caller sub_80D0634 is undocumented), so the specific
-  effect (trap, hazard, persistent attack) is unconfirmed
-- 'The code at 0x080D072C-0x80D0764 does match: removeCollisionData, spawnCollisionEffect, conditional
-  clearCollisionRegion on flags, decrement Timer, then branch on zero to either presentCollisionData +
-  sub_80D0766 + highlightPanel(PanelX,PanelY) or clearCollisionRegion + write CUR_STATE_DESTROY. The summary
-  is accurate but the name ''battle_timerHighlightObjectUpdate'' awkwardly combines two behaviors; a simpler
-  name fits the single primary purpose (timer-driven object lifecycle) better.'
+- Which gameplay object/attack uses this handler (caller sub_80D0634 is undocumented), so the specific effect (trap,
+  hazard, persistent attack) is unconfirmed
+- 'The code at 0x080D072C-0x80D0764 does match: removeCollisionData, spawnCollisionEffect, conditional clearCollisionRegion
+  on flags, decrement Timer, then branch on zero to either presentCollisionData + sub_80D0766 + highlightPanel(PanelX,PanelY)
+  or clearCollisionRegion + write CUR_STATE_DESTROY. The summary is accurate but the name ''battle_timerHighlightObjectUpdate''
+  awkwardly combines two behaviors; a simpler name fits the single primary purpose (timer-driven object lifecycle)
+  better.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -92,5 +91,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D072C

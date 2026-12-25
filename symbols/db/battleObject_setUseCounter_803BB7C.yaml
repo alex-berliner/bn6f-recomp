@@ -2,18 +2,17 @@ name: battleObject_setUseCounter_803BB7C
 address: '0x0803BB7C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_setUseCounter_803BB7C. Stores r0 as a 32-bit word at offset 0x28
-  of the object in r5 and returns.'
+summary: 'Proposed name: battleObject_setUseCounter_803BB7C. Stores r0 as a 32-bit word at offset 0x28 of the object
+  in r5 and returns.'
 interface: void sub_803BB7C(uint32_t value, void *object);
-details: 'Thin setter wrapper: writes R0 into the 32-bit field at object+0x28 and returns to caller (R5
-  holds the object pointer across the call).
+details: 'Thin setter wrapper: writes R0 into the 32-bit field at object+0x28 and returns to caller (R5 holds the
+  object pointer across the call).
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: neighbouring callers describe
-  that field as a use counter.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: neighbouring callers describe that field
+  as a use counter.
 
   '
 evidence:
@@ -31,8 +30,8 @@ evidence:
   reproduce: './wf capture --function sub_803BB7C
 
     ./wf verify --function sub_803BB7C --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    183 out of domain (verify run convert-20261011-203740-verify-1)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out of
+    domain (verify run convert-20261011-203740-verify-1)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -62,13 +61,13 @@ evidence:
     stores a fixed value there when it advances, so this setter is likely how those counters are written.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB7C|battleObject_setUseCounter_803BB7C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB7C|battleObject_setUseCounter_803BB7C' bn6f
+    | grep -v '// symdb:'
   result: '12 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly is a single str r0, [r5,#0x28] followed by mov pc, lr. The C writes only ST32(object
-    + 0x28, value) and changes nothing else, so the function is a plain field setter.
+  detail: The assembly is a single str r0, [r5,#0x28] followed by mov pc, lr. The C writes only ST32(object + 0x28,
+    value) and changes nothing else, so the function is a plain field setter.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803BB7C' bn6f | grep -v '// symdb:'
@@ -76,8 +75,8 @@ evidence:
 - method: caller-analysis
   date: '2026-12-11'
   detail: battle_stepEventScript is described as gating its passes on a use counter at +0x28, which sub_803BB80
-    reads. This function is the writer, so the set in the name fits. The 'use counter' label rests on
-    that probable neighbour description, not on this function's own code.
+    reads. This function is the writer, so the set in the name fits. The 'use counter' label rests on that probable
+    neighbour description, not on this function's own code.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
@@ -88,12 +87,12 @@ evidence:
   - cport/src/game/asm03_1_1.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_setUseCounter_803BB7C
-  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: battles2 1; menus3 1
   predictions:
   - when: '1'
@@ -132,21 +131,25 @@ changes:
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_setUseCounter_803BB7C. Stores r0 as a 32-bit word at object+0x28
-    (object in r5) and returns. Neighbouring callers describe that field as a use counter.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_setUseCounter_803BB7C. Stores r0 as a 32-bit word at object+0x28 (object in
+    r5) and returns. Neighbouring callers describe that field as a use counter.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battles2
 - maps
 - menus3
 open_questions:
-- Which subsystem/object type owns offset 0x28 (battle state, navi, chip, etc.); no caller info provided
-  to confirm a meaningful name.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- Which subsystem/object type owns offset 0x28 (battle state, navi, chip, etc.); no caller info provided to confirm
+  a meaningful name.
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-203740
 - recomp d9d3211
@@ -170,8 +173,8 @@ signature:
   - 'r0: captures: 1 calls, int 0xf'
   - 'r5: captures: 1 calls, ram eS200A290'
   - 'model minimax/MiniMax-M3: Both registers are written/read on entry; nothing dropped.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:011885c7c9ba437f

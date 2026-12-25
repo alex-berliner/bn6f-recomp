@@ -2,57 +2,56 @@ name: navicust_NCP_Collect
 address: '0x0813C998'
 kind: function
 status: confirmed
-summary: Sets bit 0x02 in the navi stats flag byte at offset 0x26 of the currently selected PET navi,
-  keeping the other bits.
+summary: Sets bit 0x02 in the navi stats flag byte at offset 0x26 of the currently selected PET navi, keeping the
+  other bits.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the byte at offset 0x26 with GetCurPETNaviStatsByte, ORs in the value 2,
-    and writes it back with SetCurPETNaviStatsByte. It only sets one bit and changes nothing else.
+  detail: The function reads the byte at offset 0x26 with GetCurPETNaviStatsByte, ORs in the value 2, and writes
+    it back with SetCurPETNaviStatsByte. It only sets one bit and changes nothing else.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 calls it through the NCP jump table as one of the active NaviCust
-    program handlers. It is run as a program effect, not as a one-time action.
+  detail: applyNavicustPrograms_813C684 calls it through the NCP jump table as one of the active NaviCust program
+    handlers. It is run as a program effect, not as a one-time action.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Collect' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly reads the byte at offset 0x26 with GetCurPETNaviStatsByte, then does orr with 2
-    and writes the result back with SetCurPETNaviStatsByte at the same offset. This is a read-modify-write
-    that sets only bit 2.
+  detail: The assembly reads the byte at offset 0x26 with GetCurPETNaviStatsByte, then does orr with 2 and writes
+    the result back with SetCurPETNaviStatsByte at the same offset. This is a read-modify-write that sets only bit
+    2.
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Collect' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'Both callees are confirmed, and the C matches the assembly: it ORs the bit 0x02 with the value
-    it read.'
+  detail: 'Both callees are confirmed, and the C matches the assembly: it ORs the bit 0x02 with the value it read.'
   refs:
   - cport/src/game/asm37_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_NCP_Collect
-  result: 3 predictions held on every call that met their condition (3 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (3 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2; beastsp_r8 1
   predictions:
   - when: '1'
     then: (after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x26)) & 2) == 2
     round: 1
   - when: '1'
-    then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x26)) == (u8(Toolkit.NaviStatsPtr
-      + GameState.CurPETNavi * 0x64 + 0x26) | 2)
+    then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x26)) == (u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi
+      * 0x64 + 0x26) | 2)
     round: 1
   - when: '1'
     then: stores() <= 1
     round: 1
 open_questions:
-- What the bit at 0x26 controls in the game is not shown here. The name Collect is taken as given. The
-  game effect of the flag is not known from this code.
+- What the bit at 0x26 controls in the game is not shown here. The name Collect is taken as given. The game effect
+  of the flag is not known from this code.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -72,3 +71,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

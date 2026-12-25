@@ -7,37 +7,35 @@ summary: Runs a per-map routine for the current Sky/ACDC area map by looking up 
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The map number is read from the game state, multiplied by 4, and used to fetch a code pointer
-    from the table at off_807AAC4. The routine is called with mov lr, pc and bx r7, and r4 to r7 are saved
-    and restored around the call. This is a standard per-map dispatch.
+  detail: The map number is read from the game state, multiplied by 4, and used to fetch a code pointer from the
+    table at off_807AAC4. The routine is called with mov lr, pc and bx r7, and r4 to r7 are saved and restored around
+    the call. This is a standard per-map dispatch.
   refs:
   - cport/src/game/loader.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: All three table entries point to nullsub_81, nullsub_82 and nullsub_83. The first two have empty
-    bodies, and the third has no readable C, so in this dump the dispatch does nothing for any map.
+  detail: All three table entries point to nullsub_81, nullsub_82 and nullsub_83. The first two have empty bodies,
+    and the third has no readable C, so in this dump the dispatch does nothing for any map.
   refs:
   - cport/src/game/loader.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller sub_80343B0 is a world-map animation routine that refers to this function, but the
-    context does not show how it uses it.
+  detail: The caller sub_80343B0 is a world-map animation routine that refers to this function, but the context
+    does not show how it uses it.
   refs:
   - cport/src/game/loader.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SkyACDCArea_UnkFunction_807aaac' bn6f | grep
-    -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SkyACDCArea_UnkFunction_807aaac' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm03_1_0.s, bn6f/maps/SkyACDCArea/loader.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check SkyACDCArea_UnkFunction_807aaac
-  result: 5 predictions held on every call that met their condition (9 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 6; beastsp_r2b 5 6; beastsp_r6 1 2 3; beastsp_r8 4; beastsp_r9 4; scn_w4b_r2_m7_idle
-    1
+  result: 5 predictions held on every call that met their condition (9 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 6; beastsp_r2b 5 6; beastsp_r6 1 2 3; beastsp_r8 4; beastsp_r9 4; scn_w4b_r2_m7_idle 1
   predictions:
   - when: '1'
     then: calls(nullsub_81) + calls(nullsub_82) + calls(nullsub_83) == 1
@@ -56,9 +54,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/loader.c
 open_questions:
-- The name keeps the placeholder Unk prefix. It is unknown whether the three map routines were meant to
-  do real work in the original game or were left as stubs, and what they would do if they were filled
-  in.
+- The name keeps the placeholder Unk prefix. It is unknown whether the three map routines were meant to do real
+  work in the original game or were left as stubs, and what they would do if they were filled in.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -70,3 +67,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

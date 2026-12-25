@@ -2,15 +2,15 @@ name: copyWordsWrapper
 address: '0x080068E0'
 kind: function
 status: confirmed
-summary: Thin forwarding wrapper around the word-copy helper CopyWords, passing source, destination and
-  size straight through.
-interface: (r0 = src *const u32, r1 = dest *mut u32, r2 = size in bytes) -> r0 = ? (CpuSet clobbers);
-  no meaningful return
-details: 'The function only pushes lr, tail-calls CopyWords (which converts the byte count and issues
-  SWI 5 CpuSet in word mode), and returns. It does not touch or modify any arguments, so it is a pure
-  pass-through/thunk around the word-copy routine, likely existing to give callers a fixed call site or
-  to keep CopyWords out of direct use. No structures or fields are touched by the wrapper itself. Which
-  buffers it copies in game terms depends entirely on the single caller.
+summary: Thin forwarding wrapper around the word-copy helper CopyWords, passing source, destination and size straight
+  through.
+interface: (r0 = src *const u32, r1 = dest *mut u32, r2 = size in bytes) -> r0 = ? (CpuSet clobbers); no meaningful
+  return
+details: 'The function only pushes lr, tail-calls CopyWords (which converts the byte count and issues SWI 5 CpuSet
+  in word mode), and returns. It does not touch or modify any arguments, so it is a pure pass-through/thunk around
+  the word-copy routine, likely existing to give callers a fixed call site or to keep CopyWords out of direct use.
+  No structures or fields are touched by the wrapper itself. Which buffers it copies in game terms depends entirely
+  on the single caller.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: BIOS CpuSet.
@@ -19,26 +19,25 @@ details: 'The function only pushes lr, tail-calls CopyWords (which converts the 
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: sub_80068E0 body is only 'push {lr}; bl CopyWords; pop {pc}' — no register setup or modification;
-    callee CopyWords (0x0800093C) is the known CpuSet/SWI 5 word-copy helper taking (src, dest, byte size);
-    sole caller sub_3005D24 (0x03005D24) supplies the arguments; wrapper adds nothing of its own
+  detail: sub_80068E0 body is only 'push {lr}; bl CopyWords; pop {pc}' — no register setup or modification; callee
+    CopyWords (0x0800093C) is the known CpuSet/SWI 5 word-copy helper taking (src, dest, byte size); sole caller
+    sub_3005D24 (0x03005D24) supplies the arguments; wrapper adds nothing of its own
   refs:
   - bn6f/asm/asm00_1.s:7371
   - 0x03005D24 sub_3005D24
   - 0x0800093C CopyWords
   reproduce: python3 tools/asmcat.py 0x080068E0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check copyWordsWrapper
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_hp_r11_bass 1; scn_r4_boss1 1; scn_st_r11_ed 1; scn_w4m_cs_ug 1; scn_w4p_cs2 1; scn_w4p_cs5
-    1
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_hp_r11_bass 1; scn_r4_boss1 1; scn_st_r11_ed 1; scn_w4m_cs_ug 1; scn_w4p_cs2 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
     then: calls(CopyWords) == 1
@@ -61,8 +60,8 @@ coverage:
 - chips
 - fuzz
 open_questions:
-- what sub_3005D24 passes as src/dest/size (which buffers or structures are copied) — that would reveal
-  the wrapper's game-level role and a better subsystem prefix
+- what sub_3005D24 passes as src/dest/size (which buffers or structures are copied) — that would reveal the wrapper's
+  game-level role and a better subsystem prefix
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -75,10 +74,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Thin forwarding wrapper around the BIOS CpuSet word-copy helper (CopyWords), passing
-    src/dest/size straight through.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Thin forwarding wrapper around the BIOS CpuSet word-copy helper (CopyWords), passing src/dest/size straight
+    through.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80068E0

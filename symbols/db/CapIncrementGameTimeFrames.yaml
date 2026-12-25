@@ -3,46 +3,44 @@ address: '0x08000E10'
 kind: function
 status: confirmed
 summary: Adds one to the saved game play-time frame counter.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: stops it at a fixed
-  maximum value; each frame.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: stops it at a fixed maximum
+  value; each frame.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: main_ is the main loop and runs once per frame. It is described as advancing the frame counter
-    each frame, which matches this function's increment.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CapIncrementGameTimeFrames' bn6f | grep -v
-    '// symdb:'
+  detail: main_ is the main loop and runs once per frame. It is described as advancing the frame counter each frame,
+    which matches this function's increment.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CapIncrementGameTimeFrames' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/main.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the frame count from the toolkit structure at oS2001c04_GameTimeFrames, adds
-    1, and compares the result with the constant 0x14988F0. If the value is above the constant, it is
-    set to the constant. The result is stored back in the same field.
+  detail: The function loads the frame count from the toolkit structure at oS2001c04_GameTimeFrames, adds 1, and
+    compares the result with the constant 0x14988F0. If the value is above the constant, it is set to the constant.
+    The result is stored back in the same field.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check CapIncrementGameTimeFrames
-  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
   predictions:
   - when: S2001c04.GameTimeFrames < 0x100000
     then: after(S2001c04.GameTimeFrames) == S2001c04.GameTimeFrames + 1
     round: 1
   - when: '1'
-    then: after(S2001c04.GameTimeFrames) == S2001c04.GameTimeFrames + 1 or after(S2001c04.GameTimeFrames)
-      <= S2001c04.GameTimeFrames
+    then: after(S2001c04.GameTimeFrames) == S2001c04.GameTimeFrames + 1 or after(S2001c04.GameTimeFrames) <= S2001c04.GameTimeFrames
     round: 1
   - when: '1'
     then: stores() <= 4
     round: 1
 open_questions:
-- Whether the frame counter feeds the in-game clock or a time display. The field is named in the toolkit
-  struct, but the code here does not show its use.
+- Whether the frame counter feeds the in-game clock or a time display. The field is named in the toolkit struct,
+  but the code here does not show its use.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -51,8 +49,11 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Adds one to the saved game play-time frame counter each frame and stops it at a fixed
-    maximum value.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Adds one to the saved game play-time frame counter each frame and stops it at a fixed maximum value.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

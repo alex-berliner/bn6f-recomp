@@ -2,31 +2,31 @@ name: areaState_resetAndSetStoryFlags_8086E70
 address: '0x08086E70'
 kind: function
 status: confirmed
-summary: 'Proposed name: areaState_resetAndSetStoryFlags_8086E70. Zero-fills a block of memory, clears
-  one event flag and sets four event flags.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: that the zeroed memory
-  is the area state block.
+summary: 'Proposed name: areaState_resetAndSetStoryFlags_8086E70. Zero-fills a block of memory, clears one event
+  flag and sets four event flags.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: that the zeroed memory is the
+  area state block.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat21.c, installed by recomp f8202096; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp f8202096; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat21.c
   reproduce: git log -1 --format=%h -S'Next sub_8086E70(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the area state pointer, zero-fills 0x94 bytes with ZeroFillByWord, clears
-    event 0x5F2 and sets events 0x1641 to 0x1644 through the flag helpers.
+  detail: The function loads the area state pointer, zero-fills 0x94 bytes with ZeroFillByWord, clears event 0x5F2
+    and sets events 0x1641 to 0x1644 through the flag helpers.
   refs:
   - cport/src/game/dat21.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The readable C comment describes it as resetting this area's state, and it returns the state
-    block pointer in r5.
+  detail: The readable C comment describes it as resetting this area's state, and it returns the state block pointer
+    in r5.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
@@ -39,12 +39,12 @@ evidence:
   result: '6 lines in 3 files: bn6f/data/dat21.s, bn6f/maps/AquariumComp/data.s, bn6f/maps/PavilionComp/data.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check areaState_resetAndSetStoryFlags_8086E70
-  result: 3 predictions held on every call that met their condition (3 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (3 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -59,8 +59,8 @@ evidence:
     round: 1
 readable_c: cport/src/game/dat21.c
 open_questions:
-- The meaning of the area state block and the specific story events is not named in the context, and there
-  are no callers listed.
+- The meaning of the area state block and the specific story events is not named in the context, and there are no
+  callers listed.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -73,10 +73,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: areaState_resetAndSetStoryFlags_8086E70. Zeroes the area state block,
-    clears one event flag and sets four event flags.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: areaState_resetAndSetStoryFlags_8086E70. Zeroes the area state block, clears one event flag
+    and sets four event flags.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8086E70

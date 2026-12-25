@@ -2,64 +2,60 @@ name: ai_falzarAttackRandomPanelStep
 address: '0x08105BBE'
 kind: function
 status: confirmed
-summary: Per-frame state step of a Falzar boss attack that picks a random target panel within the 6x3
-  field, highlights that panel, and hits it through ai_falzarAttackHitTargetPanel_8106590.
+summary: Per-frame state step of a Falzar boss attack that picks a random target panel within the 6x3 field, highlights
+  that panel, and hits it through ai_falzarAttackHitTargetPanel_8106590.
 interface: (r0 unused; r7 = object with oAIAttackVars) -> r0 = scratch; updates oAIAttackVars fields
-details: 'Runs one step of an attack state machine on the object in r7. If AttackElement==0 it initializes:
-  sets AttackElement=4, calls sub_81064F4 (Falzar random-panel picker) and stores the returned panel X/Y,
-  copies TimerOrCycles to StepTimer and clears ChargeCycles. While active it increments ChargeCycles and
-  every 8th tick calls object_highlightPanel on the stored target panel (a charge-up telegraph); when
-  StepTimer counts to 0 it calls sub_8106590 to execute the hit, decrements SubStepIndex, and either resets
-  AttackElement to 0 to pick a new panel or, on the final hit, sets HitElement=0x14 (0x20 decimal) to
-  signal completion.
+details: 'Runs one step of an attack state machine on the object in r7. If AttackElement==0 it initializes: sets
+  AttackElement=4, calls sub_81064F4 (Falzar random-panel picker) and stores the returned panel X/Y, copies TimerOrCycles
+  to StepTimer and clears ChargeCycles. While active it increments ChargeCycles and every 8th tick calls object_highlightPanel
+  on the stored target panel (a charge-up telegraph); when StepTimer counts to 0 it calls sub_8106590 to execute
+  the hit, decrements SubStepIndex, and either resets AttackElement to 0 to pick a new panel or, on the final hit,
+  sets HitElement=0x14 (0x20 decimal) to signal completion.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: repeatedly; while charging;
-  then fires multiple hits (the number and order of hits).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: repeatedly; while charging; then fires
+  multiple hits (the number and order of hits).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst; bne loc_8105BDC — state entry vs. ongoing attack;
-    bl sub_81064F4; strb r0 TargetPanelX; strb r1 TargetPanelY — random target panel chosen via Falzar
-    picker; lsr r0,#3; bcs skip object_highlightPanel — highlights target panel every 8 charge cycles;
-    bl sub_8106590 then dec SubStepIndex; beq sets HitElement=0x14 else resets AttackElement=0 — multi-hit
-    loop with finish flag
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst; bne loc_8105BDC — state entry vs. ongoing attack; bl sub_81064F4;
+    strb r0 TargetPanelX; strb r1 TargetPanelY — random target panel chosen via Falzar picker; lsr r0,#3; bcs skip
+    object_highlightPanel — highlights target panel every 8 charge cycles; bl sub_8106590 then dec SubStepIndex;
+    beq sets HitElement=0x14 else resets AttackElement=0 — multi-hit loop with finish flag
   refs:
   - bn6f/asm/asm31.s:167208
   - 0x0800CBD8 object_highlightPanel
   - 0x081064F4 sub_81064F4
   - 0x08106590 sub_8106590
   reproduce: python3 tools/asmcat.py 0x08105BBE
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-010606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-010606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_falzarAttackRandomPanelStep
-  result: 4 predictions held on every call that met their condition (20 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 5 17 136; scn_bx_dust 5; scn_c11_1 1 2 5 17 136; scn_w4b_bxa_dustf3 1 2 17 136;
-    scn_w4p_cs5 1 2 5 17 136
+  result: 4 predictions held on every call that met their condition (20 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 5 17 136; scn_bx_dust 5; scn_c11_1 1 2 5 17 136; scn_w4b_bxa_dustf3 1 2 17 136; scn_w4p_cs5
+    1 2 5 17 136
   predictions:
   - when: calls(aiAttack_pickRandomTargetPanel_81064F4) > 0
-    then: after(AIAttackVars(r7).TargetPanelX) >= 1 and after(AIAttackVars(r7).TargetPanelX) <= 6 and
-      after(AIAttackVars(r7).TargetPanelY) >= 1 and after(AIAttackVars(r7).TargetPanelY) <= 3
+    then: after(AIAttackVars(r7).TargetPanelX) >= 1 and after(AIAttackVars(r7).TargetPanelX) <= 6 and after(AIAttackVars(r7).TargetPanelY)
+      >= 1 and after(AIAttackVars(r7).TargetPanelY) <= 3
     round: 2
   - when: changed(AIAttackVars(r7).TargetPanelX, AIAttackVars(r7).TargetPanelY)
     then: calls(aiAttack_pickRandomTargetPanel_81064F4) >= 1
     round: 2
   - when: calls(object_highlightPanel) > 0 and calls(aiAttack_pickRandomTargetPanel_81064F4) == 0
-    then: arg(object_highlightPanel, 0) == AIAttackVars(r7).TargetPanelX and arg(object_highlightPanel,
-      1) == AIAttackVars(r7).TargetPanelY
+    then: arg(object_highlightPanel, 0) == AIAttackVars(r7).TargetPanelX and arg(object_highlightPanel, 1) == AIAttackVars(r7).TargetPanelY
     round: 2
   - when: calls(ai_falzarAttackHitTargetPanel_8106590) > 0
-    then: calls(ai_falzarAttackHitTargetPanel_8106590) == 1 and unchanged(AIAttackVars(r7).TargetPanelX,
-      AIAttackVars(r7).TargetPanelY)
+    then: calls(ai_falzarAttackHitTargetPanel_8106590) == 1 and unchanged(AIAttackVars(r7).TargetPanelX, AIAttackVars(r7).TargetPanelY)
     round: 2
 open_questions:
 - What element/move sub_8106590 actually spawns (the fired projectile/hit)
@@ -77,10 +73,14 @@ changes:
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state step of a Falzar boss attack that repeatedly picks a random target panel,
-    highlights it while charging, then fires multiple hits.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state step of a Falzar boss attack that repeatedly picks a random target panel, highlights it
+    while charging, then fires multiple hits.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8105BBE

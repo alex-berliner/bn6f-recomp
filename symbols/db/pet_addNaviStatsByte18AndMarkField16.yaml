@@ -4,21 +4,19 @@ kind: function
 status: confirmed
 summary: Adds r4 to byte 0x18 of the selected PET navi's NaviStats record and then sets byte 0x16 to 3.
 interface: (r0, r1 unused) r4 = amount to add -> r0 = 0 (from SetCurPETNaviStatsByte); no flags
-details: 'The function performs a read-modify-write on field 0x18 of the NaviStats struct of the navi
-  currently selected on the PET: it reads the byte, adds r4 (passed in by the caller, not as an argument),
-  and stores it back via SetCurPETNaviStatsByte. It then unconditionally writes the constant 3 into byte
-  0x16 of the same struct, suggesting a state/level/type field that must follow a change to 0x18. All
-  arguments to the getters/setters (slot 0, offsets) are hardcoded; only the delta comes from the caller.
-  The three callers at 0x0813CE08/12/1C appear to be tiny wrappers that each pre-load r4 with a different
-  value.'
+details: 'The function performs a read-modify-write on field 0x18 of the NaviStats struct of the navi currently
+  selected on the PET: it reads the byte, adds r4 (passed in by the caller, not as an argument), and stores it back
+  via SetCurPETNaviStatsByte. It then unconditionally writes the constant 3 into byte 0x16 of the same struct, suggesting
+  a state/level/type field that must follow a change to 0x18. All arguments to the getters/setters (slot 0, offsets)
+  are hardcoded; only the delta comes from the caller. The three callers at 0x0813CE08/12/1C appear to be tiny wrappers
+  that each pre-load r4 with a different value.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'asm: bl GetCurPETNaviStatsByte with r1=0x18, then add r2, r0, r4 feeds SetCurPETNaviStatsByte
-    — read-modify-write of byte 0x18; asm: second SetCurPETNaviStatsByte call hardcodes r1=0x16, r2=3
-    — fixed constant write after the update; callers sub_813CE08/12/1C are adjacent stubs differing only
-    in r4, consistent with ''add N'' semantics; callees'' known summaries confirm they operate on the
-    current PET navi''s NaviStats record'
+  detail: 'asm: bl GetCurPETNaviStatsByte with r1=0x18, then add r2, r0, r4 feeds SetCurPETNaviStatsByte — read-modify-write
+    of byte 0x18; asm: second SetCurPETNaviStatsByte call hardcodes r1=0x16, r2=3 — fixed constant write after the
+    update; callers sub_813CE08/12/1C are adjacent stubs differing only in r4, consistent with ''add N'' semantics;
+    callees'' known summaries confirm they operate on the current PET navi''s NaviStats record'
   refs:
   - bn6f/asm/asm37_0.s:3277
   - 0x0813CE08 sub_813CE08
@@ -27,21 +25,21 @@ evidence:
   - 0x080137B6 GetCurPETNaviStatsByte
   - 0x0801379E SetCurPETNaviStatsByte
   reproduce: python3 tools/asmcat.py 0x0813CE26
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check pet_addNaviStatsByte18AndMarkField16
-  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_nc_3 1; scn_w4b_bxa_tengu 1
   predictions:
   - when: '1'
-    then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x18)) == (u8(Toolkit.NaviStatsPtr
-      + GameState.CurPETNavi * 0x64 + 0x18) + r4) & 0xff
+    then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x18)) == (u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi
+      * 0x64 + 0x18) + r4) & 0xff
     round: 1
   - when: '1'
     then: after(u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64 + 0x16)) == 3
@@ -67,5 +65,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_813CE26

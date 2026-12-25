@@ -2,34 +2,33 @@ name: object_setInvulnerableTime
 address: '0x0800EAFA'
 kind: function
 status: confirmed
-summary: Sets the invulnerability timer of the battle object in r5 to the value in r0 and turns on one
-  object flag through object_setFlag1.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: the flag turned on
-  is specifically the invulnerable flag.
+summary: Sets the invulnerability timer of the battle object in r5 to the value in r0 and turns on one object flag
+  through object_setFlag1.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: the flag turned on is specifically
+  the invulnerable flag.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It stores the halfword in r0 into the InvulnerabilityTimer field of the collision data, then
-    calls object_setFlag1 with OBJECT_FLAGS_INVULNERABLE. The timer and the flag are set together.
+  detail: It stores the halfword in r0 into the InvulnerabilityTimer field of the collision data, then calls object_setFlag1
+    with OBJECT_FLAGS_INVULNERABLE. The timer and the flag are set together.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_giveInvulnerability5sec passes 300, which the caller describes as 5 seconds, so the value
-    is in frames. battle_grantSuperArmorInvulnerability passes 0xFFFF for a near permanent effect. battle_grantAllianceInvulnerability
+  detail: object_giveInvulnerability5sec passes 300, which the caller describes as 5 seconds, so the value is in
+    frames. battle_grantSuperArmorInvulnerability passes 0xFFFF for a near permanent effect. battle_grantAllianceInvulnerability
     gives 4 frames to a group of actors.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setInvulnerableTime' bn6f | grep -v
-    '// symdb:'
-  result: '17 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/object.s,
-    and 1 more'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_setInvulnerableTime' bn6f | grep -v '// symdb:'
+  result: '17 lines in 5 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, bn6f/asm/object.s, and
+    1 more'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_setInvulnerableTime
-  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r6 1; scn_anti_r9_1 1; scn_c11_7 1
   predictions:
   - when: '1'
@@ -53,8 +52,8 @@ evidence:
       | arg(object_setFlag1, 0))
     round: 1
 open_questions:
-- The callers describe the value as frames, but the code itself does not show the tick rate. The timer's
-  countdown and end behavior are not in the context.
+- The callers describe the value as frames, but the code itself does not show the tick rate. The timer's countdown
+  and end behavior are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -63,8 +62,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets the invulnerability timer of the battle object in r5 to the value in r0 and turns
-    on the invulnerable object flag.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets the invulnerability timer of the battle object in r5 to the value in r0 and turns on the invulnerable
+    object flag.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

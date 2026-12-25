@@ -4,30 +4,30 @@ kind: function
 status: confirmed
 summary: Dispatches the current battle object's phase-specific behavior through a two-entry action table.
 interface: (r0 = unused, r1 = unused) -> r0 = unused; flags unchanged
-details: 'The routine reads the battle object''s current phase from `oBattleObject_CurPhase`, indexes
-  the table at `off_80C2B34`, and tail-calls the selected handler. The available table has two handlers:
-  `object_wobbleTelegraph` and `battle_spawnEffectWaitPanelCheck`. It does not return to its own caller,
-  so the apparent return-value and flag interface are not meaningful.'
+details: 'The routine reads the battle object''s current phase from `oBattleObject_CurPhase`, indexes the table
+  at `off_80C2B34`, and tail-calls the selected handler. The available table has two handlers: `object_wobbleTelegraph`
+  and `battle_spawnEffectWaitPanelCheck`. It does not return to its own caller, so the apparent return-value and
+  flag interface are not meaningful.'
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
-  detail: '`ldrb r0, [r5,#oBattleObject_CurPhase]` reads the dispatch phase from the current battle object.;
-    `ldr r1, [r1,r0]` selects a handler from the phase-indexed table.; The table entries target `object_wobbleTelegraph`
+  detail: '`ldrb r0, [r5,#oBattleObject_CurPhase]` reads the dispatch phase from the current battle object.; `ldr
+    r1, [r1,r0]` selects a handler from the phase-indexed table.; The table entries target `object_wobbleTelegraph`
     and `battle_spawnEffectWaitPanelCheck`, showing phase-specific dispatch.'
   refs:
   - bn6f/asm/asm31.s:24679
   reproduce: python3 tools/asmcat.py 0x080C2B20
-  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-004802'
+  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-004802'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_dispatchPhaseAction
-  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c12_2 1 2 18 19; scn_w4b_r9_c122 1 2 18 19
   predictions:
   - when: '1'
@@ -59,5 +59,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C2B20

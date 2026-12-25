@@ -4,8 +4,8 @@ kind: function
 previous_names:
 - sub_80C57F4
 status: confirmed
-summary: Initialiser for an aura-style battle object — loads its sprite, sets palette, creates collision
-  data and hands off to the per-frame aura update.
+summary: Initialiser for an aura-style battle object — loads its sprite, sets palette, creates collision data and
+  hands off to the per-frame aura update.
 interface: (r5 = battle object) -> void ; returns r5/r8/r10 alive
 details: 'Pushes r4 and lr. Loads sprite 0x80 of type 0x10 (3rd arg r2=0x17) via
 
@@ -55,16 +55,15 @@ details: 'Pushes r4 and lr. Loads sprite 0x80 of type 0x10 (3rd arg r2=0x17) via
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: "- `push {r4,lr}` then `bl sprite_load`/`bl sprite_noShadow` show init setup. - `orr r0, r1`\
-    \ with `r1=#2` into oObjectHeader_Flags sets bit 1 (OBJECT_FLAG_VISIBLE). - `Param1 * 4` then `bl\
-    \ sprite_setPalette` selects a palette index from Param1. - `bl object_createCollisionData`; `tst\
-    \ r0,r0; bne` then `bl object_freeMemory; pop {pc}` shows\n  abort-on-no-slot path.\n- `object_setupCollisionData(r1=0xa,\
-    \ r2=5, r3=3)` then\n  `object_setCollisionHitEffect(r0=2)` configures collision shape and hit effect.\n\
-    - `strh r0, [r5,#oBattleObject_Timer2]` writes 0x0f to Timer2. - `cmp r0,#1; ble loc_80C586C; ldr\
-    \ r1, off_80C5A24 // byte_80C5A18` shows two-table branch\n  keyed on `|PanelX-Param3|`.\n- `mov r0,#CUR_STATE_UPDATE;\
-    \ str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]`\n  seeds the per-frame state.\n\
-    - Tail call `bl battleObject_auraUpdateOrDestroy_80C5886; pop {r4,pc}`. - The callee's one-liner confirms\
-    \ this is the aura pattern (death effect vs collision)."
+  detail: "- `push {r4,lr}` then `bl sprite_load`/`bl sprite_noShadow` show init setup. - `orr r0, r1` with `r1=#2`\
+    \ into oObjectHeader_Flags sets bit 1 (OBJECT_FLAG_VISIBLE). - `Param1 * 4` then `bl sprite_setPalette` selects\
+    \ a palette index from Param1. - `bl object_createCollisionData`; `tst r0,r0; bne` then `bl object_freeMemory;\
+    \ pop {pc}` shows\n  abort-on-no-slot path.\n- `object_setupCollisionData(r1=0xa, r2=5, r3=3)` then\n  `object_setCollisionHitEffect(r0=2)`\
+    \ configures collision shape and hit effect.\n- `strh r0, [r5,#oBattleObject_Timer2]` writes 0x0f to Timer2.\
+    \ - `cmp r0,#1; ble loc_80C586C; ldr r1, off_80C5A24 // byte_80C5A18` shows two-table branch\n  keyed on `|PanelX-Param3|`.\n\
+    - `mov r0,#CUR_STATE_UPDATE; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]`\n  seeds the\
+    \ per-frame state.\n- Tail call `bl battleObject_auraUpdateOrDestroy_80C5886; pop {r4,pc}`. - The callee's one-liner\
+    \ confirms this is the aura pattern (death effect vs collision)."
   refs:
   - bn6f/asm/asm31.s
   reproduce: 'python3 tools/asmcat.py 0x080C57F4
@@ -76,12 +75,12 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_auraInit_80C57F4
-  result: 5 predictions held on every call that met their condition (8 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 11; beastsp_r2a 1; beastsp_r2b 1 2 3; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -100,9 +99,9 @@ evidence:
     then: calls(battleObject_auraUpdateOrDestroy_80C5886) == 1
     round: 1
 open_questions:
-- The precise sprite type/palette meaning (sprite id 0x80, sub-id 0x10, table 0x17) and the BattleObject
-  "aura" identity (which chip/object this represents) can't be recovered from the asm alone; matching
-  a name to it would settle it.
+- The precise sprite type/palette meaning (sprite id 0x80, sub-id 0x10, table 0x17) and the BattleObject "aura"
+  identity (which chip/object this represents) can't be recovered from the asm alone; matching a name to it would
+  settle it.
 sources:
 - discovery session 2026-10-14 batch 37 (outside model minimax/MiniMax-M3)
 changes:
@@ -118,3 +117,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

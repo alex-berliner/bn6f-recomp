@@ -3,41 +3,40 @@ address: '0x0813B818'
 kind: function
 status: confirmed
 summary: Copies a 49-byte 7x7 grid from [r7] to [r4] in reversed order (180-degree flip).
-interface: (r4 = dest buffer (49 bytes), r7 = source cursor) -> writes 49 bytes to r4; r7 advanced past
-  source; no return value
+interface: (r4 = dest buffer (49 bytes), r7 = source cursor) -> writes 49 bytes to r4; r7 advanced past source;
+  no return value
 details: 'Uses caller-provided r4/r7 without saving them. Outer counter r5 walks row bases 0x2a,0x23,0x1c,0x15,0x0e,0x07,0x00
-  (stride −7); inner counter r6 walks 6..0, so each source byte read sequentially from [r7] is stored
-  at r4[r5+r6], yielding dest offset 48−i for source byte i. Net effect: a 49-byte block reversed, equivalent
-  to rotating a 7x7 byte grid by 180 degrees. No flags or other structures touched; nothing returned.'
+  (stride −7); inner counter r6 walks 6..0, so each source byte read sequentially from [r7] is stored at r4[r5+r6],
+  yielding dest offset 48−i for source byte i. Net effect: a 49-byte block reversed, equivalent to rotating a 7x7
+  byte grid by 180 degrees. No flags or other structures touched; nothing returned.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'sub_813B818+2: mov r5,#0x2a then sub r5,#7 / bge — row bases 42 down to 0, seven rows of seven;
-    loc_813B81E: add r3,r5,r6; ldrb r0,[r7]; strb r0,[r4,r3]; add r7,#1 — sequential source reads into
-    r4[r5+r6]; r6 loop 6..0 over r5+r6 covers offsets 48..0 exactly once, pairing src byte i with dest
-    48−i (reversal/180° flip); r4 and r7 are never set or pushed, so both buffer and source come from
-    the (unknown) caller'
+  detail: 'sub_813B818+2: mov r5,#0x2a then sub r5,#7 / bge — row bases 42 down to 0, seven rows of seven; loc_813B81E:
+    add r3,r5,r6; ldrb r0,[r7]; strb r0,[r4,r3]; add r7,#1 — sequential source reads into r4[r5+r6]; r6 loop 6..0
+    over r5+r6 covers offsets 48..0 exactly once, pairing src byte i with dest 48−i (reversal/180° flip); r4 and
+    r7 are never set or pushed, so both buffer and source come from the (unknown) caller'
   refs:
   - bn6f/asm/asm37_0.s:130
   reproduce: python3 tools/asmcat.py 0x0813B818
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check copy_reverse7x7Grid
-  result: 4 predictions held on every call that met their condition (3 different calls from 3 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 4 predictions held on every call that met their condition (3 different calls from 3 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r6 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs5 1
   predictions:
   - when: r4 + 49 <= r7 or r7 + 49 <= r4
     then: after(u8(r4)) == u8(r7 + 48) and after(u8(r4 + 48)) == u8(r7)
     round: 1
   - when: r4 + 49 <= r7 or r7 + 49 <= r4
-    then: after(u8(r4 + 1)) == u8(r7 + 47) and after(u8(r4 + 24)) == u8(r7 + 24) and after(u8(r4 + 6))
-      == u8(r7 + 42)
+    then: after(u8(r4 + 1)) == u8(r7 + 47) and after(u8(r4 + 24)) == u8(r7 + 24) and after(u8(r4 + 6)) == u8(r7
+      + 42)
     round: 1
   - when: '1'
     then: out(r7) == r7 + 49
@@ -64,5 +63,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_813B818

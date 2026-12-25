@@ -2,62 +2,60 @@ name: battle_spawnTimelessCollisionRegion
 address: '0x080DB890'
 kind: function
 status: confirmed
-summary: 'Spawns a collision region: when Param1 is zero, a normal one at this object''s panel with its
-  element; when Param1 is set, the dimming (timestop-visible) variant.'
-interface: (r0 = element read from object, r5 = battle object ptr) -> r0 = spawned region object id; no
-  flag semantics seen
+summary: 'Spawns a collision region: when Param1 is zero, a normal one at this object''s panel with its element;
+  when Param1 is set, the dimming (timestop-visible) variant.'
+interface: (r0 = element read from object, r5 = battle object ptr) -> r0 = spawned region object id; no flag semantics
+  seen
 details: 'Reads oBattleObject_Param1 from the owning object (r5); if zero it calls object_spawnCollisionRegion,
-  otherwise object_spawnDimmingCollisionRegion, which is the variant that keeps updating during timestop.
-  Either way it passes the object''s PanelX, PanelY and Element as region position/element, r3=0, r4=0x15050A01
-  (region config/lifetime word), r6 = the object''s DamageAndStaminaDamageCounterDisabler (propagated
-  to the region), and r7=3 (flags/count). The element argument indicates the region triggers on entities
-  of a matching element, e.g. an elemental ground/trap tile.
+  otherwise object_spawnDimmingCollisionRegion, which is the variant that keeps updating during timestop. Either
+  way it passes the object''s PanelX, PanelY and Element as region position/element, r3=0, r4=0x15050A01 (region
+  config/lifetime word), r6 = the object''s DamageAndStaminaDamageCounterDisabler (propagated to the region), and
+  r7=3 (flags/count). The element argument indicates the region triggers on entities of a matching element, e.g.
+  an elemental ground/trap tile.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the dimming variant is spawned
-  at this object''s panel using its element.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the dimming variant is spawned at this
+  object''s panel using its element.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'loc_80DB8AC branches on oBattleObject_Param1 to pick object_spawnDimmingCollisionRegion vs
-    object_spawnCollisionRegion; both paths pass [oBattleObject_Element] as r2 to the region spawn calls;
-    both pass r4=0x15050A01 from dword_80DB8C0 and r7=3 from dword_80DB8C4; r6 copies [oBattleObject_DamageAndStaminaDamageCounterDisabler]
-    into the region spawn call; callee summaries: both spawn collision-region objects, one marked to update
-    during timestop'
+  detail: 'loc_80DB8AC branches on oBattleObject_Param1 to pick object_spawnDimmingCollisionRegion vs object_spawnCollisionRegion;
+    both paths pass [oBattleObject_Element] as r2 to the region spawn calls; both pass r4=0x15050A01 from dword_80DB8C0
+    and r7=3 from dword_80DB8C4; r6 copies [oBattleObject_DamageAndStaminaDamageCounterDisabler] into the region
+    spawn call; callee summaries: both spawn collision-region objects, one marked to update during timestop'
   refs:
   - bn6f/asm/asm31.s:77302
   - 0x080DB7B2 sub_80DB7B2
   - 0x080C53A6 object_spawnDimmingCollisionRegion
   - 0x080C536A object_spawnCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080DB890
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches: it reads Param1, branches between object_spawnCollisionRegion (zero) and object_spawnDimmingCollisionRegion
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches: it reads Param1, branches between object_spawnCollisionRegion (zero) and object_spawnDimmingCollisionRegion
     (non-zero), passing PanelX, PanelY, Element, r3=0, r4=0x15050A01, r6=DamageAndStaminaDamageCounterDisabler,
-    r7=3. However, the proposed name ''battle_spawnElementalCollisionRegion'' is misleading because the
-    element is just one of several parameters and isn''t the focus of the function; the real distinction
-    is the timestop/dimming variant selection. A more accurate name should reflect that the function selects
-    between normal and dimming (timestop-active) collision-region spawning.; run wf investigate investigate-20261019-003606;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+    r7=3. However, the proposed name ''battle_spawnElementalCollisionRegion'' is misleading because the element
+    is just one of several parameters and isn''t the focus of the function; the real distinction is the timestop/dimming
+    variant selection. A more accurate name should reflect that the function selects between normal and dimming
+    (timestop-active) collision-region spawning.; run wf investigate investigate-20261019-003606; proposed by Hyper
+    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnTimelessCollisionRegion
-  result: 6 predictions held on every call that met their condition (12 different calls from 11 routes
-    or scenarios); the set passes for 2 of 24 other functions
-  calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r6 1; scn_bx_dust 1; scn_c11_3 1; scn_c11_6 1; scn_c12_1
-    1; scn_dc_5 1; scn_w4b_r2_dust_b 1; scn_w4b_r9_c113 1 2; scn_w4b_r9_c121 1
+  result: 6 predictions held on every call that met their condition (12 different calls from 11 routes or scenarios);
+    the set passes for 2 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r6 1; scn_bx_dust 1; scn_c11_3 1; scn_c11_6 1; scn_c12_1 1; scn_dc_5
+    1; scn_w4b_r2_dust_b 1; scn_w4b_r9_c113 1 2; scn_w4b_r9_c121 1
   predictions:
   - when: '1'
     then: calls(object_spawnDimmingCollisionRegion) + calls(object_spawnCollisionRegion) >= 1
     round: 1
   - when: BattleObject(r5).Param1 == 0
-    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX and arg(object_spawnCollisionRegion,
-      1) == BattleObject(r5).PanelY
+    then: arg(object_spawnCollisionRegion, 0) == BattleObject(r5).PanelX and arg(object_spawnCollisionRegion, 1)
+      == BattleObject(r5).PanelY
     round: 1
   - when: BattleObject(r5).Param1 == 0
     then: (arg(object_spawnCollisionRegion, 2) & 0xFF) == BattleObject(r5).Element
@@ -73,14 +71,14 @@ evidence:
     round: 1
 open_questions:
 - exact meaning of the 0x15050A01 config word and the r7=3 flag set
-- which object script uses this (caller sub_80DB7B2 is also unnamed), so the in-game element-based trap/field
-  is unconfirmed
+- which object script uses this (caller sub_80DB7B2 is also unnamed), so the in-game element-based trap/field is
+  unconfirmed
 - 'The code matches: it reads Param1, branches between object_spawnCollisionRegion (zero) and object_spawnDimmingCollisionRegion
-  (non-zero), passing PanelX, PanelY, Element, r3=0, r4=0x15050A01, r6=DamageAndStaminaDamageCounterDisabler,
-  r7=3. However, the proposed name ''battle_spawnElementalCollisionRegion'' is misleading because the
-  element is just one of several parameters and isn''t the focus of the function; the real distinction
-  is the timestop/dimming variant selection. A more accurate name should reflect that the function selects
-  between normal and dimming (timestop-active) collision-region spawning.'
+  (non-zero), passing PanelX, PanelY, Element, r3=0, r4=0x15050A01, r6=DamageAndStaminaDamageCounterDisabler, r7=3.
+  However, the proposed name ''battle_spawnElementalCollisionRegion'' is misleading because the element is just
+  one of several parameters and isn''t the focus of the function; the real distinction is the timestop/dimming variant
+  selection. A more accurate name should reflect that the function selects between normal and dimming (timestop-active)
+  collision-region spawning.'
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -93,10 +91,14 @@ changes:
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a collision-region object at this battle object''s panel using its element; when
-    Param1 is set it uses the dimming (timestop-visible) variant, otherwise the normal one.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a collision-region object at this battle object''s panel using its element; when Param1 is set it
+    uses the dimming (timestop-visible) variant, otherwise the normal one.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DB890

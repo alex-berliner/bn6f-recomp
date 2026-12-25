@@ -2,30 +2,27 @@ name: battleSettings_setBackground
 address: '0x0802D2AC'
 kind: function
 status: confirmed
-summary: Sets the battle background id by storing a byte in the shared battle settings block at offset
-  0x4.
+summary: Sets the battle background id by storing a byte in the shared battle settings block at offset 0x4.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads the address of BattleSettings_200AF60 and stores the low byte of r0 at offset 0x4, which
-    is the field labeled background in the struct comment. The routine is a single byte store with no
-    other logic.
+  detail: Loads the address of BattleSettings_200AF60 and stores the low byte of r0 at offset 0x4, which is the
+    field labeled background in the struct comment. The routine is a single byte store with no other logic.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_startBattle loads battle settings, applies a stage flag mask and the background, then
-    fades the screen and starts the battle. This matches the setter being used to pick the battle background
-    during battle setup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battleSettings_setBackground' bn6f | grep -v
-    '// symdb:'
+  detail: battle_startBattle loads battle settings, applies a stage flag mask and the background, then fades the
+    screen and starts the battle. This matches the setter being used to pick the battle background during battle
+    setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'battleSettings_setBackground' bn6f | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm33.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleSettings_setBackground
-  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_battle.a 0 1
   predictions:
   - when: '1'
@@ -47,3 +44,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

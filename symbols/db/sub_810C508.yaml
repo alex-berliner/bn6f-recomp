@@ -2,19 +2,17 @@ name: sub_810C508
 address: '0x0810C508'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_attackEndOnFrameFlag_810C508. Attack step that does nothing until sprite
-  frame parameter bit 0x80 is set, then sets animation 0, clears ObjectFlags1 mask 0x40 and exits the
-  attack state.'
+summary: 'Proposed name: battle_attackEndOnFrameFlag_810C508. Attack step that does nothing until sprite frame parameter
+  bit 0x80 is set, then sets animation 0, clears ObjectFlags1 mask 0x40 and exits the attack state.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_810C508 sits at 0x0810C508 in bn6f/data/dat31.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_810C508 sits at 0x0810C508 in bn6f/data/dat31.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat31.s
   reproduce: grep -n -B3 -A6 -E '^sub_810C508::?' bn6f/data/dat31.s
-  result: 'definition and lines around it: thumb_func_end sub_810C4EE /  / thumb_local_start / sub_810C508::
-    / push {lr} / bl sprite_getFrameParameters'
+  result: 'definition and lines around it: thumb_func_end sub_810C4EE /  / thumb_local_start / sub_810C508:: / push
+    {lr} / bl sprite_getFrameParameters'
 - method: caller-analysis
   date: '2026-12-11'
   detail: 2 reference lines name it, from off_810C45C, locret_810C522.
@@ -23,22 +21,21 @@ evidence:
 - method: assembly-reading
   date: '2026-12-22'
   detail: sprite_getFrameParameters, then tst r0 with 0x80 and beq to the return. strb 0 to [r5,#oBattleObject_CurAnim],
-    object_clearFlag(0x40), then object_exitAttackState. off_810C45C, a 4-word data block, refers to this
-    routine.
+    object_clearFlag(0x40), then object_exitAttackState. off_810C45C, a 4-word data block, refers to this routine.
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After the 0x80 test it stores 0 to CurAnim, calls object_clearFlag with 0x40 and then calls
-    object_exitAttackState. A clear bit skips all of these.
+  detail: After the 0x80 test it stores 0 to CurAnim, calls object_clearFlag with 0x40 and then calls object_exitAttackState.
+    A clear bit skips all of these.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810C508' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_810C508
-  result: 4 predictions held on every call that met their condition (3 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (3 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 15 30
   predictions:
   - when: (result(sprite_getFrameParameters, 0) & 0x80) == 0
@@ -78,3 +75,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

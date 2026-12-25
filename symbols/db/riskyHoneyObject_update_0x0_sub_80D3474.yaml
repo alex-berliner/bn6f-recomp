@@ -2,41 +2,39 @@ name: riskyHoneyObject_update_0x0_sub_80D3474
 address: '0x080D3474'
 kind: function
 status: confirmed
-summary: 'Turns a risky honey object to face the way it is moving: when it has horizontal speed, it sets
-  DirectionFlip according to whether that motion goes against the direction toward the enemy side, and
-  refreshes the sprite.'
-details: 'The summary before the check on recorded calls (2026-12-25): Mirrors a risky honey object''s
-  sprite to face the way it is moving, and only when it has horizontal speed and that motion goes against
-  its facing.
+summary: 'Turns a risky honey object to face the way it is moving: when it has horizontal speed, it sets DirectionFlip
+  according to whether that motion goes against the direction toward the enemy side, and refreshes the sprite.'
+details: 'The summary before the check on recorded calls (2026-12-25): Mirrors a risky honey object''s sprite to
+  face the way it is moving, and only when it has horizontal speed and that motion goes against its facing.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It gets the facing step from object_getEnemyDirection, returns early if XVelocity is zero, and
-    compares the sign bit of the facing step with the sign bit of XVelocity. When the signs differ it
-    stores 1 to DirectionFlip, otherwise 0, then calls battleObject_refreshSpriteAndArm_800F2C6 to redraw.
+  detail: It gets the facing step from object_getEnemyDirection, returns early if XVelocity is zero, and compares
+    the sign bit of the facing step with the sign bit of XVelocity. When the signs differ it stores 1 to DirectionFlip,
+    otherwise 0, then calls battleObject_refreshSpriteAndArm_800F2C6 to redraw.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is riskyHoneyObject_update_0x0_sub_80D3326, which is the object's update routine,
-    so this runs as the per-frame facing step of the honey object.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x0_sub_80D3474' bn6f
-    | grep -v '// symdb:'
+  detail: The only caller is riskyHoneyObject_update_0x0_sub_80D3326, which is the object's update routine, so this
+    runs as the per-frame facing step of the honey object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x0_sub_80D3474' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check riskyHoneyObject_update_0x0_sub_80D3474
-  result: 3 predictions held on every call that met their condition (13 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (13 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1 4 5 6 7; scn_c11_4 1; scn_w4b_r9_c113 1 2 3 4 8; scn_w4b_r9_c122 1 2
   predictions:
   - when: BattleObject(r5).XVelocity != 0
-    then: after(BattleObject(r5).DirectionFlip) == (signed(BattleObject(r5).XVelocity, 32) * (1 - 2 *
-      BattleObject(r5).Alliance) < 0)
+    then: after(BattleObject(r5).DirectionFlip) == (signed(BattleObject(r5).XVelocity, 32) * (1 - 2 * BattleObject(r5).Alliance)
+      < 0)
     round: 2
   - when: '1'
     then: calls(object_getEnemyDirection) >= 1
@@ -45,8 +43,8 @@ evidence:
     then: calls(battleObject_refreshSpriteAndArm_800F2C6) == 1 and calls(sprite_setFlip) >= 1
     round: 2
 open_questions:
-- The context does not show what the risky honey object does in game, or what the flip looks like on screen.
-  The name fits the code, but the object's behavior is only inferred from the facing logic.
+- The context does not show what the risky honey object does in game, or what the flip looks like on screen. The
+  name fits the code, but the object's behavior is only inferred from the facing logic.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -55,8 +53,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Mirrors a risky honey object''s sprite to face the way it is moving, and only when it
-    has horizontal speed and that motion goes against its facing.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Mirrors a risky honey object''s sprite to face the way it is moving, and only when it has horizontal speed
+    and that motion goes against its facing.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

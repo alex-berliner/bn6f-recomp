@@ -4,37 +4,36 @@ kind: function
 status: confirmed
 summary: Returns the current HP of a battle object's RelatedObject1.
 interface: (r5 = battle object) -> r0 = RelatedObject1's HP (0 when HP is 0); flags clobbered
-details: 'Loads the pointer at oBattleObject_RelatedObject1Ptr from the battle object in r5, reads the
-  halfword HP field (oBattleObject_HP) of that related object, and returns it in r0. If the HP is zero
-  it explicitly returns 0; otherwise it returns the raw HP value, so the branch is functionally redundant
-  (returns HP either way). Uses r5 rather than a register argument, so it expects to be called with r5
-  already holding the battle object. No other state is touched and no callees are made.
+details: 'Loads the pointer at oBattleObject_RelatedObject1Ptr from the battle object in r5, reads the halfword
+  HP field (oBattleObject_HP) of that related object, and returns it in r0. If the HP is zero it explicitly returns
+  0; otherwise it returns the raw HP value, so the branch is functionally redundant (returns HP either way). Uses
+  r5 rather than a register argument, so it expects to be called with r5 already holding the battle object. No other
+  state is touched and no callees are made.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: which is 0 if that object
-  is dead.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: which is 0 if that object is dead.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldr r0,[r5,#oBattleObject_RelatedObject1Ptr]; ldrh r0,[r0,#oBattleObject_HP] reads the related
-    object's HP; cmp r0,#0 / bne locret / mov r0,#0 zeroes the result only when HP is 0; only called from
-    sub_80DFC8C in the battlesweep route, consistent with a battle-flow HP check
+  detail: ldr r0,[r5,#oBattleObject_RelatedObject1Ptr]; ldrh r0,[r0,#oBattleObject_HP] reads the related object's
+    HP; cmp r0,#0 / bne locret / mov r0,#0 zeroes the result only when HP is 0; only called from sub_80DFC8C in
+    the battlesweep route, consistent with a battle-flow HP check
   refs:
   - bn6f/asm/asm31.s:85760
   - 0x080DFC8C sub_80DFC8C
   reproduce: python3 tools/asmcat.py 0x080DFDC8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_getRelatedObjectHp
-  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: beastsp_r2b 1 2
   predictions:
   - when: BattleObject(r5).RelatedObject1Ptr != 0
@@ -46,8 +45,7 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- caller sub_80DFC8C is undocumented, so the exact use of the returned HP (UI display vs. AI decision)
-  is unconfirmed
+- caller sub_80DFC8C is undocumented, so the exact use of the returned HP (UI display vs. AI decision) is unconfirmed
 - the RelatedObject1Ptr semantics (custom ally? boss part?) are not pinned down from this snippet alone
 sources:
 - wf investigate investigate-20261018-212108
@@ -61,10 +59,13 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns the current HP of a battle object''s RelatedObject1, which is 0 if that object
-    is dead.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns the current HP of a battle object''s RelatedObject1, which is 0 if that object is dead.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DFDC8

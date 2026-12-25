@@ -4,60 +4,57 @@ kind: function
 previous_names:
 - sub_81237E0
 status: confirmed
-summary: 'Initializes a submenu screen: sets its state flags and LCD control, clears graphics buffers
-  (and VRAM and tile blocks when r0 is nonzero), gets the current PET Navi, applies an overlay palette,
-  and queues a screen fade.'
+summary: 'Initializes a submenu screen: sets its state flags and LCD control, clears graphics buffers (and VRAM
+  and tile blocks when r0 is nonzero), gets the current PET Navi, applies an overlay palette, and queues a screen
+  fade.'
 interface: '(r0 = firstTimeInitFlag, r1 = ptr stored at submenu+0x4c) -> void ; side effects: writes submenu+0x10..0x3a,
-  +0x4c; clears VRAM and IWRAM 0x3001960; zeroes BG tile ID block at 0x30025c0; sets render info 0x1f40;
-  calls SetScreenFade(0x8, 0x10).'
-details: '- r0 (saved in `r4`) is used as a "first-time init" flag: only when nonzero does the function
-  zero VRAM and zero the small palette buffer at IWRAM 0x3001960 (ZeroFill_byte_3001960). It is the same
-  `r4` flag pushed at entry, so its meaning is "do expensive hardware reset on first call only".
+  +0x4c; clears VRAM and IWRAM 0x3001960; zeroes BG tile ID block at 0x30025c0; sets render info 0x1f40; calls SetScreenFade(0x8,
+  0x10).'
+details: '- r0 (saved in `r4`) is used as a "first-time init" flag: only when nonzero does the function zero VRAM
+  and zero the small palette buffer at IWRAM 0x3001960 (ZeroFill_byte_3001960). It is the same `r4` flag pushed
+  at entry, so its meaning is "do expensive hardware reset on first call only".
 
-  - The state struct being initialized is at r5 (the toolkit->SubmenuPtr, since the chip folder uses the
-  SubMenu subsystem; matches SubMenu struct oSubMenu being small but accessed at offsets up to 0x4c).
-  Offsets cleared/initialised: 0x10,0x11 (bytes 0), 0x12 (panelX), 0x14 (futurePanelX), 0x18 (preventAnim),
-  0x20..0x3a (joypad held/pressed/up/release, HP/MaxHP, Damage, StaminaDamageCounterDisabler, Timer, Timer2).
-  Then stores r1 at +0x4c.
+  - The state struct being initialized is at r5 (the toolkit->SubmenuPtr, since the chip folder uses the SubMenu
+  subsystem; matches SubMenu struct oSubMenu being small but accessed at offsets up to 0x4c). Offsets cleared/initialised:
+  0x10,0x11 (bytes 0), 0x12 (panelX), 0x14 (futurePanelX), 0x18 (preventAnim), 0x20..0x3a (joypad held/pressed/up/release,
+  HP/MaxHP, Damage, StaminaDamageCounterDisabler, Timer, Timer2). Then stores r1 at +0x4c.
 
-  - `battleObject_advanceAnimTableBy0xFF_8120CC8` is called with index `0` against a small animation table
-  `dword_81233D4`; the resulting two-byte "X|Y" gets OR''d into r0 and stored as a single byte at +0x12
-  (PanelX). This matches the way BN6 packs a per-frame panel coordinate from an anim table.
+  - `battleObject_advanceAnimTableBy0xFF_8120CC8` is called with index `0` against a small animation table `dword_81233D4`;
+  the resulting two-byte "X|Y" gets OR''d into r0 and stored as a single byte at +0x12 (PanelX). This matches the
+  way BN6 packs a per-frame panel coordinate from an anim table.
 
   - Current PET Navi index is fetched (`GetCurPETNavi`) and stored at +0x14. When first-time init, `GetCurPETNaviStatsByte`
   is called with offset `0x2d` (`FloatShoes`?) and stored at +0xc.
 
-  - After VRAM clear: `toolkit_applyOverlayPalette_80015FC(0x10)` applies palette slot 0x10 to the toolkit
-  render write area; the render info''s first halfword is then written with `0x1F40` (probably a brightness/alpha/BG
-  mode bits) and 0x10..0x1a are zeroed.
+  - After VRAM clear: `toolkit_applyOverlayPalette_80015FC(0x10)` applies palette slot 0x10 to the toolkit render
+  write area; the render info''s first halfword is then written with `0x1F40` (probably a brightness/alpha/BG mode
+  bits) and 0x10..0x1a are zeroed.
 
-  - Submenu+1 = 0x4 (probably a state/jump table index), submenu+2 = 0, and SetScreenFade(8, 0x10) is
-  queued.
+  - Submenu+1 = 0x4 (probably a state/jump table index), submenu+2 = 0, and SetScreenFade(8, 0x10) is queued.
 
-  - Callee `GetCurPETNaviStatsByte(0x2d)` with the in-game NaviStats struct implies +0xc is a copy of
-  the FloatShoes navi stat byte (offset 0x1b in struct, but this callee applies a caller-chosen offset,
-  so it''s a user-defined slot for navi-specific data).
+  - Callee `GetCurPETNaviStatsByte(0x2d)` with the in-game NaviStats struct implies +0xc is a copy of the FloatShoes
+  navi stat byte (offset 0x1b in struct, but this callee applies a caller-chosen offset, so it''s a user-defined
+  slot for navi-specific data).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the screen is the chip
-  folder; the Navi palette idx is what is fetched; the applied palette is a default one.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the screen is the chip folder;
+  the Navi palette idx is what is fetched; the applied palette is a default one.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `push {r4,lr}`; `mov r4, r0`; the same r4 controls the only `beq loc_8123830` branch, confirming
-    r0 is a one-shot init flag. - All zero stores use r5 as base pointer and offsets 0x10..0x3a match
-    the upper half of oSubMenu/JumpTable struct used by the chip folder. - `str r1, [r5,#0x4c]` and `strh
-    r0, [r5,#0x..]` show r1 is a table or script pointer associated with the screen. - `bl battleObject_advanceAnimTableBy0xFF_8120CC8`
-    with index 0 -> the lsl+orr pattern packs two bytes into one; result stored at +0x12. - `bl GetCurPETNavi`
-    and the immediate `strb r0, [r5,#0x14]` confirm +0x14 holds the current navi index. - `tst r4,r4`
-    then `beq loc_8123830` skips both `zeroFillVRAM` and `ZeroFill_byte_3001960`, gating hardware clears
-    behind first-init. - `bl GetCurPETNaviStatsByte` with `r0=currentNavi`, `r1=0x2d` and result stored
-    at +0xc. - `bl toolkit_applyOverlayPalette_80015FC` with `r0=0x10`, then `ldr r1,=0x1f40 ; strh r1,
-    [r0]` writes 0x1F40 to RenderInfo+0 (likely a BG mode/control register pair). - `mov r0,#8 ; mov r1,#0x10
-    ; bl SetScreenFade` queues a fade of style 8 with parameter 0x10. - Final `strb r0, [r5,#2]` zeroes
-    submenu byte +2.'
+  detail: '- `push {r4,lr}`; `mov r4, r0`; the same r4 controls the only `beq loc_8123830` branch, confirming r0
+    is a one-shot init flag. - All zero stores use r5 as base pointer and offsets 0x10..0x3a match the upper half
+    of oSubMenu/JumpTable struct used by the chip folder. - `str r1, [r5,#0x4c]` and `strh r0, [r5,#0x..]` show
+    r1 is a table or script pointer associated with the screen. - `bl battleObject_advanceAnimTableBy0xFF_8120CC8`
+    with index 0 -> the lsl+orr pattern packs two bytes into one; result stored at +0x12. - `bl GetCurPETNavi` and
+    the immediate `strb r0, [r5,#0x14]` confirm +0x14 holds the current navi index. - `tst r4,r4` then `beq loc_8123830`
+    skips both `zeroFillVRAM` and `ZeroFill_byte_3001960`, gating hardware clears behind first-init. - `bl GetCurPETNaviStatsByte`
+    with `r0=currentNavi`, `r1=0x2d` and result stored at +0xc. - `bl toolkit_applyOverlayPalette_80015FC` with
+    `r0=0x10`, then `ldr r1,=0x1f40 ; strh r1, [r0]` writes 0x1F40 to RenderInfo+0 (likely a BG mode/control register
+    pair). - `mov r0,#8 ; mov r1,#0x10 ; bl SetScreenFade` queues a fade of style 8 with parameter 0x10. - Final
+    `strb r0, [r5,#2]` zeroes submenu byte +2.'
   refs:
   - bn6f/asm/asm33.s
   reproduce: 'python3 tools/asmcat.py 0x081237E0
@@ -69,11 +66,11 @@ evidence:
     '
 - method: readable-c
   date: '2026-12-06'
-  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form
-    wrappers it calls copied back registers/flags their callee''s contract never returns to any original
-    caller, though no readable code read them: call_toolkit_applyOverlayPalette_80015FC (toolkit_applyOverlayPalette_80015FC:
-    r2). The fields are dropped from the wrappers'' result structs (a field still read would fail to compile).
-    Host object code (gcc -O1, the difftest''s flags) is identical before and after.'
+  detail: 'Leftover reads removed (tools/abi/leftovers.py --deep, kind contract): the generated register-form wrappers
+    it calls copied back registers/flags their callee''s contract never returns to any original caller, though no
+    readable code read them: call_toolkit_applyOverlayPalette_80015FC (toolkit_applyOverlayPalette_80015FC: r2).
+    The fields are dropped from the wrappers'' result structs (a field still read would fail to compile). Host object
+    code (gcc -O1, the difftest''s flags) is identical before and after.'
   refs:
   - cport/src/game/asm33.c
   reproduce: python3 tools/abi/leftovers.py --deep --check cport/src/game/asm33.c
@@ -81,28 +78,27 @@ evidence:
   date: '2026-12-06'
   detail: Readable vs lifted after the leftover fix, on the original's captured calls and on random inputs.
   reproduce: make -C cport/host BUILD=../build-lo-host && cd cport && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest
-    -n 2000 chipFolder_initVramAndState_81237E0 && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S
-    ../build-snapshots/chipFolder_initVramAndState_81237E0 chipFolder_initVramAndState_81237E0
-  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (2 snapshots, 2 runs, 0 failures,
-    0 out-of-domain)'
+    -n 2000 chipFolder_initVramAndState_81237E0 && BN6F_ROM=../bn6f/bn6f.gba build-lo-host/difftest -S ../build-snapshots/chipFolder_initVramAndState_81237E0
+    chipFolder_initVramAndState_81237E0
+  result: 'random: (2000 trials, 0 failures, 2000 out-of-domain); captured: (2 snapshots, 2 runs, 0 failures, 0
+    out-of-domain)'
 - method: lockstep
   date: '2026-12-06'
-  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare,
-    sha1 7eaf5194) run against the original on every route in tools/traces/routes.tsv.
+  detail: Port built after the leftover fix (build-wf-leftovers/port-20261206-leftovers on the spare, sha1 7eaf5194)
+    run against the original on every route in tools/traces/routes.tsv.
   reproduce: make -C cport BUILD=build-lo && tools/verify/suite.sh -j 7 --routes <every route in tools/traces/routes.tsv,
     comma separated> --tag leftovers --out check/leftovers cport/build-lo/bn6f_lifted.gba
   result: 0 of 118 routes failed (suite tag leftovers)
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chipFolder_initVramAndState_81237E0
-  result: 6 predictions held on every call that met their condition (10 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1; beastsp_r2b 1 2; beastsp_r6 1 2; beastsp_r8 1; scn_n_r11_ai3 1; story8 1 2; story9
-    1
+  result: 6 predictions held on every call that met their condition (10 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2b 1 2; beastsp_r6 1 2; beastsp_r8 1; scn_n_r11_ai3 1; story8 1 2; story9 1
   predictions:
   - when: '1'
     then: after(SubMenu.StateFlags) == r1
@@ -123,12 +119,12 @@ evidence:
     then: calls(SetScreenFade) == 1 and arg(SetScreenFade, 0) == 8 and arg(SetScreenFade, 1) == 0x10
     round: 2
 open_questions:
-- Exact role of +0x12 (anim-derived panel/coord). The pack-into-one-byte result of `advanceAnimTableBy0xFF`
-  may actually be a sprite-tile selection rather than PanelX.
-- Semantics of r4 (firstTimeInitFlag) – name follows from the `tst/beq` pattern but the project doesn't
-  yet have a constant for it.
-- The render-info halfword 0x1F40 and palette slot 0x10 specifics (BG3 priority / mosaic) are inferred
-  from the toolkit helpers, not from labelled offsets.
+- Exact role of +0x12 (anim-derived panel/coord). The pack-into-one-byte result of `advanceAnimTableBy0xFF` may
+  actually be a sprite-tile selection rather than PanelX.
+- Semantics of r4 (firstTimeInitFlag) – name follows from the `tst/beq` pattern but the project doesn't yet have
+  a constant for it.
+- The render-info halfword 0x1F40 and palette slot 0x10 specifics (BG3 priority / mosaic) are inferred from the
+  toolkit helpers, not from labelled offsets.
 sources:
 - discovery session 2026-10-14 batch 40 (outside model minimax/MiniMax-M3)
 changes:
@@ -141,11 +137,15 @@ changes:
   where: bn6f ceec2432
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initialize the chip folder screen state, clear VRAM/palette/BG tile blocks, fetch the
-    current Navi palette idx, apply a default palette, and queue a screen fade.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initialize the chip folder screen state, clear VRAM/palette/BG tile blocks, fetch the current Navi palette
+    idx, apply a default palette, and queue a screen fade.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 stamp:
   rom: rom:636670b88c89bd6d
   range: 0x081237E0-0x0812386C

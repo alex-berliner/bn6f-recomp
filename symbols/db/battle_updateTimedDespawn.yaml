@@ -2,42 +2,41 @@ name: battle_updateTimedDespawn
 address: '0x080E792A'
 kind: function
 status: confirmed
-summary: Battle-object update that counts down the object's Timer and despawns it when the Timer expires,
-  checking whether the battle is over while it is still running.
+summary: Battle-object update that counts down the object's Timer and despawns it when the Timer expires, checking
+  whether the battle is over while it is still running.
 interface: (r5 = battle object) -> r0 = clobbered by calls; no meaningful return
-details: 'Standard per-frame object update. It first checks battle_isBattleOver; if the battle is over
-  it frees the object right away via object_freeMemory. Otherwise it decrements the object''s oBattleObject_Timer
-  field (halfword at r5) each frame, and when the decremented value reaches 0 (bgt fails) it also frees
-  the object. The object pointer lives in r5, consistent with the battle-engine update-callback convention,
-  and no other fields are touched.
+details: 'Standard per-frame object update. It first checks battle_isBattleOver; if the battle is over it frees
+  the object right away via object_freeMemory. Otherwise it decrements the object''s oBattleObject_Timer field (halfword
+  at r5) each frame, and when the decremented value reaches 0 (bgt fails) it also frees the object. The object pointer
+  lives in r5, consistent with the battle-engine update-callback convention, and no other fields are touched.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: despawns the object when the
-  battle ends (only that battle-over is queried while the Timer is above 1).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: despawns the object when the battle
+  ends (only that battle-over is queried while the Timer is above 1).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: bl battle_isBattleOver / tst r0,r0 / bne loc_80E793C frees immediately when battle is over;
-    ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; strh ...; bgt locret — counts Timer down and falls through
-    to free at 0; both paths converge on bl object_freeMemory, releasing the object slot; no other fields
-    accessed — pure lifetime/update behavior with no rendering or logic
+  detail: bl battle_isBattleOver / tst r0,r0 / bne loc_80E793C frees immediately when battle is over; ldrh r0,[r5,#oBattleObject_Timer];
+    sub r0,#1; strh ...; bgt locret — counts Timer down and falls through to free at 0; both paths converge on bl
+    object_freeMemory, releasing the object slot; no other fields accessed — pure lifetime/update behavior with
+    no rendering or logic
   refs:
   - bn6f/asm/asm31.s:103781
   - 0x0800A18E battle_isBattleOver
   - 0x08003458 object_freeMemory
   reproduce: python3 tools/asmcat.py 0x080E792A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_updateTimedDespawn
-  result: 3 predictions held on every call that met their condition (7 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 3 predictions held on every call that met their condition (7 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c11_5 1 2 16 92; scn_c11_6 1 2 20
   predictions:
   - when: BattleObject(r5).Timer == 1
@@ -63,10 +62,13 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object update that despawns the object when its Timer expires or when the battle
-    ends.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object update that despawns the object when its Timer expires or when the battle ends.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E792A

@@ -2,43 +2,42 @@ name: chatbox_804247C
 address: '0x0804247C'
 kind: function
 status: confirmed
-summary: Chatbox script command that starts a battle, reading the battle settings index from the script
-  bytes, then runs the drive-out event check and a screen fade. It sets chatbox flags, and on some calls
-  the battle start is held back.
-details: 'The summary before the check on recorded calls (2026-12-25): Starts a battle from a chatbox
-  script command, reading the battle settings index from the script bytes, then runs the drive-out event
-  check and a screen fade.
+summary: Chatbox script command that starts a battle, reading the battle settings index from the script bytes, then
+  runs the drive-out event check and a screen fade. It sets chatbox flags, and on some calls the battle start is
+  held back.
+details: 'The summary before the check on recorded calls (2026-12-25): Starts a battle from a chatbox script command,
+  reading the battle settings index from the script bytes, then runs the drive-out event check and a screen fade.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: on some calls setting the
-  flags is all it does (only the battle pointer, subsystem index and battle-related calls were checked).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: on some calls setting the flags is all
+  it does (only the battle pointer, subsystem index and battle-related calls were checked).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Only caller is chatbox_FB_special, the 0xFB script opcode dispatcher, so this is one action
-    in the chatbox script command set.
+  detail: Only caller is chatbox_FB_special, the 0xFB script opcode dispatcher, so this is one action in the chatbox
+    script command set.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_804247C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Builds a 16-bit index from script bytes 2 and 3, passes it to getBattleSettingsFromList0, then
-    calls StartBattle with r1 set to 1. The index is also passed to handleDriveOutEvents_803522E, and
-    SetScreenFade runs with arguments 0x2c and 0x10 before the function returns.
+  detail: Builds a 16-bit index from script bytes 2 and 3, passes it to getBattleSettingsFromList0, then calls StartBattle
+    with r1 set to 1. The index is also passed to handleDriveOutEvents_803522E, and SetScreenFade runs with arguments
+    0x2c and 0x10 before the function returns.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Sets the state byte at offset 4 to 1 once the battle is launched, and returns early if that
-    state byte is already nonzero, so the battle starts only once.
+  detail: Sets the state byte at offset 4 to 1 once the battle is launched, and returns early if that state byte
+    is already nonzero, so the battle starts only once.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_804247C
-  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 3 18
   predictions:
   - when: '1'
@@ -63,8 +62,8 @@ evidence:
     then: arg(getBattleSettingsFromList0, 0) in [u8(r4 + 1), u8(r4 + 2), u8(r4 + 3), u8(r4 + 4)]
     round: 2
 open_questions:
-- The exact meaning of the fade arguments and of the state byte value is not known. It is also unclear
-  what the return value 0 means to the script dispatcher.
+- The exact meaning of the fade arguments and of the state byte value is not known. It is also unclear what the
+  return value 0 means to the script dispatcher.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -73,8 +72,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Starts a battle from a chatbox script command, reading the battle settings index from
-    the script bytes, then runs the drive-out event check and a screen fade.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Starts a battle from a chatbox script command, reading the battle settings index from the script bytes,
+    then runs the drive-out event check and a screen fade.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

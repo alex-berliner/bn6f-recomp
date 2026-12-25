@@ -2,24 +2,24 @@ name: pet_writeNaviStatPair_813CDD8
 address: '0x0813CDD8'
 kind: function
 status: confirmed
-summary: 'Proposed name: pet_writeNaviStatPair_813CDD8. Writes two stat bytes of the currently selected
-  PET navi: r4 (stat_a) at offset 0x14 and r6 (stat_b) at offset 0x15.'
+summary: 'Proposed name: pet_writeNaviStatPair_813CDD8. Writes two stat bytes of the currently selected PET navi:
+  r4 (stat_a) at offset 0x14 and r6 (stat_b) at offset 0x15.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls SetCurPETNaviStatsByte twice, once with offset 0x14 and value r4, then with
-    offset 0x15 and value r6. Both calls write to the navi stats record.
+  detail: The function calls SetCurPETNaviStatsByte twice, once with offset 0x14 and value r4, then with offset
+    0x15 and value r6. Both calls write to the navi stats record.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_813CDC0 is a fixed wrapper that calls this function with r4 = 10 and r6 = 2, and the callee
-    SetCurPETNaviStatsByte writes into the selected navi's NaviStats record.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDD8|pet_writeNaviStatPair_813CDD8'
-    bn6f | grep -v '// symdb:'
+  detail: sub_813CDC0 is a fixed wrapper that calls this function with r4 = 10 and r6 = 2, and the callee SetCurPETNaviStatsByte
+    writes into the selected navi's NaviStats record.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDD8|pet_writeNaviStatPair_813CDD8' bn6f | grep
+    -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly sets r0 = 0, r1 = 0x14, r2 = r4 and calls SetCurPETNaviStatsByte, then sets r0
-    = 0, r1 = 0x15, r2 = r6 and calls it again.
+  detail: The assembly sets r0 = 0, r1 = 0x14, r2 = r4 and calls SetCurPETNaviStatsByte, then sets r0 = 0, r1 =
+    0x15, r2 = r6 and calls it again.
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CDD8' bn6f | grep -v '// symdb:'
@@ -32,24 +32,24 @@ evidence:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: SetCurPETNaviStatsByte is confirmed as writing one byte into the NaviStats record of the navi
-    selected in the PET, which fits the 'currently selected navi' part of the meaning.
+  detail: SetCurPETNaviStatsByte is confirmed as writing one byte into the NaviStats record of the navi selected
+    in the PET, which fits the 'currently selected navi' part of the meaning.
   refs:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The three wrappers sub_813CDB4, sub_813CDC0 and sub_813CDCC each load fixed values and call
-    this function, which supports it being a shared pair writer.
+  detail: The three wrappers sub_813CDB4, sub_813CDC0 and sub_813CDCC each load fixed values and call this function,
+    which supports it being a shared pair writer.
   refs:
   - cport/src/game/asm37_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check pet_writeNaviStatPair_813CDD8
-  result: 3 predictions held on every call that met their condition (3 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (3 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_n_r11_ai3 1; scn_w4m_cs_ug 1
   predictions:
   - when: '1'
@@ -87,5 +87,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_813CDD8

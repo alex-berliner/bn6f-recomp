@@ -2,22 +2,21 @@ name: ai_spawnEffectOnFrontPanel_80F4778
 address: '0x080F4778'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_spawnEffectOnFrontPanel_80F4778. Spawns an effect object on the panel directly
-  in front of the battle object. The panel is found by adding the object''s front direction (+1 or -1)
-  to its panel column, keeping its panel row, and converting that panel to screen coordinates.'
+summary: 'Proposed name: ai_spawnEffectOnFrontPanel_80F4778. Spawns an effect object on the panel directly in front
+  of the battle object. The panel is found by adding the object''s front direction (+1 or -1) to its panel column,
+  keeping its panel row, and converting that panel to screen coordinates.'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackSpawnRegionStep is an AI attack step that spawns a ground collision-region attack on
-    the panel in front of the enemy, which matches this function's spawn on the front panel.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4778|ai_spawnEffectOnFrontPanel_80F4778'
-    bn6f | grep -v '// symdb:'
+  detail: ai_attackSpawnRegionStep is an AI attack step that spawns a ground collision-region attack on the panel
+    in front of the enemy, which matches this function's spawn on the front panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4778|ai_spawnEffectOnFrontPanel_80F4778' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the object's flip and front direction, adds the front direction to the panel
-    X coordinate, converts the panel X and Y to screen coordinates, and then calls spawn_t1_0x0_EffectObject
-    with those coordinates.
+  detail: The function reads the object's flip and front direction, adds the front direction to the panel X coordinate,
+    converts the panel X and Y to screen coordinates, and then calls spawn_t1_0x0_EffectObject with those coordinates.
 - method: caller-analysis
   date: '2026-12-15'
   detail: object_getFrontDirection is called and its result is added to the panel column byte at oBattleObject_PanelX.
@@ -26,36 +25,36 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_getCoordinatesForPanels converts the resulting column and row into x and y screen coordinates
-    in r0 and r1. These are moved into r1 and r2 before the spawn call.
+  detail: object_getCoordinatesForPanels converts the resulting column and row into x and y screen coordinates in
+    r0 and r1. These are moved into r1 and r2 before the spawn call.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: spawn_t1_0x0_EffectObject is called with the coordinates and r3 set to 0x100000, so the effect
-    is spawned at the front panel's position.
+  detail: spawn_t1_0x0_EffectObject is called with the coordinates and r3 set to 0x100000, so the effect is spawned
+    at the front panel's position.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The value built in r4 from object_getFlip and constants 0x16 and 0x30000 is never used before
-    the spawn call. It appears to be dead code in this listing.
+  detail: The value built in r4 from object_getFlip and constants 0x16 and 0x30000 is never used before the spawn
+    call. It appears to be dead code in this listing.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackSpawnRegionStep is the only caller shown, and its summary describes spawning an attack
-    on the panel in front of the enemy, which matches this code.
+  detail: ai_attackSpawnRegionStep is the only caller shown, and its summary describes spawning an attack on the
+    panel in front of the enemy, which matches this code.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_spawnEffectOnFrontPanel_80F4778
-  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_n_r11_ai2 1 2
   predictions:
   - when: '1'
     then: calls(spawn_t1_0x0_EffectObject) == 1
     round: 1
   - when: '1'
-    then: calls(object_getFrontDirection) >= 1 and (arg(object_getCoordinatesForPanels, 0) & 0xFF) ==
-      ((BattleObject(r5).PanelX + result(object_getFrontDirection, 0)) & 0xFF)
+    then: calls(object_getFrontDirection) >= 1 and (arg(object_getCoordinatesForPanels, 0) & 0xFF) == ((BattleObject(r5).PanelX
+      + result(object_getFrontDirection, 0)) & 0xFF)
     round: 1
   - when: '1'
     then: (arg(object_getCoordinatesForPanels, 1) & 0xFF) == BattleObject(r5).PanelY
@@ -65,8 +64,8 @@ evidence:
       2) == result(object_getCoordinatesForPanels, 1)
     round: 1
 open_questions:
-- The function also holds a table of AI state handlers (off_80F4894) that is not used in the shown code,
-  so the exact role of the table in this routine is unclear.
+- The function also holds a table of AI state handlers (off_80F4894) that is not used in the shown code, so the
+  exact role of the table in this routine is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -91,5 +90,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F4778

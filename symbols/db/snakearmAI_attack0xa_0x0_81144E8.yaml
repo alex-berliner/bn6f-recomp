@@ -2,36 +2,35 @@ name: snakearmAI_attack0xa_0x0_81144E8
 address: '0x081144E8'
 kind: function
 status: confirmed
-summary: Opening step of Snakearm attack 0xa. It sets up the attack on first use, highlights panels while
-  a timer counts down, then spawns the Snakearm related object, plays a sound, and sets the hit element
-  for the next step.
+summary: Opening step of Snakearm attack 0xa. It sets up the attack on first use, highlights panels while a timer
+  counts down, then spawns the Snakearm related object, plays a sound, and sets the hit element for the next step.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On first use it sets AttackElement to 1 and collision region 1. It then counts StepTimer down,
-    and every fourth frame while the timer runs it calls snakearmAI_highlightPanelIfSomeCondition_8114694,
-    which fits a panel warning phase.
+  detail: On first use it sets AttackElement to 1 and collision region 1. It then counts StepTimer down, and every
+    fourth frame while the timer runs it calls snakearmAI_highlightPanelIfSomeCondition_8114694, which fits a panel
+    warning phase.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the timer reaches zero it spawns an object through spawnSnakearmRelatedObject_t1_0x1c_80BC998
-    and stores it in ExtraVars+0x1c for later cleanup. It also plays sound 0xE1, saves the panel position
-    into bytes 0x78 and 0x79, and sets HitElement to 4.
+  detail: When the timer reaches zero it spawns an object through spawnSnakearmRelatedObject_t1_0x1c_80BC998 and
+    stores it in ExtraVars+0x1c for later cleanup. It also plays sound 0xE1, saves the panel position into bytes
+    0x78 and 0x79, and sets HitElement to 4.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is only listed as called from snakearmAI_attack0xa_81144B4. The step suffix in the name suggests
-    that caller picks the step, but that caller's code is not in the context.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_0x0_81144E8' bn6f | grep
-    -v '// symdb:'
+  detail: It is only listed as called from snakearmAI_attack0xa_81144B4. The step suffix in the name suggests that
+    caller picks the step, but that caller's code is not in the context.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_attack0xa_0x0_81144E8' bn6f | grep -v '//
+    symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearmAI_attack0xa_0x0_81144E8
-  result: 8 predictions held on every call that met their condition (24 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (24 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 5 20 81 82 83 85 86 100; beastsp_r4 1 2 5 20; beastsp_r6 1 2 5 20 21 40; scn_st2_r11_ed
     1 2 5 20
   predictions:
@@ -45,8 +44,7 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == 0 and calls(PlaySoundEffect) == 0
     round: 2
   - when: '1'
-    then: calls(spawnSnakearmRelatedObject_t1_0x1c_80BC998) == (after(AIAttackVars(r7).HitElement) ==
-      4)
+    then: calls(spawnSnakearmRelatedObject_t1_0x1c_80BC998) == (after(AIAttackVars(r7).HitElement) == 4)
     round: 2
   - when: '1'
     then: calls(PlaySoundEffect) == (after(AIAttackVars(r7).HitElement) == 4)
@@ -55,15 +53,14 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == 4
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(AIAttackVars(r7).StepTimer) > 0 and calls(spawnSnakearmRelatedObject_t1_0x1c_80BC998)
-      == 0
+    then: after(AIAttackVars(r7).StepTimer) > 0 and calls(spawnSnakearmRelatedObject_t1_0x1c_80BC998) == 0
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and not changed(AIAttackVars(r7).HitElement)
     then: unchanged(AIAttackVars(r7).AttackElement)
     round: 2
 open_questions:
-- What the spawned object does in game terms, and what snakearmAI_8114FB8 does with the 0x160000 value,
-  are not in the context.
+- What the spawned object does in game terms, and what snakearmAI_8114FB8 does with the 0x160000 value, are not
+  in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -75,3 +72,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

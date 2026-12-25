@@ -2,41 +2,39 @@ name: battle_spawnObjectElementRegion
 address: '0x080DBEBA'
 kind: function
 status: confirmed
-summary: Spawns a battle collision region carrying the parent object's element and copies one flag bit
-  onto it.
-interface: (r5 = battle object) -> r0 = spawned object or 0; r4/r6/r7 preloaded with spawn params (0x15050001,
-  damageCounterDisabler field, 3)
-details: Loads a fixed spawn-parameter word 0x15050001, the parent's DamageAndStaminaDamageCounterDisabler
-  field, its Element byte, and its Z coordinate, then calls object_spawnCollisionRegion to create a hit/collision
-  region positioned at the object's Z with the parent's element. If the spawn succeeds, it reads bit 0x10
-  of the parent's oObjectHeader_Flags and ORs it into the new object's flags, so the region inherits that
-  parent flag. If spawning fails (r0 = 0), it just returns. The arguments are set up by the caller sub_80DBDBC,
-  which loads them into r4-r7 before jumping here, so this routine is effectively the tail half of that
-  spawn sequence.
+summary: Spawns a battle collision region carrying the parent object's element and copies one flag bit onto it.
+interface: (r5 = battle object) -> r0 = spawned object or 0; r4/r6/r7 preloaded with spawn params (0x15050001, damageCounterDisabler
+  field, 3)
+details: Loads a fixed spawn-parameter word 0x15050001, the parent's DamageAndStaminaDamageCounterDisabler field,
+  its Element byte, and its Z coordinate, then calls object_spawnCollisionRegion to create a hit/collision region
+  positioned at the object's Z with the parent's element. If the spawn succeeds, it reads bit 0x10 of the parent's
+  oObjectHeader_Flags and ORs it into the new object's flags, so the region inherits that parent flag. If spawning
+  fails (r0 = 0), it just returns. The arguments are set up by the caller sub_80DBDBC, which loads them into r4-r7
+  before jumping here, so this routine is effectively the tail half of that spawn sequence.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'ldrb r2,[r5,#oBattleObject_Element] and ldr r3,[r5,#oBattleObject_Z] feed object_spawnCollisionRegion
-    (element + Z params); ldr r6,[r5,#oBattleObject_DamageAndStaminaDamageCounterDisabler] passes a parent
-    object field to the spawner; flag copy: ldrb r1,[r5,#oObjectHeader_Flags]; and with 0x10; orr into
-    [r0,#oObjectHeader_Flags]; dword_80DBEDC = 0x15050001 is a packed spawn-arg constant passed via r4;
-    beq locret when object_spawnCollisionRegion returns null, i.e. spawn-failure guard'
+    (element + Z params); ldr r6,[r5,#oBattleObject_DamageAndStaminaDamageCounterDisabler] passes a parent object
+    field to the spawner; flag copy: ldrb r1,[r5,#oObjectHeader_Flags]; and with 0x10; orr into [r0,#oObjectHeader_Flags];
+    dword_80DBEDC = 0x15050001 is a packed spawn-arg constant passed via r4; beq locret when object_spawnCollisionRegion
+    returns null, i.e. spawn-failure guard'
   refs:
   - bn6f/asm/asm31.s:78613
   - 0x080DBDBC sub_80DBDBC
   - 0x080C536A object_spawnCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080DBEBA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnObjectElementRegion
-  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2; scn_c12_1 1 2; scn_w4b_r9_c121 1 2
   predictions:
   - when: '1'
@@ -46,8 +44,7 @@ evidence:
     then: (arg(object_spawnCollisionRegion, 2) & 0xFF) == BattleObject(r5).Element
     round: 2
   - when: '1'
-    then: arg(object_spawnCollisionRegion, 4) == 0x15050001 and arg(object_spawnCollisionRegion, 7) ==
-      3
+    then: arg(object_spawnCollisionRegion, 4) == 0x15050001 and arg(object_spawnCollisionRegion, 7) == 3
     round: 2
   - when: '1'
     then: arg(object_spawnCollisionRegion, 6) == u32(r5 + 0x2c)
@@ -77,5 +74,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DBEBA

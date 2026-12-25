@@ -2,42 +2,41 @@ name: CutsceneCmd_spawn_free_ow_map_object_specials
 address: '0x08037E18'
 kind: function
 status: confirmed
-summary: Cutscene command that reads one byte and dispatches to one of five overworld map object sub-commands
-  (spawn, spawn relative to player, spawn relative to NPC, free one, free all) based on the high nibble.
+summary: Cutscene command that reads one byte and dispatches to one of five overworld map object sub-commands (spawn,
+  spawn relative to player, spawn relative to NPC, free one, free all) based on the high nibble.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The script byte is read, and its high nibble (masked with 0xF0, shifted right by 2) indexes
-    a table of five Thumb handler addresses. The handler is then called with the byte in r0.
+  detail: The script byte is read, and its high nibble (masked with 0xF0, shifted right by 2) indexes a table of
+    five Thumb handler addresses. The handler is then called with the byte in r0.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The table entries in order are the spawn, spawn relative to player, spawn relative to NPC, free,
-    and free all sub-commands. The header comment says the lower nibble is an index into an array of spawned
-    map objects.
+  detail: The table entries in order are the spawn, spawn relative to player, spawn relative to NPC, free, and free
+    all sub-commands. The header comment says the lower nibble is an index into an array of spawned map objects.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is ReadCutsceneCameraScriptWord. The callee names all concern spawning
-    or freeing overworld map objects, which matches the dispatcher role.
+  detail: The only listed caller is ReadCutsceneCameraScriptWord. The callee names all concern spawning or freeing
+    overworld map objects, which matches the dispatcher role.
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_spawn_free_ow_map_object_specials'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'CutsceneCmd_spawn_free_ow_map_object_specials' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check CutsceneCmd_spawn_free_ow_map_object_specials
-  result: 6 predictions held on every call that met their condition (22 different calls from 9 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r1 1 3 6; beastsp_r2b 1 8 44; beastsp_r6 1 3 9; beastsp_r8 9 42; scn_w4b_bxa_dustf3 1
-    2 4; scn_w4m_bc 1 2; scn_w4m_cs_ug 1 2; story5 1; story8 1 2 8
+  result: 6 predictions held on every call that met their condition (22 different calls from 9 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 3 6; beastsp_r2b 1 8 44; beastsp_r6 1 3 9; beastsp_r8 9 42; scn_w4b_bxa_dustf3 1 2 4; scn_w4m_bc
+    1 2; scn_w4m_cs_ug 1 2; story5 1; story8 1 2 8
   predictions:
   - when: '1'
     then: calls(ReadMapScriptByte) >= 1
@@ -46,24 +45,23 @@ evidence:
     then: calls(MapScriptSubCmd_spawn_ow_map_object) == ((result(ReadMapScriptByte, 4) >> 4) == 0)
     round: 2
   - when: '1'
-    then: calls(MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player) == ((result(ReadMapScriptByte,
-      4) >> 4) == 1)
+    then: calls(MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_player) == ((result(ReadMapScriptByte, 4) >>
+      4) == 1)
     round: 2
   - when: '1'
-    then: calls(MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc) == ((result(ReadMapScriptByte,
-      4) >> 4) == 2)
+    then: calls(MapScriptSubCmd_spawn_ow_map_object_relative_to_ow_npc) == ((result(ReadMapScriptByte, 4) >> 4)
+      == 2)
     round: 2
   - when: '1'
     then: calls(MapScriptSubCmd_free_ow_map_object) == ((result(ReadMapScriptByte, 4) >> 4) == 3)
     round: 2
   - when: '1'
-    then: calls(MapScriptSubCmd_free_all_spawned_ow_map_objects) == ((result(ReadMapScriptByte, 4) >>
-      4) == 4)
+    then: calls(MapScriptSubCmd_free_all_spawned_ow_map_objects) == ((result(ReadMapScriptByte, 4) >> 4) == 4)
     round: 2
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- The lower nibble is described only in the header comment. The code shown does not confirm how each handler
-  uses it, and the array of spawned objects is not described in the context.
+- The lower nibble is described only in the header comment. The code shown does not confirm how each handler uses
+  it, and the array of spawned objects is not described in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -75,3 +73,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

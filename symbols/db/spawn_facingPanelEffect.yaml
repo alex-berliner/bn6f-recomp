@@ -2,21 +2,20 @@ name: spawn_facingPanelEffect
 address: '0x080CB248'
 kind: function
 status: confirmed
-summary: Spawns an effect object on the panel r0 columns from a battle object toward its enemy direction,
-  after checking that the panel is valid.
-interface: (r0 = signed panel-column offset, r5 = battle object ptr) -> r0 = spawned effect object ptr
-  or unchanged if panel invalid; r4,clobbered
-details: 'Multiplies r0 by object_getEnemyDirection(obj) (+1 player side, -1 enemy side) and adds it to
-  oBattleObject_PanelX to get a target column, with PanelY as the row. If object_isValidPanel rejects
-  the 6x3 cell, it returns without spawning. Otherwise it builds param r4 = 0x2b | (object_getFlip() <<
-  8), converts the panel to fixed-point screen coordinates via object_getCoordinatesForPanels, and calls
-  spawn_t1_0x0_EffectObject (type-4 object, effect type 0) at that position. The 0x2b constant is likely
-  the effect''s sprite/animation id, flipped to mirror on the enemy side. Quirk: r5 is never loaded inside
-  the function — it inherits the object pointer from the caller''s r5.
+summary: Spawns an effect object on the panel r0 columns from a battle object toward its enemy direction, after
+  checking that the panel is valid.
+interface: (r0 = signed panel-column offset, r5 = battle object ptr) -> r0 = spawned effect object ptr or unchanged
+  if panel invalid; r4,clobbered
+details: 'Multiplies r0 by object_getEnemyDirection(obj) (+1 player side, -1 enemy side) and adds it to oBattleObject_PanelX
+  to get a target column, with PanelY as the row. If object_isValidPanel rejects the 6x3 cell, it returns without
+  spawning. Otherwise it builds param r4 = 0x2b | (object_getFlip() << 8), converts the panel to fixed-point screen
+  coordinates via object_getCoordinatesForPanels, and calls spawn_t1_0x0_EffectObject (type-4 object, effect type
+  0) at that position. The 0x2b constant is likely the effect''s sprite/animation id, flipped to mirror on the enemy
+  side. Quirk: r5 is never loaded inside the function — it inherits the object pointer from the caller''s r5.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawns a small effect object on the panel
-  offset from a battle object in its facing direction.
+  The summary before the check on recorded calls (2026-12-25): Spawns a small effect object on the panel offset
+  from a battle object in its facing direction.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: small.
@@ -25,11 +24,11 @@ details: 'Multiplies r0 by object_getEnemyDirection(obj) (+1 player side, -1 ene
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'mul r0, r6 after object_getEnemyDirection then add with oBattleObject_PanelX = column offset
-    applied in facing direction; bl object_isValidPanel / beq locret: no spawn when target cell is off-grid;
-    mov r4, #0x2b; orr r4, r0 (flip<<8): effect id 0x2b mirrored by facing; bl object_getCoordinatesForPanels
-    then bl spawn_t1_0x0_EffectObject: effect placed at the panel''s screen position; r5 is used (ldrb
-    [r5,#oBattleObject_PanelX]) but never set — caller sub_80CB184 supplies the object'
+  detail: 'mul r0, r6 after object_getEnemyDirection then add with oBattleObject_PanelX = column offset applied
+    in facing direction; bl object_isValidPanel / beq locret: no spawn when target cell is off-grid; mov r4, #0x2b;
+    orr r4, r0 (flip<<8): effect id 0x2b mirrored by facing; bl object_getCoordinatesForPanels then bl spawn_t1_0x0_EffectObject:
+    effect placed at the panel''s screen position; r5 is used (ldrb [r5,#oBattleObject_PanelX]) but never set —
+    caller sub_80CB184 supplies the object'
   refs:
   - bn6f/asm/asm31.s:41475
   - 0x080CB184 sub_80CB184
@@ -37,25 +36,25 @@ evidence:
   - 0x0800E2C0 object_getEnemyDirection
   - 0x0800E456 object_getFlip
   reproduce: python3 tools/asmcat.py 0x080CB248
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check spawn_facingPanelEffect
-  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: calls(object_isValidPanel) >= 1 and result(object_isValidPanel, 0) == 1
     then: calls(spawn_t1_0x0_EffectObject) == 1
     round: 2
   - when: calls(object_isValidPanel) >= 1
-    then: signed(arg(object_isValidPanel, 0), 8) == signed(BattleObject(r5).PanelX + signed(r0, 32) *
-      signed(result(object_getEnemyDirection, 0), 32), 8)
+    then: signed(arg(object_isValidPanel, 0), 8) == signed(BattleObject(r5).PanelX + signed(r0, 32) * signed(result(object_getEnemyDirection,
+      0), 32), 8)
     round: 2
   - when: calls(object_isValidPanel) >= 1
     then: arg(object_isValidPanel, 1) == BattleObject(r5).PanelY
@@ -78,11 +77,14 @@ changes:
   where: bn6f be30f643
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a small effect object on the panel offset from a battle object in its facing direction.;
-    taken out as wrong against the assembly: If that panel is invalid it spawns nothing and returns r0
-    unchanged.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a small effect object on the panel offset from a battle object in its facing direction.; taken out
+    as wrong against the assembly: If that panel is invalid it spawns nothing and returns r0 unchanged.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CB248

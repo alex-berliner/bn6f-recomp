@@ -2,48 +2,44 @@ name: submenu_subchip_812425C
 address: '0x0812425C'
 kind: function
 status: confirmed
-summary: 'Sub-chip menu step: sets an event flag, moves the menu to state 0x10 and plays chatbox script
-  10.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: passes a stored index
-  to the chatbox.
+summary: 'Sub-chip menu step: sets an event flag, moves the menu to state 0x10 and plays chatbox script 10.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: passes a stored index to the
+  chatbox.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The dispatcher submenu_subchip_dispatch_8124144 calls this as a per-frame mode step for the
-    sub-chip folder submenu, so it is one of that menu's actions.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_812425C' bn6f | grep -v '//
-    symdb:'
+  detail: The dispatcher submenu_subchip_dispatch_8124144 calls this as a per-frame mode step for the sub-chip folder
+    submenu, so it is one of that menu's actions.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'submenu_subchip_812425C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It sets EVENT_1709 through SetEventFlagFromImmediate, writes 0x10 to the menu state byte at
-    offset 2, copies the halfword at offset 0x10 into the chatbox field at +0x4c, and runs chatbox script
-    0x0A.
+  detail: It sets EVENT_1709 through SetEventFlagFromImmediate, writes 0x10 to the menu state byte at offset 2,
+    copies the halfword at offset 0x10 into the chatbox field at +0x4c, and runs chatbox script 0x0A.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_subchip_812425C
-  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r4 1 2
   predictions:
   - when: '1'
     then: calls(SetEventFlag) + calls(SetEventFlagFromImmediate) >= 1
     round: 1
   - when: '1'
-    then: after(SubMenu.JumpOffset01) == 0x10 or after(SubMenu.JumpOffset02) == 0x10 or after(SubMenu.idx_00)
-      == 0x10 or after(SubMenu.SubStateOffset) == 0x10 or after(u8(r5)) == 0x10
+    then: after(SubMenu.JumpOffset01) == 0x10 or after(SubMenu.JumpOffset02) == 0x10 or after(SubMenu.idx_00) ==
+      0x10 or after(SubMenu.SubStateOffset) == 0x10 or after(u8(r5)) == 0x10
     round: 1
   - when: '1'
     then: calls(chatbox_runScript) == 1 and arg(chatbox_runScript,1) == 10
     round: 1
 open_questions:
-- Which menu choice this is, and what the value at state offset 0x10 represents, is not known from this
-  context.
+- Which menu choice this is, and what the value at state offset 0x10 represents, is not known from this context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -52,8 +48,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sub-chip folder menu step: sets an event flag, moves the menu to state 0x10, passes a
-    stored index to the chatbox and plays chatbox script 10.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sub-chip folder menu step: sets an event flag, moves the menu to state 0x10, passes a stored index to the
+    chatbox and plays chatbox script 10.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

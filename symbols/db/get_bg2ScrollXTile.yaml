@@ -4,11 +4,11 @@ kind: function
 status: confirmed
 summary: Small getter returning the BG2 X scroll converted to tile units (scroll >> 3) plus one.
 interface: () -> r0 = (RenderInfo->BG2ScrollX >> 3) + 1; no flags meaningful
-details: 'Leaf routine that loads the toolkit pointer from r10, dereferences oToolkit_RenderInfoPtr, reads
-  the 16-bit BG2ScrollX field, arithmetic-shifts right by 3 (divide by 8, i.e. pixels to tile column),
-  and adds 1 before returning. It takes no arguments and clobbers only r0. Used by the chip-preview task
-  code (chip_previewShowSelectedChip and two helpers) to translate the current BG2 horizontal scroll into
-  a tile-space coordinate, presumably for positioning the preview screen background.
+details: 'Leaf routine that loads the toolkit pointer from r10, dereferences oToolkit_RenderInfoPtr, reads the 16-bit
+  BG2ScrollX field, arithmetic-shifts right by 3 (divide by 8, i.e. pixels to tile column), and adds 1 before returning.
+  It takes no arguments and clobbers only r0. Used by the chip-preview task code (chip_previewShowSelectedChip and
+  two helpers) to translate the current BG2 horizontal scroll into a tile-space coordinate, presumably for positioning
+  the preview screen background.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: the chip-preview background''s.
@@ -17,26 +17,26 @@ details: 'Leaf routine that loads the toolkit pointer from r10, dereferences oTo
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldr r0, [r0,#oToolkit_RenderInfoPtr] then ldrh r0,[r0,#oRenderInfo_BG2ScrollX] reads the BG2
-    scroll from the toolkit''s render info; asr r0, r0, #3; add r0, #1 converts scroll pixels to tile
-    index with +1 offset and returns it; called only from chip_previewShowSelectedChip (chip-preview UI
-    task) and its two sibling helpers sub_802B8B0/sub_802B8E0'
+  detail: 'ldr r0, [r0,#oToolkit_RenderInfoPtr] then ldrh r0,[r0,#oRenderInfo_BG2ScrollX] reads the BG2 scroll from
+    the toolkit''s render info; asr r0, r0, #3; add r0, #1 converts scroll pixels to tile index with +1 offset and
+    returns it; called only from chip_previewShowSelectedChip (chip-preview UI task) and its two sibling helpers
+    sub_802B8B0/sub_802B8E0'
   refs:
   - bn6f/asm/asm03_0.s:11888
   - 0x0802B920 chip_previewShowSelectedChip
   - 0x0802B8B0 sub_802B8B0
   - 0x0802B8E0 sub_802B8E0
   reproduce: python3 tools/asmcat.py 0x0802BA18
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check get_bg2ScrollXTile
-  result: 2 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1; scn_c12_1 1; scn_co_r11_own 1; scn_w4b_r9_c111 1
   predictions:
   - when: '1'
@@ -60,10 +60,13 @@ changes:
   where: bn6f ca7eb245
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Small getter returning the chip-preview background''s BG2 X scroll converted to tile
-    units plus one.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Small getter returning the chip-preview background''s BG2 X scroll converted to tile units plus one.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_802BA18

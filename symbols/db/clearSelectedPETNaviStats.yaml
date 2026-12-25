@@ -4,13 +4,12 @@ kind: function
 status: confirmed
 summary: Sets one byte (offset 0x28) of the currently selected PET Navi's stats record to 1.
 interface: (r0 = 0, r1 = 0x28, r2 = 1) -> void; flags not preserved
-details: 'Calls SetCurPETNaviStatsByte with field index 0x28, value 0, and mode/argument 1. The wrapper
-  has no callers in the known code, so its precise in-game trigger and the meaning of the three arguments
-  remain unestablished.
+details: 'Calls SetCurPETNaviStatsByte with field index 0x28, value 0, and mode/argument 1. The wrapper has no callers
+  in the known code, so its precise in-game trigger and the meaning of the three arguments remain unestablished.
 
 
-  The summary before the check on recorded calls (2026-12-25): Clears one byte of the currently selected
-  PET Navi''s stats record.
+  The summary before the check on recorded calls (2026-12-25): Clears one byte of the currently selected PET Navi''s
+  stats record.
 
   '
 evidence:
@@ -22,17 +21,17 @@ evidence:
   - bn6f/asm/asm37_0.s:3216
   - 0x0801379E SetCurPETNaviStatsByte
   reproduce: python3 tools/asmcat.py 0x0813CD8C
-  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-004112'
+  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-004112'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check clearSelectedPETNaviStats
-  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r3 1; beastsp_r6 1; beastsp_r7 1; beastsp_r8 1
   predictions:
   - when: '1'
@@ -60,9 +59,13 @@ changes:
   where: bn6f 7b640af0
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Clears one byte of the currently selected PET Navi''s stats record.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Clears one byte of the currently selected PET Navi''s stats record.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_813CD8C

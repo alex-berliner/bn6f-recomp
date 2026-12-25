@@ -3,34 +3,34 @@ address: '0x080F1F18'
 kind: function
 status: confirmed
 summary: Dispatches an AI attack-state tick handler based on the attack's hit element (two-way jump table)
-interface: (r7 = AI attack vars struct base) -> tail-dispatch to handler(r0 = HitElement); no return value
-  of its own
-details: Loads the HitElement byte from the oAIAttackVars struct pointed at by r7 and uses it as an index
-  into a two-entry function-pointer table (off_80F1F2C), then performs a Thumb dispatch (mov lr, pc; bx
-  r1) so the handler's return pops straight into the epilogue — i.e. this is a computed tail-call, not
-  an ordinary call. Element 0 routes to a local routine sub_80F1F34, element 1 to ai_attackRecoveryTick.
-  So the hit element selects which per-element update/recovery behavior runs for the AI attack. Only two
-  elements are handled; any value other than 0/1 would load a pointer from past the table.
+interface: (r7 = AI attack vars struct base) -> tail-dispatch to handler(r0 = HitElement); no return value of its
+  own
+details: Loads the HitElement byte from the oAIAttackVars struct pointed at by r7 and uses it as an index into a
+  two-entry function-pointer table (off_80F1F2C), then performs a Thumb dispatch (mov lr, pc; bx r1) so the handler's
+  return pops straight into the epilogue — i.e. this is a computed tail-call, not an ordinary call. Element 0 routes
+  to a local routine sub_80F1F34, element 1 to ai_attackRecoveryTick. So the hit element selects which per-element
+  update/recovery behavior runs for the AI attack. Only two elements are handled; any value other than 0/1 would
+  load a pointer from past the table.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0] indexes the table by hit element; table
-    off_80F1F2C contains sub_80F1F34+1 and ai_attackRecoveryTick+1, both Thumb handlers; mov lr,pc; bx
-    r1 is a Thumb tail-dispatch idiom, so the callee returns directly to this function's caller
+  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0] indexes the table by hit element; table off_80F1F2C
+    contains sub_80F1F34+1 and ai_attackRecoveryTick+1, both Thumb handlers; mov lr,pc; bx r1 is a Thumb tail-dispatch
+    idiom, so the callee returns directly to this function's caller
   refs:
   - bn6f/asm/asm31.s:127581
   reproduce: python3 tools/asmcat.py 0x080F1F18
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackHitElementTickDispatch
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4b_r2_dust_b 1 2 37 38
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -46,10 +46,10 @@ evidence:
     then: arg(ai_attackRecoveryTick, 0) == 4
     round: 2
 open_questions:
-- No callers known, so the purpose of sub_80F1F34 (the element-0 handler) and why only two hit elements
-  are distinguished is unknown
-- What sets oAIAttackVars_HitElement and what the two branches correspond to in battle terms (e.g. normal
-  vs special element) needs a caller or handler analysis
+- No callers known, so the purpose of sub_80F1F34 (the element-0 handler) and why only two hit elements are distinguished
+  is unknown
+- What sets oAIAttackVars_HitElement and what the two branches correspond to in battle terms (e.g. normal vs special
+  element) needs a caller or handler analysis
 sources:
 - wf investigate investigate-20261019-052112
 changes:
@@ -65,5 +65,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F1F18

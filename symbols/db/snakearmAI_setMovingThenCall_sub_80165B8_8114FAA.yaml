@@ -2,24 +2,23 @@ name: snakearmAI_setMovingThenCall_sub_80165B8_8114FAA
 address: '0x08114FAA'
 kind: function
 status: confirmed
-summary: Sets an object flag (through object_setFlag1) on the snake arm's battle object, then resets its
-  action state (current action 8, phase cleared).
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: the flag set is the
-  cannot-slide flag.
+summary: Sets an object flag (through object_setFlag1) on the snake arm's battle object, then resets its action
+  state (current action 8, phase cleared).
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: the flag set is the cannot-slide
+  flag.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function pushes the OBJECT_FLAGS_CANNOT_SLIDE constant, calls object_setFlag1, then calls
-    battle_ResetObjectActionState_80165B8 and returns. It is a short setup routine.
+  detail: The function pushes the OBJECT_FLAGS_CANNOT_SLIDE constant, calls object_setFlag1, then calls battle_ResetObjectActionState_80165B8
+    and returns. It is a short setup routine.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is snakearmAI_setCollisionRegionIfSomePanelXYComparison_81146CC, which
-    sets collision region data for the snake arm. The callee descriptions confirm the flag and action
-    reset.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_setMovingThenCall_sub_80165B8_8114FAA'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is snakearmAI_setCollisionRegionIfSomePanelXYComparison_81146CC, which sets collision
+    region data for the snake arm. The callee descriptions confirm the flag and action reset.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_setMovingThenCall_sub_80165B8_8114FAA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-11'
@@ -27,23 +26,23 @@ evidence:
     on the same object. The assembly does the same two calls in order.
   refs:
   - cport/src/game/asm32.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_setMovingThenCall_sub_80165B8_8114FAA'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmAI_setMovingThenCall_sub_80165B8_8114FAA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The callee summaries match the code. object_setFlag1 ORs flag bits into the object's ObjectFlags1
-    word, and battle_ResetObjectActionState_80165B8 sets the current action to 8 and clears the phase.
+  detail: The callee summaries match the code. object_setFlag1 ORs flag bits into the object's ObjectFlags1 word,
+    and battle_ResetObjectActionState_80165B8 sets the current action to 8 and clears the phase.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearmAI_setMovingThenCall_sub_80165B8_8114FAA
-  result: 3 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1
   predictions:
   - when: '1'
@@ -56,12 +55,11 @@ evidence:
     then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 1
 open_questions:
-- 'The name may be wrong: The name suggests the function starts a move and then calls something next.
-  The code only sets the OBJECT_FLAGS_CANNOT_SLIDE flag and resets the action state to 8 with the phase
-  cleared. Nothing is started or called afterwards in a movement sense. The sub_80165B8 part is also a
-  leftover address, not a meaning.'
-- Which state in the snake arm AI calls this to block sliding and reset the action, and whether the name
-  should be changed to something like a reset or no-slide setup.
+- 'The name may be wrong: The name suggests the function starts a move and then calls something next. The code only
+  sets the OBJECT_FLAGS_CANNOT_SLIDE flag and resets the action state to 8 with the phase cleared. Nothing is started
+  or called afterwards in a movement sense. The sub_80165B8 part is also a leftover address, not a meaning.'
+- Which state in the snake arm AI calls this to block sliding and reset the action, and whether the name should
+  be changed to something like a reset or no-slide setup.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -78,8 +76,12 @@ changes:
   where: bn6f 8622f93e
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets the cannot-slide flag on the snake arm''s battle object, then resets its action
-    state (current action 8, phase cleared).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets the cannot-slide flag on the snake arm''s battle object, then resets its action state (current action
+    8, phase cleared).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

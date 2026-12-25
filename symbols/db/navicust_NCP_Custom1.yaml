@@ -2,30 +2,29 @@ name: navicust_NCP_Custom1
 address: '0x0813C81C'
 kind: function
 status: confirmed
-summary: NaviCust program handler that adds one to the CustomLevel byte (offset 0x0A) in the selected
-  navi's stats.
+summary: NaviCust program handler that adds one to the CustomLevel byte (offset 0x0A) in the selected navi's stats.
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: capped at 8.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the byte at offset 0x0A, adds 1, and clamps the result to a maximum of 8.
-    It then writes the value back with SetCurPETNaviStatsByte.
+  detail: The function reads the byte at offset 0x0A, adds 1, and clamps the result to a maximum of 8. It then writes
+    the value back with SetCurPETNaviStatsByte.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: navicust_NCP_FldrPak1 calls this function, and the dispatcher applyNavicustPrograms_813C684
-    runs it as one NCP handler. Each active program therefore adds one step to the same counter.
+  detail: navicust_NCP_FldrPak1 calls this function, and the dispatcher applyNavicustPrograms_813C684 runs it as
+    one NCP handler. Each active program therefore adds one step to the same counter.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_Custom1' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_NCP_Custom1
-  result: 1 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 1 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_nc_3 1; scn_w4b_bxa_tengu 1
   predictions:
   - when: NaviStats(Toolkit.NaviStatsPtr + GameState.CurPETNavi * 0x64).CustomLevel < 8
@@ -33,8 +32,8 @@ evidence:
       + GameState.CurPETNavi * 0x64).CustomLevel + 1
     round: 1
 open_questions:
-- The meaning of the counter at offset 0x0A is not known from this code. The cap of 8 and the name Custom1
-  suggest a custom-related stat, but that is not shown here.
+- The meaning of the counter at offset 0x0A is not known from this code. The cap of 8 and the name Custom1 suggest
+  a custom-related stat, but that is not shown here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -43,8 +42,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: NaviCust program handler that adds one to a counter byte (offset 0x0A) in the selected
-    navi''s stats, capped at 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: NaviCust program handler that adds one to a counter byte (offset 0x0A) in the selected navi''s stats, capped
+    at 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

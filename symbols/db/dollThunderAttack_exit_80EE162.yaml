@@ -2,39 +2,37 @@ name: dollThunderAttack_exit_80EE162
 address: '0x080EE162'
 kind: function
 status: confirmed
-summary: Attack step that counts down its step timer while it is above 1 without leaving the attack; when
-  it ends the attack state, it clears the temp attack object and related object links.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: Doll Thunder; the
-  exit follows when the short countdown runs out (the StepTimer == 1 case was never tested).
+summary: Attack step that counts down its step timer while it is above 1 without leaving the attack; when it ends
+  the attack state, it clears the temp attack object and related object links.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: Doll Thunder; the exit follows
+  when the short countdown runs out (the StepTimer == 1 case was never tested).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is dollThunderAttack_80EE0BC, the main Doll Thunder attack routine, so
-    this is the exit part of that attack.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderAttack_exit_80EE162' bn6f | grep
-    -v '// symdb:'
+  detail: Its only listed caller is dollThunderAttack_80EE0BC, the main Doll Thunder attack routine, so this is
+    the exit part of that attack.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dollThunderAttack_exit_80EE162' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On the first pass (attack element byte is zero) it lowers a counter at the temp attack object's
-    +0x10, sets the step timer to 6, and sets the element to 4. Later passes count the timer down into
-    loc_80EE17C.
+  detail: On the first pass (attack element byte is zero) it lowers a counter at the temp attack object's +0x10,
+    sets the step timer to 6, and sets the element to 4. Later passes count the timer down into loc_80EE17C.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the timer goes negative, it clears RelatedObject1Ptr and TempAttackObjectPtr, then calls
-    object_exitAttackState to leave the attack state.
+  detail: When the timer goes negative, it clears RelatedObject1Ptr and TempAttackObjectPtr, then calls object_exitAttackState
+    to leave the attack state.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check dollThunderAttack_exit_80EE162
-  result: 2 predictions held on every call that met their condition (16 different calls from 6 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: scn_c11_2 1 2 7; scn_c11_4 1 2 7; scn_c11_7 1 2 7; scn_st_r11_ed 1 2 7; scn_st_r11_gs 1 2 7;
-    scn_st_r11_ke 1
+  result: 2 predictions held on every call that met their condition (16 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: scn_c11_2 1 2 7; scn_c11_4 1 2 7; scn_c11_7 1 2 7; scn_st_r11_ed 1 2 7; scn_st_r11_gs 1 2 7; scn_st_r11_ke
+    1
   predictions:
   - when: AIAttackVars(r7).StepTimer > 1
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
@@ -54,8 +52,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Exit step of the Doll Thunder attack. It runs a short countdown, then clears the attack
-    links and ends the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Exit step of the Doll Thunder attack. It runs a short countdown, then clears the attack links and ends
+    the attack state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

@@ -2,34 +2,32 @@ name: t3_0x54_80CEE78
 address: '0x080CEE78'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for a battle object: initializes its sprite and collision on entry,
-  runs a middle state with post-hit reaction handling, or destroys it, and updates its sprite in paused
-  mode every frame.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
-  a battle object: runs a middle state, a post-hit reaction state, or destroys it, then updates its sprite
-  in paused mode.
+summary: 'Per-frame state dispatcher for a battle object: initializes its sprite and collision on entry, runs a
+  middle state with post-hit reaction handling, or destroys it, and updates its sprite in paused mode every frame.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for a battle object:
+  runs a middle state, a post-hit reaction state, or destroys it, then updates its sprite in paused mode.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Picks a handler from a three-entry table by CurState, calls it, then calls object_updateSpritePaused
-    instead of the normal sprite update used by the sibling dispatcher t3_0x53_80CEB00.
+  detail: Picks a handler from a three-entry table by CurState, calls it, then calls object_updateSpritePaused instead
+    of the normal sprite update used by the sibling dispatcher t3_0x53_80CEB00.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its handlers include object_stepAfterHit, a routine that handles a battle object just hit. The
-    only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is a weak link to the rest.
+  detail: Its handlers include object_stepAfterHit, a routine that handles a battle object just hit. The only listed
+    caller is scene_perFrame_paletteGroupRecordInit_8003E98, which is a weak link to the rest.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x54_80CEE78' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x54_80CEE78
-  result: 4 predictions held on every call that met their condition (14 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (14 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 8 9 222; beastsp_r4 1 2; beastsp_r5 1 2; beastsp_r6 1 3 240 241
   predictions:
   - when: '1'
@@ -45,8 +43,8 @@ evidence:
     then: calls(object_updateSpritePaused) == 1 and calls(object_updateSprite) == 0
     round: 2
 open_questions:
-- The paused sprite update suggests this table runs for objects that ignore time-stop or pause, but the
-  code alone does not confirm it. The first state sub_80CEE9C has no description.
+- The paused sprite update suggests this table runs for objects that ignore time-stop or pause, but the code alone
+  does not confirm it. The first state sub_80CEE9C has no description.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -55,8 +53,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a battle object: runs a middle state, a post-hit reaction
-    state, or destroys it, then updates its sprite in paused mode.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a battle object: runs a middle state, a post-hit reaction state, or destroys
+    it, then updates its sprite in paused mode.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

@@ -2,45 +2,44 @@ name: battle_spawnAnimFrameEffect
 address: '0x080D4EBC'
 kind: function
 status: confirmed
-summary: When the object's current animation frame is flagged 0x80, spawns an effect object and advances
-  the object to phase 0xC.
-interface: (r0 = battle object?/frame param attr via callee, r5 = battle object) -> r0 = spawned effect
-  object or unchanged; sets oBattleObject_CurPhase = 0xC on spawn
-details: 'Calls sprite_getFrameParameters and tests bit 0x80 of the returned attribute byte; if clear,
-  the function does nothing. If set, it loads three halfword/word fields at r5+0x34..0x3C (likely screen
-  x, y, and a parent/battler id), biases the third by 0x100000, and calls the wrapper that spawns a type-0
-  effect object, passing the object pointer and r4=0x100000. It then writes 0xC to oBattleObject_CurPhase,
-  so this is a phase-handler step in a battle object state machine that fires the effect on a marked animation
-  frame (e.g. attack impact frame) and moves to the next phase. Bit 0x80 of the frame attribute byte thus
-  appears to mean ''spawn effect / advance phase on this frame''.
+summary: When the object's current animation frame is flagged 0x80, spawns an effect object and advances the object
+  to phase 0xC.
+interface: (r0 = battle object?/frame param attr via callee, r5 = battle object) -> r0 = spawned effect object or
+  unchanged; sets oBattleObject_CurPhase = 0xC on spawn
+details: 'Calls sprite_getFrameParameters and tests bit 0x80 of the returned attribute byte; if clear, the function
+  does nothing. If set, it loads three halfword/word fields at r5+0x34..0x3C (likely screen x, y, and a parent/battler
+  id), biases the third by 0x100000, and calls the wrapper that spawns a type-0 effect object, passing the object
+  pointer and r4=0x100000. It then writes 0xC to oBattleObject_CurPhase, so this is a phase-handler step in a battle
+  object state machine that fires the effect on a marked animation frame (e.g. attack impact frame) and moves to
+  the next phase. Bit 0x80 of the frame attribute byte thus appears to mean ''spawn effect / advance phase on this
+  frame''.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the object''s effect (which
-  effect).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the object''s effect (which effect).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'tst r0, #0x80 after sprite_getFrameParameters gates the whole body (attr bit selects frames
-    that trigger the effect); ldmia r0!, {r1-r3} from r5+0x34 loads x/y/param fields of the battle object
-    for the spawn call; bl spawn_t1_0x0_EffectObject spawns the effect object with those coordinates;
-    strb 0xC, [r5,#oBattleObject_CurPhase] advances the object''s state-machine phase after spawning'
+  detail: 'tst r0, #0x80 after sprite_getFrameParameters gates the whole body (attr bit selects frames that trigger
+    the effect); ldmia r0!, {r1-r3} from r5+0x34 loads x/y/param fields of the battle object for the spawn call;
+    bl spawn_t1_0x0_EffectObject spawns the effect object with those coordinates; strb 0xC, [r5,#oBattleObject_CurPhase]
+    advances the object''s state-machine phase after spawning'
   refs:
   - bn6f/asm/asm31.s:63102
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   - 0x08002DEA sprite_getFrameParameters
   reproduce: python3 tools/asmcat.py 0x080D4EBC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnAnimFrameEffect
-  result: 3 predictions held on every call that met their condition (3 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (3 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_pa_r9_3 2 36 72
   predictions:
   - when: calls(sprite_getFrameParameters) >= 1 and result(sprite_getFrameParameters,0) & 0x80 == 0
@@ -54,8 +53,8 @@ evidence:
     round: 1
 open_questions:
 - Exact meaning of the r5+0x34 fields and the 0x100000 bias passed to the effect spawner
-- Which battle objects use this handler and what phase 0xC leads to; no callers known, so the containing
-  state machine is unidentified
+- Which battle objects use this handler and what phase 0xC leads to; no callers known, so the containing state machine
+  is unidentified
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -68,11 +67,14 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: When the object''s current animation frame is flagged 0x80, spawns the object''s effect
-    at its position and advances the object to phase 0xC.; taken out as wrong against the assembly: at
-    its position'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: When the object''s current animation frame is flagged 0x80, spawns the object''s effect at its position
+    and advances the object to phase 0xC.; taken out as wrong against the assembly: at its position'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D4EBC

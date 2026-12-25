@@ -2,39 +2,38 @@ name: battle_spawnDimmingAttackAtTarget_80B8564
 address: '0x080B8564'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnDimmingAttackAtTarget_80B8564. Spawns the dimming collision regions
-  and two effect objects for a battle object''s dimming attack.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: the extra-vars object;
-  at the target panel; unless the object already stands in the far column of the opposing side.
+summary: 'Proposed name: battle_spawnDimmingAttackAtTarget_80B8564. Spawns the dimming collision regions and two
+  effect objects for a battle object''s dimming attack.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: the extra-vars object; at the
+  target panel; unless the object already stands in the far column of the opposing side.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp b2e7974f5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80B8564(' -- cport/src/game
   result: b2e7974f5
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls object_spawnDimmingCollisionRegion twice, spawn_t1_0x0_EffectObject twice
-    and battle_spawnExtraVarsObject once. Together these build one attack package at a panel, and the
-    dimming name comes from the region spawner.
+  detail: The function calls object_spawnDimmingCollisionRegion twice, spawn_t1_0x0_EffectObject twice and battle_spawnExtraVarsObject
+    once. Together these build one attack package at a panel, and the dimming name comes from the region spawner.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It first compares the far column, computed from Alliance and PanelX, against the object's PanelX
-    and returns early when they match. Only then does it spawn the regions, effects and extra-vars object,
-    so the early exit is the gating condition.
+  detail: It first compares the far column, computed from Alliance and PanelX, against the object's PanelX and returns
+    early when they match. Only then does it spawn the regions, effects and extra-vars object, so the early exit
+    is the gating condition.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80B83C0, which is also unnamed, so the attack-level purpose is
-    inferred from the callees rather than from a named caller.
+  detail: Its only listed caller is sub_80B83C0, which is also unnamed, so the attack-level purpose is inferred
+    from the callees rather than from a named caller.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80B8564|battle_spawnDimmingAttackAtTarget_80B8564'
@@ -42,16 +41,16 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnDimmingAttackAtTarget_80B8564
-  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1; scn_w4b_r9_c113 1
   predictions:
-  - when: BattleObject(r5).PanelX != (6 if BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip
-      == 0 else 1)
+  - when: BattleObject(r5).PanelX != (6 if BattleObject(r5).Alliance ^ BattleObject(r5).DirectionFlip == 0 else
+      1)
     then: calls(object_spawnDimmingCollisionRegion) >= 1
     round: 1
   - when: calls(object_spawnDimmingCollisionRegion) >= 1
@@ -72,11 +71,15 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_spawnDimmingAttackAtTarget_80B8564. Spawns the dimming collision
-    regions, two effect objects and the extra-vars object at the target panel, unless the object already
-    stands in the far column of the opposing side.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_spawnDimmingAttackAtTarget_80B8564. Spawns the dimming collision regions, two effect
+    objects and the extra-vars object at the target panel, unless the object already stands in the far column of
+    the opposing side.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B8564

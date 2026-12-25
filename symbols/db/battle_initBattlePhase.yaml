@@ -2,49 +2,48 @@ name: battle_initBattlePhase
 address: '0x08009CD0'
 kind: function
 status: confirmed
-summary: 'Battle sub-phase handler that initializes the battle once: spawns battle objects including the
-  enemies, pauses the battle and starts music.'
+summary: 'Battle sub-phase handler that initializes the battle once: spawns battle objects including the enemies,
+  pauses the battle and starts music.'
 interface: (r0 = battle state ptr in r5-style global) -> r0 = clobbered; sets oBattleState_SubPhaseInitFlag/StatePhase/Index_01
   on the battle state
-details: 'On first run (SubPhaseInitFlag==0) it reads the battle-effects bitmask: if bit 0x400 is set
-  it increments State4EventCount, otherwise it copies BattleSettings byte 5 into State4EventCount. It
-  then spawns a type-4 object, spawns the enemy objects from the enemy setup array, sets the paused-battle
-  flag, applies the navi stat table entry, and plays BGM — song 0x15 if effects bit 8 is set, otherwise
-  BattleSettings byte 2, skipped entirely if that value is 0x63. It sets SubPhaseInitFlag=4 to mark init
-  done. On later runs it calls sub_8009D58 once, then polls state word 5c bit 2 (via battle_getStateUnk5c
-  >> 2); when set it dispatches (dispatch_801DA48 with 1), sets request bits in eStruct2035280, and stores
-  4 or 0x24 into oBattleState_PhaseIndex depending on event flag EVENT_1735, then clears StatePhase and
-  the init flag to end the phase.
+details: 'On first run (SubPhaseInitFlag==0) it reads the battle-effects bitmask: if bit 0x400 is set it increments
+  State4EventCount, otherwise it copies BattleSettings byte 5 into State4EventCount. It then spawns a type-4 object,
+  spawns the enemy objects from the enemy setup array, sets the paused-battle flag, applies the navi stat table
+  entry, and plays BGM — song 0x15 if effects bit 8 is set, otherwise BattleSettings byte 2, skipped entirely if
+  that value is 0x63. It sets SubPhaseInitFlag=4 to mark init done. On later runs it calls sub_8009D58 once, then
+  polls state word 5c bit 2 (via battle_getStateUnk5c >> 2); when set it dispatches (dispatch_801DA48 with 1), sets
+  request bits in eStruct2035280, and stores 4 or 0x24 into oBattleState_PhaseIndex depending on event flag EVENT_1735,
+  then clears StatePhase and the init flag to end the phase.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: then waits and transitions
-  to the next battle state; the music is specifically the battle BGM.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: then waits and transitions to the next
+  battle state; the music is specifically the battle BGM.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'callee battle_SpawnEnemyObjects_8007358 spawns the battle''s enemy objects; callee PauseBattle
-    sets the battle-paused flag on the game state; GetBattleEffects result tested against 0x400 and 8
-    selects counter behavior and BGM id 0x15; SubPhaseInitFlag set to 4 gates a one-time init block, classic
-    state-machine sub-phase pattern; transition out: waits on state word 5c bit 2, then writes 4/0x24
-    (EVENT_1735-dependent) to oBattleState_PhaseIndex and clears phase fields'
+  detail: 'callee battle_SpawnEnemyObjects_8007358 spawns the battle''s enemy objects; callee PauseBattle sets the
+    battle-paused flag on the game state; GetBattleEffects result tested against 0x400 and 8 selects counter behavior
+    and BGM id 0x15; SubPhaseInitFlag set to 4 gates a one-time init block, classic state-machine sub-phase pattern;
+    transition out: waits on state word 5c bit 2, then writes 4/0x24 (EVENT_1735-dependent) to oBattleState_PhaseIndex
+    and clears phase fields'
   refs:
   - bn6f/asm/asm00_1.s:14985
   - 0x0802D246 GetBattleEffects
   - 0x0800A028 PauseBattle
   - 0x080005D4 PlayMusic
   reproduce: python3 tools/asmcat.py 0x08009CD0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initBattlePhase
-  result: 7 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 3 4 20 21 22 40
   predictions:
   - when: BattleState(r5).SubPhaseInitFlag == 0
@@ -87,10 +86,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle sub-phase handler: initializes the battle once (spawn enemies, pause, play battle
-    BGM), then waits and transitions to the next battle state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle sub-phase handler: initializes the battle once (spawn enemies, pause, play battle BGM), then waits
+    and transitions to the next battle state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8009CD0

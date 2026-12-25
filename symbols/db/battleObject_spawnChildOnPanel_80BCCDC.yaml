@@ -2,49 +2,49 @@ name: battleObject_spawnChildOnPanel_80BCCDC
 address: '0x080BCCDC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnChildOnPanel_80BCCDC. Spawns battle object 0x1E as a child
-  of a parent object, copying the parent''s alliance, facing and name.'
+summary: 'Proposed name: battleObject_spawnChildOnPanel_80BCCDC. Spawns battle object 0x1E as a child of a parent
+  object, copying the parent''s alliance, facing and name.'
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: on a given panel.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BCCDC(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls object_spawnType1 with object index 0x1E, then writes PanelX, PanelY, Element, the damage
-    counter word, RelatedObject1Ptr and ExtraVars into the new object, and sets a flag in its header.
+  detail: Calls object_spawnType1 with object index 0x1E, then writes PanelX, PanelY, Element, the damage counter
+    word, RelatedObject1Ptr and ExtraVars into the new object, and sets a flag in its header.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Copies AllianceAndDirectionFlip and NameID from the parent (r5) into the child, so the child
-    is on the same side and faces the same way as the parent.
+  detail: Copies AllianceAndDirectionFlip and NameID from the parent (r5) into the child, so the child is on the
+    same side and faces the same way as the parent.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller, battleObject_runInitPhaseOrAdvance, initializes panel-position state
-    for a battle object, which fits spawning a panel-placed child.
+  detail: Its only listed caller, battleObject_runInitPhaseOrAdvance, initializes panel-position state for a battle
+    object, which fits spawning a panel-placed child.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCCDC|battleObject_spawnChildOnPanel_80BCCDC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCCDC|battleObject_spawnChildOnPanel_80BCCDC' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnChildOnPanel_80BCCDC
-  result: 5 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 1; scn_w4b_r9_c121 1
   predictions:
   - when: out(r0) != 0
@@ -77,10 +77,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnChildOnPanel_80BCCDC. Spawns battle object 0x1E as a
-    child of a parent object on a given panel, copying the parent''s alliance, facing and name.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnChildOnPanel_80BCCDC. Spawns battle object 0x1E as a child of a parent
+    object on a given panel, copying the parent''s alliance, facing and name.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BCCDC

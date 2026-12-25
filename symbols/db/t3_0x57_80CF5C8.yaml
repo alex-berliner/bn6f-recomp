@@ -2,33 +2,33 @@ name: t3_0x57_80CF5C8
 address: '0x080CF5C8'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for a battle object: it handles its current state and steps its sprite
-  in paused mode; its destroy state (8) clears the object''s collision region and frees it.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: a handler is called
-  for the states other than 0 and 8; clears the region before removing the object (order).
+summary: 'Per-frame state dispatcher for a battle object: it handles its current state and steps its sprite in paused
+  mode; its destroy state (8) clears the object''s collision region and frees it.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: a handler is called for the
+  states other than 0 and 8; clears the region before removing the object (order).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches on CurState through a three-entry table of sub_80CF5EC, sub_80CF658 and
-    object_destroyAfterClearRegion. After the handler returns, it always calls object_updateSpritePaused,
-    which unconditionally advances the sprite of the object.
+  detail: The routine dispatches on CurState through a three-entry table of sub_80CF5EC, sub_80CF658 and object_destroyAfterClearRegion.
+    After the handler returns, it always calls object_updateSpritePaused, which unconditionally advances the sprite
+    of the object.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The callee object_updateSpritePaused is described as time-stop immune, and object_destroyAfterClearRegion
-    removes the object from its collision region first. Both fit a battle object that can be frozen, so
-    the dispatcher appears to serve those objects. Its caller is the same per-frame routine scene_perFrame_paletteGroupRecordInit_8003E98.
+    removes the object from its collision region first. Both fit a battle object that can be frozen, so the dispatcher
+    appears to serve those objects. Its caller is the same per-frame routine scene_perFrame_paletteGroupRecordInit_8003E98.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x57_80CF5C8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x57_80CF5C8
-  result: 4 predictions held on every call that met their condition (9 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (9 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r5 1 2 8 9 12; beastsp_r6 1 3 8 9
   predictions:
   - when: '1'
@@ -44,8 +44,7 @@ evidence:
     then: calls(object_freeMemory) >= 1
     round: 1
 open_questions:
-- What sub_80CF5EC and sub_80CF658 do, and which objects are frozen by time-stop and therefore use this
-  dispatcher.
+- What sub_80CF5EC and sub_80CF658 do, and which objects are frozen by time-stop and therefore use this dispatcher.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -54,9 +53,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a battle object whose logic can be paused. It calls a
-    state handler, then always steps the object''s sprite in paused mode. Its destroy state clears the
-    object''s region before removing it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a battle object whose logic can be paused. It calls a state handler, then
+    always steps the object''s sprite in paused mode. Its destroy state clears the object''s region before removing
+    it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

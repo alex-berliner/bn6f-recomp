@@ -2,60 +2,59 @@ name: battle_initEnemyObjectFromTable_80CF0F0
 address: '0x080CF0F0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_initEnemyObjectFromTable_80CF0F0. Initializes a new enemy object from
-  its 8-byte entry in table byte_80CF0C0 (indexed by Param1): loads its sprite, shadow and animation,
-  flip and panel position, sets HP, MaxHP and timer from the entry, creates and sets up its collision
-  data, and moves it to the update state (CUR_STATE_UPDATE).'
+summary: 'Proposed name: battle_initEnemyObjectFromTable_80CF0F0. Initializes a new enemy object from its 8-byte
+  entry in table byte_80CF0C0 (indexed by Param1): loads its sprite, shadow and animation, flip and panel position,
+  sets HP, MaxHP and timer from the entry, creates and sets up its collision data, and moves it to the update state
+  (CUR_STATE_UPDATE).'
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x55_80CF0D0 is a per-frame state dispatcher that calls this function for state 0, so it
-    is the one-time setup step before the object enters its update state.
+  detail: t3_0x55_80CF0D0 is a per-frame state dispatcher that calls this function for state 0, so it is the one-time
+    setup step before the object enters its update state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF0F0|battle_initEnemyObjectFromTable_80CF0F0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads a sprite and animation from a table indexed by Param1, sets position, Z,
-    timer and HP from table fields, creates and sets up collision data, then stores CUR_STATE_UPDATE as
-    the next state.
+  detail: The function loads a sprite and animation from a table indexed by Param1, sets position, Z, timer and
+    HP from table fields, creates and sets up collision data, then stores CUR_STATE_UPDATE as the next state.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The readable C is only a wrapper that calls init_enemy_object(R5, R8, R9, R11, R12) and returns.
-    It does not show the logic, so the verdict rests on the assembly.
+  detail: The readable C is only a wrapper that calls init_enemy_object(R5, R8, R9, R11, R12) and returns. It does
+    not show the logic, so the verdict rests on the assembly.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CF0F0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads the entry at byte_80CF0C0 + Param1 times 8, then calls sprite_load with the
-    entry's first two bytes, sprite_hasShadow, sets the animation from entry byte 3, and calls sprite_loadAnimationData,
-    object_getFlip with sprite_setFlip, and object_setCoordinatesFromPanels. This covers the sprite and
-    the panel placement.
+  detail: The assembly loads the entry at byte_80CF0C0 + Param1 times 8, then calls sprite_load with the entry's
+    first two bytes, sprite_hasShadow, sets the animation from entry byte 3, and calls sprite_loadAnimationData,
+    object_getFlip with sprite_setFlip, and object_setCoordinatesFromPanels. This covers the sprite and the panel
+    placement.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: HP and MaxHP are read from entry offset 4, and Timer is read from entry offset 6. Timer2 and
-    ExtraVars+4 are set to 1. The Z height is set to 0xA00000 and ZVelocity to 0x80000.
+  detail: HP and MaxHP are read from entry offset 4, and Timer is read from entry offset 6. Timer2 and ExtraVars+4
+    are set to 1. The Z height is set to 0xA00000 and ZVelocity to 0x80000.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: object_createCollisionData is called first. If it fails, object_freeMemory runs and the function
-    returns. On success it calls object_setupCollisionData with 0x13, 0x14 and 3, then object_clearCollisionRegion
-    and object_presentCollisionData, and sets CurState to the update state before calling battle_updateEnemyObjectFrame.
+  detail: object_createCollisionData is called first. If it fails, object_freeMemory runs and the function returns.
+    On success it calls object_setupCollisionData with 0x13, 0x14 and 3, then object_clearCollisionRegion and object_presentCollisionData,
+    and sets CurState to the update state before calling battle_updateEnemyObjectFrame.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initEnemyObjectFromTable_80CF0F0
-  result: 9 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1; scn_w4b_r9_c114 1
   predictions:
   - when: '1'
@@ -66,19 +65,16 @@ evidence:
     round: 1
   - when: '1'
     then: after(BattleObject(r5).HP) in [u16(0x80CF0C0 + 8*BattleObject(r5).Param1), u16(0x80CF0C0 + 8*BattleObject(r5).Param1
-      + 2), u16(0x80CF0C0 + 8*BattleObject(r5).Param1 + 4), u16(0x80CF0C0 + 8*BattleObject(r5).Param1
-      + 6)]
+      + 2), u16(0x80CF0C0 + 8*BattleObject(r5).Param1 + 4), u16(0x80CF0C0 + 8*BattleObject(r5).Param1 + 6)]
     round: 1
   - when: '1'
-    then: after(BattleObject(r5).Timer) in [u16(0x80CF0C0 + 8*BattleObject(r5).Param1), u16(0x80CF0C0
-      + 8*BattleObject(r5).Param1 + 2), u16(0x80CF0C0 + 8*BattleObject(r5).Param1 + 4), u16(0x80CF0C0
-      + 8*BattleObject(r5).Param1 + 6), u8(0x80CF0C0 + 8*BattleObject(r5).Param1 + 4), u8(0x80CF0C0 +
-      8*BattleObject(r5).Param1 + 5), u8(0x80CF0C0 + 8*BattleObject(r5).Param1 + 6), u8(0x80CF0C0 + 8*BattleObject(r5).Param1
-      + 7)]
+    then: after(BattleObject(r5).Timer) in [u16(0x80CF0C0 + 8*BattleObject(r5).Param1), u16(0x80CF0C0 + 8*BattleObject(r5).Param1
+      + 2), u16(0x80CF0C0 + 8*BattleObject(r5).Param1 + 4), u16(0x80CF0C0 + 8*BattleObject(r5).Param1 + 6), u8(0x80CF0C0
+      + 8*BattleObject(r5).Param1 + 4), u8(0x80CF0C0 + 8*BattleObject(r5).Param1 + 5), u8(0x80CF0C0 + 8*BattleObject(r5).Param1
+      + 6), u8(0x80CF0C0 + 8*BattleObject(r5).Param1 + 7)]
     round: 1
   - when: '1'
-    then: calls(sprite_load) >= 1 and calls(sprite_setAnimation) >= 1 and calls(sprite_loadAnimationData)
-      >= 1
+    then: calls(sprite_load) >= 1 and calls(sprite_setAnimation) >= 1 and calls(sprite_loadAnimationData) >= 1
     round: 1
   - when: '1'
     then: calls(sprite_hasShadow) + calls(sprite_noShadow) >= 1
@@ -118,5 +114,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CF0F0

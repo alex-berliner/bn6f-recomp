@@ -2,24 +2,24 @@ name: scene_getStateBlockPtr_8138750
 address: '0x08138750'
 kind: function
 status: confirmed
-summary: 'Proposed name: scene_getStateBlockPtr_8138750. Returns the guest address of the fixed work-RAM
-  block at unk_2011CE0.'
+summary: 'Proposed name: scene_getStateBlockPtr_8138750. Returns the guest address of the fixed work-RAM block at
+  unk_2011CE0.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The whole function loads the constant address unk_2011CE0 into r0 and returns. It is a pure
-    pointer getter with no side effects.
+  detail: The whole function loads the constant address unk_2011CE0 into r0 and returns. It is a pure pointer getter
+    with no side effects.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Both sub_8138294 and cb_81382AC call it. cb_81382AC is the per-frame scene callback, so the
-    returned block is likely shared scene state.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138750|scene_getStateBlockPtr_8138750'
-    bn6f | grep -v '// symdb:'
+  detail: Both sub_8138294 and cb_81382AC call it. cb_81382AC is the per-frame scene callback, so the returned block
+    is likely shared scene state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138750|scene_getStateBlockPtr_8138750' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads the literal address of unk_2011CE0 into r0 and returns with mov pc, lr, with
-    no other work.
+  detail: The assembly loads the literal address of unk_2011CE0 into r0 and returns with mov pc, lr, with no other
+    work.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138750' bn6f | grep -v '// symdb:'
@@ -31,19 +31,18 @@ evidence:
   - cport/src/game/asm36.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The scene state meaning depends on the hypothesis callers: sub_8138294 is said to clear the
-    scene state block, and cb_81382AC uses the block. This function alone does not show what the block
-    holds.'
+  detail: 'The scene state meaning depends on the hypothesis callers: sub_8138294 is said to clear the scene state
+    block, and cb_81382AC uses the block. This function alone does not show what the block holds.'
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check scene_getStateBlockPtr_8138750
-  result: 2 predictions held on every call that met their condition (3 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (3 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 2; beastsp_r2b 2
   predictions:
   - when: '1'
@@ -78,5 +77,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8138750

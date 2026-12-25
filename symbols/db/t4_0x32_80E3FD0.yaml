@@ -2,36 +2,36 @@ name: t4_0x32_80E3FD0
 address: '0x080E3FD0'
 kind: function
 status: confirmed
-summary: 'Per-frame handler for a battle object: it runs the state handler for init, normal update or
-  free, checks whether the battle is paused, and steps the object''s sprite when it is not.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: steps the sprite only
-  when the battle is not paused (the paused case).
+summary: 'Per-frame handler for a battle object: it runs the state handler for init, normal update or free, checks
+  whether the battle is paused, and steps the object''s sprite when it is not.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: steps the sprite only when the
+  battle is not paused (the paused case).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches on oBattleObject_CurState to spawn_initBattleObjectSprite, sub_80E403E
-    or object_freeMemoryWrapper_8016C9C. These read as init, update and free states.
+  detail: The routine dispatches on oBattleObject_CurState to spawn_initBattleObjectSprite, sub_80E403E or object_freeMemoryWrapper_8016C9C.
+    These read as init, update and free states.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the state call, it checks battle_isPaused and calls object_updateSpritePaused only when
-    the result is zero. So the sprite step is skipped while the battle is paused.
+  detail: After the state call, it checks battle_isPaused and calls object_updateSpritePaused only when the result
+    is zero. So the sprite step is skipped while the battle is paused.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 calls this routine with the other two object dispatchers. The init and free states
-    match the spawn and memory-release callees.
+  detail: sub_80042A6 calls this routine with the other two object dispatchers. The init and free states match the
+    spawn and memory-release callees.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x32_80E3FD0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x32_80E3FD0
-  result: 5 predictions held on every call that met their condition (14 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (14 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 30 86 87 214; scn_nv_r2_tom2 1 2 3 50 51 100 214
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -50,9 +50,9 @@ evidence:
     then: calls(object_updateSpritePaused) == 1
     round: 2
 open_questions:
-- object_updateSpritePaused is described as time-stop immune, yet it runs only when the battle is not
-  paused. That pairing looks inverted or unusual, so the exact pause semantics need the callee code to
-  confirm. The states in sub_80E403E are also unknown.
+- object_updateSpritePaused is described as time-stop immune, yet it runs only when the battle is not paused. That
+  pairing looks inverted or unusual, so the exact pause semantics need the callee code to confirm. The states in
+  sub_80E403E are also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -61,8 +61,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame handler for a battle object''s sprite: it runs the state handler for init,
-    normal update or free, then steps the sprite when the battle is not paused.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame handler for a battle object''s sprite: it runs the state handler for init, normal update or free,
+    then steps the sprite when the battle is not paused.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

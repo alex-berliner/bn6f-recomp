@@ -2,64 +2,63 @@ name: sprite_queueSheetGfxUpload
 address: '0x081384AC'
 kind: function
 status: confirmed
-summary: Queues a 0x600-byte tile graphics transfer from RAM into VRAM at a per-object slot's offset (slot
-  u8(r5+0xD) times 0x600).
-interface: (r0 = unused by this routine; r5 = caller-set object struct whose byte at +0xD is the VRAM
-  slot index) -> r0 = clobbered; no meaningful return
+summary: Queues a 0x600-byte tile graphics transfer from RAM into VRAM at a per-object slot's offset (slot u8(r5+0xD)
+  times 0x600).
+interface: (r0 = unused by this routine; r5 = caller-set object struct whose byte at +0xD is the VRAM slot index)
+  -> r0 = clobbered; no meaningful return
 details: 'Computes a VRAM address as 0x6000000 + 0x600 * byte[r5+0xD], then calls QueueEightWordAlignedGFXTransfer
-  to copy 0x600 bytes from eDecompBuffer2014A00 into that VRAM offset. The 0x600-byte chunk size and the
-  decomp-buffer source suggest one decompressed sprite/graphics sheet bank per slot index. The function
-  itself sets only r1/r2 from r5; r0 is loaded with the source pointer but the transfer routine takes
-  its arguments in r0-r2 as set up here. Other literals in the pool (eDecompBuffer2013A00, unk_2014000,
-  byte_2017A00) belong to sibling code around the caller, not this routine.
+  to copy 0x600 bytes from eDecompBuffer2014A00 into that VRAM offset. The 0x600-byte chunk size and the decomp-buffer
+  source suggest one decompressed sprite/graphics sheet bank per slot index. The function itself sets only r1/r2
+  from r5; r0 is loaded with the source pointer but the transfer routine takes its arguments in r0-r2 as set up
+  here. Other literals in the pool (eDecompBuffer2013A00, unk_2014000, byte_2017A00) belong to sibling code around
+  the caller, not this routine.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the source is specifically
-  the decomp buffer (only that it is in RAM).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the source is specifically the decomp
+  buffer (only that it is in RAM).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: mul r2, r1 with 0x600 and add to 0x6000000 builds a per-slot VRAM destination from byte [r5,#0xd];
-    ldr r0, off_81384CC loads eDecompBuffer2014A00 as the transfer source; bl QueueEightWordAlignedGFXTransfer
-    with size 0x600 queues the DMA-style VRAM write; caller sub_8138478 shares the same literal pool (byte_2017A00,
-    unk_2014000), indicating a sprite/graphics management cluster
+  detail: mul r2, r1 with 0x600 and add to 0x6000000 builds a per-slot VRAM destination from byte [r5,#0xd]; ldr
+    r0, off_81384CC loads eDecompBuffer2014A00 as the transfer source; bl QueueEightWordAlignedGFXTransfer with
+    size 0x600 queues the DMA-style VRAM write; caller sub_8138478 shares the same literal pool (byte_2017A00, unk_2014000),
+    indicating a sprite/graphics management cluster
   refs:
   - bn6f/asm/asm36.s:17542
   - 0x08138478 sub_8138478
   - 0x08000AC8 QueueEightWordAlignedGFXTransfer
   reproduce: python3 tools/asmcat.py 0x081384AC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_queueSheetGfxUpload
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
-    then: calls(QueueEightWordAlignedGFXTransfer) == 1 and arg(QueueEightWordAlignedGFXTransfer, 2) ==
-      0x600
+    then: calls(QueueEightWordAlignedGFXTransfer) == 1 and arg(QueueEightWordAlignedGFXTransfer, 2) == 0x600
     round: 1
   - when: '1'
     then: arg(QueueEightWordAlignedGFXTransfer, 1) - u8(r5 + 0xD) * 0x600 >= 0x06000000 and arg(QueueEightWordAlignedGFXTransfer,
       1) < 0x06018000
     round: 1
   - when: '1'
-    then: arg(QueueEightWordAlignedGFXTransfer, 0) >= 0x02000000 and arg(QueueEightWordAlignedGFXTransfer,
-      0) < 0x04000000
+    then: arg(QueueEightWordAlignedGFXTransfer, 0) >= 0x02000000 and arg(QueueEightWordAlignedGFXTransfer, 0) <
+      0x04000000
     round: 1
   - when: '1'
     then: (arg(QueueEightWordAlignedGFXTransfer, 1) - u8(r5 + 0xD) * 0x600) % 0x1000 == 0
     round: 1
 open_questions:
-- what eDecompBuffer2014A00 holds exactly (which sheet/animation was decompressed there) requires tracing
-  sub_8138478's flow
+- what eDecompBuffer2014A00 holds exactly (which sheet/animation was decompressed there) requires tracing sub_8138478's
+  flow
 - meaning of the byte at r5+0xD (sheet slot vs animation frame id) needs the caller's struct definition
 sources:
 - wf investigate investigate-20261019-030611
@@ -73,10 +72,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Queues a 0x600-byte tile/graphics chunk upload from the decomp buffer into VRAM at a
-    per-object slot''s offset.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Queues a 0x600-byte tile/graphics chunk upload from the decomp buffer into VRAM at a per-object slot''s
+    offset.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_81384AC

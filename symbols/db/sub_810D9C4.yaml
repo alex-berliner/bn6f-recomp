@@ -2,51 +2,51 @@ name: sub_810D9C4
 address: '0x0810D9C4'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_pickRandomPanelTick_810D9C4. AI step that picks a random target panel
-  (columns 1-6, rows 1-3) and sets up the attack on it.'
+summary: 'Proposed name: aiAttack_pickRandomPanelTick_810D9C4. AI step that picks a random target panel (columns
+  1-6, rows 1-3) and sets up the attack on it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls battle_pickRandomRegionPanel, and on success calls sub_810DC00 and stores the packed
-    panel X and Y in ExtraVars+0x10. It then decrements the step counter in AIState and, when the counter
-    reaches zero, picks script 0xC or 4 depending on the object flag 0x2000.
+  detail: It calls battle_pickRandomRegionPanel, and on success calls sub_810DC00 and stores the packed panel X
+    and Y in ExtraVars+0x10. It then decrements the step counter in AIState and, when the counter reaches zero,
+    picks script 0xC or 4 depending on the object flag 0x2000.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: aiStepDispatch_810D998 runs this as one state of the enemy AI state machine, which matches a
-    per-tick AI state that picks a panel.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D9C4|aiAttack_pickRandomPanelTick_810D9C4'
-    bn6f | grep -v '// symdb:'
+  detail: aiStepDispatch_810D998 runs this as one state of the enemy AI state machine, which matches a per-tick
+    AI state that picks a panel.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810D9C4|aiAttack_pickRandomPanelTick_810D9C4' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story4 (first executed at game frame 14284; null deterministic): return:0:
-    oam@14286 x118, display_io@14285 x852, sound_io@14285 x142, screen@78 x60; return:1: oam@14286 x118,
-    display_io@14285 x852, sound_io@14285 x142, screen@78 x60; skip: oam@14286 x118, display_io@14286
-    x744, sound_io@14286 x124, screen@78 x60. Screenshots: Battle grid (120 HP, Sword 80). Baseline shows
-    the enemy units on the right-hand panels; patched frames for return:0, return:1 and skip show those
-    enemy sprites changed, with red diff over them. Verdict probable: Enemy units changing on the battle
-    grid fits an AI step that picks a target panel and sets up an attack. Other battle routines that move
-    or draw enemies would give the same change, so the meaning is not singled out.'
+  detail: 'interventions on story4 (first executed at game frame 14284; null deterministic): return:0: oam@14286
+    x118, display_io@14285 x852, sound_io@14285 x142, screen@78 x60; return:1: oam@14286 x118, display_io@14285
+    x852, sound_io@14285 x142, screen@78 x60; skip: oam@14286 x118, display_io@14286 x744, sound_io@14286 x124,
+    screen@78 x60. Screenshots: Battle grid (120 HP, Sword 80). Baseline shows the enemy units on the right-hand
+    panels; patched frames for return:0, return:1 and skip show those enemy sprites changed, with red diff over
+    them. Verdict probable: Enemy units changing on the battle grid fits an AI step that picks a target panel and
+    sets up an attack. Other battle routines that move or draw enemies would give the same change, so the meaning
+    is not singled out.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_810D9C4 --intervention return:0 --route story4 --frames 120
   result: 'return:0: oam@14286 x118, display_io@14285 x852, sound_io@14285 x142, screen@78 x60'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_810D9C4
-  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; story6 1; story9 1
   predictions:
   - when: changed(AIAttackVars(r7).TargetPanelX)
     then: calls(GetRNG) + calls(GetPositiveSignedRNG) >= 1
     round: 1
   - when: calls(GetRNG) + calls(GetPositiveSignedRNG) >= 1
-    then: after(AIAttackVars(r7).TargetPanelX) in [1, 2, 3, 4, 5, 6] and after(AIAttackVars(r7).TargetPanelY)
-      in [1, 2, 3]
+    then: after(AIAttackVars(r7).TargetPanelX) in [1, 2, 3, 4, 5, 6] and after(AIAttackVars(r7).TargetPanelY) in
+      [1, 2, 3]
     round: 1
   - when: calls(GetRNG) + calls(GetPositiveSignedRNG) >= 1
     then: calls(object_setAttack0) >= 1
@@ -67,9 +67,13 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_pickRandomPanelTick_810D9C4. AI step that picks a random target
-    panel, sets up the attack on it, and advances or switches the AI script after a countdown.; taken
-    out as wrong against the assembly: advances or switches the AI script after a countdown'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_pickRandomPanelTick_810D9C4. AI step that picks a random target panel, sets up
+    the attack on it, and advances or switches the AI script after a countdown.; taken out as wrong against the
+    assembly: advances or switches the AI script after a countdown'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

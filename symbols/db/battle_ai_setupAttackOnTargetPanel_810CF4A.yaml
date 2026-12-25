@@ -4,57 +4,53 @@ kind: function
 previous_names:
 - sub_810CF4A
 status: confirmed
-summary: AI attack step that fetches the chip selected for use and, when the attack goes ahead, consumes
-  the held chip, writes its chip and attack parameters, and switches the AI's battle object to the attack
-  action.
-interface: (r0 = ?, r5 = ?, r7 = ?, r10 = toolkit) -> r0 = ?, r1 = ? ; side effects write the AI's selected
-  chip and attack params into battle object / related object state
-details: "Called once from `sub_810CE1A` (the AI's \"decide what to attack and with what\" turn step).\n\
-  \n  Calls `battle_getStateUnk40_800A704` (r10) to read `oBattleState_Unk_40`, which is the\n  field\
-  \ that encodes which row/side/panel the AI decided to target this turn.\n  Calls `battle_getSelectedChipForUse_800ED90`\
-  \ to retrieve the chip the actor is set up\n  to use (from the AI's chip field / card hand).\n  Calls\
-  \ `object_setAttack0` to flag/record an attack slot (likely clearing/setting\n  the `attack 0` indicator\
-  \ on the source object) — this is what links the AI decision\n  to the eventual object update that plays\
-  \ out the chip.\n  Calls `somethingWriteChipParams_80126E4` to populate the chip use parameters\n  (element,\
-  \ damage, etc.) onto the appropriate battle object so the chip actually\n  fires correctly when the\
-  \ attack object is dispatched.\n  Calls `sub_800F322` as a small bookkeeping step (probably nudges a\
-  \ related state\n  counter or pointer now that the attack is staged).\n\n  Saves/restores r4, r5, r6,\
-  \ r7 around this work and returns through the lr saved\n  by the caller (r4..r7 in the in/out contract\
-  \ are caller-saved callee-preserved\n  regs); r0/r1 return some pair of values used by the caller for\
-  \ its next phase.\n  No assembly was available, so the precise split of work between these callees\n\
-  \  (which one decides the panel, which one writes the attack params) is inferred\n  from the callee\
-  \ names plus the caller context rather than observed.\nevidence: |\n  - Callee `battle_getSelectedChipForUse_800ED90`\
-  \ shows the function reads back the chip the actor intends to use (confirmed in callee summaries).\n\
-  \  - Callee `battle_getStateUnk40_800A704` reads `oBattleState_Unk_40`, the battle-state field that\
-  \ drives AI targeting/panel selection (confirmed).\n  - Callee `object_setAttack0` is the project's\
-  \ \"mark attack 0 on a battle object\" primitive (named in project callee summaries).\n  - Callee `somethingWriteChipParams_80126E4`\
-  \ is the project's chip-params writer onto a battle object (named in project callee summaries).\n  -\
-  \ Single caller `sub_810CE1A` is hypothesised to be the AI turn action that picks a row opponent and\
-  \ a panel, and decides the chip use — so this function is its downstream \"actually stage the attack\"\
-  \ step.\n  - Contract in=r4/r5/r7/r10/lr; out includes r0/r1, which is consistent with returning one\
-  \ or two outputs the caller threads into its next decision (e.g., a status / next-stage pointer).\n\
-  uncertain: |\n  - Exact mapping of \"row opponent + panel\" decision (done in caller?) vs \"set up the\
-  \ attack on that panel\" (this function) — only the caller side is a hypothesis and no assembly exists\
-  \ for this function to confirm.\n  - Whether r5 holds the source battle object pointer or a target panel/related-object\
-  \ pointer — the project callee summaries for `object_setAttack0` and `somethingWriteChipParams_80126E4`\
-  \ take r5, but which one is which is not nailed down without assembly.\n  - Role of `sub_800F322` (called\
-  \ with only r5) — likely a small related-state nudge, but unverified.\n  - What r0/r1 outputs encode\
-  \ for the caller.\n\nThe summary before the check on recorded calls (2026-12-25): AI attack step: selects\
-  \ the chip for use on the chosen target panel and stages it on the AI's battle object\n\nRead from the\
-  \ code, not shown by the recorded calls tested on 2026-12-25: for use on the chosen target panel.\n"
+summary: AI attack step that fetches the chip selected for use and, when the attack goes ahead, consumes the held
+  chip, writes its chip and attack parameters, and switches the AI's battle object to the attack action.
+interface: (r0 = ?, r5 = ?, r7 = ?, r10 = toolkit) -> r0 = ?, r1 = ? ; side effects write the AI's selected chip
+  and attack params into battle object / related object state
+details: "Called once from `sub_810CE1A` (the AI's \"decide what to attack and with what\" turn step).\n\n  Calls\
+  \ `battle_getStateUnk40_800A704` (r10) to read `oBattleState_Unk_40`, which is the\n  field that encodes which\
+  \ row/side/panel the AI decided to target this turn.\n  Calls `battle_getSelectedChipForUse_800ED90` to retrieve\
+  \ the chip the actor is set up\n  to use (from the AI's chip field / card hand).\n  Calls `object_setAttack0`\
+  \ to flag/record an attack slot (likely clearing/setting\n  the `attack 0` indicator on the source object) — this\
+  \ is what links the AI decision\n  to the eventual object update that plays out the chip.\n  Calls `somethingWriteChipParams_80126E4`\
+  \ to populate the chip use parameters\n  (element, damage, etc.) onto the appropriate battle object so the chip\
+  \ actually\n  fires correctly when the attack object is dispatched.\n  Calls `sub_800F322` as a small bookkeeping\
+  \ step (probably nudges a related state\n  counter or pointer now that the attack is staged).\n\n  Saves/restores\
+  \ r4, r5, r6, r7 around this work and returns through the lr saved\n  by the caller (r4..r7 in the in/out contract\
+  \ are caller-saved callee-preserved\n  regs); r0/r1 return some pair of values used by the caller for its next\
+  \ phase.\n  No assembly was available, so the precise split of work between these callees\n  (which one decides\
+  \ the panel, which one writes the attack params) is inferred\n  from the callee names plus the caller context\
+  \ rather than observed.\nevidence: |\n  - Callee `battle_getSelectedChipForUse_800ED90` shows the function reads\
+  \ back the chip the actor intends to use (confirmed in callee summaries).\n  - Callee `battle_getStateUnk40_800A704`\
+  \ reads `oBattleState_Unk_40`, the battle-state field that drives AI targeting/panel selection (confirmed).\n\
+  \  - Callee `object_setAttack0` is the project's \"mark attack 0 on a battle object\" primitive (named in project\
+  \ callee summaries).\n  - Callee `somethingWriteChipParams_80126E4` is the project's chip-params writer onto a\
+  \ battle object (named in project callee summaries).\n  - Single caller `sub_810CE1A` is hypothesised to be the\
+  \ AI turn action that picks a row opponent and a panel, and decides the chip use — so this function is its downstream\
+  \ \"actually stage the attack\" step.\n  - Contract in=r4/r5/r7/r10/lr; out includes r0/r1, which is consistent\
+  \ with returning one or two outputs the caller threads into its next decision (e.g., a status / next-stage pointer).\n\
+  uncertain: |\n  - Exact mapping of \"row opponent + panel\" decision (done in caller?) vs \"set up the attack\
+  \ on that panel\" (this function) — only the caller side is a hypothesis and no assembly exists for this function\
+  \ to confirm.\n  - Whether r5 holds the source battle object pointer or a target panel/related-object pointer\
+  \ — the project callee summaries for `object_setAttack0` and `somethingWriteChipParams_80126E4` take r5, but which\
+  \ one is which is not nailed down without assembly.\n  - Role of `sub_800F322` (called with only r5) — likely\
+  \ a small related-state nudge, but unverified.\n  - What r0/r1 outputs encode for the caller.\n\nThe summary before\
+  \ the check on recorded calls (2026-12-25): AI attack step: selects the chip for use on the chosen target panel\
+  \ and stages it on the AI's battle object\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ for use on the chosen target panel.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- Callee `battle_getSelectedChipForUse_800ED90` shows the function reads back the chip the
-    actor intends to use (confirmed in callee summaries). - Callee `battle_getStateUnk40_800A704` reads
-    `oBattleState_Unk_40`, the battle-state field that drives AI targeting/panel selection (confirmed).
-    - Callee `object_setAttack0` is the project''s "mark attack 0 on a battle object" primitive (named
-    in project callee summaries). - Callee `somethingWriteChipParams_80126E4` is the project''s chip-params
-    writer onto a battle object (named in project callee summaries). - Single caller `sub_810CE1A` is
-    hypothesised to be the AI turn action that picks a row opponent and a panel, and decides the chip
-    use — so this function is its downstream "actually stage the attack" step. - Contract in=r4/r5/r7/r10/lr;
-    out includes r0/r1, which is consistent with returning one or two outputs the caller threads into
-    its next decision (e.g., a status / next-stage pointer).'
+  detail: '- Callee `battle_getSelectedChipForUse_800ED90` shows the function reads back the chip the actor intends
+    to use (confirmed in callee summaries). - Callee `battle_getStateUnk40_800A704` reads `oBattleState_Unk_40`,
+    the battle-state field that drives AI targeting/panel selection (confirmed). - Callee `object_setAttack0` is
+    the project''s "mark attack 0 on a battle object" primitive (named in project callee summaries). - Callee `somethingWriteChipParams_80126E4`
+    is the project''s chip-params writer onto a battle object (named in project callee summaries). - Single caller
+    `sub_810CE1A` is hypothesised to be the AI turn action that picks a row opponent and a panel, and decides the
+    chip use — so this function is its downstream "actually stage the attack" step. - Contract in=r4/r5/r7/r10/lr;
+    out includes r0/r1, which is consistent with returning one or two outputs the caller threads into its next decision
+    (e.g., a status / next-stage pointer).'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0810CF4A
@@ -70,13 +66,13 @@ evidence:
   result: battlesweep, beastsp, story5, story6, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_ai_setupAttackOnTargetPanel_810CF4A
-  result: 5 predictions held on every call that met their condition (8 different calls from 5 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1 4 8 9; beastsp_r6 1; story9 1
   predictions:
   - when: '1'
@@ -95,11 +91,11 @@ evidence:
     then: unchanged(BattleObject(r5).CurAction, BattleObject(r5).ChipsHeld)
     round: 2
 open_questions:
-- Exact mapping of "row opponent + panel" decision (done in caller?) vs "set up the attack on that panel"
-  (this function) — only the caller side is a hypothesis and no assembly exists for this function to confirm.
-- Whether r5 holds the source battle object pointer or a target panel/related-object pointer — the project
-  callee summaries for `object_setAttack0` and `somethingWriteChipParams_80126E4` take r5, but which one
-  is which is not nailed down without assembly.
+- Exact mapping of "row opponent + panel" decision (done in caller?) vs "set up the attack on that panel" (this
+  function) — only the caller side is a hypothesis and no assembly exists for this function to confirm.
+- Whether r5 holds the source battle object pointer or a target panel/related-object pointer — the project callee
+  summaries for `object_setAttack0` and `somethingWriteChipParams_80126E4` take r5, but which one is which is not
+  nailed down without assembly.
 - Role of `sub_800F322` (called with only r5) — likely a small related-state nudge, but unverified.
 - What r0/r1 outputs encode for the caller.
 - 'status: probable'
@@ -115,8 +111,11 @@ changes:
   where: bn6f 48692679
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step: selects the chip for use on the chosen target panel and stages it on
-    the AI''s battle object'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step: selects the chip for use on the chosen target panel and stages it on the AI''s battle object'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

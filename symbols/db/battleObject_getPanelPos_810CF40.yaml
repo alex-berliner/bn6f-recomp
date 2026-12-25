@@ -2,40 +2,40 @@ name: battleObject_getPanelPos_810CF40
 address: '0x0810CF40'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_getPanelPos_810CF40. Returns the panel column and row a battle object
-  currently stands on.'
+summary: 'Proposed name: battleObject_getPanelPos_810CF40. Returns the panel column and row a battle object currently
+  stands on.'
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat31.c, installed by recomp 21a582d5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat31.c, installed by recomp 21a582d5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat31.c
   reproduce: git log -1 --format=%h -S'Next sub_810CF40(' -- cport/src/game
   result: 21a582d5
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function only loads the PanelX and PanelY byte fields of the object in r5 and returns them
-    in r0 and r1, with no other work.
+  detail: The function only loads the PanelX and PanelY byte fields of the object in r5 and returns them in r0 and
+    r1, with no other work.
   refs:
   - cport/src/game/dat31.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is referenced from off_810CFEC, a table that has no description, so the caller context is
-    thin, but the read-only panel lookup is clear from the code itself.
+  detail: It is referenced from off_810CFEC, a table that has no description, so the caller context is thin, but
+    the read-only panel lookup is clear from the code itself.
   refs:
   - cport/src/game/dat31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CF40|battleObject_getPanelPos_810CF40'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810CF40|battleObject_getPanelPos_810CF40' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/data/dat31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_getPanelPos_810CF40
-  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; story5 1; story6 1; story9 1
   predictions:
   - when: '1'
@@ -65,5 +65,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_810CF40

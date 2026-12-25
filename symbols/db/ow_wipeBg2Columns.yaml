@@ -2,48 +2,45 @@ name: ow_wipeBg2Columns
 address: '0x0802AFD4'
 kind: function
 status: confirmed
-summary: 'Advances a horizontal BG2 transition: copies background tiles while scrolling BG2 by 12px per
-  call, up to 120px.'
-interface: (r0 unused/r5 = effect state struct) -> r0 = new BG2 scroll X; Z set iff scroll == 0x78 (wipe
-  finished)
-details: 'Uses a per-effect struct: byte +2 is an init/state flag (set to 4 on first call), +0x38 is the
-  scroll offset (advances 0xC per call, pushed/popped across the loop and stored back), +0x3c is the column
-  index into the 32x32 tile block. Each iteration calls CopyBackgroundTiles(col, 0, tileBlock=3, tileIds=byte_802B024
-  (60 zero tiles), jSize=1, iSize=0x14), writing blank tiles as a full 20-tile-tall column. The number
-  of columns per call alternates 1/2 based on bit 2 of the incremented scroll value. The new scroll value
-  is written to toolkit->RenderInfo->BG2ScrollX and returned so callers can test for the 0x78 endpoint.
+summary: 'Advances a horizontal BG2 transition: copies background tiles while scrolling BG2 by 12px per call, up
+  to 120px.'
+interface: (r0 unused/r5 = effect state struct) -> r0 = new BG2 scroll X; Z set iff scroll == 0x78 (wipe finished)
+details: 'Uses a per-effect struct: byte +2 is an init/state flag (set to 4 on first call), +0x38 is the scroll
+  offset (advances 0xC per call, pushed/popped across the loop and stored back), +0x3c is the column index into
+  the 32x32 tile block. Each iteration calls CopyBackgroundTiles(col, 0, tileBlock=3, tileIds=byte_802B024 (60 zero
+  tiles), jSize=1, iSize=0x14), writing blank tiles as a full 20-tile-tall column. The number of columns per call
+  alternates 1/2 based on bit 2 of the incremented scroll value. The new scroll value is written to toolkit->RenderInfo->BG2ScrollX
+  and returned so callers can test for the 0x78 endpoint.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: blanks background columns;
-  one by one.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: blanks background columns; one by one.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#2]/bne + str 0 to +0x3c,+0x38, mov #4 to +2: one-time init of a stateful effect
-    struct; loop calls CopyBackgroundTiles(j=[+0x3c]++, 0, 3, byte_802B024 (all zeros), 1, 0x14): blanks
-    one 20-tile column of tile block 3 per iteration; str r0,[r5,#0x38] then strh r0,[r1+oRenderInfo_BG2ScrollX]:
-    scroll value drives BG2 X scroll, +0xC per call; cmp r0,#0x78 before pop pc: exposes a completion
-    condition to the caller via flags; both callers (0x802ABD0, 0x802AED8) sit in the same transition-effect
-    cluster, consistent with a wipe step'
+  detail: 'ldrb r0,[r5,#2]/bne + str 0 to +0x3c,+0x38, mov #4 to +2: one-time init of a stateful effect struct;
+    loop calls CopyBackgroundTiles(j=[+0x3c]++, 0, 3, byte_802B024 (all zeros), 1, 0x14): blanks one 20-tile column
+    of tile block 3 per iteration; str r0,[r5,#0x38] then strh r0,[r1+oRenderInfo_BG2ScrollX]: scroll value drives
+    BG2 X scroll, +0xC per call; cmp r0,#0x78 before pop pc: exposes a completion condition to the caller via flags;
+    both callers (0x802ABD0, 0x802AED8) sit in the same transition-effect cluster, consistent with a wipe step'
   refs:
   - bn6f/asm/asm03_0.s:10671
   - 0x0802ABD0 sub_802ABD0
   - 0x0802AED8 sub_802AED8
   - 0x080018C2 CopyBackgroundTiles
   reproduce: python3 tools/asmcat.py 0x0802AFD4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_wipeBg2Columns
-  result: 5 predictions held on every call that met their condition (10 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_vm_1 1 2 3; scn_vm_2 1 2 3 4 5; scn_vm_pc 4 5
   predictions:
   - when: RenderInfo.BG2ScrollX < 0x78
@@ -62,8 +59,8 @@ evidence:
     then: out(Z) == (out(r0) == 0x78)
     round: 2
 open_questions:
-- callers' code not shown, so the exact transition context (area warp vs cutscene) and how they test the
-  0x78 condition are unconfirmed
+- callers' code not shown, so the exact transition context (area warp vs cutscene) and how they test the 0x78 condition
+  are unconfirmed
 - meaning of state value 4 in byte +2 and who resets it is unknown
 - why the column-per-call count alternates 1/2 from bit 2 of the scroll value (possibly easing) is unverified
 sources:
@@ -78,10 +75,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Advances a horizontal BG2 wipe transition: blanks background columns one by one while
-    scrolling BG2, until the scroll reaches 120px.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Advances a horizontal BG2 wipe transition: blanks background columns one by one while scrolling BG2, until
+    the scroll reaches 120px.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_802AFD4

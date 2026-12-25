@@ -2,45 +2,44 @@ name: aiAttack_initColonelVarsAndTarget_810168C
 address: '0x0810168C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_initColonelVarsAndTarget_810168C. Initialises AI attack variables: sets
-  the panel choose callback, targets the opposing side''s player, and starts attack state 11.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: from the difficulty
-  tier and the Colonel attack parameters (only that a tier helper was called; no initialised value or
-  Colonel parameter is checked); Colonel.
+summary: 'Proposed name: aiAttack_initColonelVarsAndTarget_810168C. Initialises AI attack variables: sets the panel
+  choose callback, targets the opposing side''s player, and starts attack state 11.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: from the difficulty tier and
+  the Colonel attack parameters (only that a tier helper was called; no initialised value or Colonel parameter is
+  checked); Colonel.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_8101456 calls it and then moves the AI state to script 4, and sub_81013AA is the Colonel
-    AI step, so this is a one-time setup step in that AI flow.
+  detail: sub_8101456 calls it and then moves the AI state to script 4, and sub_81013AA is the Colonel AI step,
+    so this is a one-time setup step in that AI flow.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810168C|aiAttack_initColonelVarsAndTarget_810168C'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It reads the difficulty tier, sets the init flag to 1, loads the attack parameters and duration,
-    stores a callback, finds the opposing side's player as the target, and calls object_setAttack0 with
-    0xb.
+  detail: It reads the difficulty tier, sets the init flag to 1, loads the attack parameters and duration, stores
+    a callback, finds the opposing side's player as the target, and calls object_setAttack0 with 0xb.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly stores the difficulty tier, sets the init flag, loads Colonel attack params, stores
-    the duration, and stores the two difficulty table bytes. It also stores sub_81038FE+1 as the panel
-    choose callback, which matches the initialisation role.
+  detail: The assembly stores the difficulty tier, sets the init flag, loads Colonel attack params, stores the duration,
+    and stores the two difficulty table bytes. It also stores sub_81038FE+1 as the panel choose callback, which
+    matches the initialisation role.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810168C' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The alliance byte of r5 is XORed with 1 before battle_findPlayer, so the target is the opposing
-    player. object_setAttack0 is then called with 0xb, which matches starting attack state 11.
+  detail: The alliance byte of r5 is XORed with 1 before battle_findPlayer, so the target is the opposing player.
+    object_setAttack0 is then called with 0xb, which matches starting attack state 11.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_initColonelVarsAndTarget_810168C
-  result: 5 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r5 1
   predictions:
   - when: '1'
@@ -82,11 +81,15 @@ changes:
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_initColonelVarsAndTarget_810168C. Initialises the Colonel AI
-    attack variables from the difficulty tier and the Colonel attack parameters, sets the panel choose
-    callback, targets the opposing side''s player, and starts attack state 11.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_initColonelVarsAndTarget_810168C. Initialises the Colonel AI attack variables from
+    the difficulty tier and the Colonel attack parameters, sets the panel choose callback, targets the opposing
+    side''s player, and starts attack state 11.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_810168C

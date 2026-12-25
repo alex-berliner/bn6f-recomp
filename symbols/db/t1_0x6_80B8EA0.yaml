@@ -2,8 +2,8 @@ name: t1_0x6_80B8EA0
 address: '0x080B8EA0'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for a second battle object type: runs the handler for its current
-  state, then advances its sprite; the third state''s handler frees the object.'
+summary: 'Per-frame state dispatcher for a second battle object type: runs the handler for its current state, then
+  advances its sprite; the third state''s handler frees the object.'
 details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: unless time is stopped.
 
   '
@@ -11,8 +11,8 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The routine uses the same CurState table pattern as the first one, but it ends with object_updateSpriteTimestop
-    instead of object_updateSprite, so the animation also stops during a time stop. The second handler
-    is battle_objectRunCurActionHandler, and the third is object_freeMemory.
+    instead of object_updateSprite, so the animation also stops during a time stop. The second handler is battle_objectRunCurActionHandler,
+    and the third is object_freeMemory.
 - method: caller-analysis
   date: '2026-12-09'
   detail: sub_8003C7A refers to this routine, the same caller as the other dispatchers in this group.
@@ -20,13 +20,13 @@ evidence:
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t1_0x6_80B8EA0
-  result: 5 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 1 2 3 126 250; scn_w4b_r9_c113 1 2 3 125 126
   predictions:
   - when: '1'
@@ -36,8 +36,7 @@ evidence:
     then: calls(battleObject_initPanelSpriteState_80B8EC4) == 1
     round: 2
   - when: BattleObject(r5).CurState == 4
-    then: calls(battle_objectRunCurActionHandler) == 1 and calls(battleObject_initPanelSpriteState_80B8EC4)
-      == 0
+    then: calls(battle_objectRunCurActionHandler) == 1 and calls(battleObject_initPanelSpriteState_80B8EC4) == 0
     round: 2
   - when: BattleObject(r5).CurState == 8
     then: calls(object_freeMemory) == 1
@@ -46,8 +45,8 @@ evidence:
     then: calls(object_freeMemory) == 0
     round: 2
 open_questions:
-- The handler sub_80B8EC4 is not yet documented, and the same raw-index question as the first routine
-  applies. Which object type uses this state machine is not shown in the context.
+- The handler sub_80B8EC4 is not yet documented, and the same raw-index question as the first routine applies. Which
+  object type uses this state machine is not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -56,9 +55,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a second battle object type: runs the handler for its
-    current state, then advances its sprite unless time is stopped, then the state three handler frees
-    it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a second battle object type: runs the handler for its current state, then
+    advances its sprite unless time is stopped, then the state three handler frees it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

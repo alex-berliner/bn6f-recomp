@@ -4,56 +4,53 @@ kind: function
 status: confirmed
 summary: Thin tail-call wrapper that forwards its arguments to sprite_applyStateSpriteTransform.
 interface: (r0..r3 passthrough) -> returns sprite_applyStateSpriteTransform's result; flags set by callee.
-details: 'The function is a 4-instruction thunk: it pushes lr, branches to sprite_applyStateSpriteTransform,
-  and pops pc, so all registers and the stack state the callee expects are passed through unchanged. Given
-  the callee is documented as a per-frame update that applies a state-byte-driven sprite transform (position
-  offset or scale-in) and stores the next step delay, this routine exists only as a call indirection —
-  likely so a function table or hook can point at an address of its own. No callers are known, so nothing
-  constrains which objects use it.'
+details: 'The function is a 4-instruction thunk: it pushes lr, branches to sprite_applyStateSpriteTransform, and
+  pops pc, so all registers and the stack state the callee expects are passed through unchanged. Given the callee
+  is documented as a per-frame update that applies a state-byte-driven sprite transform (position offset or scale-in)
+  and stores the next step delay, this routine exists only as a call indirection — likely so a function table or
+  hook can point at an address of its own. No callers are known, so nothing constrains which objects use it.'
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: Body is only 'push {lr}; bl sprite_applyStateSpriteTransform; pop {pc}' — a pure tail call with
-    no argument setup or result handling; Callee at 0x0811B914 is the known sprite_applyStateSpriteTransform,
-    so the wrapper's behavior is exactly the callee's; No register or stack manipulation appears before
-    the bl, ruling out any extra logic
+  detail: Body is only 'push {lr}; bl sprite_applyStateSpriteTransform; pop {pc}' — a pure tail call with no argument
+    setup or result handling; Callee at 0x0811B914 is the known sprite_applyStateSpriteTransform, so the wrapper's
+    behavior is exactly the callee's; No register or stack manipulation appears before the bl, ruling out any extra
+    logic
   refs:
   - bn6f/asm/asm32.s:27919
   - 0x0811B914 sprite_applyStateSpriteTransform
   reproduce: python3 tools/asmcat.py 0x0811B5F4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-010606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-010606'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity type
-    0x26 (off_804646C+0x98): every entity spawn goes through battle_initEmotionTableEntry_8046670 (r0
-    = type) or battle_spawnEStructRecordsFromTable_80465A0 (0xFF-terminated {type, slot, u16} records),
-    called only by bl (no word points at either); of the 83 call sites (constant r0, a literal table,
-    or a computed table resolved to its callers'' literal tables: types 5, 7, 8, 0x16, 0x1C, 0x20, 0x27
-    only), type 0x26 comes only from submenu_spawnEStructRecordsFromTable (byte_812DA94), under the Comm
-    submenu states 0x10-0x48 (link-excluded), which follow a made connection (submenu_waitCancelButton);
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under GUI sprite entity type 0x26 (off_804646C+0x98):
+    every entity spawn goes through battle_initEmotionTableEntry_8046670 (r0 = type) or battle_spawnEStructRecordsFromTable_80465A0
+    (0xFF-terminated {type, slot, u16} records), called only by bl (no word points at either); of the 83 call sites
+    (constant r0, a literal table, or a computed table resolved to its callers'' literal tables: types 5, 7, 8,
+    0x16, 0x1C, 0x20, 0x27 only), type 0x26 comes only from submenu_spawnEStructRecordsFromTable (byte_812DA94),
+    under the Comm submenu states 0x10-0x48 (link-excluded), which follow a made connection (submenu_waitCancelButton);
     no entity handler writes a record''s type byte (+1) (python3 tools/never_run_roots.py --why sprite_applyStateSpriteTransformThunk;
-    docs/reviews/never-run-roots.md, Proofs (2026-12-05) group 4). A single player of the Falzar version
-    cannot run it, so it is left out of the coverage target'
+    docs/reviews/never-run-roots.md, Proofs (2026-12-05) group 4). A single player of the Falzar version cannot
+    run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why sprite_applyStateSpriteTransformThunk
   result: the referrers listed are the gates named in the detail
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_applyStateSpriteTransformThunk
-  result: 3 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_program.a 0 1 2 3 4 5 6 7
   predictions:
   - when: '1'
     then: calls(sprite_applyStateSpriteTransform) == 1
     round: 1
   - when: '1'
-    then: arg(sprite_applyStateSpriteTransform, 0) == r0 and arg(sprite_applyStateSpriteTransform, 1)
-      == r1 and arg(sprite_applyStateSpriteTransform, 2) == r2 and arg(sprite_applyStateSpriteTransform,
-      3) == r3
+    then: arg(sprite_applyStateSpriteTransform, 0) == r0 and arg(sprite_applyStateSpriteTransform, 1) == r1 and
+      arg(sprite_applyStateSpriteTransform, 2) == r2 and arg(sprite_applyStateSpriteTransform, 3) == r3
     round: 1
   - when: '1'
     then: out(r0) == result(sprite_applyStateSpriteTransform, 0)
@@ -76,5 +73,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_811B5F4

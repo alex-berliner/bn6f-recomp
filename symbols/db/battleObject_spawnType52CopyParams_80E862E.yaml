@@ -2,57 +2,56 @@ name: battleObject_spawnType52CopyParams_80E862E
 address: '0x080E862E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnType52CopyParams_80E862E. Spawns a type 0x52 battle object,
-  copying the calling object''s Z position and params into the spawn call, and preserves r4 and r6 across
-  the call.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: at the given panel;
-  copying the calling object''s element; copying the damage disabler.
+summary: 'Proposed name: battleObject_spawnType52CopyParams_80E862E. Spawns a type 0x52 battle object, copying the
+  calling object''s Z position and params into the spawn call, and preserves r4 and r6 across the call.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: at the given panel; copying
+  the calling object''s element; copying the damage disabler.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads Element, Z, Params and DamageAndStaminaDamageCounterDisabler from the current
-    battle object (r5) into r2, r3, r4 and r6, then calls battle_spawnType52 with nothing else changed.
-    It is a thin pass-through wrapper.
+  detail: The function loads Element, Z, Params and DamageAndStaminaDamageCounterDisabler from the current battle
+    object (r5) into r2, r3, r4 and r6, then calls battle_spawnType52 with nothing else changed. It is a thin pass-through
+    wrapper.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_spawnType52 is documented as spawning a type 0x52 object and base-initializing it, so
-    this function is a copy-the-parent-fields spawn helper. Its caller sub_80E85A8 has no description,
-    which limits how sure we can be about the higher-level purpose.
+  detail: battle_spawnType52 is documented as spawning a type 0x52 object and base-initializing it, so this function
+    is a copy-the-parent-fields spawn helper. Its caller sub_80E85A8 has no description, which limits how sure we
+    can be about the higher-level purpose.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E862E|battleObject_spawnType52CopyParams_80E862E'
     bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly loads Element into r2, Z into r3, Params into r4 and DamageAndStaminaDamageCounterDisabler
-    into r6 from the object in r5, then calls battle_spawnType52. The C wrapper spawn_type52_from_object
-    does the same loads and passes them through in the same order.
+    into r6 from the object in r5, then calls battle_spawnType52. The C wrapper spawn_type52_from_object does the
+    same loads and passes them through in the same order.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E862E' bn6f | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C function saves R4 and R6 before the call and restores them after, which matches the push
-    and pop of r4 and r6 in the assembly. It passes R0, R1 and R7 through unchanged, which fits a panel
-    coordinate pair plus an extra argument.
+  detail: The C function saves R4 and R6 before the call and restores them after, which matches the push and pop
+    of r4 and r6 in the assembly. It passes R0, R1 and R7 through unchanged, which fits a panel coordinate pair
+    plus an extra argument.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only caller, sub_80E85A8, calls it three times to spawn the panel children, which fits the
-    'spawn type 0x52 child' meaning.
+  detail: The only caller, sub_80E85A8, calls it three times to spawn the panel children, which fits the 'spawn
+    type 0x52 child' meaning.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnType52CopyParams_80E862E
-  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w5b_r9_yoyo 1 2
   predictions:
   - when: '1'
@@ -68,8 +67,7 @@ evidence:
     then: out(r4) == r4 and out(r6) == r6
     round: 1
 open_questions:
-- Which attack or effect uses this spawn, and why these four fields are passed along, is not visible from
-  the context.
+- Which attack or effect uses this spawn, and why these four fields are passed along, is not visible from the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -91,11 +89,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnType52CopyParams_80E862E. Spawns a type 0x52 battle
-    object at the given panel, copying the calling object''s element, Z position, params and damage disabler
-    into the spawn call, and preserves r4 and r6 across the call.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnType52CopyParams_80E862E. Spawns a type 0x52 battle object at the given
+    panel, copying the calling object''s element, Z position, params and damage disabler into the spawn call, and
+    preserves r4 and r6 across the call.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E862E

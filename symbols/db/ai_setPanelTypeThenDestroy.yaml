@@ -4,42 +4,41 @@ kind: function
 status: confirmed
 summary: Battle object phase handler that sets a panel's type, waits Param2 frames, then removes itself.
 interface: (r5 = battle object) -> void; sets object state to CUR_STATE_DESTROY when timer expires
-details: 'On first invocation (CurPhase == 0) it advances the object to phase 4, switches its sprite to
-  animation 0x13, and calls object_setPanelType with its own PanelX/PanelY and type 6, then loads oBattleObject_Param2
-  into the Timer. On every later call it decrements Timer; once it reaches 0 it calls object_clearCollisionRegion
-  to leave the collision grid and writes CUR_STATE_DESTROY into CurState, so the object engine despawns
-  it. Panel type 6 combined with a one-shot spawn-animate-wait-destroy pattern fits a terrain-modifying
-  effect object (e.g. grass/seed panel changer).
+details: 'On first invocation (CurPhase == 0) it advances the object to phase 4, switches its sprite to animation
+  0x13, and calls object_setPanelType with its own PanelX/PanelY and type 6, then loads oBattleObject_Param2 into
+  the Timer. On every later call it decrements Timer; once it reaches 0 it calls object_clearCollisionRegion to
+  leave the collision grid and writes CUR_STATE_DESTROY into CurState, so the object engine despawns it. Panel type
+  6 combined with a one-shot spawn-animate-wait-destroy pattern fits a terrain-modifying effect object (e.g. grass/seed
+  panel changer).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the panel under it; into a
-  new panel type (which type is set).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the panel under it; into a new panel
+  type (which type is set).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb/mov #4/strb to oBattleObject_CurPhase guards one-time init on entry; bl object_setPanelType
-    with r0/r1 = PanelX/PanelY and r2 = 6 sets the panel under the object; strh Param2 -> Timer then sub
-    #1/bgt implements a Param2-frame delay; bl object_clearCollisionRegion + CUR_STATE_DESTROY on timer
-    expiry despawns the object; callees object_setPanelType/object_clearCollisionRegion are the known
-    battle terrain/collision setters'
+  detail: 'ldrb/mov #4/strb to oBattleObject_CurPhase guards one-time init on entry; bl object_setPanelType with
+    r0/r1 = PanelX/PanelY and r2 = 6 sets the panel under the object; strh Param2 -> Timer then sub #1/bgt implements
+    a Param2-frame delay; bl object_clearCollisionRegion + CUR_STATE_DESTROY on timer expiry despawns the object;
+    callees object_setPanelType/object_clearCollisionRegion are the known battle terrain/collision setters'
   refs:
   - bn6f/asm/asm31.s:66890
   - 0x0801A074 object_clearCollisionRegion
   - 0x0800CC0A object_setPanelType
   reproduce: python3 tools/asmcat.py 0x080D7008
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_setPanelTypeThenDestroy
-  result: 5 predictions held on every call that met their condition (18 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (18 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2a 1 2 3 21 22 42; beastsp_r2b 1 2 3 17 18 34; beastsp_r6 1 2 3 13 14 26
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -52,8 +51,7 @@ evidence:
     then: after(BattleObject(r5).Timer) in [BattleObject(r5).Param2, BattleObject(r5).Param2 - 1]
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurState)
-      == BattleObject(r5).CurState
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).CurState) == BattleObject(r5).CurState
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurState) == 8 and calls(object_clearCollisionRegion) == 1
@@ -61,8 +59,7 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Which battle effect or enemy uses this (no callers known), and what panel type 6 is named in the project's
-  enum
+- Which battle effect or enemy uses this (no callers known), and what panel type 6 is named in the project's enum
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -75,10 +72,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle object phase handler that turns the panel under it into a new panel type, waits
-    Param2 frames, then removes itself.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle object phase handler that turns the panel under it into a new panel type, waits Param2 frames, then
+    removes itself.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D7008

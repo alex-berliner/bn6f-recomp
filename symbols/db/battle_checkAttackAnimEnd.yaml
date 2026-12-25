@@ -2,39 +2,36 @@ name: battle_checkAttackAnimEnd
 address: '0x0810A51E'
 kind: function
 status: confirmed
-summary: 'Per-frame check: when the current attack animation reaches its end-flagged frame, reset the
-  animation and leave the attack state.'
-interface: (r0 = battle object) -> r0 = destroyed; also requires r5 = same battle object; no meaningful
-  return
-details: Calls sprite_getFrameParameters on the object and tests bit 0x80 of the returned attribute byte,
-  the 'last frame / animation finished' flag. If set, it stores 0 into oBattleObject_CurAnim (restart/neutralize
-  the current animation) and calls object_exitAttackState to return the object to its normal state. It
-  is a small conditional hook, almost certainly invoked after an animation frame advances for objects
-  in an attack state. The value in r0 after the call is clobbered (sprite_getFrameParameters result or
-  0).
+summary: 'Per-frame check: when the current attack animation reaches its end-flagged frame, reset the animation
+  and leave the attack state.'
+interface: (r0 = battle object) -> r0 = destroyed; also requires r5 = same battle object; no meaningful return
+details: Calls sprite_getFrameParameters on the object and tests bit 0x80 of the returned attribute byte, the 'last
+  frame / animation finished' flag. If set, it stores 0 into oBattleObject_CurAnim (restart/neutralize the current
+  animation) and calls object_exitAttackState to return the object to its normal state. It is a small conditional
+  hook, almost certainly invoked after an animation frame advances for objects in an attack state. The value in
+  r0 after the call is clobbered (sprite_getFrameParameters result or 0).
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: bl sprite_getFrameParameters; tst r0,#0x80 tests the frame attribute's end flag; strb r0,[r5,#oBattleObject_CurAnim]
-    with r0=0 clears the current animation index; bl object_exitAttackState only runs when the end flag
-    is set; both callees are known sprite/battle-object helpers, matching an attack-animation terminator
+    with r0=0 clears the current animation index; bl object_exitAttackState only runs when the end flag is set;
+    both callees are known sprite/battle-object helpers, matching an attack-animation terminator
   refs:
   - bn6f/asm/asm31.s:174271
   - 0x08002DEA sprite_getFrameParameters
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x0810A51E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_checkAttackAnimEnd
-  result: 3 predictions held on every call that met their condition (11 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 15; beastsp_r2a 1 15; beastsp_r2b 1 29 30; beastsp_r6 1 15; scn_battles1_virus3
-    1 29
+  result: 3 predictions held on every call that met their condition (11 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 15; beastsp_r2a 1 15; beastsp_r2b 1 29 30; beastsp_r6 1 15; scn_battles1_virus3 1 29
   predictions:
   - when: calls(sprite_getFrameParameters) > 0
     then: calls(object_exitAttackState) == ((result(sprite_getFrameParameters, 0) & 0x80) != 0)
@@ -49,8 +46,7 @@ coverage:
 - battlesweep
 - beastsp
 open_questions:
-- exact meaning of attribute bit 0x80 (end vs. non-looping marker) could be confirmed from the sprite
-  data tables
+- exact meaning of attribute bit 0x80 (end vs. non-looping marker) could be confirmed from the sprite data tables
 - which caller(s) invoke it per-frame and whether r5 is guaranteed to equal r0
 sources:
 - wf investigate investigate-20261018-182231
@@ -67,5 +63,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_810A51E

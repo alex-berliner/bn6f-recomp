@@ -2,36 +2,34 @@ name: battle_clearTempAttackObject
 address: '0x080EE33A'
 kind: function
 status: confirmed
-summary: 'Tears down an AI attack: clears the battle object''s related object and the AI data''s temp
-  attack object pointer, then exits the attack state.'
-interface: (r5 = battle object) -> r0 = 0; r5->RelatedObject1Ptr = NULL, r5->AIData->TempAttackObjectPtr
-  = NULL; flags clobbered
+summary: 'Tears down an AI attack: clears the battle object''s related object and the AI data''s temp attack object
+  pointer, then exits the attack state.'
+interface: (r5 = battle object) -> r0 = 0; r5->RelatedObject1Ptr = NULL, r5->AIData->TempAttackObjectPtr = NULL;
+  flags clobbered
 details: Runs with the battle object in r5 (r4/r5-style object method). It zeroes oBattleObject_RelatedObject1Ptr
-  on the object and oAIData_TempAttackObjectPtr inside the object's AIData struct, unlinking the temporary
-  attack object from both sides, then tail-calls object_exitAttackState to leave the attacking state.
-  r0 is left 0; no return value is used. No callers are known, so the exact trigger (attack end vs. interrupt)
-  is unconfirmed.
+  on the object and oAIData_TempAttackObjectPtr inside the object's AIData struct, unlinking the temporary attack
+  object from both sides, then tail-calls object_exitAttackState to leave the attacking state. r0 is left 0; no
+  return value is used. No callers are known, so the exact trigger (attack end vs. interrupt) is unconfirmed.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: str r0,[r5,#oBattleObject_RelatedObject1Ptr] with r0=0 clears the object-side pointer; ldr r1,[r5,#oBattleObject_AIDataPtr];
-    str r0,[r1,#oAIData_TempAttackObjectPtr] clears the AI-side temp attack object; bl object_exitAttackState
-    ends the attack state after unlinking; r5-based access with no r0 setup matches an object-method calling
-    convention
+    str r0,[r1,#oAIData_TempAttackObjectPtr] clears the AI-side temp attack object; bl object_exitAttackState ends
+    the attack state after unlinking; r5-based access with no r0 setup matches an object-method calling convention
   refs:
   - bn6f/asm/asm31.s:118331
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080EE33A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-015108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-015108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_clearTempAttackObject
-  result: 4 predictions held on every call that met their condition (5 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bl_tom 1 2; scn_bo_r9_1 1; scn_c11_3 1; scn_w4b_r9_c113 1
   predictions:
   - when: '1'
@@ -47,10 +45,8 @@ evidence:
     then: out(r0) == 0
     round: 1
 open_questions:
-- 'No callers known: which AI attack routines invoke this and whether it is an end-of-attack or cancellation
-  path'
-- Exact meaning of oBattleObject_RelatedObject1Ptr vs TempAttackObjectPtr (same object referenced from
-  both sides?)
+- 'No callers known: which AI attack routines invoke this and whether it is an end-of-attack or cancellation path'
+- Exact meaning of oBattleObject_RelatedObject1Ptr vs TempAttackObjectPtr (same object referenced from both sides?)
 sources:
 - wf investigate investigate-20261019-015108
 changes:
@@ -66,5 +62,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EE33A

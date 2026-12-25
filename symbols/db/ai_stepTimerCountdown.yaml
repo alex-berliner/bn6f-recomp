@@ -2,16 +2,15 @@ name: ai_stepTimerCountdown
 address: '0x08110B38'
 kind: function
 status: confirmed
-summary: 'AI attack helper: counts down the step timer and, when it expires, switches the object to animation
-  6.'
-interface: (r5 = battle object, r7 = oAIAttackVars struct) -> r0 = 0 on expiry / last timer value otherwise;
-  flags from the bne test
-details: 'Loads the halfword at oAIAttackVars_StepTimer from the r7 struct, decrements it, and stores
-  it back; if the result is nonzero it returns immediately. When the timer reaches zero it sets the object''s
-  oBattleObject_CurAnim byte (r5) to 6, writes 0x1c into the oAIAttackVars_HitElement halfword, and clears
-  oAIAttackVars_AttackElement to 0. This looks like the tail of a multi-phase AI attack state machine:
-  a fixed wait in one animation whose expiry arms the next phase (anim 6 plus the 0x1c/element reset).
-  The values 6 and 0x1c are hard-coded, so the meaning depends on the anim table and HitElement semantics.
+summary: 'AI attack helper: counts down the step timer and, when it expires, switches the object to animation 6.'
+interface: (r5 = battle object, r7 = oAIAttackVars struct) -> r0 = 0 on expiry / last timer value otherwise; flags
+  from the bne test
+details: 'Loads the halfword at oAIAttackVars_StepTimer from the r7 struct, decrements it, and stores it back; if
+  the result is nonzero it returns immediately. When the timer reaches zero it sets the object''s oBattleObject_CurAnim
+  byte (r5) to 6, writes 0x1c into the oAIAttackVars_HitElement halfword, and clears oAIAttackVars_AttackElement
+  to 0. This looks like the tail of a multi-phase AI attack state machine: a fixed wait in one animation whose expiry
+  arms the next phase (anim 6 plus the 0x1c/element reset). The values 6 and 0x1c are hard-coded, so the meaning
+  depends on the anim table and HitElement semantics.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: resets attack state fields.
@@ -20,24 +19,23 @@ details: 'Loads the halfword at oAIAttackVars_StepTimer from the r7 struct, decr
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrh/sub/strh on [r7,#oAIAttackVars_StepTimer] with bne locret: per-frame countdown, early
-    return while nonzero; strb #6,[r5,#oBattleObject_CurAnim] fires only when the timer hits zero; strh
-    #0x1c,[r7,#oAIAttackVars_HitElement] and strb #0,[r7,#oAIAttackVars_AttackElement] reset attack state
-    on the same tick; oAIAttackVars struct prefix plus r5 battle object indicates an AI attack handler
-    context'
+  detail: 'ldrh/sub/strh on [r7,#oAIAttackVars_StepTimer] with bne locret: per-frame countdown, early return while
+    nonzero; strb #6,[r5,#oBattleObject_CurAnim] fires only when the timer hits zero; strh #0x1c,[r7,#oAIAttackVars_HitElement]
+    and strb #0,[r7,#oAIAttackVars_AttackElement] reset attack state on the same tick; oAIAttackVars struct prefix
+    plus r5 battle object indicates an AI attack handler context'
   refs:
   - bn6f/asm/asm32.s:5942
   reproduce: python3 tools/asmcat.py 0x08110B38
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_stepTimerCountdown
-  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2b 1 2 24; beastsp_r6 1 2 27
   predictions:
   - when: AIAttackVars(r7).StepTimer > 1
@@ -72,10 +70,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack helper: counts down the step timer and, when it expires, switches the object
-    to animation 6 and resets attack state fields.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack helper: counts down the step timer and, when it expires, switches the object to animation 6 and
+    resets attack state fields.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8110B38

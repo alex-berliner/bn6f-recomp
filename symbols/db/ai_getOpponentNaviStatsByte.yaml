@@ -2,29 +2,27 @@ name: ai_getOpponentNaviStatsByte
 address: '0x08102280'
 kind: function
 status: confirmed
-summary: Reads the byte at offset 0x20 of the opposing side's NaviStats record and returns it, changing
-  nothing.
-interface: (r5 = battle object, only Alliance field read; r0/r1 clobbered) -> r0 = byte at NaviStats offset
-  0x20 of the side opposite battleObject->Alliance
-details: 'Loads the battle object''s Alliance byte, XORs it with 1 to select the opposing side, then calls
-  GetBattleNaviStatsByte with r1=0x20 to fetch offset 0x20 of that side''s NaviStats record. It is essentially
-  a one-value wrapper: ''give me the foe''s NaviStats byte 0x20''. All six call sites are in ai_chooseActionScript,
-  so the value feeds the AI''s movement/action-script selection. The meaning of NaviStats offset 0x20
-  is not shown here; only the side-swap logic is certain. Note the input r0 is discarded (overwritten
-  by the ldrb), so the function takes no meaningful register arguments despite the bl''s calling convention.
+summary: Reads the byte at offset 0x20 of the opposing side's NaviStats record and returns it, changing nothing.
+interface: (r5 = battle object, only Alliance field read; r0/r1 clobbered) -> r0 = byte at NaviStats offset 0x20
+  of the side opposite battleObject->Alliance
+details: 'Loads the battle object''s Alliance byte, XORs it with 1 to select the opposing side, then calls GetBattleNaviStatsByte
+  with r1=0x20 to fetch offset 0x20 of that side''s NaviStats record. It is essentially a one-value wrapper: ''give
+  me the foe''s NaviStats byte 0x20''. All six call sites are in ai_chooseActionScript, so the value feeds the AI''s
+  movement/action-script selection. The meaning of NaviStats offset 0x20 is not shown here; only the side-swap logic
+  is certain. Note the input r0 is discarded (overwritten by the ldrb), so the function takes no meaningful register
+  arguments despite the bl''s calling convention.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: used as an input by the enemy
-  battle AI action-script chooser.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: used as an input by the enemy battle
+  AI action-script chooser.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r5,#oBattleObject_Alliance]; eor r0,#1 — flips to the opposite alliance before the
-    stats read; mov r1,#0x20; bl GetBattleNaviStatsByte — requests byte 0x20 from that side's NaviStats;
-    all six callers are inside ai_chooseActionScript (0x08101CC0..0x08101D86), an AI script-selection
-    routine
+  detail: ldrb r0,[r5,#oBattleObject_Alliance]; eor r0,#1 — flips to the opposite alliance before the stats read;
+    mov r1,#0x20; bl GetBattleNaviStatsByte — requests byte 0x20 from that side's NaviStats; all six callers are
+    inside ai_chooseActionScript (0x08101CC0..0x08101D86), an AI script-selection routine
   refs:
   - bn6f/asm/asm31.s:159562
   - 0x08101CC0 ai_chooseActionScript
@@ -32,16 +30,16 @@ evidence:
   - 0x08101D6C ai_chooseActionScript
   - 0x080136CC GetBattleNaviStatsByte
   reproduce: python3 tools/asmcat.py 0x08102280
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-010606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-010606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_getOpponentNaviStatsByte
-  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_hp_r11_bass 1 2
   predictions:
   - when: '1'
@@ -65,10 +63,14 @@ changes:
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Reads a fixed byte (offset 0x20) from the opposing side''s NaviStats record, used as
-    an input by the enemy battle AI action-script chooser.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Reads a fixed byte (offset 0x20) from the opposing side''s NaviStats record, used as an input by the enemy
+    battle AI action-script chooser.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8102280

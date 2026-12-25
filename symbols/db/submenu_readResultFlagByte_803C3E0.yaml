@@ -2,15 +2,13 @@ name: submenu_readResultFlagByte_803C3E0
 address: '0x0803C3E0'
 kind: function
 status: confirmed
-summary: 'Proposed name: submenu_readResultFlagByte_803C3E0. Reads the byte at 0x2006772 (word 0x2006770
-  plus 2), returns it in r0, and sets N and Z from its value.'
-interface: 'bool testByte_2006772(void) // in: lr only; out: r0 = byte value, Z set if zero, N set if
-  bit7 set'
-details: Loads the pointer word_2006770 (IWRAM at 0x2006770), reads the byte at offset 2 (absolute 0x2006772),
-  and returns it, setting NZ flags from the value via tst. This is a plain global-flag/state test with
-  no side effects and no register clobbers beyond r0. The purpose of the 0x2006770 work area is unknown
-  from this snippet, so the byte's game meaning cannot be determined here; callers presumably branch on
-  the returned flags or use the value.
+summary: 'Proposed name: submenu_readResultFlagByte_803C3E0. Reads the byte at 0x2006772 (word 0x2006770 plus 2),
+  returns it in r0, and sets N and Z from its value.'
+interface: 'bool testByte_2006772(void) // in: lr only; out: r0 = byte value, Z set if zero, N set if bit7 set'
+details: Loads the pointer word_2006770 (IWRAM at 0x2006770), reads the byte at offset 2 (absolute 0x2006772), and
+  returns it, setting NZ flags from the value via tst. This is a plain global-flag/state test with no side effects
+  and no register clobbers beyond r0. The purpose of the 0x2006770 work area is unknown from this snippet, so the
+  byte's game meaning cannot be determined here; callers presumably branch on the returned flags or use the value.
 evidence:
 - method: readable-c
   date: '2026-10-08'
@@ -18,16 +16,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c
-    sub_803C3E0
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 3' --file leaves_farm_3.c sub_803C3E0
 - method: difftest
   date: '2026-10-08'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_803C3E0
 
     ./wf verify --function sub_803C3E0 --snapshots build-snapshots'
-  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    0 out of domain (verify run convert-20261008-230952-verify-9)'
+  result: 'captured calls: 2 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 0 out of
+    domain (verify run convert-20261008-230952-verify-9)'
 - method: cpu-oracle
   date: '2026-10-08'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -48,43 +45,43 @@ evidence:
   reproduce: grep -l '^0803c3e0 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function loads the pointer at 0x2006770, reads the byte at offset 2, and sets flags from
-    it with tst. It has no side effects beyond r0.
+  detail: The function loads the pointer at 0x2006770, reads the byte at offset 2, and sets flags from it with tst.
+    It has no side effects beyond r0.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: submenu_showNetworkResultText and submenu_showScriptAndSetPhase2C test this byte to choose between
-    two text scripts (0x1A/0x18 and 0x1B/0x19). init_textScene and scenario_prepareEnterMap_8004D48 also
-    touch this state, which suggests a shared menu or scene flag.
+  detail: submenu_showNetworkResultText and submenu_showScriptAndSetPhase2C test this byte to choose between two
+    text scripts (0x1A/0x18 and 0x1B/0x19). init_textScene and scenario_prepareEnterMap_8004D48 also touch this
+    state, which suggests a shared menu or scene flag.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3E0|submenu_readResultFlagByte_803C3E0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3E0|submenu_readResultFlagByte_803C3E0' bn6f
+    | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads the pointer word_2006770, reads the byte at offset 2 with ldrb, sets flags
-    with tst, and returns. The C returns that byte and sets NZ from it, which matches the stated meaning.
+  detail: The assembly loads the pointer word_2006770, reads the byte at offset 2 with ldrb, sets flags with tst,
+    and returns. The C returns that byte and sets NZ from it, which matches the stated meaning.
   refs:
   - cport/src/game/asm03_1_1.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803C3E0' bn6f | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_1_1.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: submenu_showNetworkResultText and submenu_showScriptAndSetPhase2C both test byte_2006772 to
-    choose between two text scripts (0x1A or 0x18, and 0x1B or 0x19). That supports the byte being a result
-    flag, though this is inferred from the callers.
+  detail: submenu_showNetworkResultText and submenu_showScriptAndSetPhase2C both test byte_2006772 to choose between
+    two text scripts (0x1A or 0x18, and 0x1B or 0x19). That supports the byte being a result flag, though this is
+    inferred from the callers.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check submenu_readResultFlagByte_803C3E0
-  result: 4 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 4 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: beastsp_r8 1; title_mash_a 1
   predictions:
   - when: '1'
@@ -109,8 +106,8 @@ changes:
   where: bn6f 3d824122
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the
-    regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_3.c to cport/src/game/asm03_1_1.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-12-09'
@@ -133,6 +130,10 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - battle
@@ -162,8 +163,8 @@ signature:
   - 'contract (lifter, refined): may read nothing; result r0'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads nothing'
   - 'result: captures at exit: r0 int 0x0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:7a37240229c0f3ac

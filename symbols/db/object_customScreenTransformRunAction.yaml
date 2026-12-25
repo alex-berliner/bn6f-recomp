@@ -2,21 +2,19 @@ name: object_customScreenTransformRunAction
 address: '0x080E9590'
 kind: function
 status: confirmed
-summary: 'Per-frame update for the custom-screen battle object: dispatches on its current action to dim
-  the screen (0), draw the chip name (4), run the beast-out transformation (8), or undim the screen (12).'
+summary: 'Per-frame update for the custom-screen battle object: dispatches on its current action to dim the screen
+  (0), draw the chip name (4), run the beast-out transformation (8), or undim the screen (12).'
 interface: (r5 = battle object pointer; no args in r0-r3) -> r0 = value returned by the selected handler
-details: 'Loads the object''s oBattleObject_CurAction byte from the object at r5, indexes off_80E95A4
-  (4 entries) with it, and tail-calls the selected Thumb handler with lr set for a return-through-pop
-  {pc}. The table''s handlers are object_dimScreen, object_drawChipName, sub_80E95B4, and object_undimScreen,
-  so the object walks states: dim screen, draw chip names, an unknown intermediate state, then undim.
-  This matches the battle Custom Screen sequence (dim battle, list chip names, restore) being driven as
-  a battle object. The dispatch passes no arguments in r0-r3, so the handlers presumably also read the
-  object from r5.
+details: 'Loads the object''s oBattleObject_CurAction byte from the object at r5, indexes off_80E95A4 (4 entries)
+  with it, and tail-calls the selected Thumb handler with lr set for a return-through-pop {pc}. The table''s handlers
+  are object_dimScreen, object_drawChipName, sub_80E95B4, and object_undimScreen, so the object walks states: dim
+  screen, draw chip names, an unknown intermediate state, then undim. This matches the battle Custom Screen sequence
+  (dim battle, list chip names, restore) being driven as a battle object. The dispatch passes no arguments in r0-r3,
+  so the handlers presumably also read the object from r5.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for the custom-screen
-  battle object: dispatches to dim, chip-name draw, or undim handlers based on the object''s current action
-  state.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for the custom-screen battle object:
+  dispatches to dim, chip-name draw, or undim handlers based on the object''s current action state.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: returns the handler''s value.
@@ -25,29 +23,27 @@ details: 'Loads the object''s oBattleObject_CurAction byte from the object at r5
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0, [r5,#oBattleObject_CurAction] then ldr r1,[r1,r0]; bx r1 — state-indexed dispatch over
-    a per-object action field; jump table entries are object_dimScreen+1 and object_undimScreen+1 — the
-    dim/undim pair of the custom-screen open/close; object_drawChipName+1 in the table — chip name listing
-    step of the custom screen; mov lr, pc; bx r1; pop {pc} — plain Thumb dispatch to state handler, no
-    per-state arguments
+  detail: ldrb r0, [r5,#oBattleObject_CurAction] then ldr r1,[r1,r0]; bx r1 — state-indexed dispatch over a per-object
+    action field; jump table entries are object_dimScreen+1 and object_undimScreen+1 — the dim/undim pair of the
+    custom-screen open/close; object_drawChipName+1 in the table — chip name listing step of the custom screen;
+    mov lr, pc; bx r1; pop {pc} — plain Thumb dispatch to state handler, no per-state arguments
   refs:
   - bn6f/asm/asm31.s:109371
   reproduce: python3 tools/asmcat.py 0x080E9590
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111; the run''s proposed name object_customScreenUpdate
-    was contested; tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed,
-    minimax/MiniMax-M3 agreed)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111; the run''s proposed name object_customScreenUpdate was contested; tools/investigate_land.py
+    dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3 agreed)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_customScreenTransformRunAction
-  result: 5 predictions held on every call that met their condition (15 different calls from 6 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: scn_c11_4 1 18 78; scn_c11_7 18 78; scn_w4p_cs2 18 78; scn_w4p_cs4 18 78; scn_w4p_cs5 18 78 139;
-    scn_w4p_cs6 1 18 78
+  result: 5 predictions held on every call that met their condition (15 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: scn_c11_4 1 18 78; scn_c11_7 18 78; scn_w4p_cs2 18 78; scn_w4p_cs4 18 78; scn_w4p_cs5 18 78 139; scn_w4p_cs6
+    1 18 78
   predictions:
   - when: BattleObject(r5).CurAction == 0
     then: calls(object_dimScreen) == 1
@@ -79,10 +75,14 @@ changes:
   where: bn6f 9b02e011
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for the custom-screen battle object: dispatches to dim, chip-name draw,
-    or undim handlers based on the object''s current action state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for the custom-screen battle object: dispatches to dim, chip-name draw, or undim handlers
+    based on the object''s current action state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E9590

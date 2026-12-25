@@ -2,8 +2,8 @@ name: navicust_NCP_BodyPack
 address: '0x0813CA4C'
 kind: function
 status: confirmed
-summary: 'A grouping handler that runs four body and shoe NaviCust program effects in turn: SuperArmor,
-  FlotShoe, AirShoes and UnderSht.'
+summary: 'A grouping handler that runs four body and shoe NaviCust program effects in turn: SuperArmor, FlotShoe,
+  AirShoes and UnderSht.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
@@ -11,18 +11,18 @@ evidence:
     and navicust_NCP_UnderSht, with no other logic. It is a fan-out of four sub-handlers.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 dispatches it through navicust_jt_NCPs like any other program
-    handler. Its callee names all match the body and shoe part family, so the name BodyPack fits.
+  detail: applyNavicustPrograms_813C684 dispatches it through navicust_jt_NCPs like any other program handler. Its
+    callee names all match the body and shoe part family, so the name BodyPack fits.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_BodyPack' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_NCP_BodyPack
-  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_nc_3 1 2
   predictions:
   - when: GameState.CurPETNavi == 0
@@ -38,9 +38,9 @@ evidence:
     then: after(NaviStats(Toolkit.NaviStatsPtr).UnderShirt) == 1
     round: 1
 open_questions:
-- The callees' own effects are only partly known. navicust_NCP_UnderSht is a thin adapter that only returns
-  to its caller, so this grouping may do nothing for that part. The exact effects of SuperArmor, FlotShoe
-  and AirShoes are not in the context.
+- The callees' own effects are only partly known. navicust_NCP_UnderSht is a thin adapter that only returns to its
+  caller, so this grouping may do nothing for that part. The exact effects of SuperArmor, FlotShoe and AirShoes
+  are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -52,3 +52,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

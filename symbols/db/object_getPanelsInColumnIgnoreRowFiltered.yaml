@@ -2,41 +2,41 @@ name: object_getPanelsInColumnIgnoreRowFiltered
 address: '0x0800CF14'
 kind: function
 status: confirmed
-summary: For one panel column, runs the panel check on the rows other than one ignored row and writes
-  output for rows that pass.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: stores each passing
-  row as a packed byte (the stored value and its format).
+summary: For one panel column, runs the panel check on the rows other than one ignored row and writes output for
+  rows that pass.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: stores each passing row as a
+  packed byte (the stored value and its format).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop runs rows 1 to 3 and skips the row equal to r4, which holds the ignored row. For each
-    other row it calls object_checkPanelParameters with the column in r0 and the row in r1, then stores
-    (row << 4) | column at r7 plus the count. It returns the count in r0 and leaves r1 at 4.
+  detail: The loop runs rows 1 to 3 and skips the row equal to r4, which holds the ignored row. For each other row
+    it calls object_checkPanelParameters with the column in r0 and the row in r1, then stores (row << 4) | column
+    at r7 plus the count. It returns the count in r0 and leaves r1 at 4.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ai_pickRandomFilteredPanelInFront gathers filtered panels from the columns between the object
-    and the target, and object_getPanelRowInColumn uses this scan to find a matching row. Several enemy
-    pickers (TenguMan, CircusMan, JudgeMan, ElementMan) choose a random entry from the list this function
-    builds, which fits a candidate-gathering role.
+  detail: ai_pickRandomFilteredPanelInFront gathers filtered panels from the columns between the object and the
+    target, and object_getPanelRowInColumn uses this scan to find a matching row. Several enemy pickers (TenguMan,
+    CircusMan, JudgeMan, ElementMan) choose a random entry from the list this function builds, which fits a candidate-gathering
+    role.
   refs:
   - cport/src/game/object.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getPanelsInColumnIgnoreRowFiltered'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getPanelsInColumnIgnoreRowFiltered' bn6f | grep
+    -v '// symdb:'
   result: '18 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_getPanelsInColumnIgnoreRowFiltered
-  result: 6 predictions held on every call that met their condition (9 different calls from 7 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 6; beastsp_r3 2; beastsp_r6 1 4; scn_c11_1 1; scn_r3_boss1 2; scn_w4b_r11_erase
-    4; scn_w4p_cs5 1
+  result: 6 predictions held on every call that met their condition (9 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 6; beastsp_r3 2; beastsp_r6 1 4; scn_c11_1 1; scn_r3_boss1 2; scn_w4b_r11_erase 4; scn_w4p_cs5
+    1
   predictions:
   - when: '1'
     then: calls(object_checkPanelParameters) >= 2 and calls(object_checkPanelParameters) <= 3
@@ -58,8 +58,8 @@ evidence:
     round: 1
 readable_c: cport/src/game/object.c
 open_questions:
-- The first argument is named bits in the C stub, but the assembly treats it as the column number in the
-  low nibble. The exact filter applied by object_checkPanelParameters is not shown here.
+- The first argument is named bits in the C stub, but the assembly treats it as the column number in the low nibble.
+  The exact filter applied by object_checkPanelParameters is not shown here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -68,8 +68,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: For one panel column, checks the three rows except one ignored row and stores each row
-    that passes the panel check as a packed byte.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: For one panel column, checks the three rows except one ignored row and stores each row that passes the
+    panel check as a packed byte.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

@@ -2,48 +2,46 @@ name: battle_countdownNotifySourceThenDestroy
 address: '0x080C10AC'
 kind: function
 status: confirmed
-summary: Advances the linked sprite and counts a lifetime timer down; on expiry it signals the object
-  that spawned it and destroys itself. r0 returns the remaining timer value while counting, or 8 (the
-  destroy state) on expiry.
-interface: (no args; r5 = battle object) -> r0 = result of battle_updateRelatedObjectSprite; destroys
-  object by writing CUR_STATE_DESTROY when timer reaches 0
-details: 'The routine first calls battle_updateRelatedObjectSprite for the object in r5, then decrements
-  oBattleObject_Timer and stores it back. When the timer hits zero, it loads oAIData_SpawnedSourceObjectPtr
-  from the object''s AIData pointer and calls sub_80E1A86, which writes 8 into that object''s field at
-  offset 8 (non-NULL only), presumably a request/state code telling the spawner something happened. It
-  then writes CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized, ending the
-  object. This pattern fits short-lived spawned objects (e.g. AI-summoned entities) that notify their
+summary: Advances the linked sprite and counts a lifetime timer down; on expiry it signals the object that spawned
+  it and destroys itself. r0 returns the remaining timer value while counting, or 8 (the destroy state) on expiry.
+interface: (no args; r5 = battle object) -> r0 = result of battle_updateRelatedObjectSprite; destroys object by
+  writing CUR_STATE_DESTROY when timer reaches 0
+details: 'The routine first calls battle_updateRelatedObjectSprite for the object in r5, then decrements oBattleObject_Timer
+  and stores it back. When the timer hits zero, it loads oAIData_SpawnedSourceObjectPtr from the object''s AIData
+  pointer and calls sub_80E1A86, which writes 8 into that object''s field at offset 8 (non-NULL only), presumably
+  a request/state code telling the spawner something happened. It then writes CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized,
+  ending the object. This pattern fits short-lived spawned objects (e.g. AI-summoned entities) that notify their
   origin before vanishing.
 
 
-  The summary before the check on recorded calls (2026-12-25): Advances the linked sprite, counts a lifetime
-  timer down, and on expiry signals the object that spawned it and destroys itself.
+  The summary before the check on recorded calls (2026-12-25): Advances the linked sprite, counts a lifetime timer
+  down, and on expiry signals the object that spawned it and destroys itself.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: bl battle_updateRelatedObjectSprite at start runs the linked object's sprite update; ldrh/sub/strh
-    on oBattleObject_Timer implements a one-shot countdown; bne skips the expiry block, so the notification+destroy
-    happens exactly at timer 0; sub_80E1A86 sets spawned-source object's +8 field to 8 if non-NULL, a
-    notification to the spawner; mov r0,#CUR_STATE_DESTROY / str to oBattleObject_CurStateActionPhaseAndPhaseInitialized
-    destroys the object
+  detail: bl battle_updateRelatedObjectSprite at start runs the linked object's sprite update; ldrh/sub/strh on
+    oBattleObject_Timer implements a one-shot countdown; bne skips the expiry block, so the notification+destroy
+    happens exactly at timer 0; sub_80E1A86 sets spawned-source object's +8 field to 8 if non-NULL, a notification
+    to the spawner; mov r0,#CUR_STATE_DESTROY / str to oBattleObject_CurStateActionPhaseAndPhaseInitialized destroys
+    the object
   refs:
   - bn6f/asm/asm31.s:19870
   - 0x080C114E battle_updateRelatedObjectSprite
   - 0x080E1A86 sub_80E1A86
   reproduce: python3 tools/asmcat.py 0x080C10AC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_countdownNotifySourceThenDestroy
-  result: 7 predictions held on every call that met their condition (11 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (11 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 32 64; beastsp_r4 1 62; beastsp_r6 1 2 64; scn_st2_r11_ed 1 32
   predictions:
   - when: '1'
@@ -82,10 +80,14 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Advances the linked sprite, counts a lifetime timer down, and on expiry signals the object
-    that spawned it and destroys itself.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Advances the linked sprite, counts a lifetime timer down, and on expiry signals the object that spawned
+    it and destroys itself.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C10AC

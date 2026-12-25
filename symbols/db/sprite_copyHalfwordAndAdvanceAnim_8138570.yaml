@@ -2,9 +2,9 @@ name: sprite_copyHalfwordAndAdvanceAnim_8138570
 address: '0x08138570'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_copyHalfwordAndAdvanceAnim_8138570. Copies the halfword at object +0x12
-  into word +8 of the toolkit''s Unk200a220 block, then calls sprite_advanceAnimFrame to advance the object''s
-  sprite animation by one frame.'
+summary: 'Proposed name: sprite_copyHalfwordAndAdvanceAnim_8138570. Copies the halfword at object +0x12 into word
+  +8 of the toolkit''s Unk200a220 block, then calls sprite_advanceAnimFrame to advance the object''s sprite animation
+  by one frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
@@ -12,33 +12,33 @@ evidence:
     matching the other two wrappers exactly.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called by sub_813842C alongside sub_8138550 and sub_8138560, which suggests a sequence of field
-    loads feeding the same animation step.
+  detail: Called by sub_813842C alongside sub_8138550 and sub_8138560, which suggests a sequence of field loads
+    feeding the same animation step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138570|sprite_copyHalfwordAndAdvanceAnim_8138570'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly is identical to sub_8138560 except that the halfword is read from [r5,#0x12] instead
-    of [r5,#0x10]. The C matches this offset.
+  detail: The assembly is identical to sub_8138560 except that the halfword is read from [r5,#0x12] instead of [r5,#0x10].
+    The C matches this offset.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138570' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C passes the copied value and the unk_block pointer to the callee, and the callee is the
-    same sprite_advanceAnimFrame used by sub_8138560.
+  detail: The C passes the copied value and the unk_block pointer to the callee, and the callee is the same sprite_advanceAnimFrame
+    used by sub_8138560.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_copyHalfwordAndAdvanceAnim_8138570
-  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1; beastsp_r2b 1
   predictions:
   - when: '1'
@@ -73,5 +73,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8138570

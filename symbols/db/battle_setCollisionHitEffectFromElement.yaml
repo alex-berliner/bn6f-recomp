@@ -2,15 +2,13 @@ name: battle_setCollisionHitEffectFromElement
 address: '0x0801A146'
 kind: function
 status: confirmed
-summary: Copies the low nibble of a battle object's element field into its collision data's hit-effect
-  byte.
+summary: Copies the low nibble of a battle object's element field into its collision data's hit-effect byte.
 interface: (r5 = battle object) -> r0 = element&0xF stored to collisionData.hitEffect; flags clobbered
-details: Reads oBattleObject_Element from the object at r5, masks it with 0xF, and writes that nibble
-  to oCollisionData_HitEffect in the struct pointed to by oBattleObject_CollisionDataPtr. In MMBN terms
-  this makes the object's attack/panel interaction carry its element (e.g. elec/aqua hits) as the hit
-  type used when its collision fires. r0 is reused as scratch, so the object pointer must live in r5,
-  meaning this is a leaf helper called from code that already holds the object in r5 (as battle_initVariantObject's
-  object init path does). No return value.
+details: Reads oBattleObject_Element from the object at r5, masks it with 0xF, and writes that nibble to oCollisionData_HitEffect
+  in the struct pointed to by oBattleObject_CollisionDataPtr. In MMBN terms this makes the object's attack/panel
+  interaction carry its element (e.g. elec/aqua hits) as the hit type used when its collision fires. r0 is reused
+  as scratch, so the object pointer must live in r5, meaning this is a leaf helper called from code that already
+  holds the object in r5 (as battle_initVariantObject's object init path does). No return value.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
@@ -23,21 +21,20 @@ evidence:
   - 0x080C51CC sub_80C51CC
   - 0x080C5F84 sub_80C5F84
   reproduce: python3 tools/asmcat.py 0x0801A146
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_setCollisionHitEffectFromElement
-  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_r9_c111 1
   predictions:
   - when: '1'
-    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).HitEffect) == (BattleObject(r5).Element
-      & 0xF)
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).HitEffect) == (BattleObject(r5).Element & 0xF)
     round: 1
   - when: '1'
     then: only(CollisionData(BattleObject(r5).CollisionDataPtr), HitEffect)
@@ -49,8 +46,8 @@ coverage:
 - battlesweep
 - chips
 open_questions:
-- exact semantics of oCollisionData_HitEffect (whether it is element used for damage interaction or a
-  separate effect id) would be confirmed by collision-processing code
+- exact semantics of oCollisionData_HitEffect (whether it is element used for damage interaction or a separate effect
+  id) would be confirmed by collision-processing code
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -66,5 +63,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_801A146

@@ -2,34 +2,33 @@ name: t1_0x8_80B92B8
 address: '0x080B92B8'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for a battle object: runs the handler chosen by its current state
-  (sprite reload, a second handler, or free the object), then advances its sprite animation.'
+summary: 'Per-frame state dispatcher for a battle object: runs the handler chosen by its current state (sprite reload,
+  a second handler, or free the object), then advances its sprite animation.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads a three-entry handler table, indexes it with the object's CurState byte, calls the selected
-    handler, then always calls object_updateSpriteTimestop. The third entry is object_freeMemory, which
-    suggests a cleanup or release state.
+  detail: Loads a three-entry handler table, indexes it with the object's CurState byte, calls the selected handler,
+    then always calls object_updateSpriteTimestop. The third entry is object_freeMemory, which suggests a cleanup
+    or release state.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_8003C7A refers to this function, which suggests it is called from a per-object update loop.
-    That caller's code is not in the context, so the loop itself is not confirmed.
+  detail: sub_8003C7A refers to this function, which suggests it is called from a per-object update loop. That caller's
+    code is not in the context, so the loop itself is not confirmed.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't1_0x8_80B92B8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t1_0x8_80B92B8
-  result: 5 predictions held on every call that met their condition (7 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (7 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 3 354; scn_dc_5 2 177 178; scn_x_r11_2 178
   predictions:
   - when: BattleObject(r5).CurState == 4
-    then: calls(battleObject_runCurrentActionHandler_80B931A) == 1 and calls(battle_reloadObjectSprite)
-      == 0
+    then: calls(battleObject_runCurrentActionHandler_80B931A) == 1 and calls(battle_reloadObjectSprite) == 0
     round: 2
   - when: BattleObject(r5).CurState == 0
     then: calls(battle_reloadObjectSprite) == 1 and calls(sprite_load) >= 1
@@ -44,9 +43,8 @@ evidence:
     then: calls(object_updateSpriteTimestop) == 1
     round: 2
 open_questions:
-- What the states 0 and 1 mean in game terms, and what sub_80B931A does. The table index is a raw byte
-  offset with no shift, so the real CurState values are probably multiples of 4 or the lifted code is
-  off.
+- What the states 0 and 1 mean in game terms, and what sub_80B931A does. The table index is a raw byte offset with
+  no shift, so the real CurState values are probably multiples of 4 or the lifted code is off.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -58,3 +56,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

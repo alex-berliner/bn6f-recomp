@@ -2,29 +2,26 @@ name: getBattleSettingsFromList1
 address: '0x0800A728'
 kind: function
 status: confirmed
-summary: Returns the address of one battle settings record from BattleSettingsList1, using the index times
-  16 bytes.
+summary: Returns the address of one battle settings record from BattleSettingsList1, using the index times 16 bytes.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It multiplies the index in r0 by 16, adds the result to the address of BattleSettingsList1,
-    and returns that pointer. It is a plain table lookup with no other work.
+  detail: It multiplies the index in r0 by 16, adds the result to the address of BattleSettingsList1, and returns
+    that pointer. It is a plain table lookup with no other work.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_startBattle calls it to load battle settings, then applies a stage flag mask and background,
-    and starts the fade. battleSettings_802D2B2 also calls it, so the callers use it to fetch a battle's
-    settings record.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'getBattleSettingsFromList1' bn6f | grep -v
-    '// symdb:'
+  detail: battle_startBattle calls it to load battle settings, then applies a stage flag mask and background, and
+    starts the fade. battleSettings_802D2B2 also calls it, so the callers use it to fetch a battle's settings record.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'getBattleSettingsFromList1' bn6f | grep -v '// symdb:'
   result: '5 lines in 3 files: bn6f/asm/asm00_1.s, bn6f/asm/asm03_0.s, bn6f/asm/asm33.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check getBattleSettingsFromList1
-  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_battle.a 0 1
   predictions:
   - when: '1'
@@ -34,8 +31,8 @@ evidence:
     then: stores() == 0
     round: 1
 open_questions:
-- The fields inside each 16-byte record and what list 1 holds (for example, whether it is a list of battles
-  or of stages) are not shown in the context.
+- The fields inside each 16-byte record and what list 1 holds (for example, whether it is a list of battles or of
+  stages) are not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -47,3 +44,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

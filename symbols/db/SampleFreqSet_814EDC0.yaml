@@ -2,8 +2,8 @@ name: SampleFreqSet_814EDC0
 address: '0x0814EDC0'
 kind: function
 status: confirmed
-summary: 'm4a''s SampleFreqSet: turns a sound id''s rate group into pcmDmaPeriod, pcmFreq and divFreq
-  and restarts the PCM DMA.'
+summary: 'm4a''s SampleFreqSet: turns a sound id''s rate group into pcmDmaPeriod, pcmFreq and divFreq and restarts
+  the PCM DMA.'
 interface: 'static VsyncOnRegisters sample_freq_set(u32 sound_id) (runs sound_vsync_off
 
   inside and returns what sound_vsync_on leaves)
@@ -33,16 +33,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/libs.c
-  reproduce: ./wf convert --subsystem 'sound library setup (the sound info pointer at 0x3007FF0)' --file
-    sound_lib_setup.c divsi3_814DA9C SampleFreqSet_814EDC0 m4aSoundVSyncOff_814EF14 m4aSoundVSyncOn_814EF94
+  reproduce: ./wf convert --subsystem 'sound library setup (the sound info pointer at 0x3007FF0)' --file sound_lib_setup.c
+    divsi3_814DA9C SampleFreqSet_814EDC0 m4aSoundVSyncOff_814EF14 m4aSoundVSyncOn_814EF94
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function SampleFreqSet_814EDC0
 
     ./wf verify --function SampleFreqSet_814EDC0 --snapshots build-snapshots'
-  result: 'captured calls: 3 runs, 0 failures, 3 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261009-114939-verify-4)'
+  result: 'captured calls: 3 runs, 0 failures, 3 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261009-114939-verify-4)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -63,25 +63,23 @@ evidence:
   reproduce: grep -l '^0814edc0 ' tools/traces/coverage/*.prof
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the expression, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the expression, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check SampleFreqSet_814EDC0
-  result: 8 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; title_mash_a 1
   predictions:
   - when: '1'
-    then: after(u32(u32(0x3007FF0) + 0x18)) == (16777216 // after(u32(u32(0x3007FF0) + 0x14)) + 1) >>
-      1
+    then: after(u32(u32(0x3007FF0) + 0x18)) == (16777216 // after(u32(u32(0x3007FF0) + 0x14)) + 1) >> 1
     round: 2
   - when: '1'
     then: after(u8(u32(0x3007FF0) + 0xB)) == 1584 // after(u32(u32(0x3007FF0) + 0x10))
     round: 2
   - when: '1'
-    then: after(u32(u32(0x3007FF0) + 0x14)) == (597275 * after(u32(u32(0x3007FF0) + 0x10)) + 5000) //
-      10000
+    then: after(u32(u32(0x3007FF0) + 0x14)) == (597275 * after(u32(u32(0x3007FF0) + 0x10)) + 5000) // 10000
     round: 2
   - when: '1'
     then: calls(m4aSoundVSyncOff_814EF14) == 1
@@ -112,13 +110,17 @@ changes:
   where: bn6f b4efc2ab
   tool: tools/symdoc.py
 - date: '2026-12-23'
-  what: moved from cport/src/game/sound_lib_setup.c to cport/src/game/libs.c by tools/layout.py (typed
-    C in the layout's part form; the function's text unchanged)
+  what: moved from cport/src/game/sound_lib_setup.c to cport/src/game/libs.c by tools/layout.py (typed C in the
+    layout's part form; the function's text unchanged)
   tool: tools/layout.py
 - date: '2026-12-25'
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 readable_c: cport/src/game/libs.c
 coverage:
 - battle
@@ -160,10 +162,10 @@ signature:
   - 'liveness: not run (a computed jump or a call through an unseen pointer)'
   - 'r0: captures: 3 calls, int 0x30000, 0x40000'
   - 'result: captures at exit: r0 rom loc_814ECF2+0x83, loc_814EEAA+0x1'
-  - 'model minimax/MiniMax-M3: The function''s own code reads r0 once into r4 and the upper bound is just
-    r0; r0:r1 from divsi3 is computed but not returned to the caller.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: The function''s own code reads r0 once into r4 and the upper bound is just r0; r0:r1
+    from divsi3 is computed but not returned to the caller.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:2a29fed71e9af9bb

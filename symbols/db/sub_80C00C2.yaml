@@ -2,25 +2,24 @@ name: sub_80C00C2
 address: '0x080C00C2'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_setByte10IfNonNull_80C00C2. Stores the low byte of r1 at offset
-  0x10 of the battle object in r0.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: does nothing when
-  r0 is null.
+summary: 'Proposed name: battleObject_setByte10IfNonNull_80C00C2. Stores the low byte of r1 at offset 0x10 of the
+  battle object in r0.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: does nothing when r0 is null.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C00C2(' -- cport/src/game
   result: 86fb34c85
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Several AI attack functions call it, such as ai_windupTimerTick and ai_sweepTimerTick, so it
-    is likely a shared setter used during enemy attack steps.
+  detail: Several AI attack functions call it, such as ai_windupTimerTick and ai_sweepTimerTick, so it is likely
+    a shared setter used during enemy attack steps.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C00C2|battleObject_setByte10IfNonNull_80C00C2'
@@ -28,33 +27,33 @@ evidence:
   result: '10 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine tests r0 for zero, returns early if it is null, and otherwise stores the byte r1
-    at offset 0x10 of the object.
+  detail: The routine tests r0 for zero, returns early if it is null, and otherwise stores the byte r1 at offset
+    0x10 of the object.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly tests r0 for zero, branches past the store on null, and otherwise runs strb r1,
-    [r5,#0x10]. This is exactly the stated behaviour.
+  detail: The assembly tests r0 for zero, branches past the store on null, and otherwise runs strb r1, [r5,#0x10].
+    This is exactly the stated behaviour.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C00C2' bn6f | grep -v '// symdb:'
   result: '10 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The C calls the byte an animation (CurAnim), but that reading is inferred. The callers pass
-    animation-like values (for example 1 and 7 in aiAttack_stepAnimWaitForHitFrame_811389E) and play attack
-    animations in ai_attackHitTarget, which supports it without confirming it.
+  detail: The C calls the byte an animation (CurAnim), but that reading is inferred. The callers pass animation-like
+    values (for example 1 and 7 in aiAttack_stepAnimWaitForHitFrame_811389E) and play attack animations in ai_attackHitTarget,
+    which supports it without confirming it.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80C00C2
-  result: 1 predictions held on every call that met their condition (3 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 1 predictions held on every call that met their condition (3 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1 2
   predictions:
   - when: r0 != 0
@@ -79,8 +78,12 @@ changes:
   where: bn6f 0df82e08
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_setByte10IfNonNull_80C00C2. Stores the byte in r1 at offset
-    0x10 of the battle object in r0, and does nothing when r0 is null.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_setByte10IfNonNull_80C00C2. Stores the byte in r1 at offset 0x10 of the battle
+    object in r0, and does nothing when r0 is null.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

@@ -2,29 +2,28 @@ name: t4_0x50_80E6480
 address: '0x080E6480'
 kind: function
 status: confirmed
-summary: 'State dispatcher for a time freeze battle object: it picks a handler from the object''s current
-  state (begin, a middle handler, or end) and runs it.'
+summary: 'State dispatcher for a time freeze battle object: it picks a handler from the object''s current state
+  (begin, a middle handler, or end) and runs it.'
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads a table indexed by oBattleObject_CurState from r5 and calls the selected entry.
-    The table holds object_timefreezeBegin at state 0, sub_80E64A0 at state 1, and object_timefreezeEnd
-    at state 2.
+  detail: The routine loads a table indexed by oBattleObject_CurState from r5 and calls the selected entry. The
+    table holds object_timefreezeBegin at state 0, sub_80E64A0 at state 1, and object_timefreezeEnd at state 2.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'sub_80042A6 refers to this routine. The callees'' descriptions match a freeze lifecycle: begin
-    starts the freeze and end releases the object and resets animations and counters.'
+  detail: 'sub_80042A6 refers to this routine. The callees'' descriptions match a freeze lifecycle: begin starts
+    the freeze and end releases the object and resets animations and counters.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x50_80E6480' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x50_80E6480
-  result: 4 predictions held on every call that met their condition (10 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (10 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 2 3 155; scn_pg_r9_1 1 2 3 155 156 310
   predictions:
   - when: '1'
@@ -41,8 +40,8 @@ evidence:
     then: calls(object_timefreezeEnd) == (BattleObject(r5).CurState == 8)
     round: 2
 open_questions:
-- What sub_80E64A0 does during the frozen state, and what sets the object's state value to move between
-  begin, middle, and end.
+- What sub_80E64A0 does during the frozen state, and what sets the object's state value to move between begin, middle,
+  and end.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -54,3 +53,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

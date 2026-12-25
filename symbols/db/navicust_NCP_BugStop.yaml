@@ -3,26 +3,26 @@ address: '0x0813CA78'
 kind: function
 status: confirmed
 summary: Sets navi stats byte 0x1F to 1 on the PET's currently selected navi.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: While this NaviCust
-  program is active.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: While this NaviCust program
+  is active.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls SetCurPETNaviStatsByte with r0 = 0, r1 = 0x1f and r2 = 1. Per the callee
-    description, this writes a byte into the NaviStats record of the currently selected navi, so the byte
-    at offset 0x1f (or the field it names) is set to 1.
+  detail: The function calls SetCurPETNaviStatsByte with r0 = 0, r1 = 0x1f and r2 = 1. Per the callee description,
+    this writes a byte into the NaviStats record of the currently selected navi, so the byte at offset 0x1f (or
+    the field it names) is set to 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: applyNavicustPrograms_813C684 runs this as one of the per-program handlers, so the write happens
-    whenever the program is active.
+  detail: applyNavicustPrograms_813C684 runs this as one of the per-program handlers, so the write happens whenever
+    the program is active.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_BugStop' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads r0 = 0, r1 = 0x1f and r2 = 1, then calls SetCurPETNaviStatsByte, which matches
-    the entry's claim of setting one flag byte to 1.
+  detail: The assembly loads r0 = 0, r1 = 0x1f and r2 = 1, then calls SetCurPETNaviStatsByte, which matches the
+    entry's claim of setting one flag byte to 1.
   refs:
   - cport/src/game/asm37_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'navicust_NCP_BugStop' bn6f | grep -v '// symdb:'
@@ -34,18 +34,17 @@ evidence:
   - cport/src/game/asm37_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: applyNavicustPrograms_813C684 is the confirmed caller that runs this handler for each active
-    program.
+  detail: applyNavicustPrograms_813C684 is the confirmed caller that runs this handler for each active program.
   refs:
   - cport/src/game/asm37_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_NCP_BugStop
-  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_nc_4 1 2
   predictions:
   - when: '1'
@@ -55,8 +54,8 @@ evidence:
     then: stores() == (u8(Toolkit.NaviStatsPtr + GameState.CurPETNavi*0x64 + 0x1F) != 1)
     round: 1
 open_questions:
-- The context does not say what the first argument 0 selects or what field 0x1f holds. The meaning of
-  setting it to 1, and whether the name BugStop refers to that effect, are unknown.
+- The context does not say what the first argument 0 selects or what field 0x1f holds. The meaning of setting it
+  to 1, and whether the name BugStop refers to that effect, are unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -73,8 +72,12 @@ changes:
   where: bn6f 8622f93e
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: While this NaviCust program is active, sets navi stats byte 0x1F to 1 on the PET''s currently
-    selected navi.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: While this NaviCust program is active, sets navi stats byte 0x1F to 1 on the PET''s currently selected
+    navi.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

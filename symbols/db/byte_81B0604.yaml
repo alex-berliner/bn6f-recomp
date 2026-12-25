@@ -48,6 +48,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 open_questions:
 - What the offsets move, such as sprites, panels, or camera positions. The context does not show it.
 sources:

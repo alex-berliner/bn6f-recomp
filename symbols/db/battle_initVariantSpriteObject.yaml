@@ -2,52 +2,48 @@ name: battle_initVariantSpriteObject
 address: '0x080D1538'
 kind: function
 status: confirmed
-summary: 'Initializes a battle object after spawn: computes its pixel position from its panel, sets up
-  its sprite/animation/palette/flip, sets its ExtraWord64 to a non-zero word, and switches it to the update
-  state.'
-interface: (r0 = ? unused in visible code, r5 = object header) -> void; writes object fields, no return
-  value
+summary: 'Initializes a battle object after spawn: computes its pixel position from its panel, sets up its sprite/animation/palette/flip,
+  sets its ExtraWord64 to a non-zero word, and switches it to the update state.'
+interface: (r0 = ? unused in visible code, r5 = object header) -> void; writes object fields, no return value
 details: 'This is a per-object setup routine running on the object pointed to by r5: it calls object_setCoordinatesFromPanels
-  to derive pixel X/Y from the grid position, zeroes the battle Z field, loads sprite resource 0x4A with
-  arguments 0x10/0x80, disables the shadow, sets header flags bit 1, resets CurAnim and CurAnimCopy to
-  0 and applies them via sprite_setAnimation/sprite_loadAnimationData, sets palette 0 and the sprite flip
-  from object_getFlip (alliance-side facing). It then reads oBattleObject_Param1, multiplies by 4, and
-  indexes a 4-entry word table (byte_80D1594: words 0x00050000, 0x00060000, 0x00070000, 0x00080000) storing
-  the result into ExtraVars+4 while clearing ExtraVars and Param2. Finally it writes CUR_STATE_UPDATE
-  into oBattleObject_CurStateActionPhaseAndPhaseInitialized, transitioning the object to its update phase.
-  No callers are known, so it is presumably reached through a spawn/state jump table.
+  to derive pixel X/Y from the grid position, zeroes the battle Z field, loads sprite resource 0x4A with arguments
+  0x10/0x80, disables the shadow, sets header flags bit 1, resets CurAnim and CurAnimCopy to 0 and applies them
+  via sprite_setAnimation/sprite_loadAnimationData, sets palette 0 and the sprite flip from object_getFlip (alliance-side
+  facing). It then reads oBattleObject_Param1, multiplies by 4, and indexes a 4-entry word table (byte_80D1594:
+  words 0x00050000, 0x00060000, 0x00070000, 0x00080000) storing the result into ExtraVars+4 while clearing ExtraVars
+  and Param2. Finally it writes CUR_STATE_UPDATE into oBattleObject_CurStateActionPhaseAndPhaseInitialized, transitioning
+  the object to its update phase. No callers are known, so it is presumably reached through a spawn/state jump table.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: picks a variant word from
-  Param1 (only that ExtraWord64 ends up non-zero was tested, not its value or its dependence on Param1).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: picks a variant word from Param1 (only
+  that ExtraWord64 ends up non-zero was tested, not its value or its dependence on Param1).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl object_setCoordinatesFromPanels and str r0,[r5,#oBattleObject_Z] set position and Z=0 (asm
-    lines 2-5); sprite_load/sprite_noShadow/sprite_setAnimation/sprite_loadAnimationData/sprite_setPalette/sprite_setFlip
-    chain configures the object's sprite rendering; ldrb r0,[r5,#oBattleObject_Param1]; lsl r0,#2; ldr
-    r0,[r1,r0] shows a 4-way variant table selected by Param1 stored into ExtraVars+4; mov r0,#CUR_STATE_UPDATE;
-    str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized] ends the routine by entering the
-    update state
+  detail: bl object_setCoordinatesFromPanels and str r0,[r5,#oBattleObject_Z] set position and Z=0 (asm lines 2-5);
+    sprite_load/sprite_noShadow/sprite_setAnimation/sprite_loadAnimationData/sprite_setPalette/sprite_setFlip chain
+    configures the object's sprite rendering; ldrb r0,[r5,#oBattleObject_Param1]; lsl r0,#2; ldr r0,[r1,r0] shows
+    a 4-way variant table selected by Param1 stored into ExtraVars+4; mov r0,#CUR_STATE_UPDATE; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]
+    ends the routine by entering the update state
   refs:
   - bn6f/asm/asm31.s:55026
   - 0x0800E456 object_getFlip
   - 0x0800E29C object_setCoordinatesFromPanels
   - 0x080026E4 sprite_load
   reproduce: python3 tools/asmcat.py 0x080D1538
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initVariantSpriteObject
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
   predictions:
   - when: '1'
@@ -60,8 +56,8 @@ evidence:
     then: calls(sprite_setAnimation) == 1
     round: 2
   - when: '1'
-    then: calls(sprite_setPalette) == 1 and after(BattleObject(r5).PaletteIndex) == arg(sprite_setPalette,
-      0) & 0xFF
+    then: calls(sprite_setPalette) == 1 and after(BattleObject(r5).PaletteIndex) == arg(sprite_setPalette, 0) &
+      0xFF
     round: 2
   - when: '1'
     then: calls(object_getFlip) == 1 and arg(sprite_setFlip, 0) == result(object_getFlip, 0)
@@ -88,11 +84,14 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a battle object after spawn: computes its pixel position from its panel,
-    sets up its sprite/animation/palette/flip, picks a variant word from Param1, and switches it to the
-    update state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a battle object after spawn: computes its pixel position from its panel, sets up its sprite/animation/palette/flip,
+    picks a variant word from Param1, and switches it to the update state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D1538

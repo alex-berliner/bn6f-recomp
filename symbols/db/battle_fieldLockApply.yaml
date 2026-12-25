@@ -2,22 +2,20 @@ name: battle_fieldLockApply
 address: '0x08128500'
 kind: function
 status: confirmed
-summary: Thin battle-handler wrapper that passes dword_2027590, the caller object's halfword param (r5+0x1e)
-  and the two config bytes at 2000FE0 to the field-lock dispatch and returns its result.
-interface: '(r5 = battle object/scene struct; args built internally: r0 = dword_2027590 context/table,
-  r1 = halfword [r5+0x1E], r2 = byte 2000FE0, r3 = byte 2000FE1) -> r0 = battle_fieldLockDispatch_8120018
-  result; flags clobbered'
-details: 'The function is a seven-instruction shim: it loads two adjacent bytes from the small state struct
-  at byte_2000FE0 (2000FE0 and 2000FE1), loads the fixed pointer dword_2027590, takes r1 from offset 0x1E
-  of the calling object in r5, and tail-calls battle_fieldLockDispatch_8120018, which performs the two-pass
-  lock/unlock of a field array across all battle objects before running a mode-dispatched handler. So
-  this routine''s only role is to supply that dispatcher''s arguments from persistent scratch state plus
-  the per-object halfword at +0x1E. It is invoked from the full battle-scene reset path (battle_sceneReset_8127A1C),
-  so it runs while the scene is being torn down/reinitialised. The 280-instruction count is misleading:
-  everything after pop {pc} at byte_812851C is unrelated data tables (byte arrays, index maps) placed
-  after the function, not code it executes. What the two bytes and the halfword mean (e.g. target object
-  id vs lock flags vs field mode) cannot be read from this shim alone — it depends on the callee''s contract
-  for r2/r3 and the meaning of dword_2027590.
+summary: Thin battle-handler wrapper that passes dword_2027590, the caller object's halfword param (r5+0x1e) and
+  the two config bytes at 2000FE0 to the field-lock dispatch and returns its result.
+interface: '(r5 = battle object/scene struct; args built internally: r0 = dword_2027590 context/table, r1 = halfword
+  [r5+0x1E], r2 = byte 2000FE0, r3 = byte 2000FE1) -> r0 = battle_fieldLockDispatch_8120018 result; flags clobbered'
+details: 'The function is a seven-instruction shim: it loads two adjacent bytes from the small state struct at byte_2000FE0
+  (2000FE0 and 2000FE1), loads the fixed pointer dword_2027590, takes r1 from offset 0x1E of the calling object
+  in r5, and tail-calls battle_fieldLockDispatch_8120018, which performs the two-pass lock/unlock of a field array
+  across all battle objects before running a mode-dispatched handler. So this routine''s only role is to supply
+  that dispatcher''s arguments from persistent scratch state plus the per-object halfword at +0x1E. It is invoked
+  from the full battle-scene reset path (battle_sceneReset_8127A1C), so it runs while the scene is being torn down/reinitialised.
+  The 280-instruction count is misleading: everything after pop {pc} at byte_812851C is unrelated data tables (byte
+  arrays, index maps) placed after the function, not code it executes. What the two bytes and the halfword mean
+  (e.g. target object id vs lock flags vs field mode) cannot be read from this shim alone — it depends on the callee''s
+  contract for r2/r3 and the meaning of dword_2027590.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: over all battle objects.
@@ -26,28 +24,27 @@ details: 'The function is a seven-instruction shim: it loads two adjacent bytes 
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r2,[r0] / ldrb r3,[r0,#1] load the pair at byte_2000FE0 as the dispatch''s r2/r3 args;
-    ldrh r1,[r5,#0x1e] takes the dispatch''s r1 from offset 0x1E of the caller''s object struct; ldr r0,off_8128518
-    passes fixed pointer dword_2027590 as the dispatch context/table; bl battle_fieldLockDispatch_8120018
-    then pop {pc}: pure argument-marshalling tail-call into the known field-lock dispatcher; only caller
-    is battle_sceneReset_8127A1C, whose summary is the full battle-scene reset that rebuilds battle object
-    state'
+  detail: 'ldrb r2,[r0] / ldrb r3,[r0,#1] load the pair at byte_2000FE0 as the dispatch''s r2/r3 args; ldrh r1,[r5,#0x1e]
+    takes the dispatch''s r1 from offset 0x1E of the caller''s object struct; ldr r0,off_8128518 passes fixed pointer
+    dword_2027590 as the dispatch context/table; bl battle_fieldLockDispatch_8120018 then pop {pc}: pure argument-marshalling
+    tail-call into the known field-lock dispatcher; only caller is battle_sceneReset_8127A1C, whose summary is the
+    full battle-scene reset that rebuilds battle object state'
   refs:
   - bn6f/asm/asm33.s:10846
   - 0x08127A1C battle_sceneReset_8127A1C
   - 0x08127BE4 sub_8127BE4
   - 0x08120018 battle_fieldLockDispatch_8120018
   reproduce: python3 tools/asmcat.py 0x08128500
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_fieldLockApply
-  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_w4m_mail 1; story1 1; story8 1
   predictions:
   - when: '1'
@@ -60,8 +57,8 @@ evidence:
     then: arg(battle_fieldLockDispatch_8120018, 1) == u16(r5 + 0x1e)
     round: 1
   - when: '1'
-    then: arg(battle_fieldLockDispatch_8120018, 2) == u8(0x2000fe0) and arg(battle_fieldLockDispatch_8120018,
-      3) == u8(0x2000fe1)
+    then: arg(battle_fieldLockDispatch_8120018, 2) == u8(0x2000fe0) and arg(battle_fieldLockDispatch_8120018, 3)
+      == u8(0x2000fe1)
     round: 1
   - when: '1'
     then: out(r0) == result(battle_fieldLockDispatch_8120018, 0)
@@ -88,10 +85,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Thin battle-handler wrapper that feeds the two-byte config at 2000FE0 and the caller
-    object''s halfword param into the field-lock dispatch over all battle objects.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Thin battle-handler wrapper that feeds the two-byte config at 2000FE0 and the caller object''s halfword
+    param into the field-lock dispatch over all battle objects.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8128500

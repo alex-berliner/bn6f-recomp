@@ -2,21 +2,21 @@ name: battleObject_spawnEffectTwoPanelsAhead_80C26C8
 address: '0x080C26C8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnEffectTwoPanelsAhead_80C26C8. Spawns effect 0x59 two panels
-  in front of a battle object and gives it a half-second timer.'
+summary: 'Proposed name: battleObject_spawnEffectTwoPanelsAhead_80C26C8. Spawns effect 0x59 two panels in front
+  of a battle object and gives it a half-second timer.'
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C26C8(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Doubles the front direction value from object_getFrontDirection, adds it to PanelX, and converts
-    the result to screen coordinates with object_getCoordinatesForPanels.
+  detail: Doubles the front direction value from object_getFrontDirection, adds it to PanelX, and converts the result
+    to screen coordinates with object_getCoordinatesForPanels.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
@@ -26,8 +26,8 @@ evidence:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller battle_phaseChargeSpawnAttack runs during a charge phase, which fits an effect shown
-    ahead of the object before an attack.
+  detail: The caller battle_phaseChargeSpawnAttack runs during a charge phase, which fits an effect shown ahead
+    of the object before an attack.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C26C8|battleObject_spawnEffectTwoPanelsAhead_80C26C8'
@@ -35,12 +35,12 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnEffectTwoPanelsAhead_80C26C8
-  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 1; scn_w4b_r9_c121 1
   predictions:
   - when: '1'
@@ -71,5 +71,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C26C8

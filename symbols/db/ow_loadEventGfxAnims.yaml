@@ -5,41 +5,40 @@ status: confirmed
 summary: Loads GFX animations only when story flag EVENT_28 is set.
 interface: (no args) -> r0 = 0 always; calls TestEventFlagFromImmediate and LoadGFXAnims
 details: 'The function tests event flag 28; if unset it returns 0 immediately. If set, it passes a NULL-terminated
-  array of two GFXAnimScript pointers (byte_80349CC, byte_8034A1C from off_80353FC) to LoadGFXAnims, then
-  returns 0. It is invoked from the map-load routine map_8034B4C, so it layers extra overworld animation
-  graphics onto the map once a certain story state is reached. The return value is a constant 0 in both
-  paths and is likely ignored. The two anim script tables and the meaning of EVENT_28 are not identified
-  here.
+  array of two GFXAnimScript pointers (byte_80349CC, byte_8034A1C from off_80353FC) to LoadGFXAnims, then returns
+  0. It is invoked from the map-load routine map_8034B4C, so it layers extra overworld animation graphics onto the
+  map once a certain story state is reached. The return value is a constant 0 in both paths and is likely ignored.
+  The two anim script tables and the meaning of EVENT_28 are not identified here.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Called by the map loader;
-  a fixed pair of GFX animation scripts (which and how many scripts).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Called by the map loader; a fixed pair
+  of GFX animation scripts (which and how many scripts).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'movflag EVENT_28 / bne loc_80353EC: early return when flag unset, load only when set; ldr r0,
-    off_80353F8; bl LoadGFXAnims: loads the two-entry, 0xFFFFFFFF-terminated anim script array at off_80353FC;
-    caller map_8034B4C is the map-load function that sets up map music, spawns, and scripts'
+  detail: 'movflag EVENT_28 / bne loc_80353EC: early return when flag unset, load only when set; ldr r0, off_80353F8;
+    bl LoadGFXAnims: loads the two-entry, 0xFFFFFFFF-terminated anim script array at off_80353FC; caller map_8034B4C
+    is the map-load function that sets up map music, spawns, and scripts'
   refs:
   - bn6f/asm/asm03_1_0.s:3154
   - 0x08034B4C map_8034B4C
   - 0x08002354 LoadGFXAnims
   - 0x0802F164 TestEventFlagFromImmediate
   reproduce: python3 tools/asmcat.py 0x080353DA
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_loadEventGfxAnims
-  result: 5 predictions held on every call that met their condition (7 different calls from 6 routes or
-    scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r1 260 261; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1;
-    scn_w4m_unl 1
+  result: 5 predictions held on every call that met their condition (7 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r1 260 261; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl
+    1
   predictions:
   - when: calls(LoadGFXAnims) > 0
     then: calls(LoadGFXAnims) == 1
@@ -92,10 +91,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Called by the map loader, conditionally loads a fixed pair of GFX animation scripts once
-    story flag EVENT_28 is set.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Called by the map loader, conditionally loads a fixed pair of GFX animation scripts once story flag EVENT_28
+    is set.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80353DA

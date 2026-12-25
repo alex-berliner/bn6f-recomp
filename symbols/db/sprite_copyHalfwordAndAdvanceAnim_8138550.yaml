@@ -2,44 +2,43 @@ name: sprite_copyHalfwordAndAdvanceAnim_8138550
 address: '0x08138550'
 kind: function
 status: confirmed
-summary: 'Proposed name: sprite_copyHalfwordAndAdvanceAnim_8138550. Stores the halfword at the object''s
-  +0xE as a word at block+8 of the toolkit''s 0x200A220 block, then advances the sprite animation by one
-  frame.'
+summary: 'Proposed name: sprite_copyHalfwordAndAdvanceAnim_8138550. Stores the halfword at the object''s +0xE as
+  a word at block+8 of the toolkit''s 0x200A220 block, then advances the sprite animation by one frame.'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the toolkit pointer from r10, reads a halfword at [r5,#0xe], stores it at +8 of the 0x200a220
-    struct, then tail-calls sprite_advanceAnimFrame, which per its description copies frame parameters
-    from that struct and advances the animation.
+  detail: Loads the toolkit pointer from r10, reads a halfword at [r5,#0xe], stores it at +8 of the 0x200a220 struct,
+    then tail-calls sprite_advanceAnimFrame, which per its description copies frame parameters from that struct
+    and advances the animation.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_813842C, which also calls the two sibling wrappers sub_8138560
-    and sub_8138570. The three differ only in the source offset, so they are one family of per-field variants.
+  detail: The only listed caller is sub_813842C, which also calls the two sibling wrappers sub_8138560 and sub_8138570.
+    The three differ only in the source offset, so they are one family of per-field variants.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138550|sprite_copyHalfwordAndAdvanceAnim_8138550'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads the block pointer from the toolkit, reads ldrh from [r5,#0xe], stores the
-    result at [block,#8], and then branches to sprite_advanceAnimFrame. This matches the existing summary.
+  detail: The assembly loads the block pointer from the toolkit, reads ldrh from [r5,#0xe], stores the result at
+    [block,#8], and then branches to sprite_advanceAnimFrame. This matches the existing summary.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8138550' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C comment and the sprite_advanceAnimFrame neighbour entry both describe the 0x200a220 struct
-    and the animation advance, which agree with the behaviour here.
+  detail: The C comment and the sprite_advanceAnimFrame neighbour entry both describe the 0x200a220 struct and the
+    animation advance, which agree with the behaviour here.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_copyHalfwordAndAdvanceAnim_8138550
-  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1; beastsp_r2b 1
   predictions:
   - when: '1'
@@ -49,8 +48,8 @@ evidence:
     then: calls(sprite_advanceAnimFrame) == 1
     round: 1
 open_questions:
-- What the field at offset 0xe of the object represents (frame index, duration, or sheet ID) is not shown
-  in the context, and sub_813842C is not described.
+- What the field at offset 0xe of the object represents (frame index, duration, or sheet ID) is not shown in the
+  context, and sub_813842C is not described.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -75,5 +74,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_8138550

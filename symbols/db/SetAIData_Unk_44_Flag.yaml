@@ -6,8 +6,8 @@ summary: ORs flag bits into the AI flags of a battle object's AI data and return
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code loads the AIData pointer from the battle object, ORs the incoming flag bits (r0) into
-    the AIFlags word, stores it back, and sets the N and Z flags from the result. It does not clear bits.
+  detail: The code loads the AIData pointer from the battle object, ORs the incoming flag bits (r0) into the AIFlags
+    word, stores it back, and sets the N and Z flags from the result. It does not clear bits.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
@@ -21,18 +21,16 @@ evidence:
   result: '27 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check SetAIData_Unk_44_Flag
-  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; story8
-    1
+  result: 3 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r6 1; scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; story8 1
   predictions:
   - when: '1'
-    then: after(AIData(BattleObject(r5).AIDataPtr).AIFlags) == (AIData(BattleObject(r5).AIDataPtr).AIFlags
-      | r0)
+    then: after(AIData(BattleObject(r5).AIDataPtr).AIFlags) == (AIData(BattleObject(r5).AIDataPtr).AIFlags | r0)
     round: 1
   - when: '1'
     then: only(AIData(BattleObject(r5).AIDataPtr), AIFlags)
@@ -42,10 +40,10 @@ evidence:
     round: 1
 readable_c: cport/src/game/asm00_2.c
 open_questions:
-- The name says Unk_44, but the code uses the named field oAIData_AIFlags. The offset 0x44 is not visible
-  in this context, so it is unclear whether the AIFlags field sits at 0x44. The battle_clearAIFlag4000
-  caller is described as clearing a bit, yet this helper only sets bits, so that caller may use it in
-  a different way than its name suggests.
+- The name says Unk_44, but the code uses the named field oAIData_AIFlags. The offset 0x44 is not visible in this
+  context, so it is unclear whether the AIFlags field sits at 0x44. The battle_clearAIFlag4000 caller is described
+  as clearing a bit, yet this helper only sets bits, so that caller may use it in a different way than its name
+  suggests.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -57,3 +55,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

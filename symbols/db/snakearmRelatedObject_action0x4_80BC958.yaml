@@ -2,30 +2,29 @@ name: snakearmRelatedObject_action0x4_80BC958
 address: '0x080BC958'
 kind: function
 status: confirmed
-summary: Active state of a snake arm part. It keeps animating while its related object is alive. When
-  the related object is gone, it switches to the destroy action.
+summary: Active state of a snake arm part. It keeps animating while its related object is alive. When the related
+  object is gone, it switches to the destroy action.
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code calls GetRelatedObject1HP. If the result is zero, it sets CurAnim to 2, CurAction to
-    8 and CurPhase to 0. Otherwise it only calls UpdateBattleObjectSpriteIfStatusPermits and returns.
-    It never leaves this state on its own.
+  detail: The code calls GetRelatedObject1HP. If the result is zero, it sets CurAnim to 2, CurAction to 8 and CurPhase
+    to 0. Otherwise it only calls UpdateBattleObjectSpriteIfStatusPermits and returns. It never leaves this state
+    on its own.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The dispatcher snakearmRelatedObject_update_80BC8EC lists this handler as action 0x4. The action
-    0x0 handler also sets action 4 as the next step, which makes this the main state after the start-up
-    step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_action0x4_80BC958' bn6f
-    | grep -v '// symdb:'
+  detail: The dispatcher snakearmRelatedObject_update_80BC8EC lists this handler as action 0x4. The action 0x0 handler
+    also sets action 4 as the next step, which makes this the main state after the start-up step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_action0x4_80BC958' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearmRelatedObject_action0x4_80BC958
-  result: 3 predictions held on every call that met their condition (8 different calls from 4 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 4 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: beastsp_r2b 1 2 181; beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1 248
   predictions:
   - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP > 0
@@ -38,8 +37,8 @@ evidence:
     then: after(BattleObject(r5).CurAction) == 8
     round: 1
 open_questions:
-- Whether anything outside this handler ever moves the object from action 0x4 to another state while the
-  related object is still alive.
+- Whether anything outside this handler ever moves the object from action 0x4 to another state while the related
+  object is still alive.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -51,3 +50,7 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py

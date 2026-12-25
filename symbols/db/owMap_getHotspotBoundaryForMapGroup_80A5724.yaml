@@ -4,28 +4,26 @@ kind: function
 previous_names:
 - sub_80A5724
 status: confirmed
-summary: Returns a hotspot boundary byte pair for a given map group, read from two ROM tables indexed
-  by the byte at r6+5, without writing memory.
+summary: Returns a hotspot boundary byte pair for a given map group, read from two ROM tables indexed by the byte
+  at r6+5, without writing memory.
 interface: (r6 = ptr to map group hotspot context, byte at r6+5 = region index) -> r0 = byte from dword_80A573C[region],
   r1 = byte from dword_80A5740[region]
-details: "Pure lookup helper used by the rectangular-hotspot test in sub_80A5690.\n  Reads an index byte\
-  \ at r6+5, then uses it to index two compressed 4-byte\n  tables (dword_80A573C = 0x180C200C, dword_80A5740\
-  \ = 0x0C200C20). Each table\n  packs 4 one-byte values; the helper returns the nth entry of each as\
-  \ a\n  parallel (lo, hi or min, max) pair. Callers combine the returned pair with\n  other context (r5/r10\
-  \ per sub_80A5690) to decide whether the field camera\n  lies inside the map group's current hotspot\
-  \ box. No memory writes; callee-saves\n  only r4, lr. The byte at r6+5 being the index matches the camera/hotspot\n\
-  \  per-map-group context the caller iterates; the r6 base is treated as already\n  pointing at the matching\
-  \ row, so this is just a per-region fetcher.\n\nRead from the code, not shown by the recorded calls\
-  \ tested on 2026-12-25: during overworld camera hotspot tests.\n"
+details: "Pure lookup helper used by the rectangular-hotspot test in sub_80A5690.\n  Reads an index byte at r6+5,\
+  \ then uses it to index two compressed 4-byte\n  tables (dword_80A573C = 0x180C200C, dword_80A5740 = 0x0C200C20).\
+  \ Each table\n  packs 4 one-byte values; the helper returns the nth entry of each as a\n  parallel (lo, hi or\
+  \ min, max) pair. Callers combine the returned pair with\n  other context (r5/r10 per sub_80A5690) to decide whether\
+  \ the field camera\n  lies inside the map group's current hotspot box. No memory writes; callee-saves\n  only\
+  \ r4, lr. The byte at r6+5 being the index matches the camera/hotspot\n  per-map-group context the caller iterates;\
+  \ the r6 base is treated as already\n  pointing at the matching row, so this is just a per-region fetcher.\n\n\
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: during overworld camera hotspot tests.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrb r3, [r6,#5]` reads an index byte at offset 5 of the r6-pointed struct. - `ldrb r0,
-    [r2,r3]` and `ldrb r1, [r2,r3]` index two .word-aligned tables by that byte. - Tables at dword_80A573C
-    (0x180C200C) and dword_80A5740 (0x0C200C20) each encode four 1-byte entries. - Single confirmed caller
-    is sub_80A5690, which its summary says tests the field camera against rectangular hotspots for the
-    map group; the parallel (r0,r1) pair fit a min/max or (offset,size) box boundary. - No callees; `pop
-    {r4,pc}` confirms leaf with no memory writes.'
+  detail: '- `ldrb r3, [r6,#5]` reads an index byte at offset 5 of the r6-pointed struct. - `ldrb r0, [r2,r3]` and
+    `ldrb r1, [r2,r3]` index two .word-aligned tables by that byte. - Tables at dword_80A573C (0x180C200C) and dword_80A5740
+    (0x0C200C20) each encode four 1-byte entries. - Single confirmed caller is sub_80A5690, which its summary says
+    tests the field camera against rectangular hotspots for the map group; the parallel (r0,r1) pair fit a min/max
+    or (offset,size) box boundary. - No callees; `pop {r4,pc}` confirms leaf with no memory writes.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080A5724
@@ -41,12 +39,12 @@ evidence:
   result: beastsp, story5, story6
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owMap_getHotspotBoundaryForMapGroup_80A5724
-  result: 3 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2; story5 1; story6 1
   predictions:
   - when: '1'
@@ -59,9 +57,9 @@ evidence:
     then: stores() == 0
     round: 1
 open_questions:
-- What r6 actually points to (some camera/hotspot context struct for the current map group) and whether
-  the two bytes form (minX, maxX), (minY, maxY) or some other pairing would be settled by confirming r6's
-  struct layout and the caller's use of r0/r1 after return.
+- What r6 actually points to (some camera/hotspot context struct for the current map group) and whether the two
+  bytes form (minX, maxX), (minY, maxY) or some other pairing would be settled by confirming r6's struct layout
+  and the caller's use of r0/r1 after return.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -74,11 +72,15 @@ changes:
   where: bn6f 438cfa55
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns a hotspot boundary byte pair for a given map group''s hotspot region during overworld
-    camera hotspot tests.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns a hotspot boundary byte pair for a given map group''s hotspot region during overworld camera hotspot
+    tests.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 stamp:
   rom: rom:ce2dafcbf2180db3
   range: 0x080A5724-0x080A5744

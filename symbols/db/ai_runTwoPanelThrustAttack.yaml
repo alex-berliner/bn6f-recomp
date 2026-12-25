@@ -2,18 +2,17 @@ name: ai_runTwoPanelThrustAttack
 address: '0x080FC8FE'
 kind: function
 status: confirmed
-summary: AI attack handler that spawns a hit collision two panels ahead in the object's row, plus visual
-  effects on the two panels in front.
-interface: (r5 = battle object, r7 = oAIAttackVars block) -> r0 = clobbered; advances r7 StepTimer state
-  machine until HitElement set to 0x14
+summary: AI attack handler that spawns a hit collision two panels ahead in the object's row, plus visual effects
+  on the two panels in front.
+interface: (r5 = battle object, r7 = oAIAttackVars block) -> r0 = clobbered; advances r7 StepTimer state machine
+  until HitElement set to 0x14
 details: 'Runs a small state machine over the caller''s AI attack variable block. On the first call (AttackElement
-  == 0) it marks the attack as type 4, switches the object''s CurAnim to 5, spawns temp attack 0xb11 via
-  battle_spawnTempAttackB11, plays SFX 0xB0, sets the object''s counter to 0xC, and stores 30 in oAIAttackVars_StepTimer.
-  On later calls it decrements StepTimer: at 20 it places an AI attack collision two panels in front (frontDirection*2
-  + PanelX, PanelY, arg 9) and spawns an effect object there with sprite flip*0x100 + 0x27; at 15 it spawns
-  another effect one panel ahead with sprite flip*0x100 + 0x25; at 0 it writes 0x14 into oAIAttackVars_HitElement,
-  which ends the attack. Panel coordinates come from object_getCoordinatesForPanels as 16.16 fixed-point
-  for the effect spawner.
+  == 0) it marks the attack as type 4, switches the object''s CurAnim to 5, spawns temp attack 0xb11 via battle_spawnTempAttackB11,
+  plays SFX 0xB0, sets the object''s counter to 0xC, and stores 30 in oAIAttackVars_StepTimer. On later calls it
+  decrements StepTimer: at 20 it places an AI attack collision two panels in front (frontDirection*2 + PanelX, PanelY,
+  arg 9) and spawns an effect object there with sprite flip*0x100 + 0x27; at 15 it spawns another effect one panel
+  ahead with sprite flip*0x100 + 0x25; at 0 it writes 0x14 into oAIAttackVars_HitElement, which ends the attack.
+  Panel coordinates come from object_getCoordinatesForPanels as 16.16 fixed-point for the effect spawner.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: lunges forward.
@@ -22,31 +21,30 @@ details: 'Runs a small state machine over the caller''s AI attack variable block
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'loc_80FC926: ldrh StepTimer / sub 1 / strh — a per-call countdown state machine; timer==0x14:
-    object_getFrontDirection*2 + oBattleObject_PanelX, PanelY into ai_spawnAttackCollision — hit region
-    two panels ahead; timer==0x14 and 0xf: spawn_t1_0x0_EffectObject with r4 = flip*0x100 + 0x27 / 0x25
-    — directional effect sprites at the struck panels; first entry: strb #5 CurAnim, battle_spawnTempAttackB11(0xb11),
-    PlaySoundEffect(0xB0) — attack initiation; timer<=0: mov r0,#0x14; strh oAIAttackVars_HitElement —
-    signals the AI state machine the attack finished'
+  detail: 'loc_80FC926: ldrh StepTimer / sub 1 / strh — a per-call countdown state machine; timer==0x14: object_getFrontDirection*2
+    + oBattleObject_PanelX, PanelY into ai_spawnAttackCollision — hit region two panels ahead; timer==0x14 and 0xf:
+    spawn_t1_0x0_EffectObject with r4 = flip*0x100 + 0x27 / 0x25 — directional effect sprites at the struck panels;
+    first entry: strb #5 CurAnim, battle_spawnTempAttackB11(0xb11), PlaySoundEffect(0xB0) — attack initiation; timer<=0:
+    mov r0,#0x14; strh oAIAttackVars_HitElement — signals the AI state machine the attack finished'
   refs:
   - bn6f/asm/asm31.s:146736
   - 0x080005CC PlaySoundEffect
   - 0x080FCE40 ai_spawnAttackCollision
   - 0x080FCF90 battle_spawnTempAttackB11
   reproduce: python3 tools/asmcat.py 0x080FC8FE
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_runTwoPanelThrustAttack
-  result: 6 predictions held on every call that met their condition (20 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_pa_r9_2 1 2 11 16 31; scn_w4b_r9_c111 1 11 16 31; scn_w4b_r9_c121 1 11 16 31; scn_w4b_r9_c122
-    1 2 11 16 31; scn_w4b_r9_tier 11 16
+  result: 6 predictions held on every call that met their condition (20 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_pa_r9_2 1 2 11 16 31; scn_w4b_r9_c111 1 11 16 31; scn_w4b_r9_c121 1 11 16 31; scn_w4b_r9_c122 1 2 11
+    16 31; scn_w4b_r9_tier 11 16
   predictions:
   - when: calls(object_spawnCollisionRegion) > 0 and calls(object_getFrontDirection) > 0
     then: (arg(object_spawnCollisionRegion, 0) & 0xff) == (BattleObject(r5).PanelX + 2 * signed(result(object_getFrontDirection,
@@ -70,8 +68,7 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == 0x14
     round: 2
 open_questions:
-- Which boss/character uses this attack (temp attack ID 0xb11, SFX 0xB0) so it can be named after the
-  actual move
+- Which boss/character uses this attack (temp attack ID 0xb11, SFX 0xB0) so it can be named after the actual move
 - Meaning of the AttackElement value 4 and HitElement return value 0x14 in the AI attack dispatch
 - What the r2=9 argument to ai_spawnAttackCollision selects (power, element, or hit kind)
 sources:
@@ -86,10 +83,14 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack handler: lunges forward, spawning a hit collision two panels ahead plus visual
-    effects on the two panels in front.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack handler: lunges forward, spawning a hit collision two panels ahead plus visual effects on the
+    two panels in front.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FC8FE

@@ -2,42 +2,42 @@ name: object_blinkTimedDespawn
 address: '0x080C59B6'
 kind: function
 status: confirmed
-summary: Battle-object state handler that removes the object from collision, blinks it invisible for its
-  final frames, then destroys it when its timer runs out.
+summary: Battle-object state handler that removes the object from collision, blinks it invisible for its final frames,
+  then destroys it when its timer runs out.
 interface: (r5 = battle object pointer, r0 unused on entry) -> writes oBattleObject_CurPhase/Timer, oObjectHeader_Flags;
   sets state to CUR_STATE_DESTROY when timer expires
 details: Runs as a per-frame state handler for a battle object whose current phase is held in oBattleObject_CurPhase.
-  On the first invocation (phase 0) it advances to phase 1, calls object_clearCollisionRegion so the object
-  stops colliding immediately, and starts a 26-frame (0x1A) countdown in oBattleObject_Timer. During the
-  last 9 ticks (timer <= 8) it clears the flag bit 0x2 in oObjectHeader_Flags (apparently the visible/enabled
-  bit) and re-sets it only on frames where the timer has bit 1 set, producing a 2-frame blink. Each frame
-  it decrements the timer; when the decrement underflows (timer becomes negative) it writes CUR_STATE_DESTROY
-  into oBattleObject_CurStateActionPhaseAndPhaseInitialized, tearing the object down.
+  On the first invocation (phase 0) it advances to phase 1, calls object_clearCollisionRegion so the object stops
+  colliding immediately, and starts a 26-frame (0x1A) countdown in oBattleObject_Timer. During the last 9 ticks
+  (timer <= 8) it clears the flag bit 0x2 in oObjectHeader_Flags (apparently the visible/enabled bit) and re-sets
+  it only on frames where the timer has bit 1 set, producing a 2-frame blink. Each frame it decrements the timer;
+  when the decrement underflows (timer becomes negative) it writes CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized,
+  tearing the object down.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'asm: phase-0 branch sets CurPhase=1, calls object_clearCollisionRegion, stores 0x1A into oBattleObject_Timer;
-    asm: timer<=8 block clears oObjectHeader_Flags bit 0x2 then re-sets it when (Timer & 2), a 2-frame
-    blink pattern; asm: timer decrements each frame and underflow writes CUR_STATE_DESTROY to oBattleObject_CurStateActionPhaseAndPhaseInitialized;
-    callee object_clearCollisionRegion confirms the intent to remove the object from play at start; recorded
-    routes battlesweep/beastsp are battle gameplay, consistent with a battle-object despawn handler'
+    asm: timer<=8 block clears oObjectHeader_Flags bit 0x2 then re-sets it when (Timer & 2), a 2-frame blink pattern;
+    asm: timer decrements each frame and underflow writes CUR_STATE_DESTROY to oBattleObject_CurStateActionPhaseAndPhaseInitialized;
+    callee object_clearCollisionRegion confirms the intent to remove the object from play at start; recorded routes
+    battlesweep/beastsp are battle gameplay, consistent with a battle-object despawn handler'
   refs:
   - bn6f/asm/asm31.s:29527
   - 0x0801A074 object_clearCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080C59B6
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_blinkTimedDespawn
-  result: 6 predictions held on every call that met their condition (24 different calls from 4 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r1 1 2 19 20 27; beastsp_r2a 1 2 19 20 27; beastsp_r2b 1 2 19 20 27; beastsp_r6 1 2 3
-    19 20 21 27 28 54
+  result: 6 predictions held on every call that met their condition (24 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2 19 20 27; beastsp_r2a 1 2 19 20 27; beastsp_r2b 1 2 19 20 27; beastsp_r6 1 2 3 19 20 21
+    27 28 54
   predictions:
   - when: BattleObject(r5).CurPhase == 0
     then: calls(object_clearCollisionRegion) == 1
@@ -61,8 +61,8 @@ coverage:
 - battlesweep
 - beastsp
 open_questions:
-- exact meaning of ObjectHeader_Flags bit 0x2 (visibility vs active) and which objects use this handler
-  (no known callers to confirm, e.g. a treasure/explosion despawn)
+- exact meaning of ObjectHeader_Flags bit 0x2 (visibility vs active) and which objects use this handler (no known
+  callers to confirm, e.g. a treasure/explosion despawn)
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -78,5 +78,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C59B6

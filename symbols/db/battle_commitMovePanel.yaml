@@ -2,52 +2,50 @@ name: battle_commitMovePanel
 address: '0x080C72DC'
 kind: function
 status: confirmed
-summary: Commits a battle object's planned future panel to its current panel coordinates, recomputes pixel
-  position and collision panels, resets its animation, plays sound 0x94, sets action state to 8, and resets
-  the phase counter to 0.
+summary: Commits a battle object's planned future panel to its current panel coordinates, recomputes pixel position
+  and collision panels, resets its animation, plays sound 0x94, sets action state to 8, and resets the phase counter
+  to 0.
 interface: (r5 = battle object, implicit) -> void; no return value
 details: Copies oBattleObject_FuturePanelX/Y into oBattleObject_PanelX/Y, then calls object_setCoordinatesFromPanels
   to recompute the object's pixel position and object_updateCollisionPanels to sync its collision record/facing
-  to the new panel. It resets oBattleObject_CurAnim to 0 and writes 0xFF to oBattleObject_CurAnimCopy,
-  which likely forces a sprite animation reload. It plays sound effect 0x94 (presumably the step/slide
-  sound), sets oBattleObject_CurAction to 8, and clears oBattleObject_CurPhaseAndPhaseInitialized to 0
-  so the new action starts at phase 0. Acts purely through the battle-object pointer in r5; this is the
-  landing/commit step of a panel move.
+  to the new panel. It resets oBattleObject_CurAnim to 0 and writes 0xFF to oBattleObject_CurAnimCopy, which likely
+  forces a sprite animation reload. It plays sound effect 0x94 (presumably the step/slide sound), sets oBattleObject_CurAction
+  to 8, and clears oBattleObject_CurPhaseAndPhaseInitialized to 0 so the new action starts at phase 0. Acts purely
+  through the battle-object pointer in r5; this is the landing/commit step of a panel move.
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb/strb pair copies oBattleObject_FuturePanelX/Y into oBattleObject_PanelX/Y before the two
-    object calls; bl object_setCoordinatesFromPanels + object_updateCollisionPanels recompute pixel position
-    and collision from the committed panel; anim set to 0 with CurAnimCopy 0xFF is the usual force-anim-restart
-    pattern; bl PlaySoundEffect with r0 = 0x94 plays a fixed SFX tied to this transition; writes CurAction
-    = 8 and clears CurPhaseAndPhaseInitialized, ending one action and starting another
+  detail: ldrb/strb pair copies oBattleObject_FuturePanelX/Y into oBattleObject_PanelX/Y before the two object calls;
+    bl object_setCoordinatesFromPanels + object_updateCollisionPanels recompute pixel position and collision from
+    the committed panel; anim set to 0 with CurAnimCopy 0xFF is the usual force-anim-restart pattern; bl PlaySoundEffect
+    with r0 = 0x94 plays a fixed SFX tied to this transition; writes CurAction = 8 and clears CurPhaseAndPhaseInitialized,
+    ending one action and starting another
   refs:
   - bn6f/asm/asm31.s:32864
   - 0x080005CC PlaySoundEffect
   - 0x0800E29C object_setCoordinatesFromPanels
   - 0x0801A04C object_updateCollisionPanels
   reproduce: python3 tools/asmcat.py 0x080C72DC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The copy of FuturePanel into PanelX/Y, the calls to object_setCoordinatesFromPanels and object_updateCollisionPanels,
-    the reset of CurAnim/CurAnimCopy, the PlaySoundEffect(0x94), the write of 8 to CurAction, and the
-    clear of CurPhaseAndPhaseInitialized all match the proposal exactly. Only the name is off: this is
-    the landing commit of a panel move, but the routine name should reflect commit-to-current-panel rather
-    than ''futurePanel''. The summary is otherwise accurate.; run wf investigate investigate-20261018-182231;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The copy
+    of FuturePanel into PanelX/Y, the calls to object_setCoordinatesFromPanels and object_updateCollisionPanels,
+    the reset of CurAnim/CurAnimCopy, the PlaySoundEffect(0x94), the write of 8 to CurAction, and the clear of CurPhaseAndPhaseInitialized
+    all match the proposal exactly. Only the name is off: this is the landing commit of a panel move, but the routine
+    name should reflect commit-to-current-panel rather than ''futurePanel''. The summary is otherwise accurate.;
+    run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_commitMovePanel
-  result: 7 predictions held on every call that met their condition (2 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (2 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2
   predictions:
   - when: '1'
-    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY)
-      == BattleObject(r5).FuturePanelY
+    then: after(BattleObject(r5).PanelX) == BattleObject(r5).FuturePanelX and after(BattleObject(r5).PanelY) ==
+      BattleObject(r5).FuturePanelY
     round: 1
   - when: '1'
     then: calls(object_setCoordinatesFromPanels) >= 1
@@ -70,14 +68,12 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Which action/phase (via what caller table) invokes this — no callers known, so the meaning of CurAction=8
-  is inferred
+- Which action/phase (via what caller table) invokes this — no callers known, so the meaning of CurAction=8 is inferred
 - What sound 0x94 is exactly (step vs. landing) depends on the SFX list
 - 'The copy of FuturePanel into PanelX/Y, the calls to object_setCoordinatesFromPanels and object_updateCollisionPanels,
-  the reset of CurAnim/CurAnimCopy, the PlaySoundEffect(0x94), the write of 8 to CurAction, and the clear
-  of CurPhaseAndPhaseInitialized all match the proposal exactly. Only the name is off: this is the landing
-  commit of a panel move, but the routine name should reflect commit-to-current-panel rather than ''futurePanel''.
-  The summary is otherwise accurate.'
+  the reset of CurAnim/CurAnimCopy, the PlaySoundEffect(0x94), the write of 8 to CurAction, and the clear of CurPhaseAndPhaseInitialized
+  all match the proposal exactly. Only the name is off: this is the landing commit of a panel move, but the routine
+  name should reflect commit-to-current-panel rather than ''futurePanel''. The summary is otherwise accurate.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -90,11 +86,15 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Commits a battle object''s planned future panel to its current panel coordinates, recomputes
-    pixel position and collision/facing, resets its animation, plays sound 0x94, sets action state to
-    8, and resets the phase counter to 0.; taken out as wrong against the assembly: recomputes facing'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Commits a battle object''s planned future panel to its current panel coordinates, recomputes pixel position
+    and collision/facing, resets its animation, plays sound 0x94, sets action state to 8, and resets the phase counter
+    to 0.; taken out as wrong against the assembly: recomputes facing'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C72DC
