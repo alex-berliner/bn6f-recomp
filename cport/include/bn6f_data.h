@@ -1225,9 +1225,9 @@
 #define byte_8083CF2 ((u16 *)(uintptr_t)A_byte_8083CF2)   /* 0x08083CF2 array, unsized */
 #define gfxAnimStagePtrsA_8084040 ((const u32 *)(uintptr_t)A_gfxAnimStagePtrsA_8084040)   /* 0x08084040 array, 5 entries */
 #define gfxAnimStagePtrsB_8084054 ((const u32 *)(uintptr_t)A_gfxAnimStagePtrsB_8084054)   /* 0x08084054 array, 5 entries */
-#define byte_80841D8 ((const u8 *)(uintptr_t)A_byte_80841D8)   /* 0x080841D8 array, 6 entries */
+#define ow_avoidedChoiceTableMap0_80841D8 ((const u8 *)(uintptr_t)A_ow_avoidedChoiceTableMap0_80841D8)   /* 0x080841D8 array, 6 entries */
 #define byte_80841DE ((const u8 *)(uintptr_t)A_byte_80841DE)   /* 0x080841DE array, 9 entries */
-#define byte_80841E7 ((const u8 *)(uintptr_t)A_byte_80841E7)   /* 0x080841E7 array, 9 entries */
+#define ow_objectByteTableOtherMaps_80841E7 ((const u8 *)(uintptr_t)A_ow_objectByteTableOtherMaps_80841E7)   /* 0x080841E7 array, 9 entries */
 #define objAdjacentPixelOffsets ((const s16 *)(uintptr_t)A_objAdjacentPixelOffsets)   /* 0x08084290 array, 6 entries */
 #define battleObjSetupTable_8086584 ((const Rec_battleObjSetupTable_8086584 *)(uintptr_t)A_battleObjSetupTable_8086584)   /* 0x08086584 record array, 2 entries, stride 20 */
 #define byte_8086BA0 ((const Rec_byte_8086BA0 *)(uintptr_t)A_byte_8086BA0)   /* 0x08086BA0 record array, 13 entries, stride 8 */

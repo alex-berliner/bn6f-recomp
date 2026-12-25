@@ -40,6 +40,8 @@ RECORDED_PATHS = (REPO / "symbols", REPO / "bn6f", REPO / "cport/src/game", REPO
                   REPO / "cport/src/runtime", REPO / "cport/host/difftest.cfg",
                   REPO / "cport/host/difftest_gen.c", REPO / "tools/lifter/iwram.txt",
                   REPO / "tools/lifter/not_entries.txt", REPO / "tools/abi/lint_baseline.json",
+                  REPO / "cport/include/bn6f_data.h", REPO / "cport/include/bn6f_records.h",   # tools/rename_symbol.py RECOMP_FILES
+                  REPO / "tools/confirm_data.py", REPO / "tools/data_walk.py", REPO / "tools/verify/byte_offsets.tsv",
                   REPO / "tools/abi/retype_queue.tsv")
 
 
