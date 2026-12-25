@@ -1,0 +1,60 @@
+name: battleBanner_0E_801F404
+address: '0x0801F404'
+kind: data
+status: probable
+summary: 'Proposed name: battleBanner_0E_801F404. Battle banner record of kind 0x0E: halfword 0x4038 for
+  the banner''s state, handler 0, then 16 pointers to 8x16 tile columns, ended by byte_801FDC0.'
+details: 'Earlier reading by a model, not checked: Pointer record of a second asset set, used as one entry
+  of a five-record table.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-09'
+  detail: pt_801EF84 references this label between dword_801F3CC and dword_801F44C, so it sits in the
+    same table as the other asset records.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_801F404|assetPointerSetB_801F404' bn6f
+    | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat00.s; referenced from pt_801EF84; line 1 is the definition'
+- method: data-inspection
+  date: '2026-12-09'
+  detail: The record starts with a constant (0x4038) and then holds many pointers to dword_86F1xxx and
+    byte_86F1xxx blocks, which matches the layout of the neighbouring records.
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -n -A8 -E '^(dword_801F404|assetPointerSetB_801F404)::' bn6f/data/dat00.s
+  result: 'definition and first lines: dword_801F404:: / .word 0x4038 / .word dword_86F1A40 / .word dword_86F19C0
+    / .word byte_86F1640'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
+    record. The walk of the banners format gets here from the pointer at 0x0801EFBC in pt_801EF84. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat00.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_801F404
+  result: explained by the banners walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6d583f0f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename dword_801F404 -> battleBanner_0E_801F404
+  where: bn6f 7997ba9e
+  tool: tools/rename_symbol.py
+open_questions:
+- The specific asset type and the meaning of the leading 0x4038 word are unknown from this context.
+sources:
+- tools/name_data.py run 20261209-230734 (claude haiku; nothing run, so at most probable)
+previous_names:
+- dword_801F404

@@ -1,0 +1,66 @@
+name: battleBanner_16_801F590
+address: '0x0801F590'
+kind: data
+status: probable
+summary: 'Proposed name: battleBanner_16_801F590. Battle banner record of kind 0x16: halfword 0x402C for
+  the banner''s state, handler 0, then 19 pointers to 8x16 tile columns, ended by byte_801FDC0.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_801F590 sits at 0x0801F590 in bn6f/data/dat00.s, 84 bytes up to dword_801F5E4; 21 x .word;
+    names dword_86F1A40, dword_86F1600, byte_86F1540, dword_86F1380, dword_86F1440. Neighbours: dword_801F558
+    (Proposed name: pointerRecordSetD_801F558. Probably the start of a four) before, dword_801F5E4 after.'
+  refs:
+  - bn6f/data/dat00.s
+  reproduce: grep -n -A8 -E '^dword_801F590::' bn6f/data/dat00.s
+  result: 'definition and first lines: dword_801F590:: / .word 0x402C / .word dword_86F1A40 / .word dword_86F1600
+    / .word byte_86F1540'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from pt_801EFD4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_801F590' bn6f | grep -v '// symdb:'
+  result: '2 lines in 1 files: bn6f/data/dat00.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'About 84 bytes: a leading 0x402C word, then about 20 pointers to dword_86F1xxx blocks and one
+    byte_86F13C0 entry. It has the same header-plus-pointer layout as dword_801F040.'
+  refs:
+  - bn6f/data/dat00.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Referenced in pt_801EFD4 at dat00.s:182, between word_801F554 and dword_801F5E4 in the same
+    pointer run.
+  refs:
+  - bn6f/data/dat00.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'battle_dispatchKindEffect_801E792, battle_queueScoreAndTiles_801E838 read it. Role: banner
+    record. The walk of the banners format gets here from the pointer at 0x0801EFDC in pt_801EFD4. It
+    is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat00.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_801F590
+  result: explained by the banners walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-024048)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename dword_801F590 -> battleBanner_16_801F590
+  where: bn6f 7997ba9e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- dword_801F590

@@ -1,0 +1,84 @@
+name: chipPicture_034_86FC9F4
+address: '0x086FC9F4'
+kind: data
+status: confirmed
+summary: 'Proposed name: chipPicture_034_86FC9F4. Battle chip 0x034: picture tiles, ChipData field at
+  +0x24.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_86FC9F4 sits at 0x086FC9F4 in bn6f/data/dat38_86.s, 1344 bytes up to byte_86FCF34; 1 x
+    .byte. Neighbours: byte_86FC4B4 before, byte_86FCF34 after.'
+  refs:
+  - bn6f/data/dat38_86.s
+  reproduce: grep -n -A8 -E '^byte_86FC9F4::' bn6f/data/dat38_86.s
+  result: 'definition and first lines: byte_86FC9F4:: / .byte 0x27, 0x22, 0x32, 0x73, 0x15, 0x11, 0xF4,
+    0x33, 0x11 / .byte 0x11, 0x11, 0x35, 0x41, 0x11, 0x11, 0x71, 0x78, 0x57 / .byte 0x11, 0x51, 0x44,
+    0x78, 0x18, 0x41, 0x44, 0x44, 0x45 / .byte 0x11, 0x44, 0x44, 0x44, 0x11, 0x67, 0x27, 0x22, 0x77'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from ChipDataArr_8021DA8.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_86FC9F4' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/ChipDataArr.s, bn6f/data/dat38_86.s'
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The three bytes are all 0xFF, so every 4bpp pixel pair uses palette index F. The size is too
+    small to be a full tile.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: ChipDataArr_8021DA8 uses it as chip_image_ptr for one chip entry, with the same entry's dark_chip_id
+    set to 0xFF and a palette pointer of byte_8723BB4. Its neighbours are chipImageTiles labels.
+  refs:
+  - bn6f/data/dat38_86.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'getChip8021DA8 reads it. Role: chip picture. The walk of the chips format gets here from the
+    pointer at 0x080226BC in ChipDataArr. It is the only pointer to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_86FC9F4
+  result: explained by the chips walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route menus3 replayed with every value traced back to the ROM byte it came
+    from: loaded through the chip record''s field at 0x080226BC; all 1344 bytes reach VRAM unchanged.'
+  refs:
+  - bn6f/data/dat38_86.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run menus3 && python3 tools/confirm_data.py check --route menus3
+    byte_86FC9F4
+  result: 'confirmed by the rule for: chip picture'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_86FC9F4 -> chipPicture_034_86FC9F4
+  where: bn6f 7997ba9e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_86FC9F4

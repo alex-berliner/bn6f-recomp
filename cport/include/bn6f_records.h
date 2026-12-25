@@ -14167,7 +14167,7 @@ typedef struct Rec_align_counter_digits_addr {
 } Rec_align_counter_digits_addr;
 _Static_assert(sizeof(Rec_align_counter_digits_addr) == 8, "Rec_align_counter_digits_addr");
 
-/* 0x00000000 Rec_dispatch_kind_effect_record: one record, 4 bytes, what these values point to: pt_801EF84, dispatch_kind_effect(record); field names are offsets, not meanings (python3 tools/value_types.py show) */
+/* 0x00000000 Rec_dispatch_kind_effect_record: one record, 4 bytes, what these values point to: battleBannerTable_801EF84, dispatch_kind_effect(record); field names are offsets, not meanings (python3 tools/value_types.py show) */
 typedef struct Rec_dispatch_kind_effect_record {
     u16 unk_00;   /* 0x00 */
     u8 unk_02;   /* 0x02 */

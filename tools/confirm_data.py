@@ -957,7 +957,7 @@ def wrong_place(u) -> str:
         return "" if s.get(m[1]) == dw.owner(u.pos) else "the pointer is in another record"
     if m := re.search(r"banner record of kind 0x(\w+): halfword 0x(\w+)", u.text):
         a = w.u32(u.pos)
-        return "" if u.pos == s["pt_801EF84"] + 4 * int(m[1], 16) and w.u16(a) == int(m[2], 16) else "another kind's record"
+        return "" if u.pos == s["battleBannerTable_801EF84"] + 4 * int(m[1], 16) and w.u16(a) == int(m[2], 16) else "another kind's record"
     return ""
 
 

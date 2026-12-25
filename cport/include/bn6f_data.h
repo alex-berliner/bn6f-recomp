@@ -758,7 +758,7 @@
 #define off_801E944 ((const u32 *)(uintptr_t)A_off_801E944)   /* 0x0801E944 jump table, 5 entries */
 #define dword_801EA7C ((const u32 *)(uintptr_t)A_dword_801EA7C)   /* 0x0801EA7C array, 2 entries */
 #define dword_801EA88 ((const u32 *)(uintptr_t)A_dword_801EA88)   /* 0x0801EA88 array, 2 entries */
-#define pt_801EF84 ((Rec_dispatch_kind_effect_record *const *)(uintptr_t)A_pt_801EF84)   /* 0x0801EF84 array, 20 entries */
+#define battleBannerTable_801EF84 ((Rec_dispatch_kind_effect_record *const *)(uintptr_t)A_battleBannerTable_801EF84)   /* 0x0801EF84 array, 20 entries */
 #define digitTileGfxTable ((const u32 *)(uintptr_t)A_digitTileGfxTable)   /* 0x0801FD64 array, 11 entries */
 #define fourDigitGlyphGfxTable_801FD90 ((const u32 *)(uintptr_t)A_fourDigitGlyphGfxTable_801FD90)   /* 0x0801FD90 array, 12 entries */
 #define off_801FF08 ((const u32 *)(uintptr_t)A_off_801FF08)   /* 0x0801FF08 jump table, 4 entries */

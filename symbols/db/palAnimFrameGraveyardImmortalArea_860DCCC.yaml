@@ -1,0 +1,69 @@
+name: palAnimFrameGraveyardImmortalArea_860DCCC
+address: '0x0860DCCC'
+kind: data
+status: probable
+summary: 'Proposed name: palAnimFrameGraveyardImmortalArea_860DCCC. Palette animation frame 3 of 8 of
+  the script byte_807EC08 in GraveyardImmortalArea''s map graphics: 0x20 bytes of 15-bit colours copied
+  to unk_3001A60 and shown for 16 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_860DCCC sits at 0x0860DCCC in bn6f/data/dat38_60.s, 32 bytes up to dword_860DCEC; 2 x
+    .word. Neighbours: dword_860DCAC before, dword_860DCEC after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^dword_860DCCC::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_860DCCC:: / .word 0x7F7F0080, 0x727C7F1F, 0x4D9261F9, 0xBF392D,
+    0x1FF017 / .word 0x23F, 0x0, 0x0 / dword_860DCEC:: / .word 0x7F7F0080, 0x727C7F1F, 0x4D9261F9, 0x2BF392D,
+    0x2FF02'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 2 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_860DCCC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Both references are top-level gfx_anim_data_ptr lists in bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s,
+    mixed with its neighbours dword_860DC8C, dword_860DCAC, dword_860DCEC and dword_860DD0C, all with
+    the same 0x10 delay. The list ends in gfx_anim_loop on the second line, so these form a looping warp
+    animation.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'The record is eight words: a leading 0x7F7F0080 header, five data words, then 0x23F followed
+    by two zero words. The layout matches its neighbours, so it is one of a set of similar frame records.'
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807EC24 in byte_807EC08. 2 pointers lead
+    to it; every one is followed and gives it this role.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_860DCCC
+  result: explained by the gfx_anims walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 5baa6728
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename dword_860DCCC -> palAnimFrameGraveyardImmortalArea_860DCCC
+  where: bn6f 7997ba9e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-100737 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- dword_860DCCC

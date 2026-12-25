@@ -1,0 +1,91 @@
+name: palAnimFrameHomePages_8615B64
+address: '0x08615B64'
+kind: data
+status: confirmed
+summary: 'Proposed name: palAnimFrameHomePages_8615B64. Palette animation frame 4 of 4 of the script off_806C20C
+  in HomePages''s map graphics: 0x20 bytes of 15-bit colours copied to palette_3001960 and shown for 12
+  frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8615B64 sits at 0x08615B64 in bn6f/data/dat38_60.s, 64 bytes up to off_8615BA4; 8 x .byte.
+    Neighbours: byte_8615B44 before, off_8615BA4 (Proposed name: battleBgAnimDataSetA_8615BA4. Background
+    animation data) after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_8615B64::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_8615B64:: / .byte 0xEB, 0x7F, 0x54, 0x6B, 0x97, 0x6F, 0xDA,
+    0x73, 0x1F / .byte 0x7C, 0xFF, 0x37, 0xF1, 0x27, 0xEC, 0x7F, 0xFF, 0x3A / .byte 0x99, 0x4F, 0xF8,
+    0x2F, 0x76, 0x5B, 0x19, 0x53, 0x1F / .byte 0x7C, 0x8F, 0x77, 0xEB, 0x7F, 0x0, 0x0, 0x0, 0x0'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/HomePages/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8615B64' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/HomePages/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: The only reference is a gfx_anim_data_ptr entry in the top-level HomePages warps_gfx_anims.s
+    script, next to two sibling frame blocks with the same delay. No named function uses it.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The leading words read as 15-bit colour values, and the rest of the block is zeros.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0806C230 in off_806C20C. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8615B64
+  result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r2a replayed with every value traced back to the ROM byte
+    it came from: 0x20 bytes copied to 0x03001960 and on to palette RAM; byte_8615B04 follows 12 frames
+    later (beastsp_r2a, frame 56911).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r2a && python3 tools/confirm_data.py check --route
+    beastsp_r2a byte_8615B64
+  result: 'confirmed by the rule for: palette frame'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8f15849b
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_8615B64 -> palAnimFrameHomePages_8615B64
+  where: bn6f 7997ba9e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_8615B64

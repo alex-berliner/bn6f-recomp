@@ -10774,7 +10774,7 @@ static KindEffectResult dispatch_kind_effect(u32 kind, u32 arg1, u32 arg2, u32 a
     ST8(state + (A_byte_2036841 - A_byte_2036840), kind);
 
     /* the kind is a byte offset into the table of effect records */
-    Rec_dispatch_kind_effect_record *record = pt_801EF84[kind / sizeof(*pt_801EF84)];
+    Rec_dispatch_kind_effect_record *record = battleBannerTable_801EF84[kind / sizeof(*battleBannerTable_801EF84)];
     ST16(state + (A_word_2036842 - A_byte_2036840), record->unk_00);
     u32 handlerIndex = record->unk_02;
     ST8(state + (A_byte_2036848 - A_byte_2036840), handlerIndex);
@@ -11424,8 +11424,8 @@ static inline void call_dispatch_801DA48_submenu_refreshChipListLine(u32 mask) {
 ChipLineSavedRegs refresh_chip_list_line(u32 entryIndex, u32 renderArg1,
                                                 u32 renderArg2, u32 savedR4,
                                                 BattleObject *savedR5) {
-    /* Pointer table entry at pt_801EFD4 (pt_801EF84 + 0x50). */
-    Rec_refresh_chip_list_line_recordPtr *recordPtr = G(Rec_refresh_chip_list_line_recordPtr, LD32(A_pt_801EF84 + 0x50));
+    /* Pointer table entry at pt_801EFD4 (battleBannerTable_801EF84 + 0x50). */
+    Rec_refresh_chip_list_line_recordPtr *recordPtr = G(Rec_refresh_chip_list_line_recordPtr, LD32(A_battleBannerTable_801EF84 + 0x50));
     u32 lineState = A_unk_2036850;
 
     /* Copy the record's halfword and trailing byte into the line state. */

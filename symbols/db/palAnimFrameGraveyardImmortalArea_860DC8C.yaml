@@ -1,0 +1,56 @@
+name: palAnimFrameGraveyardImmortalArea_860DC8C
+address: '0x0860DC8C'
+kind: data
+status: probable
+summary: 'Proposed name: palAnimFrameGraveyardImmortalArea_860DC8C. Palette animation frame 1 of 8 of
+  the script byte_807EC08 in GraveyardImmortalArea''s map graphics: 0x20 bytes of 15-bit colours copied
+  to unk_3001A60 and shown for 16 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'dword_860DC8C sits at 0x0860DC8C in bn6f/data/dat38_60.s, 32 bytes up to dword_860DCAC; 2 x
+    .word. Neighbours: byte_860DC68 before, dword_860DCAC (Unidentified 32-byte data block (2 x .word)
+    read by bn6f/maps/Graveyar) after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^dword_860DC8C::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: dword_860DC8C:: / .word 0x7F7F0080, 0x727C7F1F, 0x4D9261F9, 0x1A392D,
+    0x1A001A / .word 0x1A, 0x0, 0x0 / // symdb: Unidentified 32-byte data block (2 x .word) read b / //
+    symdb: hypothesis; evidence and how to reproduce it: reco'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dword_860DC8C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807EC14 in byte_807EC08. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why dword_860DC8C
+  result: explained by the gfx_anims walk
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename dword_860DC8C -> palAnimFrameGraveyardImmortalArea_860DC8C
+  where: bn6f 7997ba9e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+previous_names:
+- dword_860DC8C

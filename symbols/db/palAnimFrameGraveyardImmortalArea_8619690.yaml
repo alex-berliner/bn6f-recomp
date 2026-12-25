@@ -1,0 +1,87 @@
+name: palAnimFrameGraveyardImmortalArea_8619690
+address: '0x08619690'
+kind: data
+status: confirmed
+summary: 'Proposed name: palAnimFrameGraveyardImmortalArea_8619690. Palette animation frame 4 of 8 of
+  the script off_807EB18 in GraveyardImmortalArea''s map graphics: 0x20 bytes of 15-bit colours copied
+  to palette_3001960 and shown for 16 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_8619690 sits at 0x08619690 in bn6f/data/dat38_60.s, 32 bytes up to byte_86196B0; 4 x .byte.
+    Neighbours: byte_8619670 before, byte_86196B0 after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_8619690::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_8619690:: / .byte 0x0, 0x20, 0x0, 0x29, 0x83, 0x1C, 0x64,
+    0x1C, 0x83, 0x / .byte 0xE3, 0x31, 0x42, 0x3A, 0xA2, 0x4A, 0x42, 0x3A, 0x0, 0 / .byte 0xE0, 0x7, 0xE0,
+    0x7, 0xE0, 0x7, 0xE0, 0x7, 0xE0, 0x7 / .byte 0xE0, 0x7'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_8619690' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Listed in the top-level gfx anim table of bn6f/maps/GraveyardImmortalArea/warps_gfx_anims.s
+    as a gfx_anim_data_ptr with delay 0x10, between the frames at 8619670 and 86196B0 in the same sequence.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The 32 bytes decode as 16 little-endian 16-bit colours of the same palette family as the neighbouring
+    frames. The last eight entries are 0x07E0 green, consistent with a palette animation frame.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807EB3C in off_807EB18. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_8619690
+  result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: 0x20 bytes copied to 0x03001960 and on to palette RAM; byte_86196B0 follows 16 frames later
+    (beastsp_r8, frame 9071).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 byte_8619690
+  result: 'confirmed by the rule for: palette frame'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_8619690 -> palAnimFrameGraveyardImmortalArea_8619690
+  where: bn6f 7997ba9e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_8619690

@@ -1,0 +1,87 @@
+name: palAnimFrameUndernet_860D2A8
+address: '0x0860D2A8'
+kind: data
+status: confirmed
+summary: 'Proposed name: palAnimFrameUndernet_860D2A8. Palette animation frame 5 of 8 of the script byte_807CBBC
+  in Undernet''s map graphics: 0x20 bytes of 15-bit colours copied to unk_30019C0 and shown for 40 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_860D2A8 sits at 0x0860D2A8 in bn6f/data/dat38_60.s, 388 bytes up to byte_860D42C; 36 x
+    .byte. Neighbours: byte_860D288 (Unidentified data: A third 32-byte palette frame for the Undernet
+    warp) before, byte_860D42C after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_860D2A8::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_860D2A8:: / .byte 0x0, 0x0, 0xDF, 0x3, 0x1F, 0x3, 0x3D, 0x2E,
+    0xBB, 0x35 / .byte 0x49, 0xF2, 0x34, 0xFF, 0x7F, 0xBB, 0x6F, 0x58, 0x67,  / .byte 0xB7, 0x46, 0xB3,
+    0x29, 0xDF, 0x7, 0x5D, 0x3, 0xF3, 0x / .byte 0x0, 0xE0, 0x3, 0xE0, 0x3, 0xE0, 0x3, 0xE0, 0x3, 0xE0,'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_860D2A8' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: Used as a gfx_anim_data_ptr with delay 0x28 in the warps_gfx_anims.s block, alongside the 0x12
+    delay frames byte_860D268 and byte_860D288, so it is one frame of a warp animation sequence.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-10'
+  detail: The bytes are little-endian 16-bit values. Repeated 0x03E0 and 0x0000 words suggest BGR555 colour
+    entries, but the frame structure is not clear from the dump.
+  refs:
+  - bn6f/data/dat38_60.s
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807CBE8 in byte_807CBBC. It is the only pointer
+    to it in the ROM. The 356 bytes after it, up to the next symbol, are not covered.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_860D2A8
+  result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: 0x20 bytes copied to 0x030019C0 and on to palette RAM; byte_860D288 follows 40 frames later
+    (beastsp_r8, frame 41005).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 byte_860D2A8
+  result: 'confirmed by the rule for: palette frame'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_860D2A8 -> palAnimFrameUndernet_860D2A8
+  where: bn6f 7997ba9e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; claude haiku description; no name proposed)
+previous_names:
+- byte_860D2A8

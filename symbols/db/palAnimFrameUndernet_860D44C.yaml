@@ -1,0 +1,74 @@
+name: palAnimFrameUndernet_860D44C
+address: '0x0860D44C'
+kind: data
+status: confirmed
+summary: 'Proposed name: palAnimFrameUndernet_860D44C. Palette animation frame 2 of 3 of the script byte_807CC34
+  in Undernet''s map graphics: 0x20 bytes of 15-bit colours copied to unk_3001A40 and shown for 8 frames.'
+evidence:
+- method: data-inspection
+  date: '2026-12-10'
+  detail: 'byte_860D44C sits at 0x0860D44C in bn6f/data/dat38_60.s, 32 bytes up to byte_860D46C; 4 x .byte.
+    Neighbours: byte_860D42C before, byte_860D46C after.'
+  refs:
+  - bn6f/data/dat38_60.s
+  reproduce: grep -n -A8 -E '^byte_860D44C::' bn6f/data/dat38_60.s
+  result: 'definition and first lines: byte_860D44C:: / .byte 0x0, 0x0, 0xFF, 0x2E, 0xBF, 0x15, 0x1C,
+    0x45, 0x38, 0x / .byte 0x74, 0x3C, 0xCD, 0x34, 0xBE, 0x7B, 0x1B, 0x6F, 0xB8,  / .byte 0x57, 0x5A,
+    0xD6, 0x45, 0x51, 0x21, 0xC2, 0x53, 0x22,  / .byte 0xE7, 0x6F'
+- method: caller-analysis
+  date: '2026-12-10'
+  detail: 1 reference lines name it, from bn6f/maps/Undernet/warps_gfx_anims.s.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'byte_860D44C' bn6f | grep -v '// symdb:'
+  result: '2 lines in 2 files: bn6f/data/dat38_60.s, bn6f/maps/Undernet/warps_gfx_anims.s'
+- method: data-inspection
+  date: '2026-12-22'
+  detail: 'sprite_QueueAnimFrameGfxUpload_8001C44, ProcessGFXAnims read it. Role: palette frame. The walk
+    of the gfx_anims format gets here from the pointer at 0x0807CC48 in byte_807CC34. It is the only pointer
+    to it in the ROM.'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/data_walk.py
+  reproduce: python3 tools/data_walk.py why byte_860D44C
+  result: explained by the gfx_anims walk
+- method: runtime
+  date: '2026-12-23'
+  detail: 'The original game, route beastsp_r8 replayed with every value traced back to the ROM byte it
+    came from: 0x20 bytes copied to 0x03001A40 and on to palette RAM; byte_860D46C follows 8 frames later
+    (beastsp_r8, frame 40919).'
+  refs:
+  - bn6f/data/dat38_60.s
+  - tools/confirm_data.py
+  - tools/data_flow.c
+  reproduce: python3 tools/data_flow.py run beastsp_r8 && python3 tools/confirm_data.py check --route
+    beastsp_r8 byte_860D44C
+  result: 'confirmed by the rule for: palette frame'
+changes:
+- date: '2026-12-10'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 670c0fd7
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the format walk explains every pointer to the label'
+  where: recomp (the commit of tools/data_walk.py promote 20261222-022737)
+  tool: tools/data_walk.py promote
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-23'
+  what: 'status probable -> confirmed: the original was seen doing what the entry says'
+  where: recomp (the commit of tools/confirm_data.py promote 20261223-035831)
+  tool: tools/confirm_data.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8d10de41
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename byte_860D44C -> palAnimFrameUndernet_860D44C
+  where: bn6f 7997ba9e
+  tool: tools/rename_symbol.py
+open_questions: []
+sources:
+- tools/name_data.py fill 20261210-110051 (mechanical facts; no name proposed)
+previous_names:
+- byte_860D44C

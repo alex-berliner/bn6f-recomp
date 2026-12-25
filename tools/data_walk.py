@@ -618,11 +618,11 @@ def navi_effects(w: Walker) -> None:
 
 
 def banners(w: Walker) -> None:
-    """battle_dispatchKindEffect_801E792: pt_801EF84[kind] -> {halfword 0 for word_2036842, handler byte 2, then up to 20
+    """battle_dispatchKindEffect_801E792: battleBannerTable_801EF84[kind] -> {halfword 0 for word_2036842, handler byte 2, then up to 20
     pointers to 0x40-byte tile columns, cut short by byte_801FDC0}; battle_queueScoreAndTiles_801E838 queues each column's
     upper and lower 8x8 tile. submenu_refreshChipListLine enters the same table at +0x50 (pt_801EFD4)."""
     s = elf()
-    t, stop = s["pt_801EF84"], s["byte_801FDC0"]
+    t, stop = s["battleBannerTable_801EF84"], s["byte_801FDC0"]
     readers = ("battle_dispatchKindEffect_801E792", "battle_queueScoreAndTiles_801E838")
     n = (min(w.u32(t + 4 * i) for i in range(20)) - t) // 4
     for pool in ("off_801E928", "off_801EB4C"):
