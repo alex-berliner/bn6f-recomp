@@ -2,53 +2,48 @@ name: ow_scriptOpSpawnNpcGroup
 address: '0x08138624'
 kind: function
 status: confirmed
-summary: 'Overworld script opcode that swaps in the NPC group chosen by the byte after the opcode: it
-  loads that group''s sprite resources, frees all current NPCs, spawns the group and starts screen fade
-  0x7C. A selector of 0x80 only starts screen fade 0x80; in both cases the script pointer advances by
-  2 and it returns 0.'
+summary: 'Overworld script opcode that swaps in the NPC group chosen by the byte after the opcode: it loads that
+  group''s sprite resources, frees all current NPCs, spawns the group and starts screen fade 0x7C. A selector of
+  0x80 only starts screen fade 0x80; in both cases the script pointer advances by 2 and it returns 0.'
 interface: (r3 = script pc, r5 = script context) -> r0 = 0 (continue); stores pc+2 to [r5,#0x1c]
-details: 'Reads a one-byte parameter at [r3,#1]. If it is 0x80, the opcode only performs SetScreenFade(0x80,
-  8) — a fade-only variant. Otherwise the byte, multiplied by 4, indexes three parallel 8-entry tables:
-  a sprite data list passed to initUncompSpriteState_80028d4 (which uses the shared 0x50-byte work block
-  unk_202A000) followed by uncompSprite_8002906, and an NPC spawn list passed to npc_freeAllObjectsThenSpawnObjectsFromList,
-  which frees every existing overworld NPC and spawns one object per list entry until the 0xFF terminator.
-  Afterwards it issues SetScreenFade(0x7C, 8). Finally it advances the script pc by 2, saves it to [r5,#0x1c],
-  and returns 0.
+details: 'Reads a one-byte parameter at [r3,#1]. If it is 0x80, the opcode only performs SetScreenFade(0x80, 8)
+  — a fade-only variant. Otherwise the byte, multiplied by 4, indexes three parallel 8-entry tables: a sprite data
+  list passed to initUncompSpriteState_80028d4 (which uses the shared 0x50-byte work block unk_202A000) followed
+  by uncompSprite_8002906, and an NPC spawn list passed to npc_freeAllObjectsThenSpawnObjectsFromList, which frees
+  every existing overworld NPC and spawns one object per list entry until the 0xFF terminator. Afterwards it issues
+  SetScreenFade(0x7C, 8). Finally it advances the script pc by 2, saves it to [r5,#0x1c], and returns 0.
 
 
-  The summary before the check on recorded calls (2026-12-25): Overworld script opcode: frees all current
-  NPCs and spawns the NPC group selected by the opcode byte, loading its sprite resources and fading the
-  screen.
+  The summary before the check on recorded calls (2026-12-25): Overworld script opcode: frees all current NPCs and
+  spawns the NPC group selected by the opcode byte, loading its sprite resources and fading the screen.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r4,[r3,#1]; cmp r4,#0x80 — one-byte opcode parameter with a fade-only 0x80 special case;
-    lsl r4,r4,#4/2 then indexed ldr off_8138694 + uncompSprite_8002906 — per-value sprite resource list
-    load into unk_202A000; ldr r0,[r0,r4]; bl npc_freeAllObjectsThenSpawnObjectsFromList — per-value NPC
-    spawn list replaces all overworld NPCs; add r3,#2; str r3,[r5,#0x1c]; mov r0,#0; pop {r4,pc} — script
-    interpreter pc advance and continue return; bl SetScreenFade with 0x7C,8 after spawning (0x80,8 in
-    the special case)
+  detail: ldrb r4,[r3,#1]; cmp r4,#0x80 — one-byte opcode parameter with a fade-only 0x80 special case; lsl r4,r4,#4/2
+    then indexed ldr off_8138694 + uncompSprite_8002906 — per-value sprite resource list load into unk_202A000;
+    ldr r0,[r0,r4]; bl npc_freeAllObjectsThenSpawnObjectsFromList — per-value NPC spawn list replaces all overworld
+    NPCs; add r3,#2; str r3,[r5,#0x1c]; mov r0,#0; pop {r4,pc} — script interpreter pc advance and continue return;
+    bl SetScreenFade with 0x7C,8 after spawning (0x80,8 in the special case)
   refs:
   - bn6f/asm/asm36.s:17606
   - 0x080028D4 initUncompSpriteState_80028d4
   - 0x08030A60 npc_freeAllObjectsThenSpawnObjectsFromList
   - 0x08006270 SetScreenFade
   reproduce: python3 tools/asmcat.py 0x08138624
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_scriptOpSpawnNpcGroup
-  result: 6 predictions held on every call that met their condition (5 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 2 3; beastsp_r2b 1 4
   predictions:
   - when: u8(r3+1) != 0x80
@@ -56,15 +51,14 @@ evidence:
       == u32(0x813866C + 4*u8(r3+1))
     round: 2
   - when: u8(r3+1) != 0x80
-    then: arg(initUncompSpriteState_80028d4,0) == 0x202A000 and arg(uncompSprite_8002906,0) == u32(0x8138694
-      + 4*u8(r3+1))
+    then: arg(initUncompSpriteState_80028d4,0) == 0x202A000 and arg(uncompSprite_8002906,0) == u32(0x8138694 + 4*u8(r3+1))
     round: 2
   - when: u8(r3+1) != 0x80
     then: calls(SetScreenFade) == 1 and arg(SetScreenFade,0) == 0x7C and arg(SetScreenFade,1) == 8
     round: 2
   - when: u8(r3+1) == 0x80
-    then: calls(SetScreenFade) == 1 and arg(SetScreenFade,0) == 0x80 and arg(SetScreenFade,1) == 8 and
-      calls(npc_freeAllObjectsThenSpawnObjectsFromList) == 0 and calls(uncompSprite_8002906) == 0
+    then: calls(SetScreenFade) == 1 and arg(SetScreenFade,0) == 0x80 and arg(SetScreenFade,1) == 8 and calls(npc_freeAllObjectsThenSpawnObjectsFromList)
+      == 0 and calls(uncompSprite_8002906) == 0
     round: 2
   - when: '1'
     then: after(u32(r5+0x1c)) == r3 + 2
@@ -73,8 +67,8 @@ evidence:
     then: out(r0) == 0
     round: 2
 open_questions:
-- No caller is known, so the r3 = script pc / r5 = script context convention is inferred from the pc-advance
-  store rather than confirmed; what the 0x80 fade variant is used for (which scripts emit it) is unknown.
+- No caller is known, so the r3 = script pc / r5 = script context convention is inferred from the pc-advance store
+  rather than confirmed; what the 0x80 fade variant is used for (which scripts emit it) is unknown.
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -87,10 +81,14 @@ changes:
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Overworld script opcode: frees all current NPCs and spawns the NPC group selected by
-    the opcode byte, loading its sprite resources and fading the screen.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Overworld script opcode: frees all current NPCs and spawns the NPC group selected by the opcode byte, loading
+    its sprite resources and fading the screen.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8138624

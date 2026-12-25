@@ -4,31 +4,29 @@ kind: function
 previous_names:
 - sub_801102A
 status: confirmed
-summary: Looks up the actor type and AI index for the name ID in r0 and, through the handlers it calls,
-  lets go of the actor's second related object (RelatedObject2Ptr is cleared and that object's state or
-  action changes), as per-actor cleanup of that helper object.
+summary: Looks up the actor type and AI index for the name ID in r0 and, through the handlers it calls, lets go
+  of the actor's second related object (RelatedObject2Ptr is cleared and that object's state or action changes),
+  as per-actor cleanup of that helper object.
 interface: '(r0 = actorNameID: u8) -> r0 = handlerRoutinePtr: u32 (moved to lr and jumped to)'
-details: "Looks up the enemy's record via GetVerActorTyAndAIIdx_80182B4(r0=nameID) which returns a pointer\n\
-  \  to a small AIData-like record. Reads fields at offsets +1 (ActorType) and +2 (AIIndex); these\n \
-  \ form the two axes of a 2D dispatch table. Computes r1 = actorType<<2 and r2 = aiIndex<<2,\n  loads\
-  \ the table base from off_8011058 (a `**func` style array), double-indexes ([base+type] +\n  aiIndex),\
-  \ and tail-calls the resulting function pointer via `mov lr,pc; bx r0`. The Pop at the\n  end is dead\
-  \ code (LR is consumed by the bx) — it's a \"thunk\" tail pattern, not a real return.\n  Effect: the\
-  \ chosen function runs in place, and the constant observed at caller exit (0x080114d5)\n  is whatever\
-  \ code those thunks happen to fall into.\n\nThe summary before the check on recorded calls (2026-12-25):\
-  \ Dispatches an actor's action handler by (ActorType, AIIndex) via a 2D jump table.\n\nRead from the\
-  \ code, not shown by the recorded calls tested on 2026-12-25: calls the handler for that pair from a\
+details: "Looks up the enemy's record via GetVerActorTyAndAIIdx_80182B4(r0=nameID) which returns a pointer\n  to\
+  \ a small AIData-like record. Reads fields at offsets +1 (ActorType) and +2 (AIIndex); these\n  form the two axes\
+  \ of a 2D dispatch table. Computes r1 = actorType<<2 and r2 = aiIndex<<2,\n  loads the table base from off_8011058\
+  \ (a `**func` style array), double-indexes ([base+type] +\n  aiIndex), and tail-calls the resulting function pointer\
+  \ via `mov lr,pc; bx r0`. The Pop at the\n  end is dead code (LR is consumed by the bx) — it's a \"thunk\" tail\
+  \ pattern, not a real return.\n  Effect: the chosen function runs in place, and the constant observed at caller\
+  \ exit (0x080114d5)\n  is whatever code those thunks happen to fall into.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Dispatches an actor's action handler by (ActorType, AIIndex) via a 2D jump table.\n\nRead\
+  \ from the code, not shown by the recorded calls tested on 2026-12-25: calls the handler for that pair from a\
   \ two-level jump table (no prediction tests which handler is chosen).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `bl GetVerActorTyAndAIIdx_80182B4` then `ldrb r1,[r0,#1]; ldrb r2,[r0,#2]` show the function
-    reads ActorType/AIIndex from the per-enemy record. - `lsl r1,r1,#2; lsl r2,r2,#2` build u32 stride
-    indices into a pointer table. - `ldr r0,off_8011058 ; ldr r0,[r0,r1] ; ldr r0,[r0,r2]` is a textbook
-    double-dereferenced 2D dispatch (each axis of `ActorType` x `AIIndex` picks a function pointer). -
-    `mov lr,pc ; bx r0` is an indirect tail-call (no lr save/reload needed across it). - Sole in-caller
-    `battle_getObjectNameID_8011020` reads battle_object.NameID and tail-calls here, confirming r0 is
-    the actor NameID.'
+  detail: '- `bl GetVerActorTyAndAIIdx_80182B4` then `ldrb r1,[r0,#1]; ldrb r2,[r0,#2]` show the function reads
+    ActorType/AIIndex from the per-enemy record. - `lsl r1,r1,#2; lsl r2,r2,#2` build u32 stride indices into a
+    pointer table. - `ldr r0,off_8011058 ; ldr r0,[r0,r1] ; ldr r0,[r0,r2]` is a textbook double-dereferenced 2D
+    dispatch (each axis of `ActorType` x `AIIndex` picks a function pointer). - `mov lr,pc ; bx r0` is an indirect
+    tail-call (no lr save/reload needed across it). - Sole in-caller `battle_getObjectNameID_8011020` reads battle_object.NameID
+    and tail-calls here, confirming r0 is the actor NameID.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0801102A
@@ -37,26 +35,24 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^0801102a '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
-    story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_callActorActionHandler_801102A
-  result: 3 predictions held on every call that met their condition (23 different calls from 11 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 33 54; beastsp_r11 4; beastsp_r2a 111; beastsp_r2b 6 9 11 13 46 49; beastsp_r4 5 7;
-    beastsp_r5 4; beastsp_r6 1 3 8 9 39 148; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1;
-    scn_w4m_cs_ug 1
+  result: 3 predictions held on every call that met their condition (23 different calls from 11 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 33 54; beastsp_r11 4; beastsp_r2a 111; beastsp_r2b 6 9 11 13 46 49; beastsp_r4 5 7; beastsp_r5
+    4; beastsp_r6 1 3 8 9 39 148; scn_st_r11_gs 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1
   predictions:
   - when: BattleObject(r5).RelatedObject2Ptr != 0
     then: after(BattleObject(r5).RelatedObject2Ptr) == 0
@@ -87,7 +83,11 @@ changes:
   where: bn6f c2454a87
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches an actor''s action handler by (ActorType, AIIndex) via a 2D jump table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches an actor''s action handler by (ActorType, AIIndex) via a 2D jump table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

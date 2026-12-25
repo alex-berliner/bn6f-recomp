@@ -2,54 +2,52 @@ name: battle_initVariantJumpMotion
 address: '0x080DE30E'
 kind: function
 status: confirmed
-summary: 'Sets up a battle object''s jump motion: Y velocity is read from a table indexed by Param1 and
-  X velocity is that speed toward the object''s front. It stores 0x280000 divided by the speed at +0x63
-  and 0x80 divided by that quotient at +0x64.'
+summary: 'Sets up a battle object''s jump motion: Y velocity is read from a table indexed by Param1 and X velocity
+  is that speed toward the object''s front. It stores 0x280000 divided by the speed at +0x63 and 0x80 divided by
+  that quotient at +0x64.'
 interface: (r5 = battle object) -> void; sets oBattleObject_XVelocity/YVelocity and bytes at +0x61..0x64
-details: 'Reads oBattleObject_Param1 and indexes byte_80DE3DC as a table of 4-byte entries; the entry
-  becomes oBattleObject_YVelocity verbatim. object_getFrontDirection() returns +1/-1 by alliance/DirectionFlip,
-  and YVelocity*direction is stored to oBattleObject_XVelocity, so the horizontal travel flips with facing
-  side. It then performs SWI 6 (BIOS Div) of 0x280000 by YVelocity, storing the quotient byte at object+0x63;
-  if nonzero, a second Div of 0x80 by that quotient is stored at +0x64 — likely frames-per-step style
-  timers derived from the arc speed. Bytes at +0x61 and +0x62 are cleared to 0, resetting associated motion
-  counters. Param1 thus selects the movement variant; the table contents are not dumped.
+details: 'Reads oBattleObject_Param1 and indexes byte_80DE3DC as a table of 4-byte entries; the entry becomes oBattleObject_YVelocity
+  verbatim. object_getFrontDirection() returns +1/-1 by alliance/DirectionFlip, and YVelocity*direction is stored
+  to oBattleObject_XVelocity, so the horizontal travel flips with facing side. It then performs SWI 6 (BIOS Div)
+  of 0x280000 by YVelocity, storing the quotient byte at object+0x63; if nonzero, a second Div of 0x80 by that quotient
+  is stored at +0x64 — likely frames-per-step style timers derived from the arc speed. Bytes at +0x61 and +0x62
+  are cleared to 0, resetting associated motion counters. Param1 thus selects the movement variant; the table contents
+  are not dumped.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes a battle object''s jump/motion
-  velocities from a Param1-selected table entry and derives two motion counters by BIOS division.
+  The summary before the check on recorded calls (2026-12-25): Initializes a battle object''s jump/motion velocities
+  from a Param1-selected table entry and derives two motion counters by BIOS division.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if that quotient is nonzero
-  (the zero-quotient case); clears the bytes at +0x61 and +0x62 (only a weak check; they were never seen
-  to change).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if that quotient is nonzero (the zero-quotient
+  case); clears the bytes at +0x61 and +0x62 (only a weak check; they were never seen to change).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r1,[r5,#Param1]; ldr r0,off_80DE348; ldr r0,[r0,r1<<2]; str r0,[r5,#YVelocity] — Param1
-    picks the vertical speed from byte_80DE3DC; bl object_getFrontDirection; mul r0,r2; str r0,[r5,#XVelocity]
-    — horizontal speed is the table value signed by facing; ldr r0,=0x280000; svc 6; strb r0,[r5,#0x63]
-    — BIOS Div of 0x280000 by YVelocity stored as a counter byte; cmp r0,#0; beq; mov r0,#0x80; svc 6;
-    strb r0,[r5,#0x64] — second derived counter only when the first is nonzero; strb 0 to [r5,#0x62] and
-    [r5,#0x61] — clears two motion counters at entry
+  detail: ldrb r1,[r5,#Param1]; ldr r0,off_80DE348; ldr r0,[r0,r1<<2]; str r0,[r5,#YVelocity] — Param1 picks the
+    vertical speed from byte_80DE3DC; bl object_getFrontDirection; mul r0,r2; str r0,[r5,#XVelocity] — horizontal
+    speed is the table value signed by facing; ldr r0,=0x280000; svc 6; strb r0,[r5,#0x63] — BIOS Div of 0x280000
+    by YVelocity stored as a counter byte; cmp r0,#0; beq; mov r0,#0x80; svc 6; strb r0,[r5,#0x64] — second derived
+    counter only when the first is nonzero; strb 0 to [r5,#0x62] and [r5,#0x61] — clears two motion counters at
+    entry
   refs:
   - bn6f/asm/asm31.s:83687
   - 0x080DE168 sub_80DE168
   - 0x0800E2CA object_getFrontDirection
   reproduce: python3 tools/asmcat.py 0x080DE30E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_initVariantJumpMotion
-  result: 5 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2; scn_c11_3 2; scn_w4b_r9_c113 1
   predictions:
   - when: '1'
@@ -84,10 +82,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a battle object''s jump/motion velocities from a Param1-selected table entry
-    and derives two motion counters by BIOS division.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a battle object''s jump/motion velocities from a Param1-selected table entry and derives two
+    motion counters by BIOS division.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DE30E

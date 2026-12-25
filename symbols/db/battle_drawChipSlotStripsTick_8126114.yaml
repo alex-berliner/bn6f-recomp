@@ -2,12 +2,12 @@ name: battle_drawChipSlotStripsTick_8126114
 address: '0x08126114'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_drawChipSlotStripsTick_8126114. When the word at r5+0x68 is nonzero, draws
-  the chip name tiles for the halfword at r5+0x40 and then a tile strip positioned from the word at r5+0x74.
-  When the word at r5+0x68 is zero it does nothing.'
+summary: 'Proposed name: battle_drawChipSlotStripsTick_8126114. When the word at r5+0x68 is nonzero, draws the chip
+  name tiles for the halfword at r5+0x40 and then a tile strip positioned from the word at r5+0x74. When the word
+  at r5+0x68 is zero it does nothing.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_drawChipSlotStripsTick_8126114.
-  Per-frame redraw of the chip slot tile strips. It does nothing when r5+0x68 is zero. When that state
-  is 0x1d it also draws the BCD row numbers from the halfword at r5+0x40.
+  Per-frame redraw of the chip slot tile strips. It does nothing when r5+0x68 is zero. When that state is 0x1d it
+  also draws the BCD row numbers from the halfword at r5+0x40.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: chip slot.
@@ -16,16 +16,15 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Three per-frame transition and intro routines call it, so it runs as a repeated tick during
-    the chip send and intro sequences.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126114|battle_drawChipSlotStripsTick_8126114'
-    bn6f | grep -v '// symdb:'
+  detail: Three per-frame transition and intro routines call it, so it runs as a repeated tick during the chip send
+    and intro sequences.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8126114|battle_drawChipSlotStripsTick_8126114' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm33.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the state at +0x68 equals 0x1d it draws BCD row numbers and two strips, otherwise it only
-    draws chip name tiles and one strip. It calls submenu_drawChipNameTiles and bg_drawTileStrip3Wide
-    to write the BG tilemap.
+  detail: When the state at +0x68 equals 0x1d it draws BCD row numbers and two strips, otherwise it only draws chip
+    name tiles and one strip. It calls submenu_drawChipNameTiles and bg_drawTileStrip3Wide to write the BG tilemap.
 - method: caller-analysis
   date: '2026-12-15'
   detail: The routine starts with ldr r0,[r7,#0x68]; tst; beq to the return, so a zero state draws nothing.
@@ -33,24 +32,21 @@ evidence:
   result: '6 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Only the 0x1d branch calls battle_drawBcdRowNumbers_81261FC. The other branch goes straight
-    to submenu_drawChipNameTiles and a strip draw, which matches the claim that BCD numbers appear in
-    only one state.
+  detail: Only the 0x1d branch calls battle_drawBcdRowNumbers_81261FC. The other branch goes straight to submenu_drawChipNameTiles
+    and a strip draw, which matches the claim that BCD numbers appear in only one state.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Both branches draw strips at offsets computed from r5+0x74 (sub 0x4d or 0x4c, then add), so
-    the routine positions the strips from the scroll value. sub_8124FE0 calls it each frame, which matches
-    the per-frame description.
+  detail: Both branches draw strips at offsets computed from r5+0x74 (sub 0x4d or 0x4c, then add), so the routine
+    positions the strips from the scroll value. sub_8124FE0 calls it each frame, which matches the per-frame description.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_drawChipSlotStripsTick_8126114
-  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r9 1 2; story2 1 2
   predictions:
   - when: u32(r5 + 0x68) != 0
@@ -61,8 +57,8 @@ evidence:
       5) == 0x71
     round: 2
   - when: u32(r5 + 0x68) != 0
-    then: calls(bg_drawTileStripTileBlock2_8126404) == 1 and arg(bg_drawTileStripTileBlock2_8126404, 1)
-      == 4 and arg(bg_drawTileStripTileBlock2_8126404, 3) == 0xE
+    then: calls(bg_drawTileStripTileBlock2_8126404) == 1 and arg(bg_drawTileStripTileBlock2_8126404, 1) == 4 and
+      arg(bg_drawTileStripTileBlock2_8126404, 3) == 0xE
     round: 2
   - when: u32(r5 + 0x68) != 0 and u32(r5 + 0x68) != 0x1d
     then: arg(bg_drawTileStripTileBlock2_8126404, 0) == ((u32(r5 + 0x74) - 0x4b) & 0xffffffff)
@@ -72,11 +68,10 @@ evidence:
       == 0
     round: 2
 open_questions:
-- The exact meaning of state 0x1d and the value of the chip slot table at dword_201FC20 are not in the
-  context.
+- The exact meaning of state 0x1d and the value of the chip slot table at dword_201FC20 are not in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The text
-  says the byte at r5+0x68 gates the redraw, but the code loads and tests the full word there (ldr r0,[r7,#0x68]).'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The text says the
+  byte at r5+0x68 gates the redraw, but the code loads and tests the full word there (ldr r0,[r7,#0x68]).'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -97,11 +92,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_drawChipSlotStripsTick_8126114. Per-frame redraw of the chip slot
-    tile strips. It does nothing when r5+0x68 is zero. When that state is 0x1d it also draws the BCD row
-    numbers from the halfword at r5+0x40.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_drawChipSlotStripsTick_8126114. Per-frame redraw of the chip slot tile strips. It
+    does nothing when r5+0x68 is zero. When that state is 0x1d it also draws the BCD row numbers from the halfword
+    at r5+0x40.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8126114

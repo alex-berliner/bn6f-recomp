@@ -2,56 +2,53 @@ name: ai_getTierValueWithFlagBonus_81003EA
 address: '0x081003EA'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_getTierValueWithFlagBonus_81003EA. Returns a timing or strength value that
-  sub_800FE28 chooses for the r5 object from the byte table 30, 24, 18, 12, returned unchanged when neither
-  object flag in mask 0xA000 is set.'
-details: 'Earlier reading by a model, judged not quite right: Reads a difficulty tier table byte and adds
-  0x3c to it when a flag bit in the object flags is set.
+summary: 'Proposed name: ai_getTierValueWithFlagBonus_81003EA. Returns a timing or strength value that sub_800FE28
+  chooses for the r5 object from the byte table 30, 24, 18, 12, returned unchanged when neither object flag in mask
+  0xA000 is set.'
+details: 'Earlier reading by a model, judged not quite right: Reads a difficulty tier table byte and adds 0x3c to
+  it when a flag bit in the object flags is set.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: ai_getTierValueWithFlagBonus_81003EA.
-  Returns the r5 object''s difficulty-tier byte from a table starting 30, 24, 18, 12, plus 60 if either
-  object flag in mask 0xA000 is set.
+  Returns the r5 object''s difficulty-tier byte from a table starting 30, 24, 18, 12, plus 60 if either object flag
+  in mask 0xA000 is set.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: with 60 added if either object
-  flag in mask 0xA000 is set (every tested call had neither flag); difficulty tier (only that sub_800FE28
-  picks the value).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: with 60 added if either object flag
+  in mask 0xA000 is set (every tested call had neither flag); difficulty tier (only that sub_800FE28 picks the value).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_800FE28 with a pointer to a constant table, saves the result, then calls
-    object_getFlag and tests the result against 0xa000. If the bit is set, it adds 0x3c to the saved value
-    before returning.
+  detail: The function calls sub_800FE28 with a pointer to a constant table, saves the result, then calls object_getFlag
+    and tests the result against 0xa000. If the bit is set, it adds 0x3c to the saved value before returning.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_810055C calls this function. The caller is not named in the context, so the use of the returned
-    value is unclear.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81003EA|ai_readTierByteWithFlagOffset_81003EA'
-    bn6f | grep -v '// symdb:'
+  detail: sub_810055C calls this function. The caller is not named in the context, so the use of the returned value
+    is unclear.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81003EA|ai_readTierByteWithFlagOffset_81003EA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'r0 is loaded with dword_8100408, whose word 0x0C12181E is the bytes 30, 24, 18, 12. sub_800FE28
-    returns the byte at the enemy AI difficulty tier for r5. After object_getFlag, `tst r0, r1` with r1
-    = 0xA000 guards `add r4, #0x3c`. The result is returned in r0. The only listed caller, aiAttack_setupPanelPickerAttack_810055C,
+  detail: 'r0 is loaded with dword_8100408, whose word 0x0C12181E is the bytes 30, 24, 18, 12. sub_800FE28 returns
+    the byte at the enemy AI difficulty tier for r5. After object_getFlag, `tst r0, r1` with r1 = 0xA000 guards
+    `add r4, #0x3c`. The result is returned in r0. The only listed caller, aiAttack_setupPanelPickerAttack_810055C,
     is described as storing the result as a duration.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It passes dword_8100408 (0x0C12181E, little-endian bytes 30, 24, 18, 12) to sub_800FE28, which
-    returns the byte at the difficulty tier for r5.
+  detail: It passes dword_8100408 (0x0C12181E, little-endian bytes 30, 24, 18, 12) to sub_800FE28, which returns
+    the byte at the difficulty tier for r5.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81003EA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It calls object_getFlag, tests the result against 0xA000 and adds 0x3C if any of those bits
-    is set.
+  detail: It calls object_getFlag, tests the result against 0xA000 and adds 0x3C if any of those bits is set.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -61,14 +58,13 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_getTierValueWithFlagBonus_81003EA
-  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -109,10 +105,14 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_getTierValueWithFlagBonus_81003EA. Returns the r5 object''s difficulty-tier
-    byte from a table starting 30, 24, 18, 12, plus 60 if either object flag in mask 0xA000 is set.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_getTierValueWithFlagBonus_81003EA. Returns the r5 object''s difficulty-tier byte from
+    a table starting 30, 24, 18, 12, plus 60 if either object flag in mask 0xA000 is set.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_81003EA

@@ -2,53 +2,50 @@ name: object_highlightPanelByAlliance
 address: '0x08106670'
 kind: function
 status: confirmed
-summary: Highlights a panel region through object_highlightPanelRegion, with a centre that depends on
-  the battle object's alliance (column 2, row 2 for alliance 1). It passes 0x11 as the third argument
-  and the object's alliance and direction-flip halfword as the fourth.
-interface: (r0..r3 unused on entry; r5 = battle object) -> calls object_highlightPanelRegion(x=?, y=?,
-  r2=0x11, r3=oBattleObject_AllianceAndDirectionFlip); no return value
-details: 'Loads the object''s oBattleObject_Alliance byte, doubles it, and indexes dword_810668C (bytes
-  05 20 02 02, i.e. entry0={0x05,0x20}, entry1={0x02,0x02}) to fetch two parameter bytes. It then calls
-  object_highlightPanelRegion with those bytes in r0/r1, a constant 0x11 in r2, and the object''s AllianceAndDirectionFlip
-  halfword in r3. r5 is not set up here, so the caller (sub_81060D8) must place the battle object pointer
-  in r5 before calling. The table suggests the highlighted panel area/effect differs between the two alliances
-  (e.g. player side vs enemy side). The exact meaning of the table bytes and of the 0x11 constant depends
-  on object_highlightPanelRegion''s signature, which is not shown here.
+summary: Highlights a panel region through object_highlightPanelRegion, with a centre that depends on the battle
+  object's alliance (column 2, row 2 for alliance 1). It passes 0x11 as the third argument and the object's alliance
+  and direction-flip halfword as the fourth.
+interface: (r0..r3 unused on entry; r5 = battle object) -> calls object_highlightPanelRegion(x=?, y=?, r2=0x11,
+  r3=oBattleObject_AllianceAndDirectionFlip); no return value
+details: 'Loads the object''s oBattleObject_Alliance byte, doubles it, and indexes dword_810668C (bytes 05 20 02
+  02, i.e. entry0={0x05,0x20}, entry1={0x02,0x02}) to fetch two parameter bytes. It then calls object_highlightPanelRegion
+  with those bytes in r0/r1, a constant 0x11 in r2, and the object''s AllianceAndDirectionFlip halfword in r3. r5
+  is not set up here, so the caller (sub_81060D8) must place the battle object pointer in r5 before calling. The
+  table suggests the highlighted panel area/effect differs between the two alliances (e.g. player side vs enemy
+  side). The exact meaning of the table bytes and of the 0x11 constant depends on object_highlightPanelRegion''s
+  signature, which is not shown here.
 
 
-  The summary before the check on recorded calls (2026-12-25): Wrapper that highlights a panel region
-  with parameters chosen from a two-entry table indexed by the battle object''s alliance.
+  The summary before the check on recorded calls (2026-12-25): Wrapper that highlights a panel region with parameters
+  chosen from a two-entry table indexed by the battle object''s alliance.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: column 5, row 2 for alliance
-  0.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: column 5, row 2 for alliance 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: ldrb r0,[r5,#oBattleObject_Alliance]; lsl r0,r0,#1 selects one of two 2-byte entries in dword_810668C;
-    dword_810668C = 0x02020205 gives entries {0x05,0x20} and {0x02,0x02}; mov r2,#0x11 passes a fixed
-    mode/color constant to object_highlightPanelRegion; ldrh r3,[r5,#oBattleObject_AllianceAndDirectionFlip]
-    forwards the object's alliance/flip flags; only caller sub_81060D8; the r5 object pointer must be
-    prepared there
+    dword_810668C = 0x02020205 gives entries {0x05,0x20} and {0x02,0x02}; mov r2,#0x11 passes a fixed mode/color
+    constant to object_highlightPanelRegion; ldrh r3,[r5,#oBattleObject_AllianceAndDirectionFlip] forwards the object's
+    alliance/flip flags; only caller sub_81060D8; the r5 object pointer must be prepared there
   refs:
   - bn6f/asm/asm31.s:169368
   - 0x081060D8 sub_81060D8
   - 0x0800CCD4 object_highlightPanelRegion
   reproduce: python3 tools/asmcat.py 0x08106670
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_highlightPanelByAlliance
-  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bx_dust 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
@@ -79,10 +76,14 @@ changes:
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Wrapper that highlights a panel region with parameters chosen from a two-entry table
-    indexed by the battle object''s alliance.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Wrapper that highlights a panel region with parameters chosen from a two-entry table indexed by the battle
+    object''s alliance.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8106670

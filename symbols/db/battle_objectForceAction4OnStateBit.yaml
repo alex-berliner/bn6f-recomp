@@ -2,48 +2,44 @@ name: battle_objectForceAction4OnStateBit
 address: '0x080DA8EC'
 kind: function
 status: confirmed
-summary: When bit 1 (value 2) of the value returned by battle_getStateUnk5c is set, clears flag value
-  4 of the battle object and forces its action to 4 with a fresh phase; otherwise it leaves the object
-  alone.
-interface: (r0 = unused, r5 = battle object header) -> r0 = clobbered; flags set by lsr/bcc test of state
-  Unk_5c bit 2
-details: 'Reads battle state field Unk_5c via the known getter and tests bit 2 (lsr #2 + bcc); if clear
-  it returns without touching anything. When the bit is set, it clears bit 2 (mask 4) of the object header''s
-  Flags byte at [r5,#oObjectHeader_Flags], stores 4 into oBattleObject_CurAction, and zero-writes oBattleObject_CurPhaseAndPhaseInitialized
-  to restart the phase state. This looks like an object-level AI/state handler that forces the object
-  into action 4 (an idle/finished-style action) while a global battle-state condition holds, resetting
-  its phase bookkeeping so the action runs from step 0. Uses r5 as the object pointer rather than a passed
-  argument, so it is likely called as part of an object routine table. No callers are captured, so the
-  exact trigger for the Unk_5c bit is unknown.
+summary: When bit 1 (value 2) of the value returned by battle_getStateUnk5c is set, clears flag value 4 of the battle
+  object and forces its action to 4 with a fresh phase; otherwise it leaves the object alone.
+interface: (r0 = unused, r5 = battle object header) -> r0 = clobbered; flags set by lsr/bcc test of state Unk_5c
+  bit 2
+details: 'Reads battle state field Unk_5c via the known getter and tests bit 2 (lsr #2 + bcc); if clear it returns
+  without touching anything. When the bit is set, it clears bit 2 (mask 4) of the object header''s Flags byte at
+  [r5,#oObjectHeader_Flags], stores 4 into oBattleObject_CurAction, and zero-writes oBattleObject_CurPhaseAndPhaseInitialized
+  to restart the phase state. This looks like an object-level AI/state handler that forces the object into action
+  4 (an idle/finished-style action) while a global battle-state condition holds, resetting its phase bookkeeping
+  so the action runs from step 0. Uses r5 as the object pointer rather than a passed argument, so it is likely called
+  as part of an object routine table. No callers are captured, so the exact trigger for the Unk_5c bit is unknown.
 
 
-  The summary before the check on recorded calls (2026-12-25): When battle state Unk_5c bit 2 is set,
-  clears the object''s flag bit 2 and forces its action to 4 with a fresh phase.
+  The summary before the check on recorded calls (2026-12-25): When battle state Unk_5c bit 2 is set, clears the
+  object''s flag bit 2 and forces its action to 4 with a fresh phase.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl battle_getStateUnk5c_800139A; lsr r0,#2; bcc locret: gate everything on state Unk_5c bit
-    2; ldrb r0,[r5,#oObjectHeader_Flags]; bic r0,#4; strb: clears flag bit 2 of the object header; strb
-    r0(4),[r5,#oBattleObject_CurAction]; strh r0(0),[r5,#oBattleObject_CurPhaseAndPhaseInitialized]: sets
-    action 4 and resets phase'
+  detail: 'bl battle_getStateUnk5c_800139A; lsr r0,#2; bcc locret: gate everything on state Unk_5c bit 2; ldrb r0,[r5,#oObjectHeader_Flags];
+    bic r0,#4; strb: clears flag bit 2 of the object header; strb r0(4),[r5,#oBattleObject_CurAction]; strh r0(0),[r5,#oBattleObject_CurPhaseAndPhaseInitialized]:
+    sets action 4 and resets phase'
   refs:
   - bn6f/asm/asm31.s:74374
   - 0x0800139A battle_getStateUnk5c_800139A
   reproduce: python3 tools/asmcat.py 0x080DA8EC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectForceAction4OnStateBit
-  result: 4 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1 81; beastsp_r8 1; story9 1 115
   predictions:
   - when: result(battle_getStateUnk5c_800139A, 0) & 2 != 0
@@ -66,8 +62,8 @@ coverage:
 - story6
 - story9
 open_questions:
-- No captured callers, so the caller context (object routine table index, which objects run this) and
-  the meaning of battle state Unk_5c bit 2 are unknown
+- No captured callers, so the caller context (object routine table index, which objects run this) and the meaning
+  of battle state Unk_5c bit 2 are unknown
 - What action ID 4 denotes in the battle object action enum
 sources:
 - wf investigate investigate-20261018-203615
@@ -81,10 +77,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: When battle state Unk_5c bit 2 is set, clears the object''s flag bit 2 and forces its
-    action to 4 with a fresh phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: When battle state Unk_5c bit 2 is set, clears the object''s flag bit 2 and forces its action to 4 with
+    a fresh phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DA8EC

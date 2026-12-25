@@ -1,0 +1,104 @@
+name: groundmanMinigame_getWordC_8143F72
+address: '0x08143F72'
+kind: function
+status: confirmed
+summary: 'Proposed name: groundmanMinigame_getWordC_8143F72. Returns the word at eStruct2001010+0xC in
+  r0, with the Z flag set when it is zero. It changes no game memory.'
+details: 'Earlier reading by a model, judged not quite right: Tests a flag word in the shared minigame
+  state struct and reports whether it is nonzero, used by the GroundMan cutscene code.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Proposed name: groundmanMinigame
+  (nothing shows a Groundman minigame).
+
+  '
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ow_groundmanStartCutscene is the GroundMan cutscene dispatcher and checks state before choosing
+    a cutscene, and groundmanMinigame_getCountdownScaled40 reads the same minigame state, so this routine
+    serves the GroundMan minigame.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143F72|groundman_checkMinigameFlag_8143F72'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat26.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine loads the shared struct at eStruct2001010, reads the word at offset 0xC, and only
+    sets the zero flag from a tst, so it is a pure nonzero check on one field.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldr r5, =eStruct2001010; ldr r0, [r5,#0xc]; tst r0, r0; pop {r4-r7,pc}. The pop restores r5
+    and leaves r0 and the flags. The callers include ow_groundmanStartCutscene and groundmanMinigame_getCountdownScaled40_8143F90,
+    which places the struct in the GroundMan minigame.
+  refs:
+  - cport/src/game/asm37_1.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads r5 with eStruct2001010, reads [r5,#0xc] into r0 and runs tst r0, r0. There
+    is no store apart from the register push.
+  refs:
+  - cport/src/game/asm37_1.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8143F72' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm37_1.s, bn6f/data/dat26.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The GroundMan callers support the minigame prefix. The C comment calls the word a flag word,
+    but the code shown does not establish that, and sub_8092E44 compares the result with 0x96, so the
+    neutral name is better.
+  refs:
+  - cport/src/game/asm37_1.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8143F72
+  result: 3 predictions held on every call that met their condition (2 different calls from 1 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 1 2
+  predictions:
+  - when: '1'
+    then: out(r0) == u32(0x0200101C)
+    round: 1
+  - when: '1'
+    then: out(Z) == (u32(0x0200101C) == 0)
+    round: 1
+  - when: '1'
+    then: stores() == 0
+    round: 1
+open_questions:
+- The function does not show what the word at +0xC counts or flags. One caller compares the result with
+  0x96, so it may be a number rather than a flag word.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f dbf0c22b
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8143F72 -> groundmanMinigame_getWordC_8143F72
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8143F72

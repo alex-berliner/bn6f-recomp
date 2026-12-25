@@ -2,26 +2,25 @@ name: battle_objectRunAction
 address: '0x080DE1B8'
 kind: function
 status: confirmed
-summary: 'Per-frame action dispatcher of a battle object: it queries whether the battle is over and whether
-  time is stopped, and with neither so it runs the handler chosen by CurAction (0: sub_80DE1F4, 4: object_moveStepTick,
+summary: 'Per-frame action dispatcher of a battle object: it queries whether the battle is over and whether time
+  is stopped, and with neither so it runs the handler chosen by CurAction (0: sub_80DE1F4, 4: object_moveStepTick,
   8: object_updateCountedMovement, 12: battle_stepSlideMovement).'
 interface: (r5 = battle object) -> r0 = handler dispatch/handlers side effects; sets oBattleObject_CurStateActionPhaseAndPhaseInitialized
   to CUR_STATE_DESTROY when battle is over; flags from battle_isTimeStop
-details: 'Reads the object''s oBattleObject_CurAction byte from the object at r5 (standard MMBN r5-object
-  convention, no args in r0-r3). If battle_isBattleOver returns nonzero, it force-writes CUR_STATE_DESTROY
-  into the combined state/action-phase field so the object is torn down. Otherwise, if battle_isTimeStop
-  says the battle is frozen, it returns without running anything. Otherwise it indexes off_80DE1E0, a
-  table of four Thumb handler pointers, by CurAction and tail-calls the selected handler via ''mov lr,
-  pc; bx r1''. The table''s fifth entry 0xFF800000 acts as a sentinel/terminator, implying valid actions
-  are 0-3.
+details: 'Reads the object''s oBattleObject_CurAction byte from the object at r5 (standard MMBN r5-object convention,
+  no args in r0-r3). If battle_isBattleOver returns nonzero, it force-writes CUR_STATE_DESTROY into the combined
+  state/action-phase field so the object is torn down. Otherwise, if battle_isTimeStop says the battle is frozen,
+  it returns without running anything. Otherwise it indexes off_80DE1E0, a table of four Thumb handler pointers,
+  by CurAction and tail-calls the selected handler via ''mov lr, pc; bx r1''. The table''s fifth entry 0xFF800000
+  acts as a sentinel/terminator, implying valid actions are 0-3.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame action dispatcher for a battle
-  object: runs its CurAction handler unless the battle is over or time-stopped.
+  The summary before the check on recorded calls (2026-12-25): Per-frame action dispatcher for a battle object:
+  runs its CurAction handler unless the battle is over or time-stopped.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: runs the handler only when
-  neither the battle is over nor time is stopped (no handler runs otherwise).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: runs the handler only when neither the
+  battle is over nor time is stopped (no handler runs otherwise).
 
   '
 evidence:
@@ -29,8 +28,8 @@ evidence:
   date: '2026-10-19'
   detail: 'ldrb r0,[r5,#oBattleObject_CurAction]; ldr r1,[r1,r0]; mov lr,pc; bx r1 — dispatches to a per-action
     handler table; bne loc_80DE1D4 after battle_isBattleOver: writes CUR_STATE_DESTROY to oBattleObject_CurStateActionPhaseAndPhaseInitialized;
-    bne locret_80DE1D2 after battle_isTimeStop — actions are skipped while time-stop is active; off_80DE1E0
-    holds 4 handler words plus 0xFF800000 sentinel, indexed by CurAction; known callees battle_isBattleOver/battle_isTimeStop
+    bne locret_80DE1D2 after battle_isTimeStop — actions are skipped while time-stop is active; off_80DE1E0 holds
+    4 handler words plus 0xFF800000 sentinel, indexed by CurAction; known callees battle_isBattleOver/battle_isTimeStop
     place this squarely in the battle main loop''s object update path'
   refs:
   - bn6f/asm/asm31.s:82810
@@ -38,21 +37,19 @@ evidence:
   - 0x0800A18E battle_isBattleOver
   - 0x0800A098 battle_isTimeStop
   reproduce: python3 tools/asmcat.py 0x080DE1B8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectRunAction
-  result: 6 predictions held on every call that met their condition (22 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: scn_c11_2 1 2 16 20 76 80 172 176; scn_c11_3 2 16 20 76 80 172 176; scn_w4b_r9_c113 1 16 20 76
-    80 172 176
+  result: 6 predictions held on every call that met their condition (22 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: scn_c11_2 1 2 16 20 76 80 172 176; scn_c11_3 2 16 20 76 80 172 176; scn_w4b_r9_c113 1 16 20 76 80 172 176
   predictions:
   - when: result(battle_isBattleOver, 0) == 0 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
       == 0
@@ -77,10 +74,10 @@ evidence:
     then: calls(battle_isTimeStop) == 1
     round: 2
 open_questions:
-- What the four handlers at sub_80DE1F4/sub_80DE21A/sub_80DE266/sub_80DE2B0 do (which CurAction values
-  0-3 mean) is unknown
-- Which object type(s) use this dispatcher — the caller sub_80DE168 is undocumented, so the r5 object's
-  exact structure context is unconfirmed
+- What the four handlers at sub_80DE1F4/sub_80DE21A/sub_80DE266/sub_80DE2B0 do (which CurAction values 0-3 mean)
+  is unknown
+- Which object type(s) use this dispatcher — the caller sub_80DE168 is undocumented, so the r5 object's exact structure
+  context is unconfirmed
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -93,10 +90,14 @@ changes:
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame action dispatcher for a battle object: runs its CurAction handler unless the
-    battle is over or time-stopped.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame action dispatcher for a battle object: runs its CurAction handler unless the battle is over or
+    time-stopped.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DE1B8

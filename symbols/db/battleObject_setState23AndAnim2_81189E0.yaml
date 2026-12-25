@@ -1,0 +1,72 @@
+name: battleObject_setState23AndAnim2_81189E0
+address: '0x081189E0'
+kind: function
+status: probable
+summary: 'Proposed name: battleObject_setState23AndAnim2_81189E0. Sets byte +0x0 of the object at r5 to
+  0x23, byte +0xD of the block at r6 to 1 and the object''s byte +0xC to 2, then, if the object''s byte
+  +0xD is not 2, sets sprite animation 2 and loads the animation data.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The dispatcher battleObject_dispatchSpriteUpdate_8118874 calls this routine as one of its BeastSP
+    sprite handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81189E0|battleObject_beastSpSetAnimAndEase_81189E0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine writes state 0x23, sets fields at +0xC and +0xD to 2 and 1, and calls sprite_setAnimation
+    and sprite_loadAnimationData only when the two values differ, which is a change-animation-if-needed
+    pattern.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: strb 0x23 to [r5]; strb 1 to [r6,#0xd]; strb 2 to [r5,#0xc]. ldrb [r5,#0xc] and ldrb [r5,#0xd];
+    beq skips bl sprite_setAnimation and bl sprite_loadAnimationData. Referred to by battleObject_dispatchSpriteUpdate_8118874,
+    which copies +0xC to +0xD before jumping to one of its sprite routines.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The three strb instructions write 0x23, 1 and 2 as described. The compare of [r5,#0xc] with
+    [r5,#0xd] skips both sprite calls when they are equal, and r0 holds 2 at the call to sprite_setAnimation.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81189E0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The dispatcher's description says it copies +0xC to +0xD, which fits +0xD being the previous
+    animation. The C type and field names for the r6 block (SubMenu, YesNoCursor) are not supported by
+    the context.
+  refs:
+  - cport/src/game/asm32.c
+open_questions:
+- The context does not show what the block at r6 is, what its byte +0xD means, or what animation 2 looks
+  like.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_81189E0 -> battleObject_setState23AndAnim2_81189E0
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Sets the BeastSP state to 0x23, switches
+  the sprite to animation 2 and loads its animation data when the animation changes'
+previous_names:
+- sub_81189E0

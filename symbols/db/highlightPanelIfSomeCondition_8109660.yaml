@@ -2,35 +2,32 @@ name: highlightPanelIfSomeCondition_8109660
 address: '0x08109660'
 kind: function
 status: confirmed
-summary: 'Highlights a pattern of battle panels: for the (dx,dy) pairs in offset list r2, it highlights
-  panel (r0 + dx, r1 + dy), with dx mirrored when r3 is 1, if that panel lies on the 6x3 grid.'
-interface: void highlightPanelIfSomeCondition_8109660(s32 baseX /* r0 */, s32 baseY /* r1 */, u32 listIndex
-  /* r2 */, u32 side /* r3, +1 or -1 */); preserves r4-r7; NZ/C/V set per final dx compare (dx == 0x7F)
-details: 'Indexed table fetch: ldr r4, [r4, r2<<2] where r4 holds PanelOffsetListsPointerTable (off_81096A0)
-  and r2 selects one of several s8 (dx, dy) panel-offset lists.
+summary: 'Highlights a pattern of battle panels: for the (dx,dy) pairs in offset list r2, it highlights panel (r0
+  + dx, r1 + dy), with dx mirrored when r3 is 1, if that panel lies on the 6x3 grid.'
+interface: void highlightPanelIfSomeCondition_8109660(s32 baseX /* r0 */, s32 baseY /* r1 */, u32 listIndex /* r2
+  */, u32 side /* r3, +1 or -1 */); preserves r4-r7; NZ/C/V set per final dx compare (dx == 0x7F)
+details: 'Indexed table fetch: ldr r4, [r4, r2<<2] where r4 holds PanelOffsetListsPointerTable (off_81096A0) and
+  r2 selects one of several s8 (dx, dy) panel-offset lists.
 
-  Each list is terminated by an entry whose dx byte equals 0x7F (signed); the loop runs until that sentinel
-  is read.
+  Each list is terminated by an entry whose dx byte equals 0x7F (signed); the loop runs until that sentinel is read.
 
-  Horizontal mirroring: r3 (side) is converted to an x direction via xDir = 1 - 2*side, so callers flip
-  the line to face left/right without supplying a separate list.
+  Horizontal mirroring: r3 (side) is converted to an x direction via xDir = 1 - 2*side, so callers flip the line
+  to face left/right without supplying a separate list.
 
   Panel coords computed: panelX = dx * xDir + baseX; panelY = dy + baseY.
 
   Bound check is the 6x3 battle grid: panelX in [1..6], panelY in [1..3]. Only on-grid panels call object_highlightPanel;
   off-grid entries are silently skipped (falls through to loc_8109698).
 
-  Side effects: invokes object_highlightPanel(R0=panelX, R1=panelY) once per in-bounds list entry. Tail
-  of list returns with the 0x7F sentinel still in r0; preserved registers r4-r7.
+  Side effects: invokes object_highlightPanel(R0=panelX, R1=panelY) once per in-bounds list entry. Tail of list
+  returns with the 0x7F sentinel still in r0; preserved registers r4-r7.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
 
-  The summary before the check on recorded calls (2026-12-25): For each (dx,dy) entry in a panel-offset
-  list, highlights the panel at (baseX + dx*sideSign, baseY + dy) when the coordinates fall on the 6x3
-  battle grid.
+  The summary before the check on recorded calls (2026-12-25): For each (dx,dy) entry in a panel-offset list, highlights
+  the panel at (baseX + dx*sideSign, baseY + dy) when the coordinates fall on the 6x3 battle grid.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: up to the 0x7F terminator.
@@ -51,8 +48,8 @@ evidence:
   reproduce: './wf capture --function highlightPanelIfSomeCondition_8109660
 
     ./wf verify --function highlightPanelIfSomeCondition_8109660 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    247 out of domain (verify run convert-20261011-232534-verify-2)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 247 out
+    of domain (verify run convert-20261011-232534-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -73,49 +70,46 @@ evidence:
   reproduce: grep -l '^08109660 ' tools/traces/coverage/*.prof
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story4 (first executed at game frame 14420; null deterministic): return:0:
-    vram_bg@14422 x40, vram_obj@14422 x40, display_io@14421 x852, sound_io@14421 x142, screen@86 x20;
-    return:1: vram_bg@14422 x40, vram_obj@14422 x40, display_io@14421 x852, sound_io@14421 x142, screen@86
-    x20; skip: vram_bg@14422 x40, vram_obj@14422 x40, display_io@14421 x108, sound_io@14421 x18, screen@86
-    x20. Screenshots: At frame 86 the baseline shows a yellow highlight bar across the battle grid panels
-    that is missing in every patched run (return:0, return:1 and skip look the same); at frame 116 the
-    screens match apart from panel highlights. Verdict probable: Removing a panel highlight fits a routine
-    that highlights grid panels, but return:0 and return:1 give identical screens, so the result does
-    not single out the dx/dy grid logic.'
+  detail: 'interventions on story4 (first executed at game frame 14420; null deterministic): return:0: vram_bg@14422
+    x40, vram_obj@14422 x40, display_io@14421 x852, sound_io@14421 x142, screen@86 x20; return:1: vram_bg@14422
+    x40, vram_obj@14422 x40, display_io@14421 x852, sound_io@14421 x142, screen@86 x20; skip: vram_bg@14422 x40,
+    vram_obj@14422 x40, display_io@14421 x108, sound_io@14421 x18, screen@86 x20. Screenshots: At frame 86 the baseline
+    shows a yellow highlight bar across the battle grid panels that is missing in every patched run (return:0, return:1
+    and skip look the same); at frame 116 the screens match apart from panel highlights. Verdict probable: Removing
+    a panel highlight fits a routine that highlights grid panels, but return:0 and return:1 give identical screens,
+    so the result does not single out the dx/dy grid logic.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
-  reproduce: ./wf intervene --function highlightPanelIfSomeCondition_8109660 --intervention return:0 --route
-    story4 --frames 120
-  result: 'return:0: vram_bg@14422 x40, vram_obj@14422 x40, display_io@14421 x852, sound_io@14421 x142,
-    screen@86 x20'
+  reproduce: ./wf intervene --function highlightPanelIfSomeCondition_8109660 --intervention return:0 --route story4
+    --frames 120
+  result: 'return:0: vram_bg@14422 x40, vram_obj@14422 x40, display_io@14421 x852, sound_io@14421 x142, screen@86
+    x20'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check highlightPanelIfSomeCondition_8109660
-  result: 4 predictions held on every call that met their condition (20 different calls from 11 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (20 different calls from 11 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 137; beastsp_r2b 1 47 284 435 507; beastsp_r6 1 141 188 263 348; scn_c11_1 159; scn_n_r11_ai3
-    1; scn_n_r11_ai5 1; scn_n_r11_ai8 1; scn_n_r11_aib 1; scn_st_r11_gs 1; scn_st_r11_ke 1; scn_w4b_bxa_dustf3
-    1 396
+    1; scn_n_r11_ai5 1; scn_n_r11_ai8 1; scn_n_r11_aib 1; scn_st_r11_gs 1; scn_st_r11_ke 1; scn_w4b_bxa_dustf3 1
+    396
   predictions:
   - when: s8(u32(PanelOffsetListsPointerTable + r2*4)) != 127 and (signed(r0,32) + s8(u32(PanelOffsetListsPointerTable
-      + r2*4))*(1-2*r3)) in [1,2,3,4,5,6] and (signed(r1,32) + s8(u32(PanelOffsetListsPointerTable + r2*4)+1))
-      in [1,2,3]
+      + r2*4))*(1-2*r3)) in [1,2,3,4,5,6] and (signed(r1,32) + s8(u32(PanelOffsetListsPointerTable + r2*4)+1)) in
+      [1,2,3]
     then: arg(object_highlightPanel,0) == signed(r0,32) + s8(u32(PanelOffsetListsPointerTable + r2*4))*(1-2*r3)
       and arg(object_highlightPanel,1) == signed(r1,32) + s8(u32(PanelOffsetListsPointerTable + r2*4)+1)
     round: 2
   - when: r3 == 1 and s8(u32(PanelOffsetListsPointerTable + r2*4)) != 127 and (signed(r0,32) - s8(u32(PanelOffsetListsPointerTable
-      + r2*4))) in [1,2,3,4,5,6] and (signed(r1,32) + s8(u32(PanelOffsetListsPointerTable + r2*4)+1))
-      in [1,2,3]
+      + r2*4))) in [1,2,3,4,5,6] and (signed(r1,32) + s8(u32(PanelOffsetListsPointerTable + r2*4)+1)) in [1,2,3]
     then: arg(object_highlightPanel,0) == signed(r0,32) - s8(u32(PanelOffsetListsPointerTable + r2*4))
     round: 2
-  - when: s8(u32(PanelOffsetListsPointerTable + r2*4)) != 127 and s8(u32(PanelOffsetListsPointerTable
-      + r2*4)+2) != 127 and (signed(r0,32) + s8(u32(PanelOffsetListsPointerTable + r2*4)+2)*(1-2*r3))
-      in [1,2,3,4,5,6] and (signed(r1,32) + s8(u32(PanelOffsetListsPointerTable + r2*4)+3)) in [1,2,3]
+  - when: s8(u32(PanelOffsetListsPointerTable + r2*4)) != 127 and s8(u32(PanelOffsetListsPointerTable + r2*4)+2)
+      != 127 and (signed(r0,32) + s8(u32(PanelOffsetListsPointerTable + r2*4)+2)*(1-2*r3)) in [1,2,3,4,5,6] and
+      (signed(r1,32) + s8(u32(PanelOffsetListsPointerTable + r2*4)+3)) in [1,2,3]
     then: any_arg(object_highlightPanel,0, signed(r0,32) + s8(u32(PanelOffsetListsPointerTable + r2*4)+2)*(1-2*r3))
     round: 2
   - when: calls(object_highlightPanel) > 0
@@ -135,11 +129,15 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: For each (dx,dy) entry in a panel-offset list, highlights the panel at (baseX + dx*sideSign,
-    baseY + dy) when the coordinates fall on the 6x3 battle grid.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: For each (dx,dy) entry in a panel-offset list, highlights the panel at (baseX + dx*sideSign, baseY + dy)
+    when the coordinates fall on the 6x3 battle grid.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
@@ -147,13 +145,13 @@ coverage:
 - story4
 - story6
 open_questions:
-- Which of the entries in PanelOffsetListsPointerTable correspond to attack lines, spread rows, column
-  effects, etc. — naming relies on the table contents not shown here.
+- Which of the entries in PanelOffsetListsPointerTable correspond to attack lines, spread rows, column effects,
+  etc. — naming relies on the table contents not shown here.
 - Whether 1-based panel indices here align with the 6-column-wide grid used by other battle subsystems.
-- Whether the function is reused for highlighting one's own panels, an opponent's row, or both (the side
-  parameter suggests direction, but caller context is unknown).
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- Whether the function is reused for highlighting one's own panels, an opponent's row, or both (the side parameter
+  suggests direction, but caller context is unknown).
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-232534
 - recomp 0ac624b
@@ -189,8 +187,8 @@ signature:
   - 'r2: captures: 40 calls, int 0x6'
   - 'r3: captures: 40 calls, int 0x1'
   - 'result: captures at exit: r0 int 0x7f'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:f821d6ed67b709f3

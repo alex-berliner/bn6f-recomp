@@ -1411,11 +1411,11 @@ static u32 get_navi_status(u32 navi_idx, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6,
     return R0;
 }
 
-/* register form: calls sub_8123A40 outside this file, which has no typed C interface yet;
+/* register form: calls petNaviMenu_runTextScript_8123A40 outside this file, which has no typed C interface yet;
  * returns updated r5 in *out_r5 (used for subsequent state write) */
 static void call_8123A40(u32 dialog_id, u32 r1_val, u32 r6_val, u32 r7, u32 r10, u32 *out_r5) {
     R0 = dialog_id; R1 = r1_val; R6 = r6_val; R7 = r7; R10 = r10;
-    GUEST_CALL(sub_8123A40);
+    GUEST_CALL(petNaviMenu_runTextScript_8123A40);
     *out_r5 = R5;
 }
 
@@ -1880,7 +1880,7 @@ Next chipFolder_initGfx_812386C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8123A40 ── */
+/* ── petNaviMenu_runTextScript_8123A40 ── */
 void run_script_from_top(u32 archive, u32 script_index);
 
 /* Start chatbox text script script_index from the top, taken from the main text
@@ -1889,8 +1889,8 @@ void start_chatbox_script(u32 script_index) {
     run_script_from_top(A_eTextScript201C220, script_index);
 }
 
-/* sub_8123A40(r0 = script index); r5 is left as the script runner leaves it */
-Next sub_8123A40(void) {
+/* petNaviMenu_runTextScript_8123A40(r0 = script index); r5 is left as the script runner leaves it */
+Next petNaviMenu_runTextScript_8123A40(void) {
     start_chatbox_script(R0);
     RETURN_TO_CALLER();
 }
@@ -2292,9 +2292,9 @@ Next pet_menu_drawCharacterStatBlock_8123C98(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8123CFC ── */
+/* ── battle_callAlignRowCheckFixedArgs_8123CFC ── */
 /*
- * sub_8123CFC: Proposed name: battle_verifyFixedAlignment_8123CFC. Wrapper that runs the battle column
+ * battle_callAlignRowCheckFixedArgs_8123CFC: Proposed name: battle_verifyFixedAlignment_8123CFC. Wrapper that runs the battle column
  * alignment check with a fixed set of column, row and offset values.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -2302,7 +2302,7 @@ Next pet_menu_drawCharacterStatBlock_8123C98(void) {
  * THUMB, bn6f asm33.s:1582). Contract: inputs r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8123CFC_typed) */
-static Next L_sub_8123CFC(void) {
+static Next L_battle_callAlignRowCheckFixedArgs_8123CFC(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, lr = LR;
@@ -2341,21 +2341,21 @@ static Next L_sub_8123CFC(void) {
 static void sub_8123CFC_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_8123CFC);
+    run(L_battle_callAlignRowCheckFixedArgs_8123CFC);
     LR = return_address;
 }
 
 /*
- * sub_8123CFC(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * battle_callAlignRowCheckFixedArgs_8123CFC(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8123CFC(void) {
+Next battle_callAlignRowCheckFixedArgs_8123CFC(void) {
     sub_8123CFC_typed(R5);
     return DONE;
 }
 
-/* ── sub_8123D10 ── */
+/* ── battle_callPanelRangeAttackFixedArgs_8123D10 ── */
 /*
- * sub_8123D10: Proposed name: battle_aiRunPanelAlignedAttack_8123D10. Wrapper that checks a panel position
+ * battle_callPanelRangeAttackFixedArgs_8123D10: Proposed name: battle_aiRunPanelAlignedAttack_8123D10. Wrapper that checks a panel position
  * against fixed range values and triggers a panel-based attack when aligned.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -2363,7 +2363,7 @@ Next sub_8123CFC(void) {
  * THUMB, bn6f asm33.s:1597). Contract: inputs r0 r1 r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8123D10_typed) */
-static Next L_sub_8123D10(void) {
+static Next L_battle_callPanelRangeAttackFixedArgs_8123D10(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R3 = r3; R4 = r4; R5 = r5; R6 = r6; R7 = r7; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; lr = LR; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, lr = LR;
@@ -2412,15 +2412,15 @@ static void sub_8123D10_typed(u32 a0, u32 a1, u32 a5) {
     R1 = a1;
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_8123D10);
+    run(L_battle_callPanelRangeAttackFixedArgs_8123D10);
     LR = return_address;
 }
 
 /*
- * sub_8123D10(r0 = a0, r1 = a1, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns
+ * battle_callPanelRangeAttackFixedArgs_8123D10(r0 = a0, r1 = a1, r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns
  * DONE.
  */
-Next sub_8123D10(void) {
+Next battle_callPanelRangeAttackFixedArgs_8123D10(void) {
     sub_8123D10_typed(R0, R1, R5);
     return DONE;
 }
@@ -2646,9 +2646,9 @@ Next battle_isObjectSlotFlag20Set_8123E08(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8123E24 ── */
+/* ── struct2008450_flagEntries7To9ByIndex_8123E24 ── */
 /*
- * sub_8123E24: Proposed name: battle_updateSlotSelectionFlags_8123E24. Loops over three fixed slot ids and sets
+ * struct2008450_flagEntries7To9ByIndex_8123E24: Proposed name: battle_updateSlotSelectionFlags_8123E24. Loops over three fixed slot ids and sets
  * each in-use slot's flag to 1 only when it matches the index stored in the current object, otherwise 0.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unused, so no Falzar player runs it and only its interface
@@ -2656,7 +2656,7 @@ Next battle_isObjectSlotFlag20Set_8123E08(void) {
  * THUMB, bn6f asm33.s:1779). Contract: inputs r5 lr; outputs -.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8123E24_typed) */
-static Next L_sub_8123E24(void) {
+static Next L_struct2008450_flagEntries7To9ByIndex_8123E24(void) {
 #define SAVE do { R0 = r0; R1 = r1; R2 = r2; R4 = r4; } while (0)
 #define LOAD do { r0 = R0; r1 = R1; r2 = R2; r4 = R4; r5 = R5; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r0 = R0, r1 = R1, r2 = R2, r4 = R4, r5 = R5, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -2714,14 +2714,14 @@ L_08123E40:;
 static void sub_8123E24_typed(u32 a5) {
     R5 = a5;
     u32 return_address = LR;
-    run(L_sub_8123E24);
+    run(L_struct2008450_flagEntries7To9ByIndex_8123E24);
     LR = return_address;
 }
 
 /*
- * sub_8123E24(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
+ * struct2008450_flagEntries7To9ByIndex_8123E24(r5 = a5) -> nothing. The lifted body has set cpu.ret, so the adapter returns DONE.
  */
-Next sub_8123E24(void) {
+Next struct2008450_flagEntries7To9ByIndex_8123E24(void) {
     sub_8123E24_typed(R5);
     return DONE;
 }
@@ -2934,7 +2934,7 @@ static inline call_chatbox_renderNextChar_812453C_result call_chatbox_renderNext
 }
 
 void update_score_tilemap(Rec_update_score_tilemap_scoreboard *scoreboard);
-/* generated wrapper: sub_8124870 calls its typed function update_score_tilemap directly (C values, no guest registers) */
+/* generated wrapper: submenu_subchip_drawNumberPair_8124870 calls its typed function update_score_tilemap directly (C values, no guest registers) */
 static inline u32 call_sub_8124870_submenu_subchip_init_8123F7C(u32 scoreboard) {
     update_score_tilemap(G(Rec_update_score_tilemap_scoreboard, scoreboard));
     return scoreboard;
@@ -3650,7 +3650,7 @@ static inline call_buildKeyItemFlagsTable_8124384_result call_buildKeyItemFlagsT
 }
 
 void update_score_tilemap(Rec_update_score_tilemap_scoreboard *scoreboard);
-/* generated wrapper: sub_8124870 calls its typed function update_score_tilemap directly (C values, no guest registers) */
+/* generated wrapper: submenu_subchip_drawNumberPair_8124870 calls its typed function update_score_tilemap directly (C values, no guest registers) */
 static inline u32 call_sub_8124870(u32 scoreboard) {
     update_score_tilemap(G(Rec_update_score_tilemap_scoreboard, scoreboard));
     return scoreboard;
@@ -4695,7 +4695,7 @@ Next submenu_subchip_drawDescriptionLines_81247EC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8124870 ── */
+/* ── submenu_subchip_drawNumberPair_8124870 ── */
 enum {
     NUMBER_ATTRS_QUARTER_OR_LESS = 0x3081E0, /* tile attributes when the first number is low */
     NUMBER_ATTRS_NORMAL = 0x3071E0,
@@ -4722,7 +4722,7 @@ void update_score_tilemap(Rec_update_score_tilemap_scoreboard *scoreboard) {
         A_unk_201C4B0, score, maxScore, tileAttrs, NUMBER_PAIR_BG_J, NUMBER_PAIR_BG_I);
 }
 
-Next sub_8124870(void) {
+Next submenu_subchip_drawNumberPair_8124870(void) {
     /* register form: the generated wrapper overwrites the caller's saved R4 and R6. */
     u32 savedR4 = R4;
     u32 savedR6 = R6;
@@ -6036,7 +6036,7 @@ Next battle_updateIntroState(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8124F8C ── */
+/* ── battle_menuHandlerSetByte0dTo3_8124F8C ── */
 u32 init_chip_sprite_slot_buffer(u32 target, SubMenu *battle_object, u32 unread_value);
 EntryScreenCursor handle_entry_screen_input(u32 obj_off, u32 sound_arg, SubMenu *menu, EntryScreenCursor cursor);
 
@@ -6116,8 +6116,8 @@ static ChipSelectSpritesResult queue_chip_select_sprites(SubMenu *menu, u32 unre
     return result;
 }
 
-/* sub_8124F8C: queue the chip-select sprites for the menu in r5. */
-Next sub_8124F8C(void) {
+/* battle_menuHandlerSetByte0dTo3_8124F8C: queue the chip-select sprites for the menu in r5. */
+Next battle_menuHandlerSetByte0dTo3_8124F8C(void) {
     u32 saved_r4 = R4, saved_r5 = R5, saved_r6 = R6, saved_r7 = R7;
     ChipSelectSpritesResult res = queue_chip_select_sprites(G(SubMenu, R5), R2, &R3, (EntryScreenCursor){ R9, R12 }, R4, R6, R7);
     R2 = res.oam.r2, R3 = res.oam.r3;

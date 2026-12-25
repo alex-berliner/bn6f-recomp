@@ -2,24 +2,23 @@ name: ai_judgeManTierValueWithFlagBonus_80FFA54
 address: '0x080FFA54'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_judgeManTierValueWithFlagBonus_80FFA54. Gets a tier-dependent value: sub_800FE28
-  picks the object''s entry from the 4-byte table at dword_80FFA74 (0x24, 0x1E, 0x18, 0x12), and while
-  object flag bits 13 and 15 are clear that byte is returned as it is.'
+summary: 'Proposed name: ai_judgeManTierValueWithFlagBonus_80FFA54. Gets a tier-dependent value: sub_800FE28 picks
+  the object''s entry from the 4-byte table at dword_80FFA74 (0x24, 0x1E, 0x18, 0x12), and while object flag bits
+  13 and 15 are clear that byte is returned as it is.'
 interface: u32 sub_80FFA54(u32 r5_object); // -> r0 = base value (+0x3C if flags & 0xA000)
-details: 'Entry point loads the pointer to dword_80FFA74 (a table of four byte-like entries 0x12, 0x18,
-  0x1E, 0x24, i.e. 18/24/30/36 in steps of 6) and calls sub_800FE28 with the table pointer in r0 and the
-  object (passed in r5 by all callers) still in r5; sub_800FE28 returns a base value in r0 (and something
-  in r2, which is ignored here). The result is saved in r4. object_getFlag is then called on the same
-  object (r5) and the result is tested against 0xA000 (bits 13 and 15); if either bit is set, 0x3C (60)
-  is added to the base value. Returns the adjusted value in r0. The +0x3C offset applied to a flag-conditioned
-  variant strongly suggests a palette/VRAM-slot style second bank or an alternate-color variant of the
-  base value, but the semantics of sub_800FE28 and object_getFlag are not typed yet, so this remains a
-  guess. r4 is preserved for the caller; r1, r2 and flags are clobbered.
+details: 'Entry point loads the pointer to dword_80FFA74 (a table of four byte-like entries 0x12, 0x18, 0x1E, 0x24,
+  i.e. 18/24/30/36 in steps of 6) and calls sub_800FE28 with the table pointer in r0 and the object (passed in r5
+  by all callers) still in r5; sub_800FE28 returns a base value in r0 (and something in r2, which is ignored here).
+  The result is saved in r4. object_getFlag is then called on the same object (r5) and the result is tested against
+  0xA000 (bits 13 and 15); if either bit is set, 0x3C (60) is added to the base value. Returns the adjusted value
+  in r0. The +0x3C offset applied to a flag-conditioned variant strongly suggests a palette/VRAM-slot style second
+  bank or an alternate-color variant of the base value, but the semantics of sub_800FE28 and object_getFlag are
+  not typed yet, so this remains a guess. r4 is preserved for the caller; r1, r2 and flags are clobbered.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: ai_judgeManTierValueWithFlagBonus_80FFA54.
-  Looks up a base value for the object in the 4-entry table at dword_80FFA74 via sub_800FE28, then adds
-  0x3C when the object''s flags have bit 13 or bit 15 (mask 0xA000) set.
+  Looks up a base value for the object in the 4-entry table at dword_80FFA74 via sub_800FE28, then adds 0x3C when
+  the object''s flags have bit 13 or bit 15 (mask 0xA000) set.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: JudgeMan''s.
@@ -32,16 +31,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c
-    sub_80FFA54
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 99' --file leaves_farm_99.c sub_80FFA54
 - method: difftest
   date: '2026-10-20'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80FFA54
 
     ./wf verify --function sub_80FFA54 --snapshots build-snapshots'
-  result: 'captured calls: 6 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261020-142756-verify-1)'
+  result: 'captured calls: 6 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out of
+    domain (verify run convert-20261020-142756-verify-1)'
 - method: cpu-oracle
   date: '2026-10-20'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -62,8 +60,8 @@ evidence:
   reproduce: grep -l '^080ffa54 ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller sub_80FF904 is a JudgeMan AI step that rolls RNG and compares the result against
-    a threshold, so this value is likely an input to that decision.
+  detail: Its caller sub_80FF904 is a JudgeMan AI step that rolls RNG and compares the result against a threshold,
+    so this value is likely an input to that decision.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA54|ai_judgeManTierValueWithFlagBonus_80FFA54'
@@ -71,43 +69,41 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a base value from the four-entry table dword_80FFA74 through sub_800FE28, then calls
-    object_getFlag and adds 0x3C when the 0xA000 bits are set.
+  detail: It reads a base value from the four-entry table dword_80FFA74 through sub_800FE28, then calls object_getFlag
+    and adds 0x3C when the 0xA000 bits are set.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads the table pointer into r0, calls sub_800FE28, and keeps the result in r4.
-    It then calls object_getFlag on the same object, tests the result against 0xA000 with tst, and adds
-    0x3C to r4 only if the branch is not taken. This matches the proposed meaning exactly.
+  detail: The assembly loads the table pointer into r0, calls sub_800FE28, and keeps the result in r4. It then calls
+    object_getFlag on the same object, tests the result against 0xA000 with tst, and adds 0x3C to r4 only if the
+    branch is not taken. This matches the proposed meaning exactly.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFA54' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The table at dword_80FFA74 is the word 0x12181E24, which is four bytes 18, 24, 30, 36. The name
-    'TierValue' depends on sub_800FE28 being a tier lookup, which is still only a hypothesis. The code
-    itself shows the lookup and the bonus, not what the table means.
+  detail: The table at dword_80FFA74 is the word 0x12181E24, which is four bytes 18, 24, 30, 36. The name 'TierValue'
+    depends on sub_800FE28 being a tier lookup, which is still only a hypothesis. The code itself shows the lookup
+    and the bonus, not what the table means.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The only caller in context is ai_judgeMan_pickNextAttack_80FF904, and it passes the object in
-    r5. The function returns the adjusted value in r0 and restores r5 unchanged in the C version, which
-    matches the assembly.
+  detail: The only caller in context is ai_judgeMan_pickNextAttack_80FF904, and it passes the object in r5. The
+    function returns the adjusted value in r0 and restores r5 unchanged in the C version, which matches the assembly.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_judgeManTierValueWithFlagBonus_80FFA54
-  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; scn_r3_boss1 1
   predictions:
   - when: '1'
@@ -153,20 +149,24 @@ changes:
   where: bn6f c2b402b7
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_judgeManTierValueWithFlagBonus_80FFA54. Looks up a base value for the
-    object in the 4-entry table at dword_80FFA74 via sub_800FE28, then adds 0x3C when the object''s flags
-    have bit 13 or bit 15 (mask 0xA000) set.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_judgeManTierValueWithFlagBonus_80FFA54. Looks up a base value for the object in the 4-entry
+    table at dword_80FFA74 via sub_800FE28, then adds 0x3C when the object''s flags have bit 13 or bit 15 (mask
+    0xA000) set.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80EBE00.c
 coverage:
 - battlesweep
 - beastsp
 - chips
 open_questions:
-- 'What sub_800FE28 actually indexes: the meaning of entries 0x12,0x18,0x1E,0x24 and which object field
-  selects among them'
+- 'What sub_800FE28 actually indexes: the meaning of entries 0x12,0x18,0x1E,0x24 and which object field selects
+  among them'
 - What object flag bits 13/15 (0xA000) mean for the object in r5
 - Whether the returned value is a palette id, tile/OAM index, or something else entirely
 sources:

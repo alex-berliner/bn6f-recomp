@@ -2,68 +2,64 @@ name: camera_initEndFromLinkState
 address: '0x0812C11C'
 kind: function
 status: confirmed
-summary: Refreshes the camera's end state with camera_copyLinkStateToEnd, then writes into the returned
-  struct 0x30 or 0x48 at +8 and 0x4321 at +0xA. It also clears the caller's word at r5+0x40 and halfword
-  at r5+0x2E, and returns 0.
-interface: (no args read; r5 = caller-provided struct with flag byte at +0x12, word at +0x40, halfword
-  at +0x2E) -> r0 = eCamera end-struct base (from callee), clobbered; flags not meaningful
-details: 'It first calls camera_copyLinkStateToEnd, which copies eLinkState+0x1C/+0x0A into the eCamera
-  end struct at eCamera.unk_84+4/+2 and returns its base in r0. It then tests the byte at r5+0x12: nonzero
-  picks constant 0x30, zero picks 0x48, and the value is stored as a halfword at end+0x8; constant 0x4321
-  is stored at end+0xA. Finally it zeroes the word at r5+0x40 and the halfword at r5+0x2E. The pattern
-  suggests programming the camera''s transition target (end position/mode) after a link-state change and
-  clearing some pending-state fields, but the identity of r5''s struct and the meaning of 0x30/0x48 vs
-  0x4321 are not shown by the code. With no known callers, the surrounding context cannot confirm this
-  reading.
+summary: Refreshes the camera's end state with camera_copyLinkStateToEnd, then writes into the returned struct 0x30
+  or 0x48 at +8 and 0x4321 at +0xA. It also clears the caller's word at r5+0x40 and halfword at r5+0x2E, and returns
+  0.
+interface: (no args read; r5 = caller-provided struct with flag byte at +0x12, word at +0x40, halfword at +0x2E)
+  -> r0 = eCamera end-struct base (from callee), clobbered; flags not meaningful
+details: 'It first calls camera_copyLinkStateToEnd, which copies eLinkState+0x1C/+0x0A into the eCamera end struct
+  at eCamera.unk_84+4/+2 and returns its base in r0. It then tests the byte at r5+0x12: nonzero picks constant 0x30,
+  zero picks 0x48, and the value is stored as a halfword at end+0x8; constant 0x4321 is stored at end+0xA. Finally
+  it zeroes the word at r5+0x40 and the halfword at r5+0x2E. The pattern suggests programming the camera''s transition
+  target (end position/mode) after a link-state change and clearing some pending-state fields, but the identity
+  of r5''s struct and the meaning of 0x30/0x48 vs 0x4321 are not shown by the code. With no known callers, the surrounding
+  context cannot confirm this reading.
 
 
-  The summary before the check on recorded calls (2026-12-25): Refreshes the camera''s end-state from
-  eLinkState and writes a fixed end-camera pair (0x30 or 0x48, then 0x4321) plus clears two fields of
-  the caller''s struct.
+  The summary before the check on recorded calls (2026-12-25): Refreshes the camera''s end-state from eLinkState
+  and writes a fixed end-camera pair (0x30 or 0x48, then 0x4321) plus clears two fields of the caller''s struct.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0x30 or 0x48 is chosen by
-  the caller''s flag byte at r5+0x12.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0x30 or 0x48 is chosen by the caller''s
+  flag byte at r5+0x12.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: bl camera_copyLinkStateToEnd; mov r7,r0 — r7 is the eCamera end struct base; ldrb r1,[r5,#0x12];
-    tst; selects off_812C184 (0x30) vs off_812C180 (0x48) stored to [r7,#8]; ldr r1, =0x4321; strh r1,[r7,#0xA]
-    — fixed magic value into end+0xA; str r0,[r5,#0x40] and strh r0,[r5,#0x2E] with r0=0 — clears two
-    fields of the r5 struct; no known callers and no other known reads of end+8/end+0xA to confirm semantics
+  detail: bl camera_copyLinkStateToEnd; mov r7,r0 — r7 is the eCamera end struct base; ldrb r1,[r5,#0x12]; tst;
+    selects off_812C184 (0x30) vs off_812C180 (0x48) stored to [r7,#8]; ldr r1, =0x4321; strh r1,[r7,#0xA] — fixed
+    magic value into end+0xA; str r0,[r5,#0x40] and strh r0,[r5,#0x2E] with r0=0 — clears two fields of the r5 struct;
+    no known callers and no other known reads of end+8/end+0xA to confirm semantics
   refs:
   - bn6f/asm/asm33.s:18790
   - 0x081325CC camera_copyLinkStateToEnd
   reproduce: python3 tools/asmcat.py 0x0812C11C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm)
-    submenu states 0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24]), which follow a made connection: the
-    run code writes the state byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton
-    loc_8129FCE (asm33.s), 0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4
-    for the cable, eStruct200BC30 mode 0, needs the SIO multi-player library''s connected status, the
-    RFU library for the wireless adapter); every other 0x10-0x48 store is in a function of these states.
-    Runtime: beastsp_r11 at game frame 60928, PET > Comm > LINK CBL > NetBattle > save, the connect screen
-    sits in state 0xC for 3,000 frames twice and B returns to 8, never 0x10 (mgba_run --watch-writes 0x2009a31
-    1; docs/reviews/never-run-roots.md, Remaining groups) (python3 tools/never_run_roots.py --never build/repro/never.tsv
-    --why camera_initEndFromLinkState). A single player of the Falzar version cannot run it, so it is
-    left out of the coverage target'
+  detail: 'Coverage exclusion (symbols/coverage-exclude.tsv): link: only under the PET Network (Comm) submenu states
+    0x10-0x48 (CommMenuJumpTable81291FC[0x20,0x24]), which follow a made connection: the run code writes the state
+    byte sSubmenu+1 (0x02009A31) only with 4, 8, 0xC, 0x44 and, at submenu_waitCancelButton loc_8129FCE (asm33.s),
+    0x10 when sub_803EAE4 returns 2 (link session up: battle_updateLinkState_803DEB4 for the cable, eStruct200BC30
+    mode 0, needs the SIO multi-player library''s connected status, the RFU library for the wireless adapter); every
+    other 0x10-0x48 store is in a function of these states. Runtime: beastsp_r11 at game frame 60928, PET > Comm
+    > LINK CBL > NetBattle > save, the connect screen sits in state 0xC for 3,000 frames twice and B returns to
+    8, never 0x10 (mgba_run --watch-writes 0x2009a31 1; docs/reviews/never-run-roots.md, Remaining groups) (python3
+    tools/never_run_roots.py --never build/repro/never.tsv --why camera_initEndFromLinkState). A single player of
+    the Falzar version cannot run it, so it is left out of the coverage target'
   reproduce: python3 tools/verify/coverage_exclude.py --why camera_initEndFromLinkState
   result: the referrers listed are the gates named in the detail
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check camera_initEndFromLinkState
-  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_compare.a 0 1 2 3 4 7; link_compare.b 4
   predictions:
   - when: '1'
@@ -100,10 +96,14 @@ changes:
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Refreshes the camera''s end-state from eLinkState and writes a fixed end-camera pair
-    (0x30 or 0x48, then 0x4321) plus clears two fields of the caller''s struct.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Refreshes the camera''s end-state from eLinkState and writes a fixed end-camera pair (0x30 or 0x48, then
+    0x4321) plus clears two fields of the caller''s struct.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_812C11C

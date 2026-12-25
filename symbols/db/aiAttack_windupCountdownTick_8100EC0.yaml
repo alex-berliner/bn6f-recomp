@@ -2,61 +2,58 @@ name: aiAttack_windupCountdownTick_8100EC0
 address: '0x08100EC0'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_windupCountdownTick_8100EC0. Windup step of an AI attack: on its first
-  call (step-init byte at AIAttackVars offset 1 is zero) it marks itself started with 4, sets animation
-  5, sets the counter time to 0x12 and starts StepTimer at 0x13. Later calls count StepTimer down and,
-  when it runs out, set animation 6 and advance the attack to step 4 (step byte at offset 0 becomes 4,
-  init byte is cleared).'
+summary: 'Proposed name: aiAttack_windupCountdownTick_8100EC0. Windup step of an AI attack: on its first call (step-init
+  byte at AIAttackVars offset 1 is zero) it marks itself started with 4, sets animation 5, sets the counter time
+  to 0x12 and starts StepTimer at 0x13. Later calls count StepTimer down and, when it runs out, set animation 6
+  and advance the attack to step 4 (step byte at offset 0 becomes 4, init byte is cleared).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_windupCountdownTick_8100EC0.
   Windup attack step: on the first call it sets the element to 4, sets the animation to 5, calls object_setCounterTime
-  with 0x12, and starts StepTimer at 0x13. On later calls it counts the timer down and, when it reaches
-  0 or below, sets the animation to 6 and writes hit element 4.
+  with 0x12, and starts StepTimer at 0x13. On later calls it counts the timer down and, when it reaches 0 or below,
+  sets the animation to 6 and writes hit element 4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When oAIAttackVars_AttackElement is zero, the routine sets it to 4, writes animation 5 to the
-    battle object, calls object_setCounterTime with 0x12 and sets StepTimer to 0x13. Otherwise it decrements
-    StepTimer and, when it runs out, sets animation 6 and HitElement to 4.
+  detail: When oAIAttackVars_AttackElement is zero, the routine sets it to 4, writes animation 5 to the battle object,
+    calls object_setCounterTime with 0x12 and sets StepTimer to 0x13. Otherwise it decrements StepTimer and, when
+    it runs out, sets animation 6 and HitElement to 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is reached only through the dispatcher sub_8100E9C as the index 0 handler, so it is the first
-    step of the attack sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100EC0|aiAttack_windupCountdownTick_8100EC0'
-    bn6f | grep -v '// symdb:'
+  detail: It is reached only through the dispatcher sub_8100E9C as the index 0 handler, so it is the first step
+    of the attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100EC0|aiAttack_windupCountdownTick_8100EC0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The first-call branch sets AttackElement to 4, CurAnim to 5, calls object_setCounterTime with
-    r0 = 0x12 and r5 = the battle object, and sets StepTimer to 0x13. This matches the assembly argument
-    setup.
+  detail: The first-call branch sets AttackElement to 4, CurAnim to 5, calls object_setCounterTime with r0 = 0x12
+    and r5 = the battle object, and sets StepTimer to 0x13. This matches the assembly argument setup.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100EC0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Later calls decrement StepTimer. When the result is 0 or below, CurAnim is set to 6 and HitElement
-    is written as a halfword with value 4, which the C writes as HitElement = 4 and AttackElement = 0.
+  detail: Later calls decrement StepTimer. When the result is 0 or below, CurAnim is set to 6 and HitElement is
+    written as a halfword with value 4, which the C writes as HitElement = 4 and AttackElement = 0.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller aiAttack_dispatchHitElementPhase_8100E9C is a phase dispatcher that reads HitElement,
-    which fits this function being one phase of that dispatch.
+  detail: The caller aiAttack_dispatchHitElementPhase_8100E9C is a phase dispatcher that reads HitElement, which
+    fits this function being one phase of that dispatch.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_windupCountdownTick_8100EC0
-  result: 8 predictions held on every call that met their condition (10 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (10 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 2 3 19 38; beastsp_r2b 21 40; beastsp_r6 1 2 3 40
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -107,12 +104,16 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_windupCountdownTick_8100EC0. Windup attack step: on the first
-    call it sets the element to 4, sets the animation to 5, calls object_setCounterTime with 0x12, and
-    starts StepTimer at 0x13. On later calls it counts the timer down and, when it reaches 0 or below,
-    sets the animation to 6 and writes hit element 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_windupCountdownTick_8100EC0. Windup attack step: on the first call it sets the
+    element to 4, sets the animation to 5, calls object_setCounterTime with 0x12, and starts StepTimer at 0x13.
+    On later calls it counts the timer down and, when it reaches 0 or below, sets the animation to 6 and writes
+    hit element 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8100EC0

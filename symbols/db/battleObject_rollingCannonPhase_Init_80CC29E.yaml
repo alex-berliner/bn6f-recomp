@@ -4,48 +4,46 @@ kind: function
 previous_names:
 - sub_80CC29E
 status: confirmed
-summary: 'Launch phase of a rolling-cannon projectile: once its timer runs out it places the object on
-  its row at column 2 (alliance 0) or 5 (otherwise) at height 0x14, with animation 2, an X velocity toward
-  the enemy of 7 to 10 pixels per frame chosen by Param1, equal non-zero HP and MaxHP, and collision region
-  1. It then plays sound 0xFF and moves on to phase 8.'
+summary: 'Launch phase of a rolling-cannon projectile: once its timer runs out it places the object on its row at
+  column 2 (alliance 0) or 5 (otherwise) at height 0x14, with animation 2, an X velocity toward the enemy of 7 to
+  10 pixels per frame chosen by Param1, equal non-zero HP and MaxHP, and collision region 1. It then plays sound
+  0xFF and moves on to phase 8.'
 interface: '(r5 = battle object) -> void ; side effects: writes many BattleObject fields, plays SFX 0xFF'
-details: "First entry (PhaseInitialized == 0) sets CurState=UPDATE (oBattleObject_PhaseInitialized=4?\
-  \ actually\nraw writes 4 to that offset, matching CUR_STATE_UPDATE), CurAnim=1, Timer=5, and returns.\n\
-  Subsequent entries decrement Timer (oBattleObject_Timer). Once it underflows:\n  - Places the object\
-  \ at column PanelX=2 (friend Alliance=0) or PanelX=5 (enemy Alliance=1),\n    calls object_setCoordinatesFromPanels,\
-  \ sets Z16=0x14, calls object_updateCollisionPanels.\n  - Looks up XVelocity multiplier from `byte_80CC310`\
-  \ indexed by Param1*4 (entries 0x7,0x8,0x9,0xA),\n    multiplies by object_getEnemyDirection (±1) and\
-  \ stores into oBattleObject_XVelocity.\n  - Sets CurAnim=2, calls sprite_hasShadow (turns the shadow\
-  \ on), sets collision region to 1 via\n    object_setCollisionRegion, reads HP from a table at `byte_80CC0D0`\
-  \ (Param1*2) into HP and MaxHP,\n    plays sound effect 0xFF (almost certainly the cannon-fire/burst\
-  \ SFX), and writes\n    CurPhaseAndPhaseInitialized = 8 (CUR_STATE_DESTROY on the high byte 8 and the\
-  \ low byte seems\n    repurposed, but the comment `mov r0, #8 / strh r0, [r5,#CurPhaseAndPhaseInitialized]`\
-  \ is the\n    phase-transition to the moving sub-phase at loc_80CC320).\nAt loc_80CC320: each tick applies\
-  \ self-damage via object_applyDamage (r0=0); if it stays alive it\nintegrates X += XVelocity, recomputes\
-  \ panels, updates collision panels, then checks the alliance\nmask from `byte_80CC364` (entries 0x05800000\
-  \ friend / 0x0A580000 enemy) against the current\ncollision flags. If the mask is unset AND object_isCurrentPanelValid\
-  \ passes, the column continues;\notherwise object_clearCollisionRegion runs and CurPhaseAndPhaseInitialized\
-  \ is set to 0xC, returning\nvia locret_80CC35C.\nHP table (byte_80CC0D0) and XVelocity table (byte_80CC310)\
-  \ are 4 entries chosen by Param1,\nconsistent with 4 variants of this projectile (e.g. SnakeArm-level\
-  \ Cannon variants).\n\nThe summary before the check on recorded calls (2026-12-25): Phase handler for\
-  \ a rolling-cannon (SnakeArm-style projectile) battle object: initialises it on the front row, plays\
-  \ a firing sound, sets HP and velocity, then drives its left/right column travel via XVelocity and collision\
-  \ checks.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: its first frame\
-  \ sets animation 1 and a Timer of 5; HP and MaxHP chosen by Param1.\n"
+details: "First entry (PhaseInitialized == 0) sets CurState=UPDATE (oBattleObject_PhaseInitialized=4? actually\n\
+  raw writes 4 to that offset, matching CUR_STATE_UPDATE), CurAnim=1, Timer=5, and returns.\nSubsequent entries\
+  \ decrement Timer (oBattleObject_Timer). Once it underflows:\n  - Places the object at column PanelX=2 (friend\
+  \ Alliance=0) or PanelX=5 (enemy Alliance=1),\n    calls object_setCoordinatesFromPanels, sets Z16=0x14, calls\
+  \ object_updateCollisionPanels.\n  - Looks up XVelocity multiplier from `byte_80CC310` indexed by Param1*4 (entries\
+  \ 0x7,0x8,0x9,0xA),\n    multiplies by object_getEnemyDirection (±1) and stores into oBattleObject_XVelocity.\n\
+  \  - Sets CurAnim=2, calls sprite_hasShadow (turns the shadow on), sets collision region to 1 via\n    object_setCollisionRegion,\
+  \ reads HP from a table at `byte_80CC0D0` (Param1*2) into HP and MaxHP,\n    plays sound effect 0xFF (almost certainly\
+  \ the cannon-fire/burst SFX), and writes\n    CurPhaseAndPhaseInitialized = 8 (CUR_STATE_DESTROY on the high byte\
+  \ 8 and the low byte seems\n    repurposed, but the comment `mov r0, #8 / strh r0, [r5,#CurPhaseAndPhaseInitialized]`\
+  \ is the\n    phase-transition to the moving sub-phase at loc_80CC320).\nAt loc_80CC320: each tick applies self-damage\
+  \ via object_applyDamage (r0=0); if it stays alive it\nintegrates X += XVelocity, recomputes panels, updates collision\
+  \ panels, then checks the alliance\nmask from `byte_80CC364` (entries 0x05800000 friend / 0x0A580000 enemy) against\
+  \ the current\ncollision flags. If the mask is unset AND object_isCurrentPanelValid passes, the column continues;\n\
+  otherwise object_clearCollisionRegion runs and CurPhaseAndPhaseInitialized is set to 0xC, returning\nvia locret_80CC35C.\n\
+  HP table (byte_80CC0D0) and XVelocity table (byte_80CC310) are 4 entries chosen by Param1,\nconsistent with 4\
+  \ variants of this projectile (e.g. SnakeArm-level Cannon variants).\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Phase handler for a rolling-cannon (SnakeArm-style projectile) battle object: initialises\
+  \ it on the front row, plays a firing sound, sets HP and velocity, then drives its left/right column travel via\
+  \ XVelocity and collision checks.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ its first frame sets animation 1 and a Timer of 5; HP and MaxHP chosen by Param1.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: "- `ldrb r0,[r5,#oBattleObject_PhaseInitialized]; tst r0,r0` is the standard initial/secondary\n\
-    \  phase-split used by every battle-object phase handler.\n- `mov r1,#4; strb r1,[r5,#oBattleObject_PhaseInitialized]`\
-    \ writes CUR_STATE_UPDATE. - PanelX chosen as 2 vs 5 by Alliance (loc_80CC2C6) is the front-row spawn\
-    \ column. - `bl object_setCoordinatesFromPanels`, `bl object_updateCollisionPanels`, `bl object_getEnemyDirection`\n\
-    \  are the canonical \"spawn projectile and pick left/right velocity sign\" steps.\n- `mul r0, r1`\
-    \ with table indexed by Param1*4 (byte_80CC310) sets XVelocity from a per-variant magnitude. - `bl\
-    \ object_applyDamage` with r0=0 inside the moving tick is the same self-damage-by-zero used\n  by\
-    \ SnakeArm-class projectiles to burn HP on each step.\n- Mask table `byte_80CC364` values 0x05800000\
-    \ and 0x0A580000 are the alliance-keyed collision bit\n  patterns previously seen on SnakeArm/ElecDrag-style\
-    \ projectiles; the rolling-cannon role is the\n  best fit given the HP/sound setup.\n- Phase 0x8 ->\
-    \ 0xC transition and the SFX 0xFF (\"sndElec\" / cannon firing) tie it to a fired cannon."
+  detail: "- `ldrb r0,[r5,#oBattleObject_PhaseInitialized]; tst r0,r0` is the standard initial/secondary\n  phase-split\
+    \ used by every battle-object phase handler.\n- `mov r1,#4; strb r1,[r5,#oBattleObject_PhaseInitialized]` writes\
+    \ CUR_STATE_UPDATE. - PanelX chosen as 2 vs 5 by Alliance (loc_80CC2C6) is the front-row spawn column. - `bl\
+    \ object_setCoordinatesFromPanels`, `bl object_updateCollisionPanels`, `bl object_getEnemyDirection`\n  are\
+    \ the canonical \"spawn projectile and pick left/right velocity sign\" steps.\n- `mul r0, r1` with table indexed\
+    \ by Param1*4 (byte_80CC310) sets XVelocity from a per-variant magnitude. - `bl object_applyDamage` with r0=0\
+    \ inside the moving tick is the same self-damage-by-zero used\n  by SnakeArm-class projectiles to burn HP on\
+    \ each step.\n- Mask table `byte_80CC364` values 0x05800000 and 0x0A580000 are the alliance-keyed collision\
+    \ bit\n  patterns previously seen on SnakeArm/ElecDrag-style projectiles; the rolling-cannon role is the\n \
+    \ best fit given the HP/sound setup.\n- Phase 0x8 -> 0xC transition and the SFX 0xFF (\"sndElec\" / cannon firing)\
+    \ tie it to a fired cannon."
   refs:
   - bn6f/asm/asm31.s
   reproduce: 'python3 tools/asmcat.py 0x080CC29E
@@ -57,33 +55,31 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_rollingCannonPhase_Init_80CC29E
-  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 2 3 7 8 14; beastsp_r2b 7 14
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
     then: after(BattleObject(r5).PanelX) == (2 if BattleObject(r5).Alliance == 0 else 5) and unchanged(BattleObject(r5).PanelY)
       and calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels) == 1
     round: 2
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0 and BattleObject(r5).Timer
-      < 0x8000
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0 and BattleObject(r5).Timer < 0x8000
     then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_setCoordinatesFromPanels)
       == 0 and unchanged(BattleObject(r5).PanelX, BattleObject(r5).CurPhase)
     round: 2
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0 and BattleObject(r5).Param1
-      <= 3
-    then: after(BattleObject(r5).XVelocity) == (result(object_getEnemyDirection, 0) * (0x70000 + 0x10000
-      * BattleObject(r5).Param1)) % 0x100000000 and after(BattleObject(r5).Z16) == 0x14
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0 and BattleObject(r5).Param1 <=
+      3
+    then: after(BattleObject(r5).XVelocity) == (result(object_getEnemyDirection, 0) * (0x70000 + 0x10000 * BattleObject(r5).Param1))
+      % 0x100000000 and after(BattleObject(r5).Z16) == 0x14
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
-    then: after(BattleObject(r5).HP) == after(BattleObject(r5).MaxHP) and after(BattleObject(r5).HP) >
-      0 and after(BattleObject(r5).CurAnim) == 2 and any_arg(object_setCollisionRegion, 0, 1)
+    then: after(BattleObject(r5).HP) == after(BattleObject(r5).MaxHP) and after(BattleObject(r5).HP) > 0 and after(BattleObject(r5).CurAnim)
+      == 2 and any_arg(object_setCollisionRegion, 0, 1)
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
     then: any_arg(PlaySoundEffect, 0, 0xFF)
@@ -92,9 +88,9 @@ evidence:
     then: after(BattleObject(r5).CurPhase) == 8 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 2
 open_questions:
-- Whether this is the EXE 6 *Cannon* (rolling projectile across enemy/own row) vs a SnakeArm variant;
-  the table at byte_80CC0D0 (HP) would identify the exact chip/element. Decompiling the caller to see
-  which object index dispatches here with which Param1 values would confirm.
+- Whether this is the EXE 6 *Cannon* (rolling projectile across enemy/own row) vs a SnakeArm variant; the table
+  at byte_80CC0D0 (HP) would identify the exact chip/element. Decompiling the caller to see which object index dispatches
+  here with which Param1 values would confirm.
 sources:
 - discovery session 2026-10-14 batch 40 (outside model minimax/MiniMax-M3)
 changes:
@@ -107,9 +103,13 @@ changes:
   where: bn6f ceec2432
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Phase handler for a rolling-cannon (SnakeArm-style projectile) battle object: initialises
-    it on the front row, plays a firing sound, sets HP and velocity, then drives its left/right column
-    travel via XVelocity and collision checks.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Phase handler for a rolling-cannon (SnakeArm-style projectile) battle object: initialises it on the front
+    row, plays a firing sound, sets HP and velocity, then drives its left/right column travel via XVelocity and
+    collision checks.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

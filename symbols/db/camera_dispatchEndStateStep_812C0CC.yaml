@@ -2,11 +2,10 @@ name: camera_dispatchEndStateStep_812C0CC
 address: '0x0812C0CC'
 kind: function
 status: confirmed
-summary: 'Proposed name: camera_dispatchEndStateStep_812C0CC. Runs one step of the camera end state, chosen
-  by the state byte at r5+3 through a jump table: 4 runs camera_initEndFromLinkState and 8 runs sub_812C140.'
+summary: 'Proposed name: camera_dispatchEndStateStep_812C0CC. Runs one step of the camera end state, chosen by the
+  state byte at r5+3 through a jump table: 4 runs camera_initEndFromLinkState and 8 runs sub_812C140.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: camera_dispatchEndStateStep_812C0CC.
-  Runs one of three camera end-state handlers chosen by the state byte at r5+3, using a small thumb jump
-  table.
+  Runs one of three camera end-state handlers chosen by the state byte at r5+3, using a small thumb jump table.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 runs sub_812C0EC.
@@ -15,48 +14,44 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the byte at r5+3, indexes a three-entry pointer table, and calls the chosen handler. The
-    table holds sub_812C0EC, camera_initEndFromLinkState and sub_812C140.
+  detail: Loads the byte at r5+3, indexes a three-entry pointer table, and calls the chosen handler. The table holds
+    sub_812C0EC, camera_initEndFromLinkState and sub_812C140.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: e_recvQueueEntries calls it on a bit flag after setting its state to 6, so it is one step of
-    a camera state machine. camera_initEndFromLinkState is the second table entry, which fits the camera
-    prefix.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C0CC|camera_dispatchEndStateStep_812C0CC'
-    bn6f | grep -v '// symdb:'
+  detail: e_recvQueueEntries calls it on a bit flag after setting its state to 6, so it is one step of a camera
+    state machine. camera_initEndFromLinkState is the second table entry, which fits the camera prefix.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C0CC|camera_dispatchEndStateStep_812C0CC' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine reads the byte at [r5,#3], indexes the table at off_812C0DC, and calls the chosen
-    entry. This is a jump-table dispatch exactly as the summary says.
+  detail: The routine reads the byte at [r5,#3], indexes the table at off_812C0DC, and calls the chosen entry. This
+    is a jump-table dispatch exactly as the summary says.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C0CC' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm33.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The table has three entries: sub_812C0EC, camera_initEndFromLinkState and sub_812C140. Each
-    is a camera end-state step, so the name camera_dispatchEndStateStep fits.'
+  detail: 'The table has three entries: sub_812C0EC, camera_initEndFromLinkState and sub_812C140. Each is a camera
+    end-state step, so the name camera_dispatchEndStateStep fits.'
 - method: caller-analysis
   date: '2026-12-15'
   detail: e_recvQueueEntries calls this routine on bit 0x10, which supports the end-state dispatch role.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check camera_dispatchEndStateStep_812C0CC
-  result: 2 predictions held on every call that met their condition (9 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (9 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_compare.a 0 1 2 3 4 5 6 7; link_compare.b 4
   predictions:
   - when: u8(r5 + 3) == 4
-    then: calls(camera_initEndFromLinkState) == 1 and calls(sub_812C140) == 0 and calls(sub_812C0EC) ==
-      0
+    then: calls(camera_initEndFromLinkState) == 1 and calls(sub_812C140) == 0 and calls(sub_812C0EC) == 0
     round: 2
   - when: u8(r5 + 3) == 8
-    then: calls(sub_812C140) == 1 and calls(camera_initEndFromLinkState) == 0 and calls(sub_812C0EC) ==
-      0
+    then: calls(sub_812C140) == 1 and calls(camera_initEndFromLinkState) == 0 and calls(sub_812C0EC) == 0
     round: 2
 open_questions:
 - The exact meaning of each table index and which state values are used are not shown.
@@ -81,10 +76,14 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: camera_dispatchEndStateStep_812C0CC. Runs one of three camera end-state
-    handlers chosen by the state byte at r5+3, using a small thumb jump table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: camera_dispatchEndStateStep_812C0CC. Runs one of three camera end-state handlers chosen
+    by the state byte at r5+3, using a small thumb jump table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_812C0CC

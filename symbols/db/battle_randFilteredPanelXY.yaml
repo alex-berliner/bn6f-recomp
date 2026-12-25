@@ -2,77 +2,71 @@ name: battle_randFilteredPanelXY
 address: '0x081123EC'
 kind: function
 status: confirmed
-summary: 'Picks a random battlefield panel for an object: it gathers candidate panels with required flag
-  mask 0x800000, filters them (falling back to a highest-HP-based panel list if none remain) and draws
-  one with the RNG. Returns the column in r0 and the row in r1, or r0 = 0 if there is no candidate.'
-interface: (r0 = object ptr, r1 = panel-list buffer) -> r0 = x coord (low 3 bits of sampled byte), r1
-  = y coord (byte>>4); r0 = 0 if no matching panel
-details: 'Calls object_getPanelsExceptCurrentFiltered with required-mask 0x800000 and forbidden-mask 0
-  to fill a caller buffer with matching panels; if the count is nonzero it calls sub_8112426, else it
-  calls sub_8112466, and if that also fails it returns 0. The surviving value in r4 is a count: GetPositiveSignedRNG
-  feeds SWI 6 (BIOS Div) with r1=count, and the remainder (rand % count) indexes a byte from the collected
-  list, so one random panel entry is selected. The selected byte is split into nibbles: r1 = byte>>4 (y)
-  and r0 = low 3 bits (x, masked with lsl #0x1d/lsr #0x1d), i.e. a packed panel coordinate. Both candidate
-  helpers (sub_8112426, sub_8112466) appear to be alternate ways to produce a valid count/entry when the
-  simple filter fails. Runs in recorded battlesweep and beastsp routes, suggesting a battle-time effect
-  or AI that targets a random tile of a specific panel type.
+summary: 'Picks a random battlefield panel for an object: it gathers candidate panels with required flag mask 0x800000,
+  filters them (falling back to a highest-HP-based panel list if none remain) and draws one with the RNG. Returns
+  the column in r0 and the row in r1, or r0 = 0 if there is no candidate.'
+interface: (r0 = object ptr, r1 = panel-list buffer) -> r0 = x coord (low 3 bits of sampled byte), r1 = y coord
+  (byte>>4); r0 = 0 if no matching panel
+details: 'Calls object_getPanelsExceptCurrentFiltered with required-mask 0x800000 and forbidden-mask 0 to fill a
+  caller buffer with matching panels; if the count is nonzero it calls sub_8112426, else it calls sub_8112466, and
+  if that also fails it returns 0. The surviving value in r4 is a count: GetPositiveSignedRNG feeds SWI 6 (BIOS
+  Div) with r1=count, and the remainder (rand % count) indexes a byte from the collected list, so one random panel
+  entry is selected. The selected byte is split into nibbles: r1 = byte>>4 (y) and r0 = low 3 bits (x, masked with
+  lsl #0x1d/lsr #0x1d), i.e. a packed panel coordinate. Both candidate helpers (sub_8112426, sub_8112466) appear
+  to be alternate ways to produce a valid count/entry when the simple filter fails. Runs in recorded battlesweep
+  and beastsp routes, suggesting a battle-time effect or AI that targets a random tile of a specific panel type.
 
 
   The summary before the check on recorded calls (2026-12-25): Picks a random field panel matching required-mask
-  0x800000 (excluding the acting object''s panel) and returns its (x,y) coordinates: r0 = x (low 3 bits
-  of sampled byte), r1 = y (high nibble); r0 = 0 if no panel is found.
+  0x800000 (excluding the acting object''s panel) and returns its (x,y) coordinates: r0 = x (low 3 bits of sampled
+  byte), r1 = y (high nibble); r0 = 0 if no panel is found.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'sub_81123EC: ldr r2, =0x800000 + bl object_getPanelsExceptCurrentFiltered — panel collection
-    with a single required attribute bit; sub_81123EC: bl sub_8112426 / bl sub_8112466 with beq exits
-    — two fallback paths yielding a count, else return 0; sub_81123EC: bl GetPositiveSignedRNG; mov r1,r4;
-    svc 6 — BIOS Div computes rand % count; sub_81123EC: add r0,sp,#0x10; ldrb r0,[r0,r1]; lsr r1,r0,#4;
-    lsl/lsr low-3-bit mask — random entry decoded as packed (y<<4)|x coordinate nibbles; Callee object_getPanelsExceptCurrentFiltered
-    known to collect panels matching required/forbidden masks into a caller list, returning the entry
-    count'
+  detail: 'sub_81123EC: ldr r2, =0x800000 + bl object_getPanelsExceptCurrentFiltered — panel collection with a single
+    required attribute bit; sub_81123EC: bl sub_8112426 / bl sub_8112466 with beq exits — two fallback paths yielding
+    a count, else return 0; sub_81123EC: bl GetPositiveSignedRNG; mov r1,r4; svc 6 — BIOS Div computes rand % count;
+    sub_81123EC: add r0,sp,#0x10; ldrb r0,[r0,r1]; lsr r1,r0,#4; lsl/lsr low-3-bit mask — random entry decoded as
+    packed (y<<4)|x coordinate nibbles; Callee object_getPanelsExceptCurrentFiltered known to collect panels matching
+    required/forbidden masks into a caller list, returning the entry count'
   refs:
   - bn6f/asm/asm32.s:8838
   - 0x08001532 GetPositiveSignedRNG
   - 0x0800CE64 object_getPanelsExceptCurrentFiltered
   - 0x08112426 sub_8112426
   reproduce: python3 tools/asmcat.py 0x081123EC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The mask 0x800000 and the calls/flow match, but `lsr r1, r0, #4` followed by `lsl r0, r0, #0x1d;
-    lsr r0, r0, #0x1d` masks with 0x7, so r0 is x in 0..7 (not ''low 3 bits of sampled byte'' which would
-    just be 0x7); and both r0 and r1 are returned as coordinates. Also the buffer list passed to object_getPanelsExceptCurrentFiltered
-    is at sp+0, while the sampled byte is loaded from sp+0x10 — different buffers, so the RNG indexes
-    into sp+0x10, not the collected list. The name is fine.; run wf investigate investigate-20261018-200615;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The mask
+    0x800000 and the calls/flow match, but `lsr r1, r0, #4` followed by `lsl r0, r0, #0x1d; lsr r0, r0, #0x1d` masks
+    with 0x7, so r0 is x in 0..7 (not ''low 3 bits of sampled byte'' which would just be 0x7); and both r0 and r1
+    are returned as coordinates. Also the buffer list passed to object_getPanelsExceptCurrentFiltered is at sp+0,
+    while the sampled byte is loaded from sp+0x10 — different buffers, so the RNG indexes into sp+0x10, not the
+    collected list. The name is fine.; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_randFilteredPanelXY
-  result: 6 predictions held on every call that met their condition (14 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 2; beastsp_r2a 1 2 162 163; beastsp_r2b 1 2; beastsp_r6 1 2; scn_battles1_virus4
-    1 2 4 5
+  result: 6 predictions held on every call that met their condition (14 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2; beastsp_r2a 1 2 162 163; beastsp_r2b 1 2; beastsp_r6 1 2; scn_battles1_virus4 1 2 4 5
   predictions:
   - when: out(r0) != 0
-    then: calls(GetPositiveSignedRNG) == 1 and out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1)
-      <= 3
+    then: calls(GetPositiveSignedRNG) == 1 and out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1) <= 3
     round: 2
   - when: '1'
-    then: calls(object_getPanelsExceptCurrentFiltered) == 1 and arg(object_getPanelsExceptCurrentFiltered,
-      2) == 0x800000 and arg(object_getPanelsExceptCurrentFiltered, 3) == 0
+    then: calls(object_getPanelsExceptCurrentFiltered) == 1 and arg(object_getPanelsExceptCurrentFiltered, 2) ==
+      0x800000 and arg(object_getPanelsExceptCurrentFiltered, 3) == 0
     round: 2
   - when: result(object_getPanelsExceptCurrentFiltered, 0) != 0
     then: calls(object_filterRebasedPanelRefs_8112426) == 1
     round: 2
-  - when: calls(object_filterRebasedPanelRefs_8112426) == 0 or result(object_filterRebasedPanelRefs_8112426,
-      0) == 0
+  - when: calls(object_filterRebasedPanelRefs_8112426) == 0 or result(object_filterRebasedPanelRefs_8112426, 0)
+      == 0
     then: calls(battle_getHighestHpPanelCoordsOnParamPanel) == 1
     round: 2
   - when: result(object_filterRebasedPanelRefs_8112426, 0) != 0 and calls(object_filterRebasedPanelRefs_8112426)
@@ -87,14 +81,14 @@ coverage:
 - beastsp
 open_questions:
 - What the 0x800000 panel attribute bit denotes (panel type or state)
-- What sub_8112426 and sub_8112466 check/fall back on, and why one entry is read from sp+0x10 rather than
-  the list base
+- What sub_8112426 and sub_8112466 check/fall back on, and why one entry is read from sp+0x10 rather than the list
+  base
 - Which caller/battle effect consumes the returned x/y nibbles and whether it also uses r1
-- 'The mask 0x800000 and the calls/flow match, but `lsr r1, r0, #4` followed by `lsl r0, r0, #0x1d; lsr
-  r0, r0, #0x1d` masks with 0x7, so r0 is x in 0..7 (not ''low 3 bits of sampled byte'' which would just
-  be 0x7); and both r0 and r1 are returned as coordinates. Also the buffer list passed to object_getPanelsExceptCurrentFiltered
-  is at sp+0, while the sampled byte is loaded from sp+0x10 — different buffers, so the RNG indexes into
-  sp+0x10, not the collected list. The name is fine.'
+- 'The mask 0x800000 and the calls/flow match, but `lsr r1, r0, #4` followed by `lsl r0, r0, #0x1d; lsr r0, r0,
+  #0x1d` masks with 0x7, so r0 is x in 0..7 (not ''low 3 bits of sampled byte'' which would just be 0x7); and both
+  r0 and r1 are returned as coordinates. Also the buffer list passed to object_getPanelsExceptCurrentFiltered is
+  at sp+0, while the sampled byte is loaded from sp+0x10 — different buffers, so the RNG indexes into sp+0x10, not
+  the collected list. The name is fine.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -107,11 +101,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Picks a random field panel matching required-mask 0x800000 (excluding the acting object''s
-    panel) and returns its (x,y) coordinates: r0 = x (low 3 bits of sampled byte), r1 = y (high nibble);
-    r0 = 0 if no panel is found.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Picks a random field panel matching required-mask 0x800000 (excluding the acting object''s panel) and returns
+    its (x,y) coordinates: r0 = x (low 3 bits of sampled byte), r1 = y (high nibble); r0 = 0 if no panel is found.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_81123EC

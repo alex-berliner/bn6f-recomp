@@ -2,41 +2,38 @@ name: battle_spawnType4WithExtraVars
 address: '0x080C5578'
 kind: function
 status: confirmed
-summary: Spawns a type-3 battle object of index 4 at the position in r1-r3, stores r7 in the object's
-  first extra-vars word (+0x60) and runs BasicBattleObjectInitialize on it with the caller's r0-r2 as
-  arguments; it returns the new object in r0.
-interface: '(r0-r2 = spawn/init args forwarded through, r5/r7 = caller context: r7 = extra-vars value)
-  -> r0 = new battle object (or unchanged/0 if the spawn failed); flags from object_spawnType3''s result
-  select the failure path'
-details: 'The wrapper saves its incoming r0-r2 (and r5) with push {r0-r2,r5}, calls object_spawnType3
-  with the object type hardcoded to 4, and reloads the saved arguments via pop {r1-r3,r5} so they line
-  up for the initializer. If the spawn failed (beq on object_spawnType3''s result), it returns immediately
-  without touching anything. On success it stores r7 — supplied by the caller — into the new object''s
-  oBattleObject_ExtraVars field, then calls BasicBattleObjectInitialize with the new object and the saved
-  arguments to fill in the base battle-object fields (position, element, related object, flags). It is
-  the type-4 analogue of the type-3 spawn path, with the addition of seeding ExtraVars before initialization.
-  Both recorded uses fit: the charged-beam AI helper spawns its projectile with it, and sub_80C5590 uses
-  it to spawn a sibling object that inherits extra-vars.
+summary: Spawns a type-3 battle object of index 4 at the position in r1-r3, stores r7 in the object's first extra-vars
+  word (+0x60) and runs BasicBattleObjectInitialize on it with the caller's r0-r2 as arguments; it returns the new
+  object in r0.
+interface: '(r0-r2 = spawn/init args forwarded through, r5/r7 = caller context: r7 = extra-vars value) -> r0 = new
+  battle object (or unchanged/0 if the spawn failed); flags from object_spawnType3''s result select the failure
+  path'
+details: 'The wrapper saves its incoming r0-r2 (and r5) with push {r0-r2,r5}, calls object_spawnType3 with the object
+  type hardcoded to 4, and reloads the saved arguments via pop {r1-r3,r5} so they line up for the initializer. If
+  the spawn failed (beq on object_spawnType3''s result), it returns immediately without touching anything. On success
+  it stores r7 — supplied by the caller — into the new object''s oBattleObject_ExtraVars field, then calls BasicBattleObjectInitialize
+  with the new object and the saved arguments to fill in the base battle-object fields (position, element, related
+  object, flags). It is the type-4 analogue of the type-3 spawn path, with the addition of seeding ExtraVars before
+  initialization. Both recorded uses fit: the charged-beam AI helper spawns its projectile with it, and sub_80C5590
+  uses it to spawn a sibling object that inherits extra-vars.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawns a type-4 battle object from the
-  caller''s arguments, stores r7 into its ExtraVars field, and runs the standard battle-object initializer
-  on it.
+  The summary before the check on recorded calls (2026-12-25): Spawns a type-4 battle object from the caller''s
+  arguments, stores r7 into its ExtraVars field, and runs the standard battle-object initializer on it.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: initialisation is done only
-  if the spawn succeeds; returns 0 when the spawn fails.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: initialisation is done only if the spawn
+  succeeds; returns 0 when the spawn fails.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'asm: mov r0,#4 then bl object_spawnType3 — hardcodes battle-object type 4 for the spawn; asm:
-    beq locret_80C558E right after the spawn call — failure path skips setup and init entirely; asm: str
-    r7,[r0,#oBattleObject_ExtraVars] before bl BasicBattleObjectInitialize — seeds ExtraVars from the
-    caller; caller 0x0810D808 (ai_attackVars_stepChargeAndShoot) ''spawns the projectile once the timer
-    expires'' — projectile spawn via this type-4 helper; caller 0x080C5590 ''spawn a sibling battle object
-    inheriting ... extra-vars'' — matches the ExtraVars-seeding behavior'
+  detail: 'asm: mov r0,#4 then bl object_spawnType3 — hardcodes battle-object type 4 for the spawn; asm: beq locret_80C558E
+    right after the spawn call — failure path skips setup and init entirely; asm: str r7,[r0,#oBattleObject_ExtraVars]
+    before bl BasicBattleObjectInitialize — seeds ExtraVars from the caller; caller 0x0810D808 (ai_attackVars_stepChargeAndShoot)
+    ''spawns the projectile once the timer expires'' — projectile spawn via this type-4 helper; caller 0x080C5590
+    ''spawn a sibling battle object inheriting ... extra-vars'' — matches the ExtraVars-seeding behavior'
   refs:
   - bn6f/asm/asm31.s:28895
   - 0x0810D808 ai_attackVars_stepChargeAndShoot_810D808
@@ -45,23 +42,22 @@ evidence:
   - 0x0801155A BasicBattleObjectInitialize
   - 0x08003358 object_spawnType3
   reproduce: python3 tools/asmcat.py 0x080C5578
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnType4WithExtraVars
-  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1; beastsp_r2b 1; beastsp_r3 1; beastsp_r6 1; scn_w4b_bxa_dustf3 1; story6 1
   predictions:
   - when: '1'
-    then: calls(object_spawnType3) == 1 and arg(object_spawnType3,0) == 4 and arg(object_spawnType3,1)
-      == r1 and arg(object_spawnType3,2) == r2 and arg(object_spawnType3,3) == r3
+    then: calls(object_spawnType3) == 1 and arg(object_spawnType3,0) == 4 and arg(object_spawnType3,1) == r1 and
+      arg(object_spawnType3,2) == r2 and arg(object_spawnType3,3) == r3
     round: 2
   - when: '1'
     then: out(r0) == result(object_spawnType3,5)
@@ -82,8 +78,8 @@ coverage:
 open_questions:
 - exact register mapping of the arguments forwarded through push/pop into object_spawnType3 and BasicBattleObjectInitialize
   (role of r5 vs the reloaded r1-r3)
-- which register actually carries the new object handle out (the mov r0,r5 / pop interplay is ambiguous
-  without object_spawnType3's own return convention)
+- which register actually carries the new object handle out (the mov r0,r5 / pop interplay is ambiguous without
+  object_spawnType3's own return convention)
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -96,10 +92,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a type-4 battle object from the caller''s arguments, stores r7 into its ExtraVars
-    field, and runs the standard battle-object initializer on it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a type-4 battle object from the caller''s arguments, stores r7 into its ExtraVars field, and runs
+    the standard battle-object initializer on it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C5578

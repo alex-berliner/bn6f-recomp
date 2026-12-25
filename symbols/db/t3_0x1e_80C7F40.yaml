@@ -2,39 +2,38 @@ name: t3_0x1e_80C7F40
 address: '0x080C7F40'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a type 3 battle object: by CurState it initialises the sprite and collision
-  (0), processes collision hits (4) or destroys the object (8), then runs the paused-logic sprite update.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
-  a battle object. It runs a state handler chosen by the current state, then updates the sprite while
-  logic is paused. State 1 handles collision hits and state 2 runs the generic destroy.
+summary: 'Per-frame update of a type 3 battle object: by CurState it initialises the sprite and collision (0), processes
+  collision hits (4) or destroys the object (8), then runs the paused-logic sprite update.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for a battle object.
+  It runs a state handler chosen by the current state, then updates the sprite while logic is paused. State 1 handles
+  collision hits and state 2 runs the generic destroy.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine dispatches on oBattleObject_CurState through a three-entry table to sub_80C7F64,
-    object_processCollisionHit, and object_genericDestroy. It then always calls object_updateSpritePaused.
+  detail: The routine dispatches on oBattleObject_CurState through a three-entry table to sub_80C7F64, object_processCollisionHit,
+    and object_genericDestroy. It then always calls object_updateSpritePaused.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: object_updateSpritePaused is described as stepping the sprite of an object whose logic is paused,
-    and object_processCollisionHit as per-frame collision handling. Both fit a per-frame object loop,
-    and this routine calls both.
+  detail: object_updateSpritePaused is described as stepping the sprite of an object whose logic is paused, and
+    object_processCollisionHit as per-frame collision handling. Both fit a per-frame object loop, and this routine
+    calls both.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x1e_80C7F40' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98. Its description does
-    not match this dispatcher, so the per-frame link is only partly supported.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98. Its description does not match
+    this dispatcher, so the per-frame link is only partly supported.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x1e_80C7F40
-  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai2 1 2 3 237 238 312
   predictions:
   - when: '1'
@@ -53,12 +52,11 @@ evidence:
     then: calls(object_updateSpritePaused) == 1
     round: 2
 open_questions:
-- What sub_80C7F64 does, and which object types use this table. The reason for the paused sprite update
-  after the state call is also unclear.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''State
-  1'' and ''state 2'' are wrong CurState values. CurState is used unscaled as a byte offset into a word
-  table, so object_processCollisionHit runs for CurState 4 and object_genericDestroy for CurState 8 (1
-  and 2 are only the table indices).'
+- What sub_80C7F64 does, and which object types use this table. The reason for the paused sprite update after the
+  state call is also unclear.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''State 1'' and
+  ''state 2'' are wrong CurState values. CurState is used unscaled as a byte offset into a word table, so object_processCollisionHit
+  runs for CurState 4 and object_genericDestroy for CurState 8 (1 and 2 are only the table indices).'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -67,9 +65,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a battle object. It runs a state handler chosen by the
-    current state, then updates the sprite while logic is paused. State 1 handles collision hits and state
-    2 runs the generic destroy.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a battle object. It runs a state handler chosen by the current state, then
+    updates the sprite while logic is paused. State 1 handles collision hits and state 2 runs the generic destroy.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

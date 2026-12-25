@@ -2,44 +2,43 @@ name: battleObject_flashWhiteWithSound_80C4958
 address: '0x080C4958'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_flashWhiteWithSound_80C4958. Flashes the battle object white with
-  sound 0xD1 at intervals that lengthen over time: Timer counts up each frame, and each time the countdown
-  Timer2 runs out it is reloaded with a quarter of the elapsed time in Timer.'
+summary: 'Proposed name: battleObject_flashWhiteWithSound_80C4958. Flashes the battle object white with sound 0xD1
+  at intervals that lengthen over time: Timer counts up each frame, and each time the countdown Timer2 runs out
+  it is reloaded with a quarter of the elapsed time in Timer.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_flashWhiteWithSound_80C4958.
-  Flashes the battle object white with a sound at intervals that lengthen over time, then moves it on
-  to action 4.
+  Flashes the battle object white with a sound at intervals that lengthen over time, then moves it on to action
+  4.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Once Timer reaches 0x78 frames
-  the object moves on to action 4.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Once Timer reaches 0x78 frames the object
+  moves on to action 4.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C4958(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each frame it counts down Timer2 and, on underflow, reloads it with Timer shifted right by 2,
-    calls sprite_forceWhitePalette and plays sound 0xD1. Timer is incremented every frame, so the interval
-    grows as time passes.
+  detail: Each frame it counts down Timer2 and, on underflow, reloads it with Timer shifted right by 2, calls sprite_forceWhitePalette
+    and plays sound 0xD1. Timer is incremented every frame, so the interval grows as time passes.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When Timer reaches 0x78 it writes 4 to CurAction and clears the phase word, which ends the flashing
-    and hands off to the next action.
+  detail: When Timer reaches 0x78 it writes 4 to CurAction and clears the phase word, which ends the flashing and
+    hands off to the next action.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80C493C is the only listed caller and refers to it as the per-object routine, consistent
-    with a battle object action handler that runs each frame.
+  detail: sub_80C493C is the only listed caller and refers to it as the per-object routine, consistent with a battle
+    object action handler that runs each frame.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C4958|battleObject_flashWhiteWithSound_80C4958'
@@ -47,19 +46,18 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_flashWhiteWithSound_80C4958
-  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_6 1 2 3 4 6 120
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0
-    then: calls(sprite_forceWhitePalette) == (BattleObject(r5).Timer2 == 0) and calls(PlaySoundEffect)
-      == (BattleObject(r5).Timer2 == 0)
+    then: calls(sprite_forceWhitePalette) == (BattleObject(r5).Timer2 == 0) and calls(PlaySoundEffect) == (BattleObject(r5).Timer2
+      == 0)
     round: 2
   - when: calls(PlaySoundEffect) > 0
     then: arg(PlaySoundEffect, 0) == 0xd1
@@ -67,12 +65,10 @@ evidence:
   - when: '1'
     then: calls(sprite_clearFinalPalette) >= 1
     round: 2
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer2 == 0 and BattleObject(r5).Timer
-      < 0x77
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer2 == 0 and BattleObject(r5).Timer < 0x77
     then: after(BattleObject(r5).Timer2) == BattleObject(r5).Timer >> 2
     round: 2
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer2 > 0 and BattleObject(r5).Timer2
-      < 0x8000
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer2 > 0 and BattleObject(r5).Timer2 < 0x8000
     then: after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2 - 1
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0
@@ -83,8 +79,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The exact on-screen effect of the flash and which attack or event uses action 1 of this object are not
-  shown in the context.
+- The exact on-screen effect of the flash and which attack or event uses action 1 of this object are not shown in
+  the context.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -97,10 +93,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_flashWhiteWithSound_80C4958. Flashes the battle object white
-    with a sound at intervals that lengthen over time, then moves it on to action 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_flashWhiteWithSound_80C4958. Flashes the battle object white with a sound at
+    intervals that lengthen over time, then moves it on to action 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C4958

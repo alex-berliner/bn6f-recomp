@@ -60,5 +60,9 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Makes a battle object copy the sprite of its related
   object, runs one more state, and then frees the object. It also steps the sprite in paused mode.'

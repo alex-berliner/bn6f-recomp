@@ -2,77 +2,76 @@ name: aiAttack_dispatchHandlerByStateByte_80F6DE4
 address: '0x080F6DE4'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchHandlerByStateByte_80F6DE4. Step dispatcher of an AI attack:
-  the byte at offset 0 of the attack vars (named HitElement) is the current step, used as a byte offset
-  into a table of handlers. Steps 4, 8, 12 and 16 stage the target panel, apply the hit to the target,
-  run the random element cycler, and time the attack out to a hidden hitbox.'
-details: 'Earlier reading by a model, judged not quite right: Reads the current hit element of an AI attack
-  and calls the matching stage handler from a five-entry jump table: reset, target panel, apply hit, random
-  element cycle, or timeout to hidden hitbox.
+summary: 'Proposed name: aiAttack_dispatchHandlerByStateByte_80F6DE4. Step dispatcher of an AI attack: the byte
+  at offset 0 of the attack vars (named HitElement) is the current step, used as a byte offset into a table of handlers.
+  Steps 4, 8, 12 and 16 stage the target panel, apply the hit to the target, run the random element cycler, and
+  time the attack out to a hidden hitbox.'
+details: 'Earlier reading by a model, judged not quite right: Reads the current hit element of an AI attack and
+  calls the matching stage handler from a five-entry jump table: reset, target panel, apply hit, random element
+  cycle, or timeout to hidden hitbox.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHandlerByStateByte_80F6DE4.
-  Calls one of five AI attack handlers from the table off_80F6DF8, using the byte in the attack vars field
-  named HitElement (r7) as an unscaled byte offset into the table.
+  Calls one of five AI attack handlers from the table off_80F6DF8, using the byte in the attack vars field named
+  HitElement (r7) as an unscaled byte offset into the table.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the step at offset 0 resets
-  the attack vars.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the step at offset 0 resets the attack
+  vars.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads the hit element byte from the attack variables, indexes a table of five function
-    pointers, and calls the selected one with a bx through lr.
+  detail: The function loads the hit element byte from the attack variables, indexes a table of five function pointers,
+    and calls the selected one with a bx through lr.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller ai_attackSpawnPanelLine places an AI attack effect on each panel ahead of the actor,
-    so this dispatcher runs each attack stage for those effects.
+  detail: The caller ai_attackSpawnPanelLine places an AI attack effect on each panel ahead of the actor, so this
+    dispatcher runs each attack stage for those effects.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6DE4|aiAttack_dispatchStageHandlerByHitElement_80F6DE4'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The five callees are stage handlers with matching roles, including a reset, a panel pick, a
-    hit application, an element reroll, and a timeout that converts the attack into a hitbox.
+  detail: The five callees are stage handlers with matching roles, including a reset, a panel pick, a hit application,
+    an element reroll, and a timeout that converts the attack into a hitbox.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0] with r1 = off_80F6DF8; mov lr, pc;
-    bx r1. There is no shift on r0. off_80F6DF8 holds five Thumb addresses: aiAttack_resetAttackVars_80F6E0C,
-    ai_attackStageTargetPanel, ai_applyAttackHitToTarget, battle_aiRandomElementCycler and battle_attackTimeoutToHiddenHitbox.'
+  detail: 'ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0] with r1 = off_80F6DF8; mov lr, pc; bx r1. There
+    is no shift on r0. off_80F6DF8 holds five Thumb addresses: aiAttack_resetAttackVars_80F6E0C, ai_attackStageTargetPanel,
+    ai_applyAttackHitToTarget, battle_aiRandomElementCycler and battle_attackTimeoutToHiddenHitbox.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly does ldrb r0 from r7 at the HitElement offset, then ldr r1, [table, r0] and calls
-    through r1. There is no shift, so the byte is a byte offset.
+  detail: The assembly does ldrb r0 from r7 at the HitElement offset, then ldr r1, [table, r0] and calls through
+    r1. There is no shift, so the byte is a byte offset.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6DE4' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds exactly the five handlers listed, which match the reset, target panel, apply
-    hit, element cycler and timeout callees.
+  detail: The table holds exactly the five handlers listed, which match the reset, target panel, apply hit, element
+    cycler and timeout callees.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The byte selects a handler, so it acts as a state or step byte here, whatever the field is named.
-    The one listed referrer only refers to this function and does not show how it is entered.
+  detail: The byte selects a handler, so it acts as a state or step byte here, whatever the field is named. The
+    one listed referrer only refers to this function and does not show how it is entered.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchHandlerByStateByte_80F6DE4
-  result: 5 predictions held on every call that met their condition (10 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai5 1 2 3 6 7 8 132 632 633 636
   predictions:
   - when: '1'
@@ -91,8 +90,8 @@ evidence:
     then: calls(battle_attackTimeoutToHiddenHitbox) >= 1
     round: 2
 open_questions:
-- The field is named HitElement, but here it selects a handler like a state or stage number. The context
-  does not show whether it ever holds an element.
+- The field is named HitElement, but here it selects a handler like a state or stage number. The context does not
+  show whether it ever holds an element.
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -117,11 +116,15 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchHandlerByStateByte_80F6DE4. Calls one of five AI attack
-    handlers from the table off_80F6DF8, using the byte in the attack vars field named HitElement (r7)
-    as an unscaled byte offset into the table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchHandlerByStateByte_80F6DE4. Calls one of five AI attack handlers from the
+    table off_80F6DF8, using the byte in the attack vars field named HitElement (r7) as an unscaled byte offset
+    into the table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F6DE4

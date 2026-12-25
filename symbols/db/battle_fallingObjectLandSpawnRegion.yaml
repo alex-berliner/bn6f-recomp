@@ -2,54 +2,50 @@ name: battle_fallingObjectLandSpawnRegion
 address: '0x080CCCE0'
 kind: function
 status: confirmed
-summary: 'Fall state of a battle object: on reaching the ground (ZCoord minus ZVelocity at or below 0)
-  it sets ZCoord to 0, plays sound 0xA2 if Param1 is 0, spawns a dimming collision region on its panel
-  carrying its damage word, and sets CurAction to 4.'
-interface: (r5 = battle object) -> r0 = nonzero if region spawned, else 0; object CurAction set to 4 on
-  landing
-details: 'Subtracts oBattleObject_ZVelocity from oBattleObject_Z each call; when the result is still >0
-  it stores it and returns (still falling). Once Z would go below zero it clamps Z to 0, plays sound effect
-  0xA2 only if oBattleObject_Param1 is 0, and calls object_spawnDimmingCollisionRegion with the object''s
-  PanelX/PanelY, layer 0, the current Z as height, constant argument dword 0x1905FF01, and the parent''s
-  DamageAndStaminaDamageCounterDisabler word. If the region spawns successfully it ORs 0x10 into the region''s
-  byte at r7 (some state/flag of the new object). Finally sets oBattleObject_CurAction to 4 to move to
-  the next phase.
+summary: 'Fall state of a battle object: on reaching the ground (ZCoord minus ZVelocity at or below 0) it sets ZCoord
+  to 0, plays sound 0xA2 if Param1 is 0, spawns a dimming collision region on its panel carrying its damage word,
+  and sets CurAction to 4.'
+interface: (r5 = battle object) -> r0 = nonzero if region spawned, else 0; object CurAction set to 4 on landing
+details: 'Subtracts oBattleObject_ZVelocity from oBattleObject_Z each call; when the result is still >0 it stores
+  it and returns (still falling). Once Z would go below zero it clamps Z to 0, plays sound effect 0xA2 only if oBattleObject_Param1
+  is 0, and calls object_spawnDimmingCollisionRegion with the object''s PanelX/PanelY, layer 0, the current Z as
+  height, constant argument dword 0x1905FF01, and the parent''s DamageAndStaminaDamageCounterDisabler word. If the
+  region spawns successfully it ORs 0x10 into the region''s byte at r7 (some state/flag of the new object). Finally
+  sets oBattleObject_CurAction to 4 to move to the next phase.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object fall state handler: applies
-  gravity until the object hits the ground (Z=0), then plays a landing sound and spawns a dimming collision
-  region on its panel before advancing to the next action.
+  The summary before the check on recorded calls (2026-12-25): Battle-object fall state handler: applies gravity
+  until the object hits the ground (Z=0), then plays a landing sound and spawns a dimming collision region on its
+  panel before advancing to the next action.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: each frame it lowers ZCoord
-  by ZVelocity.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: each frame it lowers ZCoord by ZVelocity.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'sub r0, r0, r1 / str [oBattleObject_Z] + bgt ret: integrates Z velocity, i.e. falling motion
-    (asm lines 2-6); mov r0,#0xa2; bl PlaySoundEffect gated on Param1==0: one-shot landing sound; ldr
-    r4, =0x1905FF01 and r3 = current Z passed to object_spawnDimmingCollisionRegion: region spawned at
-    landing height; tst r0,r0 / beq ...; orr r0,#0x10 stored to [r7]: flags set on the newly created region
-    object; mov r0,#4; strb [oBattleObject_CurAction]: advances the object''s action state after landing'
+  detail: 'sub r0, r0, r1 / str [oBattleObject_Z] + bgt ret: integrates Z velocity, i.e. falling motion (asm lines
+    2-6); mov r0,#0xa2; bl PlaySoundEffect gated on Param1==0: one-shot landing sound; ldr r4, =0x1905FF01 and r3
+    = current Z passed to object_spawnDimmingCollisionRegion: region spawned at landing height; tst r0,r0 / beq
+    ...; orr r0,#0x10 stored to [r7]: flags set on the newly created region object; mov r0,#4; strb [oBattleObject_CurAction]:
+    advances the object''s action state after landing'
   refs:
   - bn6f/asm/asm31.s:45569
   - 0x080005CC PlaySoundEffect
   - 0x080C53A6 object_spawnDimmingCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080CCCE0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-010606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-010606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_fallingObjectLandSpawnRegion
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_pg_r9_1 1 2 24 48
   predictions:
   - when: signed(BattleObject(r5).ZCoord,32) - signed(BattleObject(r5).ZVelocity,32) <= 0
@@ -59,8 +55,8 @@ evidence:
     then: any_arg(PlaySoundEffect,0,0xA2) == (BattleObject(r5).Param1 == 0)
     round: 2
   - when: signed(BattleObject(r5).ZCoord,32) - signed(BattleObject(r5).ZVelocity,32) <= 0
-    then: calls(object_spawnDimmingCollisionRegion) == 1 and arg(object_spawnDimmingCollisionRegion,0)
-      == BattleObject(r5).PanelX and arg(object_spawnDimmingCollisionRegion,1) == BattleObject(r5).PanelY
+    then: calls(object_spawnDimmingCollisionRegion) == 1 and arg(object_spawnDimmingCollisionRegion,0) == BattleObject(r5).PanelX
+      and arg(object_spawnDimmingCollisionRegion,1) == BattleObject(r5).PanelY
     round: 2
   - when: calls(object_spawnDimmingCollisionRegion) == 1
     then: arg(object_spawnDimmingCollisionRegion,6) == u32(r5 + 0x2c) and arg(object_spawnDimmingCollisionRegion,4)
@@ -70,8 +66,8 @@ evidence:
     then: after(BattleObject(r5).CurAction) == 4
     round: 2
 open_questions:
-- Which attack/object uses this handler (no callers known), so the exact meaning of dword 0x1905FF01 and
-  the 0x10 flag on the region is unconfirmed
+- Which attack/object uses this handler (no callers known), so the exact meaning of dword 0x1905FF01 and the 0x10
+  flag on the region is unconfirmed
 - What sound 0xA2 is (landing/crash) and what Param1 suppresses it for
 sources:
 - wf investigate investigate-20261019-010606
@@ -85,11 +81,14 @@ changes:
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object fall state handler: applies gravity until the object hits the ground (Z=0),
-    then plays a landing sound and spawns a dimming collision region on its panel before advancing to
-    the next action.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object fall state handler: applies gravity until the object hits the ground (Z=0), then plays a
+    landing sound and spawns a dimming collision region on its panel before advancing to the next action.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CCCE0

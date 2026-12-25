@@ -2,9 +2,9 @@ name: sub_8129C28
 address: '0x08129C28'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_dispatchStateStep_8129C28. Menu step dispatcher: the byte at r5+3
-  (a byte offset) selects the current step''s handler, such as chip animation (0, 12) or list input (8).
-  It then calls battle_runFrameUpdate with 0x13, which keeps the frame''s sprites updated.'
+summary: 'Proposed name: battleObject_dispatchStateStep_8129C28. Menu step dispatcher: the byte at r5+3 (a byte
+  offset) selects the current step''s handler, such as chip animation (0, 12) or list input (8). It then calls battle_runFrameUpdate
+  with 0x13, which keeps the frame''s sprites updated.'
 interface: 'StepResult sub_8129C28(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10);
 
   // reads r5+3 as state index, dispatches via table at off_8129C40
@@ -14,35 +14,33 @@ interface: 'StepResult sub_8129C28(u32 r4, u32 r5, u32 r6, u32 r7, u32 r10);
   // clobbers r0-r4, r6, r7, lr and flags nzc
 
   '
-details: '- Function is a small dispatcher. Loads pointer off_8129C3C (-> off_8129C40), uses [r5+3] as
-  an index to fetch a Thumb handler address from the 13-entry table at off_8129C40, and bx''s into it
-  with r0 = handler address, r1 = index. Several slots (2, 8, 11) reuse sub_8129D78, suggesting common
-  sub-states.
+details: '- Function is a small dispatcher. Loads pointer off_8129C3C (-> off_8129C40), uses [r5+3] as an index
+  to fetch a Thumb handler address from the 13-entry table at off_8129C40, and bx''s into it with r0 = handler address,
+  r1 = index. Several slots (2, 8, 11) reuse sub_8129D78, suggesting common sub-states.
 
-  - After the handler returns, the function unconditionally calls sub_812B25C(0x13) passing in whatever
-  r4/r5/r6 the handler left. The register contract confirms this tail call''s outputs (r5, r8, r9, r10,
-  r11, r12) are what callers observe from the step.
+  - After the handler returns, the function unconditionally calls sub_812B25C(0x13) passing in whatever r4/r5/r6
+  the handler left. The register contract confirms this tail call''s outputs (r5, r8, r9, r10, r11, r12) are what
+  callers observe from the step.
 
-  - r5+3 byte is the dispatcher key; r5 itself is preserved across the handler and read out of the tail
-  call, so r5 looks like a pointer to a per-object state/control struct whose byte at offset 3 is the
-  state index.
+  - r5+3 byte is the dispatcher key; r5 itself is preserved across the handler and read out of the tail call, so
+  r5 looks like a pointer to a per-object state/control struct whose byte at offset 3 is the state index.
 
-  - The 0x13 argument to sub_812B25C looks like a routine-id within that callee''s own dispatcher, not
-  data, which suggests this is a generic "tick" wrapper that combines a state-specific handler with a
-  fixed cleanup/trigger call.
+  - The 0x13 argument to sub_812B25C looks like a routine-id within that callee''s own dispatcher, not data, which
+  suggests this is a generic "tick" wrapper that combines a state-specific handler with a fixed cleanup/trigger
+  call.
 
-  - Without more context on r5''s struct and which subsystem owns sub_812B25C, the exact purpose (e.g.,
-  chatbox line advance, battle popup phase, event sequencer) cannot be pinned down. The handler table
-  at off_8129C40 and its callees would disambiguate.
+  - Without more context on r5''s struct and which subsystem owns sub_812B25C, the exact purpose (e.g., chatbox
+  line advance, battle popup phase, event sequencer) cannot be pinned down. The handler table at off_8129C40 and
+  its callees would disambiguate.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_dispatchStateStep_8129C28.
-  Runs the per-step handler selected by the state byte at [r5+3], then calls sub_812B25C(0x13) with the
-  handler''s leftover r4/r5/r6 as part of a scripted object update (likely a chatbox/sequence step machine).
+  Runs the per-step handler selected by the state byte at [r5+3], then calls sub_812B25C(0x13) with the handler''s
+  leftover r4/r5/r6 as part of a scripted object update (likely a chatbox/sequence step machine).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: a table of 13 step handlers;
-  handlers for dialogue and screen fades; offset 4 selects its handler (battleObject_releaseSlotsWhenIdle_8129CB4).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a table of 13 step handlers; handlers
+  for dialogue and screen fades; offset 4 selects its handler (battleObject_releaseSlotsWhenIdle_8129CB4).
 
   '
 evidence:
@@ -52,16 +50,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c
-    sub_8129C28
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 94' --file inbox_farm_94.c sub_8129C28
 - method: difftest
   date: '2026-10-12'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_8129C28
 
     ./wf verify --function sub_8129C28 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261012-120932-verify-1)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261012-120932-verify-1)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -82,45 +79,43 @@ evidence:
   reproduce: grep -l '^08129c28 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the byte at [r5+3], uses it as an index into the handler table at off_8129C40,
-    and calls that handler. It then calls battle_runFrameUpdate with 0x13, so it is a per-state step dispatcher.
+  detail: The function reads the byte at [r5+3], uses it as an index into the handler table at off_8129C40, and
+    calls that handler. It then calls battle_runFrameUpdate with 0x13, so it is a per-state step dispatcher.
   refs:
   - cport/src/game/asm33_81263D0.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: menu_screens3Dispatch uses the same pattern, selecting a step handler by a state byte, so this
-    function is the battle-side version of that dispatch.
+  detail: menu_screens3Dispatch uses the same pattern, selecting a step handler by a state byte, so this function
+    is the battle-side version of that dispatch.
   refs:
   - cport/src/game/asm33_81263D0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129C28|battleObject_dispatchStateStep_8129C28'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129C28|battleObject_dispatchStateStep_8129C28' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 1 files: bn6f/asm/asm33.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 8883; null deterministic): return:0:
-    oam@8885 x118, vram_bg@8885 x118, vram_obj@8885 x118, display_io@8885 x840, sound_io@8885 x148, screen@54
-    x59; return:1: oam@8885 x118, vram_bg@8885 x118, vram_obj@8885 x118, display_io@8885 x840, sound_io@8885
-    x148, screen@54 x59; skip: oam@8885 x118, vram_bg@8885 x118, vram_obj@8885 x118, display_io@8885 x852,
-    sound_io@8885 x150, screen@54 x59. Screenshots: Single Battle menu. In some frames the navigator box
-    text differs: baseline reads It''s a practice battle! while patched reads Victory or defeat will be
-    decided by a single battle., with red diff over the menu buttons. Verdict probable: A navigator text
-    change fits a chatbox or sequence step machine. Any text-advancing routine would give the same change,
-    so the meaning is not singled out.'
+  detail: 'interventions on menus3 (first executed at game frame 8883; null deterministic): return:0: oam@8885 x118,
+    vram_bg@8885 x118, vram_obj@8885 x118, display_io@8885 x840, sound_io@8885 x148, screen@54 x59; return:1: oam@8885
+    x118, vram_bg@8885 x118, vram_obj@8885 x118, display_io@8885 x840, sound_io@8885 x148, screen@54 x59; skip:
+    oam@8885 x118, vram_bg@8885 x118, vram_obj@8885 x118, display_io@8885 x852, sound_io@8885 x150, screen@54 x59.
+    Screenshots: Single Battle menu. In some frames the navigator box text differs: baseline reads It''s a practice
+    battle! while patched reads Victory or defeat will be decided by a single battle., with red diff over the menu
+    buttons. Verdict probable: A navigator text change fits a chatbox or sequence step machine. Any text-advancing
+    routine would give the same change, so the meaning is not singled out.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_8129C28 --intervention skip --route menus3 --frames 120
-  result: 'skip: oam@8885 x118, vram_bg@8885 x118, vram_obj@8885 x118, display_io@8885 x852, sound_io@8885
-    x150, screen@54 x59'
+  result: 'skip: oam@8885 x118, vram_bg@8885 x118, vram_obj@8885 x118, display_io@8885 x852, sound_io@8885 x150,
+    screen@54 x59'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8129C28
-  result: 6 predictions held on every call that met their condition (14 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (14 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: menus3 1 2 8 9 12 13 238 239; scn_w4m_comm 1 2 8 9 12 13
   predictions:
   - when: u8(r5 + 3) == 0
@@ -159,23 +154,26 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_dispatchStateStep_8129C28. Runs the per-step handler selected
-    by the state byte at [r5+3], then calls sub_812B25C(0x13) with the handler''s leftover r4/r5/r6 as
-    part of a scripted object update (likely a chatbox/sequence step machine).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_dispatchStateStep_8129C28. Runs the per-step handler selected by the state
+    byte at [r5+3], then calls sub_812B25C(0x13) with the handler''s leftover r4/r5/r6 as part of a scripted object
+    update (likely a chatbox/sequence step machine).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm33_81263D0.c
 coverage:
 - menus3
 open_questions:
-- Which subsystem is r5 pointing at, and what does the byte at [r5+3] represent (animation phase, dialog
-  step, command index)?
+- Which subsystem is r5 pointing at, and what does the byte at [r5+3] represent (animation phase, dialog step, command
+  index)?
 - What is sub_812B25C and why is it always called with 0x13 after the handler runs?
-- Are the duplicated handler slots (sub_8129D78 at indices 4, 8, 11 and sub_8129DC4 at indices 5, 12)
-  intentional reuse of a common sub-state?
-- Why is r10 explicitly threaded through (never touched here) -- is it a live input to the handler or
-  to sub_812B25C?
+- Are the duplicated handler slots (sub_8129D78 at indices 4, 8, 11 and sub_8129DC4 at indices 5, 12) intentional
+  reuse of a common sub-state?
+- Why is r10 explicitly threaded through (never touched here) -- is it a live input to the handler or to sub_812B25C?
 sources:
 - tools/wf run convert-20261012-120932
 - recomp 07652b1
@@ -215,11 +213,11 @@ signature:
   - 'r5: captures: 40 calls, struct sSubmenu'
   - 'r6: captures: 40 calls, int 0xfc00'
   - 'r7: captures: 40 calls, int 0x0, 0x1, 0x2, 0x3'
-  - 'model minimax/MiniMax-M3: r7 is read only by callee sub_812B25C as r4; r6 is used by dispatch through
-    self''s state byte.'
+  - 'model minimax/MiniMax-M3: r7 is read only by callee sub_812B25C as r4; r6 is used by dispatch through self''s
+    state byte.'
   - 'disagreement: r5: sSubmenu *, captures pointed at SubMenu'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:f02e1079faad5f7f

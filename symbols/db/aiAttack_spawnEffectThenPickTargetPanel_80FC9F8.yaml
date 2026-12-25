@@ -2,31 +2,30 @@ name: aiAttack_spawnEffectThenPickTargetPanel_80FC9F8
 address: '0x080FC9F8'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_spawnEffectThenPickTargetPanel_80FC9F8. AI attack routine that spawns
-  an effect and then picks a target: on its first run (sub-step byte AttackElement is 0) it sets the sub-step
-  to 4, spawns the effect at the attacker''s panel, plays sound 0x77 and starts a wait of 0x14 in StepTimer.
-  After the wait it looks up a target panel; if one is found it stores it in TargetPanelX/Y and advances
-  the main step to 4 with the sub-step back at 0.'
+summary: 'Proposed name: aiAttack_spawnEffectThenPickTargetPanel_80FC9F8. AI attack routine that spawns an effect
+  and then picks a target: on its first run (sub-step byte AttackElement is 0) it sets the sub-step to 4, spawns
+  the effect at the attacker''s panel, plays sound 0x77 and starts a wait of 0x14 in StepTimer. After the wait it
+  looks up a target panel; if one is found it stores it in TargetPanelX/Y and advances the main step to 4 with the
+  sub-step back at 0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_spawnEffectThenPickTargetPanel_80FC9F8.
-  On its first run (AttackElement is 0), sets AttackElement to 4, spawns an effect at the attacker''s
-  panel, plays the log-in sound, and sets a wait timer of 0x14. On later runs, waits for the timer, then
-  looks up the target panel. If a valid panel is found, stores it and moves to hit element 4. If not,
-  ends the attack state.
+  On its first run (AttackElement is 0), sets AttackElement to 4, spawns an effect at the attacker''s panel, plays
+  the log-in sound, and sets a wait timer of 0x14. On later runs, waits for the timer, then looks up the target
+  panel. If a valid panel is found, stores it and moves to hit element 4. If not, ends the attack state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise it ends the attack
-  state (no target found); that the effect and sound are a ''log-in'' effect and sound.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise it ends the attack state (no
+  target found); that the effect and sound are a ''log-in'' effect and sound.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On its first tick it sets AttackElement to 4, converts the panel position to screen coordinates,
-    spawns an effect object there, plays a sound effect and sets StepTimer to 0x14.
+  detail: On its first tick it sets AttackElement to 4, converts the panel position to screen coordinates, spawns
+    an effect object there, plays a sound effect and sets StepTimer to 0x14.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On later ticks it counts down StepTimer, then calls ai_getAttackTargetPanel. If a valid panel
-    is returned it stores TargetPanelX/Y and sets HitElement to 4. If not, it calls object_exitAttackState.
+  detail: On later ticks it counts down StepTimer, then calls ai_getAttackTargetPanel. If a valid panel is returned
+    it stores TargetPanelX/Y and sets HitElement to 4. If not, it calls object_exitAttackState.
 - method: caller-analysis
   date: '2026-12-15'
   detail: sub_80FC9C8 dispatches on HitElement through a table, and this function is the first entry (HitElement
@@ -37,35 +36,34 @@ evidence:
 - method: caller-analysis
   date: '2026-12-19'
   detail: The first branch sets AttackElement to 4, computes the panel's screen coordinates with object_getCoordinatesForPanels,
-    calls spawn_t1_0x0_EffectObject, plays SOUND_LOG_IN_77 through PlaySoundEffect, and sets the timer
-    to 0x14. This matches the spawn effect and sound with a wait.
+    calls spawn_t1_0x0_EffectObject, plays SOUND_LOG_IN_77 through PlaySoundEffect, and sets the timer to 0x14.
+    This matches the spawn effect and sound with a wait.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC9F8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The second branch decrements the timer and returns while it is still positive. When it expires,
-    ai_getAttackTargetPanel is called. A valid result stores TargetPanelX and TargetPanelY and sets HitElement
-    to 4, which is the move to the next element.
+  detail: The second branch decrements the timer and returns while it is still positive. When it expires, ai_getAttackTargetPanel
+    is called. A valid result stores TargetPanelX and TargetPanelY and sets HitElement to 4, which is the move to
+    the next element.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: If ai_getAttackTargetPanel returns no panel, the code calls object_exitAttackState. The summary
-    does not mention this fallback, but it does not contradict the meaning.
+  detail: If ai_getAttackTargetPanel returns no panel, the code calls object_exitAttackState. The summary does not
+    mention this fallback, but it does not contradict the meaning.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_spawnEffectThenPickTargetPanel_80FC9F8
-  result: 9 predictions held on every call that met their condition (17 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (17 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_aib 1 2 3 21 22 42; scn_w4b_r9_c121 1 2 3 21; scn_w4b_r9_c122 1 2 3 21 22 42 63
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -73,13 +71,13 @@ evidence:
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
     then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(object_getCoordinatesForPanels, 0) == BattleObject(r5).PanelX
-      and arg(object_getCoordinatesForPanels, 1) == BattleObject(r5).PanelY and arg(spawn_t1_0x0_EffectObject,
-      1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject, 2) == result(object_getCoordinatesForPanels,
+      and arg(object_getCoordinatesForPanels, 1) == BattleObject(r5).PanelY and arg(spawn_t1_0x0_EffectObject, 1)
+      == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject, 2) == result(object_getCoordinatesForPanels,
       1)
     round: 2
   - when: '1'
-    then: calls(PlaySoundEffect) == (AIAttackVars(r7).AttackElement == 0) and any_arg(PlaySoundEffect,
-      0, 0x77) == (AIAttackVars(r7).AttackElement == 0)
+    then: calls(PlaySoundEffect) == (AIAttackVars(r7).AttackElement == 0) and any_arg(PlaySoundEffect, 0, 0x77)
+      == (AIAttackVars(r7).AttackElement == 0)
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).StepTimer) == 0x14
@@ -103,8 +101,8 @@ evidence:
     then: calls(object_exitAttackState) == (result(ai_getAttackTargetPanel, 0) == 0)
     round: 2
 open_questions:
-- The exact visual effect and the sound ID meaning are not named in the context, so the spawn effect is
-  described only by its behavior.
+- The exact visual effect and the sound ID meaning are not named in the context, so the spawn effect is described
+  only by its behavior.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -126,12 +124,16 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_spawnEffectThenPickTargetPanel_80FC9F8. On its first run (AttackElement
-    is 0), sets AttackElement to 4, spawns an effect at the attacker''s panel, plays the log-in sound,
-    and sets a wait timer of 0x14. On later runs, waits for the timer, then looks up the target panel.
-    If a valid panel is found, stores it and moves to hit element 4. If not, ends the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_spawnEffectThenPickTargetPanel_80FC9F8. On its first run (AttackElement is 0),
+    sets AttackElement to 4, spawns an effect at the attacker''s panel, plays the log-in sound, and sets a wait
+    timer of 0x14. On later runs, waits for the timer, then looks up the target panel. If a valid panel is found,
+    stores it and moves to hit element 4. If not, ends the attack state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FC9F8

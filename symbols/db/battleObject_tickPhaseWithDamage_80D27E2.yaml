@@ -2,39 +2,39 @@ name: battleObject_tickPhaseWithDamage_80D27E2
 address: '0x080D27E2'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickPhaseWithDamage_80D27E2. Per-frame attack-state tick of a battle
-  object: it takes 1 HP when the damage handler reports a hit, runs the handler for CurPhase (charge,
-  attached volley or panel crack) and, once Param2 is set, goes to action 4 with PhaseInitialized cleared.'
+summary: 'Proposed name: battleObject_tickPhaseWithDamage_80D27E2. Per-frame attack-state tick of a battle object:
+  it takes 1 HP when the damage handler reports a hit, runs the handler for CurPhase (charge, attached volley or
+  panel crack) and, once Param2 is set, goes to action 4 with PhaseInitialized cleared.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickPhaseWithDamage_80D27E2.
-  Per-frame attack-state tick of a battle object: applies one HP of collision damage when hit, destroys
-  the object when HP reaches zero, otherwise runs the current phase handler from a table and switches
-  to action 4 once Param2 is set.
+  Per-frame attack-state tick of a battle object: applies one HP of collision damage when hit, destroys the object
+  when HP reaches zero, otherwise runs the current phase handler from a table and switches to action 4 once Param2
+  is set.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: at zero HP, runs its cleanup
-  and sets CurState to 8 (destroy).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: at zero HP, runs its cleanup and sets
+  CurState to 8 (destroy).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls basicHandleBattleObjectDamage_801156A, subtracts 1 from HP on a hit, and when HP reaches
-    zero or below it calls sub_80D2A68 and sets the state to destroy.
+  detail: It calls basicHandleBattleObjectDamage_801156A, subtracts 1 from HP on a hit, and when HP reaches zero
+    or below it calls sub_80D2A68 and sets the state to destroy.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Otherwise it indexes a table of phase handlers by CurPhase (battle_updateChargePhase, sub_80D289E,
-    battle_crackPanelAttackPhase) and calls the entry. If Param2 is set it moves CurAction to 4.
+  detail: Otherwise it indexes a table of phase handlers by CurPhase (battle_updateChargePhase, sub_80D289E, battle_crackPanelAttackPhase)
+    and calls the entry. If Param2 is set it moves CurAction to 4.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'object_tickHandleDamageAndDispatch describes the same pattern: a per-frame object tick that
-    runs damage handling that subtracts 1 HP and then dispatches.'
+  detail: 'object_tickHandleDamageAndDispatch describes the same pattern: a per-frame object tick that runs damage
+    handling that subtracts 1 HP and then dispatches.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D27E2|battleObject_tickPhaseWithDamage_80D27E2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The C calls basicHandleBattleObjectDamage_801156A and, when its result is nonzero, decrements
-    HP at oBattleObject_HP by 1, matching the ldrh, sub #1, strh sequence in the assembly.'
+  detail: 'The C calls basicHandleBattleObjectDamage_801156A and, when its result is nonzero, decrements HP at oBattleObject_HP
+    by 1, matching the ldrh, sub #1, strh sequence in the assembly.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D27E2' bn6f | grep -v '// symdb:'
@@ -48,31 +48,30 @@ evidence:
 - method: caller-analysis
   date: '2026-12-15'
   detail: Otherwise the phase byte at CurPhase indexes the table at off_80D2820, which holds battle_updateChargePhase,
-    sub_80D289E and battle_crackPanelAttackPhase, so the handler dispatch matches the summary's 'runs
-    the current attack phase handler from a table'.
+    sub_80D289E and battle_crackPanelAttackPhase, so the handler dispatch matches the summary's 'runs the current
+    attack phase handler from a table'.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: If Param2 is nonzero, the code sets CurAction to 4 and clears PhaseInitialized, matching the
-    final branch in the assembly.
+  detail: If Param2 is nonzero, the code sets CurAction to 4 and clears PhaseInitialized, matching the final branch
+    in the assembly.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickPhaseWithDamage_80D27E2
-  result: 7 predictions held on every call that met their condition (14 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (14 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r3 1 2 118 120 179 180 239; beastsp_r4 1 2 92 118 119 180 181
   predictions:
   - when: '1'
-    then: calls(basicHandleBattleObjectDamage_801156A) == 1 and arg(basicHandleBattleObjectDamage_801156A,
-      0) == 1
+    then: calls(basicHandleBattleObjectDamage_801156A) == 1 and arg(basicHandleBattleObjectDamage_801156A, 0) ==
+      1
     round: 2
   - when: result(basicHandleBattleObjectDamage_801156A) != 0 and BattleObject(r5).HP > 0
     then: after(BattleObject(r5).HP) == BattleObject(r5).HP - 1
@@ -115,12 +114,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickPhaseWithDamage_80D27E2. Per-frame attack-state tick
-    of a battle object: applies one HP of collision damage when hit, destroys the object when HP reaches
-    zero, otherwise runs the current phase handler from a table and switches to action 4 once Param2 is
-    set.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickPhaseWithDamage_80D27E2. Per-frame attack-state tick of a battle object:
+    applies one HP of collision damage when hit, destroys the object when HP reaches zero, otherwise runs the current
+    phase handler from a table and switches to action 4 once Param2 is set.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D27E2

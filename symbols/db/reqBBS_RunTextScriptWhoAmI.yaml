@@ -2,40 +2,36 @@ name: reqBBS_RunTextScriptWhoAmI
 address: '0x08140A5C'
 kind: function
 status: confirmed
-summary: 'Starts a Who Am I text script in the chatbox: r0 picks the script archive from the Who Am I
-  pointer table and r1 picks the script within it. Both are handed to chatbox_runScript.'
-details: 'The summary before the check on recorded calls (2026-12-25): Starts one line of text from the
-  Who Am I script archive. The caller picks the archive and script by index, and the text runs in the
-  chatbox.
+summary: 'Starts a Who Am I text script in the chatbox: r0 picks the script archive from the Who Am I pointer table
+  and r1 picks the script within it. Both are handed to chatbox_runScript.'
+details: 'The summary before the check on recorded calls (2026-12-25): Starts one line of text from the Who Am I
+  script archive. The caller picks the archive and script by index, and the text runs in the chatbox.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_aiBeastSPageStep_80A5C9C starts the text script the first time it runs and then polls
-    chatbox state. That fits a function whose only job is to launch the script.
+  detail: battle_aiBeastSPageStep_80A5C9C starts the text script the first time it runs and then polls chatbox state.
+    That fits a function whose only job is to launch the script.
   refs:
   - cport/src/game/reqBBS.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_RunTextScriptWhoAmI' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_RunTextScriptWhoAmI' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm29.s, bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function shifts the archive index left by 2, loads a pointer from the TextScriptWhoAmIPtr
-    table, and passes that pointer and the script index to chatbox_runScript. Nothing else happens before
-    the call.
+  detail: The function shifts the archive index left by 2, loads a pointer from the TextScriptWhoAmIPtr table, and
+    passes that pointer and the script index to chatbox_runScript. Nothing else happens before the call.
   refs:
   - cport/src/game/reqBBS.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check reqBBS_RunTextScriptWhoAmI
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -61,8 +57,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Starts one line of text from the Who Am I script archive. The caller picks the archive
-    and script by index, and the text runs in the chatbox.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Starts one line of text from the Who Am I script archive. The caller picks the archive and script by index,
+    and the text runs in the chatbox.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

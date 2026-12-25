@@ -2,37 +2,35 @@ name: battle_loadPlayerEmotionStatusGfx_802A088
 address: '0x0802A088'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_loadPlayerEmotionStatusGfx_802A088. Gets the player''s current battle
-  emotion, computes the emotion-adjusted value of a base value, and stores its low byte at offset 0x4C
-  of the status block at 0x2035280.'
+summary: 'Proposed name: battle_loadPlayerEmotionStatusGfx_802A088. Gets the player''s current battle emotion, computes
+  the emotion-adjusted value of a base value, and stores its low byte at offset 0x4C of the status block at 0x2035280.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_loadPlayerEmotionStatusGfx_802A088.
   Loads the graphic for the player''s current emotion and stores its handle in the status block
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: for a base value derived from
-  r0; for the player''s emotion status display.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: for a base value derived from r0; for
+  the player''s emotion status display.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 9a15a716; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0_80299B6.c, installed by recomp 9a15a716; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: git log -1 --format=%h -S'Next sub_802A088(' -- cport/src/game
   result: 9a15a716
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Reads the emotion from one of two battle emotion getters, adds 0xC to the graphic index when
-    the emotion is 0xB or higher, calls sub_801E660 to load the graphic, then stores the returned handle
-    at status+0x4C.
+  detail: Reads the emotion from one of two battle emotion getters, adds 0xC to the graphic index when the emotion
+    is 0xB or higher, calls sub_801E660 to load the graphic, then stores the returned handle at status+0x4C.
   refs:
   - cport/src/game/asm03_0_80299B6.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is battle_customScreenConfirmSelectedChip, which fits a custom-screen
-    step that refreshes the player's emotion graphic.
+  detail: The only listed caller is battle_customScreenConfirmSelectedChip, which fits a custom-screen step that
+    refreshes the player's emotion graphic.
   refs:
   - cport/src/game/asm03_0_80299B6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802A088|battle_loadPlayerEmotionStatusGfx_802A088'
@@ -40,16 +38,15 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_loadPlayerEmotionStatusGfx_802A088
-  result: 4 predictions held on every call that met their condition (11 different calls from 7 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r2b 1 5 9; beastsp_r4 4 6; beastsp_r5 1; beastsp_r6 1 4; scn_r4_boss1 1; scn_r4_boss4
-    1; scn_w4b_bxa_dustf3 1
+  result: 4 predictions held on every call that met their condition (11 different calls from 7 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 5 9; beastsp_r4 4 6; beastsp_r5 1; beastsp_r6 1 4; scn_r4_boss1 1; scn_r4_boss4 1; scn_w4b_bxa_dustf3
+    1
   predictions:
   - when: '1'
     then: after(u8(0x20352cc)) == (result(battle_getEmotionAdjustedBaseValue_801E660, 0) & 0xFF)
@@ -58,16 +55,15 @@ evidence:
     then: calls(battle_getEmotionAdjustedBaseValue_801E660) == 1
     round: 2
   - when: '1'
-    then: calls(callPossiblyGetBattleEmotion_8015B54) + calls(battle_getPlayerEmotionPriorityThunk_8015B5C)
-      >= 1
+    then: calls(callPossiblyGetBattleEmotion_8015B54) + calls(battle_getPlayerEmotionPriorityThunk_8015B5C) >= 1
     round: 2
   - when: '1'
     then: stores() <= 1
     round: 2
 readable_c: cport/src/game/asm03_0_80299B6.c
 open_questions:
-- The exact role of sub_801E660 (the graphic loader) is not described, and the meaning of the alliance
-  byte is not confirmed.
+- The exact role of sub_801E660 (the graphic loader) is not described, and the meaning of the alliance byte is not
+  confirmed.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -80,10 +76,14 @@ changes:
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_loadPlayerEmotionStatusGfx_802A088. Loads the graphic for the player''s
-    current emotion and stores its handle in the status block'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_loadPlayerEmotionStatusGfx_802A088. Loads the graphic for the player''s current emotion
+    and stores its handle in the status block'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_802A088

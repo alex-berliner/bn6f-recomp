@@ -2,61 +2,57 @@ name: start_resetProgressAndPetNavi
 address: '0x0809C01C'
 kind: function
 status: confirmed
-summary: 'Script step that puts the game into a configured starting state, using the settings at [r5+0x34]:
-  it switches the current PET navi to the one in byte +0x14 (saving the previous navi id first), reloads
-  its base stats and setup, and clears the event flag numbered at +0x18. Depending on the flag numbered
-  at +0x16, it can also set game progress to 0x80; it returns 0.'
+summary: 'Script step that puts the game into a configured starting state, using the settings at [r5+0x34]: it switches
+  the current PET navi to the one in byte +0x14 (saving the previous navi id first), reloads its base stats and
+  setup, and clears the event flag numbered at +0x18. Depending on the flag numbered at +0x16, it can also set game
+  progress to 0x80; it returns 0.'
 interface: (r5 = toolkit or scenario struct; [r5,#0x34] = config struct) -> r0 = 0; no flags
-details: 'Reads a struct at [r5,#0x34] and, if the u16 flag at +0x16 is set AND event flag EVENT_120 is
-  NOT set, stores game progress 0 to the progress buffer and writes 0x80 into the GameState''s GameProgress
-  byte. It then clears the event-flag bitfield word at +0x18 if nonzero, syncs the current PET navi from
-  byte +0x14 into the toolkit (both game state and the S2001c04 byte +7), reloads the navi''s base stats,
-  and fully resets the PET navi setup (heals HP, clears boosts/mood/BeastOut counters and session flags).
-  The EVENT_120 guard means the progress reset only happens once — after that flag is set the progress
-  byte is left alone. Returns 0.
+details: 'Reads a struct at [r5,#0x34] and, if the u16 flag at +0x16 is set AND event flag EVENT_120 is NOT set,
+  stores game progress 0 to the progress buffer and writes 0x80 into the GameState''s GameProgress byte. It then
+  clears the event-flag bitfield word at +0x18 if nonzero, syncs the current PET navi from byte +0x14 into the toolkit
+  (both game state and the S2001c04 byte +7), reloads the navi''s base stats, and fully resets the PET navi setup
+  (heals HP, clears boosts/mood/BeastOut counters and session flags). The EVENT_120 guard means the progress reset
+  only happens once — after that flag is set the progress byte is left alone. Returns 0.
 
 
   The summary before the check on recorded calls (2026-12-25): Resets game-progress story flags and reinitializes
   the selected PET navi, as if preparing a fresh scenario/playthrough state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: a second fixed event flag
-  must also be set for progress to become 0x80; the flag at +0x18 is cleared only if nonzero (the zero
-  case).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: a second fixed event flag must also
+  be set for progress to become 0x80; the flag at +0x18 is cleared only if nonzero (the zero case).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'sub_809C01C: TestEventFlag on [r7,#0x16] plus TestEventFlagFromImmediate EVENT_120 gate the
-    progress write; storeGameProgressToGameProgressBuffer_8035364(0) then strb 0x80 to oGameState_GameProgress
-    — a story-progress reset; ClearEventFlag on [r7,#0x18] wipes a scenario event-flag bitfield; SetCurPETNavi([r7,#0x14])
-    + reloadCurNaviBaseStats_8120df0 + resetPetNaviSetup_8033FDC reinitialize the navi from scratch; Called
-    from recorded beastsp route; the resetPetNaviSetup callee''s summary mentions clearing ''active''/session
-    event flags, matching a scenario restart'
+  detail: 'sub_809C01C: TestEventFlag on [r7,#0x16] plus TestEventFlagFromImmediate EVENT_120 gate the progress
+    write; storeGameProgressToGameProgressBuffer_8035364(0) then strb 0x80 to oGameState_GameProgress — a story-progress
+    reset; ClearEventFlag on [r7,#0x18] wipes a scenario event-flag bitfield; SetCurPETNavi([r7,#0x14]) + reloadCurNaviBaseStats_8120df0
+    + resetPetNaviSetup_8033FDC reinitialize the navi from scratch; Called from recorded beastsp route; the resetPetNaviSetup
+    callee''s summary mentions clearing ''active''/session event flags, matching a scenario restart'
   refs:
   - bn6f/asm/asm28_0.s:4024
   - 0x0802F130 ClearEventFlag
   - 0x080010BE SetCurPETNavi
   - 0x0802F168 TestEventFlag
   reproduce: python3 tools/asmcat.py 0x0809C01C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check start_resetProgressAndPetNavi
-  result: 7 predictions held on every call that met their condition (11 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (11 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3; beastsp_r2a 1 2; beastsp_r2b 1 2 3 4 5; beastsp_r6 1
   predictions:
   - when: '1'
-    then: arg(SetCurPETNavi, 0) == u8(u32(r5 + 0x34) + 0x14) and after(GameState.CurPETNavi) == u8(u32(r5
-      + 0x34) + 0x14)
+    then: arg(SetCurPETNavi, 0) == u8(u32(r5 + 0x34) + 0x14) and after(GameState.CurPETNavi) == u8(u32(r5 + 0x34)
+      + 0x14)
     round: 2
   - when: '1'
     then: after(S2001c04.CurPETNaviId) == GameState.CurPETNavi
@@ -68,8 +64,7 @@ evidence:
     then: any_arg(ClearEventFlag, 0, u16(u32(r5 + 0x34) + 0x18))
     round: 2
   - when: calls(storeGameProgressToGameProgressBuffer_8035364) >= 1
-    then: arg(storeGameProgressToGameProgressBuffer_8035364, 0) == 0 and after(GameState.GameProgress)
-      == 0x80
+    then: arg(storeGameProgressToGameProgressBuffer_8035364, 0) == 0 and after(GameState.GameProgress) == 0x80
     round: 2
   - when: not event_flag(u16(u32(r5 + 0x34) + 0x16))
     then: calls(storeGameProgressToGameProgressBuffer_8035364) == 0
@@ -81,8 +76,7 @@ coverage:
 - beastsp
 open_questions:
 - No named caller found, so the exact scenario/new-game context of the call is unknown
-- Meaning of the 0x80 written to oGameState_GameProgress byte and the exact semantics of struct fields
-  +0x14/+0x16/+0x18
+- Meaning of the 0x80 written to oGameState_GameProgress byte and the exact semantics of struct fields +0x14/+0x16/+0x18
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -95,10 +89,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Resets game-progress story flags and reinitializes the selected PET navi, as if preparing
-    a fresh scenario/playthrough state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Resets game-progress story flags and reinitializes the selected PET navi, as if preparing a fresh scenario/playthrough
+    state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_809C01C

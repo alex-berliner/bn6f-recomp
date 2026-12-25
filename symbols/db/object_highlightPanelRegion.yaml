@@ -2,11 +2,11 @@ name: object_highlightPanelRegion
 address: '0x0800CCD4'
 kind: function
 status: confirmed
-summary: 'Highlights a shape of panels around column r0, row r1: r2 selects a 0x7F-terminated list of
-  signed (column, row) offsets, and each column offset is multiplied by the facing direction that object_getFlipDirection
-  derives from r3 (low byte and upper bits).'
-details: 'The summary before the check on recorded calls (2026-12-25): Highlights a shape of panels around
-  a point, where the shape is a list of signed offsets that is mirrored by the facing direction.
+summary: 'Highlights a shape of panels around column r0, row r1: r2 selects a 0x7F-terminated list of signed (column,
+  row) offsets, and each column offset is multiplied by the facing direction that object_getFlipDirection derives
+  from r3 (low byte and upper bits).'
+details: 'The summary before the check on recorded calls (2026-12-25): Highlights a shape of panels around a point,
+  where the shape is a list of signed offsets that is mirrored by the facing direction.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: for showing an attack''s area.
@@ -15,10 +15,10 @@ details: 'The summary before the check on recorded calls (2026-12-25): Highlight
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Splits the flip argument into a low byte and a high part, calls object_getFlipDirection to get
-    a -1 or 1 multiplier, then reads a list from PanelOffsetListsPointerTable indexed by shape. Each signed
-    dx byte is scaled by the multiplier and each dy byte is added to the panel y. object_highlightPanel
-    is called for each pair until the 0x7F terminator.
+  detail: Splits the flip argument into a low byte and a high part, calls object_getFlipDirection to get a -1 or
+    1 multiplier, then reads a list from PanelOffsetListsPointerTable indexed by shape. Each signed dx byte is scaled
+    by the multiplier and each dy byte is added to the panel y. object_highlightPanel is called for each pair until
+    the 0x7F terminator.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
@@ -27,19 +27,17 @@ evidence:
     and others) use it to highlight panels, which fits a region highlight helper.
   refs:
   - cport/src/game/object.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_highlightPanelRegion' bn6f | grep -v
-    '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_highlightPanelRegion' bn6f | grep -v '// symdb:'
   result: '49 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/object.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_highlightPanelRegion
-  result: 5 predictions held on every call that met their condition (12 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 19; beastsp_r6 119; scn_n_r11_ai3 1 58; scn_n_r11_ai5 32; scn_st_r11_gs 1 131; scn_w4b_bxa_dustf3
     1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; story8 1 29
   predictions:
@@ -58,8 +56,7 @@ evidence:
       + r2 * 4) + 3)) & 0xFFFFFFFF)
     round: 2
   - when: '1'
-    then: arg(object_getFlipDirection, 0) == (r3 & 0xFF) and arg(object_getFlipDirection, 1) == (r3 >>
-      8)
+    then: arg(object_getFlipDirection, 0) == (r3 & 0xFF) and arg(object_getFlipDirection, 1) == (r3 >> 8)
     round: 2
 readable_c: cport/src/game/object.c
 open_questions:
@@ -72,8 +69,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Highlights a shape of panels around a point, where the shape is a list of signed offsets
-    that is mirrored by the facing direction.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Highlights a shape of panels around a point, where the shape is a list of signed offsets that is mirrored
+    by the facing direction.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

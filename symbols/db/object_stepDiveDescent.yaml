@@ -2,62 +2,59 @@ name: object_stepDiveDescent
 address: '0x080CFFBC'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a diving battle object: it highlights the panel it is on and, while its
-  Timer is above zero, counts it down and moves forward and downward by equal amounts, changing pose and
-  spawning an effect when the Timer is 7.'
+summary: 'Per-frame update of a diving battle object: it highlights the panel it is on and, while its Timer is above
+  zero, counts it down and moves forward and downward by equal amounts, changing pose and spawning an effect when
+  the Timer is 7.'
 interface: (r5 = battle object pointer, self-object convention) -> void; no return value
-details: 'Highlights the panel under the object each frame. At Timer==7 it switches CurAnim to 0 (0xFF
-  copy), sets object flags bit1, and spawns a type-1 effect object copying {r1-r3} from offset 0x34 of
-  the object (likely its stored effect spawn data). It then decrements Timer; while positive it moves
-  the object each frame: Z -= 0xC0000 (descending) and X += 0xC0000 * object_getFrontDirection() (flying
-  forward in its facing). When the timer expires it sets CurAnim 1, sets collision region 1, plays sound
-  0x97 (played twice, a quirk), sets CurAction to 8 and Timer to 30 for the next phase. No callers are
-  known, so the exact entity is unidentified.
+details: 'Highlights the panel under the object each frame. At Timer==7 it switches CurAnim to 0 (0xFF copy), sets
+  object flags bit1, and spawns a type-1 effect object copying {r1-r3} from offset 0x34 of the object (likely its
+  stored effect spawn data). It then decrements Timer; while positive it moves the object each frame: Z -= 0xC0000
+  (descending) and X += 0xC0000 * object_getFrontDirection() (flying forward in its facing). When the timer expires
+  it sets CurAnim 1, sets collision region 1, plays sound 0x97 (played twice, a quirk), sets CurAction to 8 and
+  Timer to 30 for the next phase. No callers are known, so the exact entity is unidentified.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object that
-  swoops forward and descends until its timer runs out, then lands with an impact sound and switches to
-  a post-landing action.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object that swoops
+  forward and descends until its timer runs out, then lands with an impact sound and switches to a post-landing
+  action.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: On the frame it finds the
-  Timer at zero it lands: animation 1, collision region 1, CurAction 8 and Timer 30; impact sound 0x97
-  on landing (only its absence while Timer is above zero was tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: On the frame it finds the Timer at zero
+  it lands: animation 1, collision region 1, CurAction 8 and Timer 30; impact sound 0x97 on landing (only its absence
+  while Timer is above zero was tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#oBattleObject_PanelX]/Y + bl object_highlightPanel marks its own panel; cmp r0,#7
-    / bne ... bl spawn_t1_0x0_EffectObject: effect spawn 7 frames before landing; sub r0,#1 ... bge: while
-    Timer>0, Z -= 0xC0000 and X += 0xC0000*object_getFrontDirection() = diagonal dive; bge fall-through:
-    object_setCollisionRegion(1), PlaySoundEffect(0x97) twice, CurAction=8, Timer=30; reads/writes only
-    oBattleObject/oObjectHeader fields of r5, the standard self-object update convention'
+  detail: 'ldrb r0,[r5,#oBattleObject_PanelX]/Y + bl object_highlightPanel marks its own panel; cmp r0,#7 / bne
+    ... bl spawn_t1_0x0_EffectObject: effect spawn 7 frames before landing; sub r0,#1 ... bge: while Timer>0, Z
+    -= 0xC0000 and X += 0xC0000*object_getFrontDirection() = diagonal dive; bge fall-through: object_setCollisionRegion(1),
+    PlaySoundEffect(0x97) twice, CurAction=8, Timer=30; reads/writes only oBattleObject/oObjectHeader fields of
+    r5, the standard self-object update convention'
   refs:
   - bn6f/asm/asm31.s:52098
   - 0x080005CC PlaySoundEffect
   - 0x0800E2CA object_getFrontDirection
   - 0x0800CBD8 object_highlightPanel
   reproduce: python3 tools/asmcat.py 0x080CFFBC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_stepDiveDescent
-  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_anti_r9_1 1 2 9 16 25 32
   predictions:
   - when: BattleObject(r5).Timer > 0
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and signed(BattleObject(r5).ZCoord
-      - after(BattleObject(r5).ZCoord), 32) > 0 and signed(after(BattleObject(r5).XCoord) - BattleObject(r5).XCoord,
-      32) == signed(result(object_getFrontDirection, 0), 32) * signed(BattleObject(r5).ZCoord - after(BattleObject(r5).ZCoord),
-      32)
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and signed(BattleObject(r5).ZCoord - after(BattleObject(r5).ZCoord),
+      32) > 0 and signed(after(BattleObject(r5).XCoord) - BattleObject(r5).XCoord, 32) == signed(result(object_getFrontDirection,
+      0), 32) * signed(BattleObject(r5).ZCoord - after(BattleObject(r5).ZCoord), 32)
     round: 2
   - when: '1'
     then: any_arg(PlaySoundEffect, 0, 0x97) == (BattleObject(r5).Timer == 0)
@@ -76,12 +73,11 @@ evidence:
     then: arg(spawn_t1_0x0_EffectObject, 4) == 2 and arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord
     round: 2
   - when: '1'
-    then: arg(object_highlightPanel, 0) == BattleObject(r5).PanelX and arg(object_highlightPanel, 1) ==
-      BattleObject(r5).PanelY
+    then: arg(object_highlightPanel, 0) == BattleObject(r5).PanelX and arg(object_highlightPanel, 1) == BattleObject(r5).PanelY
     round: 2
 open_questions:
-- Which entity uses this update (boss attack, bird enemy, etc.) — needs the caller that assigns it as
-  an object's step handler
+- Which entity uses this update (boss attack, bird enemy, etc.) — needs the caller that assigns it as an object's
+  step handler
 - What CurAction 8 does and what the 30-frame timer leads to
 - Whether the effect spawned at offset 0x34 is a trail or the landing flash
 sources:
@@ -96,10 +92,14 @@ changes:
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle object that swoops forward and descends until its timer
-    runs out, then lands with an impact sound and switches to a post-landing action.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle object that swoops forward and descends until its timer runs out, then lands
+    with an impact sound and switches to a post-landing action.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CFFBC

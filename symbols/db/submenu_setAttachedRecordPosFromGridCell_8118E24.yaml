@@ -1,0 +1,125 @@
+name: submenu_setAttachedRecordPosFromGridCell_8118E24
+address: '0x08118E24'
+kind: function
+status: confirmed
+summary: 'Proposed name: submenu_setAttachedRecordPosFromGridCell_8118E24. Places the r5 object''s attached
+  sub-record on a grid cell taken from the r6 struct: x (+0xC) = column (r6+0x28, kept within 1..5) *
+  20 + table x offset, and y (+0xE) = row (r6+0x2C) * 20 + table y offset + 20, or - 30 when the row is
+  5 or more. The byte at r6+0xF picks the offset pair from byte_8118E70.'
+details: 'Earlier reading by a model, judged not quite right: Writes an object''s on-screen x and y position
+  from a small lookup table and its grid cell indices, with a vertical offset applied when the second
+  index is 5 or more.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: submenu_setAttachedRecordPosFromGridCell_8118E24.
+  Sets the x and y halfwords (+0xC, +0xE) of the r5 object''s attached sub-record from a grid cell in
+  the r6 struct: x = column (+0x28, clamped to 1..5) * 20 + table x offset; y = row (+0x2C) * 20 + table
+  y offset + 20, or - 30 when row is 5 or more. The byte at r6+0xF picks the offset pair.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads two grid-cell values from the object at r6 (halfwords at +0x28 and +0x2c), multiplies
+    each by 0x14 (20), adds a base offset from byte_8118E70, and stores the results at +0xc and +0xe of
+    the output block in r7. A -0x1e adjustment applies when the second cell value is 5 or more.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: sub_8118DFC calls it. sub_8118E78 supplies the output block pointer in r7, which is the position
+    record being written.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118E24|npc_updateGridScreenPosition_8118E24'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl npc_getAttachedSubRecordPtr_8118E78 then mov r7, r0. The results are stored with strh to
+    [r7,#0xc] and [r7,#0xe]. ldrh [r6,#0x28] gives 1 if it is 0 and 5 if it is 6 or more, then mul by
+    0x14 and add byte [r4]. r4 is byte_8118E70 + 2 * byte [r6,#0xf]. ldrh [r6,#0x2c]: r2 is 0x14 if the
+    value is below 5, else -0x1e. It is added to value * 0x14 + byte [r4,#1].'
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The pointer from npc_getAttachedSubRecordPtr_8118E78 is kept in r7. The results are stored with
+    strh at r7+0xC and r7+0xE.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8118E24' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The halfword at r6+0x28 becomes 1 if zero and 5 if 6 or more, then is multiplied by 20. The
+    table byte_8118E70 is indexed by r6[0xF]*2.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The row at r6+0x2C is multiplied by 20. The extra term is 20 below 5 and -30 otherwise.
+  refs:
+  - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8118E24
+  result: 4 predictions held on every call that met their condition (8 different calls from 6 routes or
+    scenarios); the set passes for 2 of 24 other functions
+  calls: beastsp_r11 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 51 52; beastsp_r8 1 23; beastsp_r9 1
+  predictions:
+  - when: '1'
+    then: calls(npc_getAttachedSubRecordPtr_8118E78) == 1 and stores() <= 4
+    round: 2
+  - when: '1'
+    then: after(u16(result(npc_getAttachedSubRecordPtr_8118E78, 0) + 0xC)) == (1 if u16(r6 + 0x28) ==
+      0 else min(u16(r6 + 0x28), 5)) * 20 + u8(0x8118E70 + u8(r6 + 0xF) * 2)
+    round: 2
+  - when: u16(r6 + 0x2C) < 5
+    then: after(u16(result(npc_getAttachedSubRecordPtr_8118E78, 0) + 0xE)) == u16(r6 + 0x2C) * 20 + u8(0x8118E71
+      + u8(r6 + 0xF) * 2) + 20
+    round: 2
+  - when: u16(r6 + 0x2C) >= 5
+    then: after(u16(result(npc_getAttachedSubRecordPtr_8118E78, 0) + 0xE)) == (u16(r6 + 0x2C) * 20 + u8(0x8118E71
+      + u8(r6 + 0xF) * 2) - 30) & 0xFFFF
+    round: 2
+open_questions:
+- Which menu and grid the r6 struct describes, and what the attached sub-record draws, are not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: submenu_setAttachedRecordPosFromGridCell_8118E24. Sets the x and y halfwords
+    (+0xC, +0xE) of the r5 object''s attached sub-record from a grid cell in the r6 struct: x = column
+    (+0x28, clamped to 1..5) * 20 + table x offset; y = row (+0x2C) * 20 + table y offset + 20, or - 30
+    when row is 5 or more. The byte at r6+0xF picks the offset pair.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8118E24 -> submenu_setAttachedRecordPosFromGridCell_8118E24
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8118E24

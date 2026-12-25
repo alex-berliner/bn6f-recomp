@@ -2,31 +2,29 @@ name: object_updateCollisionData
 address: '0x0801A082'
 kind: function
 status: confirmed
-summary: 'Refreshes a battle object''s collision record: stores the hit modifier and the object''s damage,
-  looks up two collision type table entries by alliance and the values passed in, stores its own type
-  flags with bit 16 added while time is stopped, and applies the record''s self collision.'
-interface: void object_updateCollisionData(u32 ownElement /*r1*/, u32 otherElement /*r2*/, u8 hitModifier
-  /*r3*/, BattleObject* obj /*r5*/); clobbers r0-r3,r6,r7(saved),lr; sets nz cv from battle_isTimeStop
-  path
+summary: 'Refreshes a battle object''s collision record: stores the hit modifier and the object''s damage, looks
+  up two collision type table entries by alliance and the values passed in, stores its own type flags with bit 16
+  added while time is stopped, and applies the record''s self collision.'
+interface: void object_updateCollisionData(u32 ownElement /*r1*/, u32 otherElement /*r2*/, u8 hitModifier /*r3*/,
+  BattleObject* obj /*r5*/); clobbers r0-r3,r6,r7(saved),lr; sets nz cv from battle_isTimeStop path
 details: 'r5 points to the battle object whose oBattleObject_CollisionDataPtr is loaded; the record (oCollisionData)
-  is refreshed in place: r3 is stored as oCollisionData_HitModifierBase, the object''s oBattleObject_Damage
-  halfword is copied into oCollisionData_SelfDamage. Then object_getTableEntry_801A0BA is called twice
-  with the object''s oBattleObject_Alliance (r0) and the caller-supplied element keys: r1 as the object''s
-  own element (result stored to oCollisionData_SelfCollisionTypeFlags) and r2 as the opposing element
-  (stored to oCollisionData_TargetCollisionTypeFlags). If battle_isTimeStop() returns nonzero (time frozen),
-  0x10000 is OR-ed into oCollisionData_SelfCollisionTypeFlags and r1 is left holding 1<<16 as a side-channel
-  input to sub_8019F44, which is finally called with r0 = collision record pointer to re-evaluate the
-  collision. r4 and r7 are saved/restored; r4''s incoming value is passed through to the getTableEntry
-  calls only as the scratch copy of r2 (mov r4, r2), not used after.
+  is refreshed in place: r3 is stored as oCollisionData_HitModifierBase, the object''s oBattleObject_Damage halfword
+  is copied into oCollisionData_SelfDamage. Then object_getTableEntry_801A0BA is called twice with the object''s
+  oBattleObject_Alliance (r0) and the caller-supplied element keys: r1 as the object''s own element (result stored
+  to oCollisionData_SelfCollisionTypeFlags) and r2 as the opposing element (stored to oCollisionData_TargetCollisionTypeFlags).
+  If battle_isTimeStop() returns nonzero (time frozen), 0x10000 is OR-ed into oCollisionData_SelfCollisionTypeFlags
+  and r1 is left holding 1<<16 as a side-channel input to sub_8019F44, which is finally called with r0 = collision
+  record pointer to re-evaluate the collision. r4 and r7 are saved/restored; r4''s incoming value is passed through
+  to the getTableEntry calls only as the scratch copy of r2 (mov r4, r2), not used after.
 
 
-  The summary before the check on recorded calls (2026-12-25): Refreshes a battle object''s collision
-  record (hit modifier, pending damage, both sides'' collision type flags) and re-evaluates it, marking
-  bit 16 while time is stopped.
+  The summary before the check on recorded calls (2026-12-25): Refreshes a battle object''s collision record (hit
+  modifier, pending damage, both sides'' collision type flags) and re-evaluates it, marking bit 16 while time is
+  stopped.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the looked-up target collision
-  type flags are stored in the record; the lookup is by element.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the looked-up target collision type
+  flags are stored in the record; the lookup is by element.
 
   '
 evidence:
@@ -36,16 +34,15 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm00_2_801728E.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 24' --file leaves_farm_24.c
-    object_updateCollisionData
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, set 24' --file leaves_farm_24.c object_updateCollisionData
 - method: difftest
   date: '2026-10-09'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function object_updateCollisionData
 
     ./wf verify --function object_updateCollisionData --snapshots build-snapshots'
-  result: 'captured calls: 24 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261009-035817-verify-10)'
+  result: 'captured calls: 24 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261009-035817-verify-10)'
 - method: cpu-oracle
   date: '2026-10-09'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -66,14 +63,13 @@ evidence:
   reproduce: grep -l '^0801a082 ' tools/traces/coverage/*.prof
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_updateCollisionData
-  result: 6 predictions held on every call that met their condition (10 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (10 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r3 14; scn_bx_tom 6; scn_c11_4 3; scn_dc_5 8; scn_n_r11_ai3 1; scn_st_r11_gs 1; scn_w4b_bxa_dustf3
     1; scn_w4b_r9_c121 7; scn_w4b_r9_c122 1; story8 1
   predictions:
@@ -92,12 +88,10 @@ evidence:
     then: calls(object_getTableEntry_801A0BA) == 2 and any_arg(object_getTableEntry_801A0BA, 1, r2)
     round: 2
   - when: BattleObject(r5).CollisionDataPtr != 0 and result(battle_isTimeStop, 0) != 0
-    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).SelfCollisionTypeFlags) & 0x10000 !=
-      0
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).SelfCollisionTypeFlags) & 0x10000 != 0
     round: 2
   - when: BattleObject(r5).CollisionDataPtr != 0
-    then: calls(object_applySelfCollision_8019F44) == 1 and arg(object_applySelfCollision_8019F44, 0)
-      == BattleObject(r5).CollisionDataPtr
+    then: calls(object_applySelfCollision_8019F44) == 1 and arg(object_applySelfCollision_8019F44, 0) == BattleObject(r5).CollisionDataPtr
     round: 2
 changes:
 - date: '2026-10-09'
@@ -109,28 +103,32 @@ changes:
   where: bn6f f5b08caa
   tool: tools/symdoc.py
 - date: '2026-10-10'
-  what: moved from cport/src/game/leaves_farm_24.c to cport/src/game/asm00_2_801728E.c by tools/layout.py
-    (the regroup of the model farm's files by bn6f source; the function's text unchanged)
+  what: moved from cport/src/game/leaves_farm_24.c to cport/src/game/asm00_2_801728E.c by tools/layout.py (the regroup
+    of the model farm's files by bn6f source; the function's text unchanged)
   where: recomp 6836d6c
   tool: tools/layout.py
 - date: '2026-10-12'
-  what: 'readable C taken out of cport/src/game/asm00_2_801728E.c (the lifted original runs again); status
-    confirmed -> probable, as the checks that confirmed it ran code that differs from the original: when
-    battle_isTimeStop answers non-zero, the original leaves r2 = the self-collision flags | 0x10000 (a
-    contract output); the readable C leaves the entry r2 (tools/blockcov''s branch coverage pilot reached
-    a block no check ran, with an input the original runs cleanly (mGBA and the lifted original), and
-    both the difftest and the CPU oracle differ there: r2 5 against 0x80010080)'
+  what: 'readable C taken out of cport/src/game/asm00_2_801728E.c (the lifted original runs again); status confirmed
+    -> probable, as the checks that confirmed it ran code that differs from the original: when battle_isTimeStop
+    answers non-zero, the original leaves r2 = the self-collision flags | 0x10000 (a contract output); the readable
+    C leaves the entry r2 (tools/blockcov''s branch coverage pilot reached a block no check ran, with an input the
+    original runs cleanly (mGBA and the lifted original), and both the difftest and the CPU oracle differ there:
+    r2 5 against 0x80010080)'
   tool: 'review (Claude, workstream N: branch coverage pilot, tools/blockcov)'
 - date: '2026-10-13'
   what: doc comment (symdb block) at the definition
   where: bn6f bce1cfe1
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Refreshes a battle object''s collision record (hit modifier, pending damage, both sides''
-    collision type flags) and re-evaluates it, marking bit 16 while time is stopped.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Refreshes a battle object''s collision record (hit modifier, pending damage, both sides'' collision type
+    flags) and re-evaluates it, marking bit 16 while time is stopped.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 coverage:
 - battle
 - battles1
@@ -179,6 +177,6 @@ signature:
   - 'r3: captures: 24 calls, int 0x0, 0x1'
   - 'r5: captures: 24 calls, struct eT1BattleObject0, eT3BattleObject0, eT3BattleObject1'
   - 'result: captures at exit: r0 int 0x0, 0xa, 0x14'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'

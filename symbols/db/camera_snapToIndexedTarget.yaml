@@ -2,59 +2,58 @@ name: camera_snapToIndexedTarget
 address: '0x0808FBC0'
 kind: function
 status: confirmed
-summary: 'Snaps the camera to an indexed target: the byte at offset 0xC of a struct selects a signed halfword
-  X (table at offset 0x40) and Y (table at offset 0x46), and the camera is set there in 16.16 form with
-  Z fixed at 0x40. It calls camera_writeUnk03_14_80301b2 with 0 and returns 0.'
+summary: 'Snaps the camera to an indexed target: the byte at offset 0xC of a struct selects a signed halfword X
+  (table at offset 0x40) and Y (table at offset 0x46), and the camera is set there in 16.16 form with Z fixed at
+  0x40. It calls camera_writeUnk03_14_80301b2 with 0 and returns 0.'
 interface: (no args) -> r0 = 0; sets camera 0 position and a byte/word in its struct
 details: 'Loads a struct pointer from the global table at off_808FCE0 (-> off_808F5D4). First calls camera_writeUnk03_80301b2(0,
-  ...) which writes byte 3 and word 0x14 into camera 0''s struct. It then reads a byte at struct+0xC,
-  doubles it (lsl r3,#1) to index a pair of signed halfwords at struct+0x40+2*idx (X) and struct+0x46+2*idx
-  (Y), and calls SetCameraXYZ(x<<16, y<<16, 0x40<<16), so Z is always 0x40. Returns 0 in r0. The +0xC
-  byte acts as a selector (likely an object/slot index or camera mode) into a per-slot coordinate table.
+  ...) which writes byte 3 and word 0x14 into camera 0''s struct. It then reads a byte at struct+0xC, doubles it
+  (lsl r3,#1) to index a pair of signed halfwords at struct+0x40+2*idx (X) and struct+0x46+2*idx (Y), and calls
+  SetCameraXYZ(x<<16, y<<16, 0x40<<16), so Z is always 0x40. Returns 0 in r0. The +0xC byte acts as a selector (likely
+  an object/slot index or camera mode) into a per-slot coordinate table.
 
 
-  The summary before the check on recorded calls (2026-12-25): Snaps the camera to the X/Y position of
-  the entry selected by a mode byte in a global struct, with Z fixed at 0x40.
+  The summary before the check on recorded calls (2026-12-25): Snaps the camera to the X/Y position of the entry
+  selected by a mode byte in a global struct, with Z fixed at 0x40.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: of a global struct; first
-  (calls camera_writeUnk03_14_80301b2 before setting the camera).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: of a global struct; first (calls camera_writeUnk03_14_80301b2
+  before setting the camera).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'ldr r5, off_808FCE0 + ldr r5,[r5]: target struct comes from a global pointer table; bl camera_writeUnk03_80301b2
-    with r0=0 initializes/resets camera 0 fields before positioning; ldrb r3,[r5,#0xc]; lsl r3,#1; ldrsh
-    [r5,r1=0x40+r3] / 0x46+r3: X and Y read from a halfword table indexed by the +0xC byte; lsl r0/r1,#0x10
-    and r2=0x40<<16 before bl SetCameraXYZ: fixed-point X/Y from struct, constant Z=0x40; No other math
-    or branches: sole effect is positioning camera 0'
+    with r0=0 initializes/resets camera 0 fields before positioning; ldrb r3,[r5,#0xc]; lsl r3,#1; ldrsh [r5,r1=0x40+r3]
+    / 0x46+r3: X and Y read from a halfword table indexed by the +0xC byte; lsl r0/r1,#0x10 and r2=0x40<<16 before
+    bl SetCameraXYZ: fixed-point X/Y from struct, constant Z=0x40; No other math or branches: sole effect is positioning
+    camera 0'
   refs:
   - bn6f/asm/asm25.s:481
   - 0x080301DC SetCameraXYZ
   - 0x080301B2 camera_writeUnk03_14_80301b2
   reproduce: python3 tools/asmcat.py 0x0808FBC0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check camera_snapToIndexedTarget
-  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
-    then: arg(SetCameraXYZ, 0) == (s16(arg(SetCameraXYZ, 5) + 0x40 + 2 * u8(arg(SetCameraXYZ, 5) + 0xc))
-      << 16) & 0xFFFFFFFF
+    then: arg(SetCameraXYZ, 0) == (s16(arg(SetCameraXYZ, 5) + 0x40 + 2 * u8(arg(SetCameraXYZ, 5) + 0xc)) << 16)
+      & 0xFFFFFFFF
     round: 2
   - when: '1'
-    then: arg(SetCameraXYZ, 1) == (s16(arg(SetCameraXYZ, 5) + 0x46 + 2 * u8(arg(SetCameraXYZ, 5) + 0xc))
-      << 16) & 0xFFFFFFFF
+    then: arg(SetCameraXYZ, 1) == (s16(arg(SetCameraXYZ, 5) + 0x46 + 2 * u8(arg(SetCameraXYZ, 5) + 0xc)) << 16)
+      & 0xFFFFFFFF
     round: 2
   - when: '1'
     then: after(Camera.X) == arg(SetCameraXYZ, 0) and after(Camera.Y) == arg(SetCameraXYZ, 1)
@@ -83,10 +82,14 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Snaps the camera to the X/Y position of the entry selected by a mode byte in a global
-    struct, with Z fixed at 0x40.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Snaps the camera to the X/Y position of the entry selected by a mode byte in a global struct, with Z fixed
+    at 0x40.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_808FBC0

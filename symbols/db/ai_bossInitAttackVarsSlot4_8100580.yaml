@@ -2,12 +2,12 @@ name: ai_bossInitAttackVarsSlot4_8100580
 address: '0x08100580'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_bossInitAttackVarsSlot4_8100580. Prepares and starts an AI attack: it stores
-  the difficulty tier as AttackVariant, sets HitElementFlags to 0x20, loads attack pair 4, stores the
-  tier value as AttackDuration and the attack boost in AttackBoost2, then starts attack action 15.'
+summary: 'Proposed name: ai_bossInitAttackVarsSlot4_8100580. Prepares and starts an AI attack: it stores the difficulty
+  tier as AttackVariant, sets HitElementFlags to 0x20, loads attack pair 4, stores the tier value as AttackDuration
+  and the attack boost in AttackBoost2, then starts attack action 15.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_bossInitAttackVarsSlot4_8100580.
-  Initialises boss AI attack variables from the difficulty tier and attack pair 4, sets the init flag
-  to 0x20, stores the attack boost, and starts attack action 15.
+  Initialises boss AI attack variables from the difficulty tier and attack pair 4, sets the init flag to 0x20, stores
+  the attack boost, and starts attack action 15.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: boss.
@@ -16,43 +16,41 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_bossTurnThink calls it as one of its attack steps, and it is one of three near-identical
-    setup routines in the same file.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100580|ai_bossInitAttackVarsSlot4_8100580'
-    bn6f | grep -v '// symdb:'
+  detail: ai_bossTurnThink calls it as one of its attack steps, and it is one of three near-identical setup routines
+    in the same file.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100580|ai_bossInitAttackVarsSlot4_8100580' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It stores the difficulty tier, sets InitFlag to 0x20, loads versioned attack pair 4, then stores
-    a duration and an attack boost value before calling object_setAttack0 with action 15.
+  detail: It stores the difficulty tier, sets InitFlag to 0x20, loads versioned attack pair 4, then stores a duration
+    and an attack boost value before calling object_setAttack0 with action 15.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls battle_getAiDifficultyTier_800FE36 and stores the result into oAIAttackVars_AttackVariant,
-    which matches the tier part of the name.
+  detail: It calls battle_getAiDifficultyTier_800FE36 and stores the result into oAIAttackVars_AttackVariant, which
+    matches the tier part of the name.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8100580' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It passes 4 to battle_aiLoadVersionedAttackPair, which matches the attack pair 4 part of the
-    name.
+  detail: It passes 4 to battle_aiLoadVersionedAttackPair, which matches the attack pair 4 part of the name.
 - method: caller-analysis
   date: '2026-12-15'
   detail: It stores the sub_8100538 result as the AttackDuration halfword and stores battle_aiGetAttackBoostValue
     into AttackBoost2.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It stores 0x20 into oAIAttackVars_HitElementFlags and calls object_setAttack0 with 0xF, which
-    matches action 15.
+  detail: It stores 0x20 into oAIAttackVars_HitElementFlags and calls object_setAttack0 with 0xF, which matches
+    action 15.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_bossInitAttackVarsSlot4_8100580
-  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -66,19 +64,17 @@ evidence:
     then: after(AIAttackVars(r7).HitElementFlags) == 0x20
     round: 2
   - when: '1'
-    then: calls(battle_aiLoadVersionedAttackPair) == 1 and arg(battle_aiLoadVersionedAttackPair, 0) ==
-      4
+    then: calls(battle_aiLoadVersionedAttackPair) == 1 and arg(battle_aiLoadVersionedAttackPair, 0) == 4
     round: 2
   - when: '1'
-    then: after(AIAttackVars(r7).AttackDuration) == (result(ai_readTierValueWithFlagBonus_8100538, 0)
-      & 0xFFFF)
+    then: after(AIAttackVars(r7).AttackDuration) == (result(ai_readTierValueWithFlagBonus_8100538, 0) & 0xFFFF)
     round: 2
   - when: '1'
     then: after(AIAttackVars(r7).AttackBoost2) == (result(battle_aiGetAttackBoostValue, 0) & 0xFF)
     round: 2
 open_questions:
-- The meaning of attack pair index 4, the InitFlag value 0x20 and action 15 are not known from the context.
-  The name is a generic description of the setup.
+- The meaning of attack pair index 4, the InitFlag value 0x20 and action 15 are not known from the context. The
+  name is a generic description of the setup.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -100,11 +96,14 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_bossInitAttackVarsSlot4_8100580. Initialises boss AI attack variables
-    from the difficulty tier and attack pair 4, sets the init flag to 0x20, stores the attack boost, and
-    starts attack action 15.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_bossInitAttackVarsSlot4_8100580. Initialises boss AI attack variables from the difficulty
+    tier and attack pair 4, sets the init flag to 0x20, stores the attack boost, and starts attack action 15.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8100580

@@ -1,0 +1,70 @@
+name: submenu_setState8FromByteTables_8132168
+address: '0x08132168'
+kind: function
+status: probable
+summary: 'Proposed name: submenu_setState8FromByteTables_8132168. If the byte at eS200BC50+5 is zero,
+  sets byte r5+1 to 8, sets r5+2 from sub_81325F4(r5+0x12) when r5+0xE is zero or from sub_81325E4(r5+0xE)
+  otherwise, and sets r5+3 to 4; if the flag is nonzero it writes nothing.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only known caller is submenu_step, which runs the submenu state machine, so the function
+    belongs to the submenu subsystem.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132168|submenu_setStateFromTable_8132168'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It returns early when test0x200bc50_0x5_813D60C reports the flag set. Otherwise it writes state
+    8 to r5+1, picks a value through sub_81325F4 or sub_81325E4 depending on r5+0xe, stores it at r5+2,
+    and writes 4 to r5+3.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl test0x200bc50_0x5_813D60C followed by bne locret_8132192 skips every store when the tested
+    byte is nonzero. mov r0, #8 and strb r0, [r5,#1] come first. Both branches then store the callee result
+    to [r5,#2] and 4 to [r5,#3]. ldrb r0, [r5,#0xe] and tst r0, r0 choose the branch. On the nonzero path
+    r0 still holds that byte when sub_81325E4 is called, so it is the table index. On the zero path r0
+    is loaded from [r5,#0x12].'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After test0x200bc50_0x5_813D60C, bne goes straight to the return, so a nonzero flag skips every
+    write. Otherwise 8 is stored at r5+1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132168' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: tst on r5+0xE picks the path. Zero loads r5+0x12 and calls sub_81325F4, and nonzero passes r5+0xE
+    to sub_81325E4. Both paths store the result at r5+2 and 4 at r5+3.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both callees are byte table lookups, and submenu_step refers to this function. This supports
+    the submenu reading in the name.
+open_questions:
+- What the values 8 and 4, the bytes at r5+0xE and r5+0x12, and the flag at eS200BC50+5 stand for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8132168 -> submenu_setState8FromByteTables_8132168
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Starts a submenu entry state, looking up
+  a value in a small byte table unless a shared flag blocks it.'
+previous_names:
+- sub_8132168

@@ -2,8 +2,8 @@ name: battleObject_runCurPhaseHandler_80C1610
 address: '0x080C1610'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runCurPhaseHandler_80C1610. Runs the handler for the battle object''s
-  current phase: CurPhase 0 runs battleObject_playSoundThenWaitPhase_80C1630 and CurPhase 4 runs battle_waitFlaggedFrameThenPlayAnim4.'
+summary: 'Proposed name: battleObject_runCurPhaseHandler_80C1610. Runs the handler for the battle object''s current
+  phase: CurPhase 0 runs battleObject_playSoundThenWaitPhase_80C1630 and CurPhase 4 runs battle_waitFlaggedFrameThenPlayAnim4.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runCurPhaseHandler_80C1610.
   Runs the handler for the battle object''s current phase from a table of phase handlers
 
@@ -14,16 +14,16 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1610(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Reads the byte oBattleObject_CurPhase, uses it as an offset into a table of handler pointers,
-    and jumps to that handler via a register call.
+  detail: Reads the byte oBattleObject_CurPhase, uses it as an offset into a table of handler pointers, and jumps
+    to that handler via a register call.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
@@ -37,14 +37,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_runCurPhaseHandler_80C1610
-  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_sb_r11_1 1 2 27 91 182
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -52,8 +51,7 @@ evidence:
       0) == 0
     round: 2
   - when: BattleObject(r5).CurPhase == 4
-    then: calls(battle_waitFlaggedFrameThenPlayAnim4) == 1 and arg(battle_waitFlaggedFrameThenPlayAnim4,
-      0) == 4
+    then: calls(battle_waitFlaggedFrameThenPlayAnim4) == 1 and arg(battle_waitFlaggedFrameThenPlayAnim4, 0) == 4
     round: 2
   - when: '1'
     then: calls(battleObject_playSoundThenWaitPhase_80C1630) == (BattleObject(r5).CurPhase == 0)
@@ -76,10 +74,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_runCurPhaseHandler_80C1610. Runs the handler for the battle
-    object''s current phase from a table of phase handlers'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_runCurPhaseHandler_80C1610. Runs the handler for the battle object''s current
+    phase from a table of phase handlers'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C1610

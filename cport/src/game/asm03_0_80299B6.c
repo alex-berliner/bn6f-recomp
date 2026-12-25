@@ -783,9 +783,9 @@ static inline call_battle_IsBattleEnding_800A97A_result call_battle_IsBattleEndi
 }
 
 typedef struct { u32 r2, r3, r6, r7; } call_sub_8029D80_result;
-/* register form: generated wrapper: sub_8029D80 has no typed C interface yet */
+/* register form: generated wrapper: bg_call3005EbaFixedArgs_8029D80 has no typed C interface yet */
 static inline call_sub_8029D80_result call_sub_8029D80(void) {
-    GUEST_CALL(sub_8029D80);
+    GUEST_CALL(bg_call3005EbaFixedArgs_8029D80);
     return (call_sub_8029D80_result){ R2, R3, R6, R7 };
 }
 
@@ -827,7 +827,7 @@ Next battle_endingBgUpdate_8029D34(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8029D80 ── */
+/* ── bg_call3005EbaFixedArgs_8029D80 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r6, r7; } call_call_sub_3005EBA_result_sub_8029D80;
 /* register form: generated wrapper: call_sub_3005EBA has no typed C interface yet */
@@ -842,7 +842,7 @@ static inline call_call_sub_3005EBA_result_sub_8029D80 call_call_sub_3005EBA_sub
     return (call_call_sub_3005EBA_result_sub_8029D80){ R1, R2, R6, R7 };
 }
 
-/* sub_8029D80: 08029D80-08029D94 THUMB, bn6f asm03_0.s:8523.
+/* bg_call3005EbaFixedArgs_8029D80: 08029D80-08029D94 THUMB, bn6f asm03_0.s:8523.
  * Calls bg_fillTilemapRect_3005EBA with fixed parameters (0xF, 4, 3, 0, 7, 2).
  * Returns the callee's r2, r6, r7. The caller's r4 and r5 are restored,
  * since the original pops them back from the stack. */
@@ -860,7 +860,7 @@ static probe_result call_probe_with_fixed_params(u32 saved_r4, u32 saved_r5) {
     return out;
 }
 
-Next sub_8029D80(void) {
+Next bg_call3005EbaFixedArgs_8029D80(void) {
     probe_result res = call_probe_with_fixed_params(R4, R5);
     R2 = res.r2;
     R4 = res.r4;
@@ -3563,10 +3563,10 @@ static inline BattleObject *call_battle_getEnemySpriteBySlot_sub_802AD84(S20364C
 }
 
 typedef struct { u32 r2, r5; } call_sub_800EC3C_result;
-/* register form: generated wrapper: sub_800EC3C has no typed C interface yet */
+/* register form: generated wrapper: battle_objectSetFlag2Bit8000_800EC3C has no typed C interface yet */
 static inline call_sub_800EC3C_result call_sub_800EC3C(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_800EC3C);
+    GUEST_CALL(battle_objectSetFlag2Bit8000_800EC3C);
     return (call_sub_800EC3C_result){ R2, R5 };
 }
 
@@ -4150,8 +4150,8 @@ static Next L_battle_removePrevSlotObject_802AF42(void) {
     r1 = 1;
     /* 0802AF54: strb r1, [r2,#2] */
     ST8(r2 + 2, r1);
-    /* 0802AF56: bl sub_800EC3C */
-    { R5 = r5; SYNC_SNAP(R10) LR = (u32)0x802AF5A | 1u; CALL_LEAF(sub_800EC3C, 0x802AF5A); SYNC_CHECK(0x802AF5A, R10); lr = LR; RET_ASSERT(0x802AF5A); }
+    /* 0802AF56: bl battle_objectSetFlag2Bit8000_800EC3C */
+    { R5 = r5; SYNC_SNAP(R10) LR = (u32)0x802AF5A | 1u; CALL_LEAF(battle_objectSetFlag2Bit8000_800EC3C, 0x802AF5A); SYNC_CHECK(0x802AF5A, R10); lr = LR; RET_ASSERT(0x802AF5A); }
     /* 0802AF5A: mov r1, r10 */
     r1 = r10;
     /* 0802AF5C: ldr r1, [r1,#oToolkit_BattleStatePtr] */
@@ -10665,8 +10665,8 @@ L_0802D1D8:;
     /* 0802D1DA: tst r0, r0 */
     if ((r0 & r0) == 0) goto L_0802D1E2;
     /* 0802D1DC: beq loc_802D1E2 */
-    /* 0802D1DE: bl sub_800EC3C */
-    { R0 = r0; R5 = r5; SYNC_SNAP(R4, R10) LR = (u32)0x802D1E2 | 1u; CALL_LEAF(sub_800EC3C, 0x802D1E2); SYNC_CHECK(0x802D1E2, R4, R10); lr = LR; RET_ASSERT(0x802D1E2); }
+    /* 0802D1DE: bl battle_objectSetFlag2Bit8000_800EC3C */
+    { R0 = r0; R5 = r5; SYNC_SNAP(R4, R10) LR = (u32)0x802D1E2 | 1u; CALL_LEAF(battle_objectSetFlag2Bit8000_800EC3C, 0x802D1E2); SYNC_CHECK(0x802D1E2, R4, R10); lr = LR; RET_ASSERT(0x802D1E2); }
 L_0802D1E2:;
     /* 0802D1E2: add r4, #4 */
     r4 = r4 + 4;

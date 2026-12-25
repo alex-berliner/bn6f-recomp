@@ -2,11 +2,11 @@ name: sub_803A7B8
 address: '0x0803A7B8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_initSceneAudioDisplay_803A7B8. Sets up the background display of the battle
-  scene: runs its setup routines, loads background tile blocks 0x26 and 0x27 and draws the tile block
-  at row 0, queuing graphics for transfer. Preserves r4-r7.'
-interface: 'void battleInitSceneAudioDisplay_803A7B8(void); /* inputs: r5, r10, lr; outputs: r5, r8, r9,
-  r10, r11, r12; clobbers nzcv, r0-r3, lr; preserves r4-r7 */'
+summary: 'Proposed name: battle_initSceneAudioDisplay_803A7B8. Sets up the background display of the battle scene:
+  runs its setup routines, loads background tile blocks 0x26 and 0x27 and draws the tile block at row 0, queuing
+  graphics for transfer. Preserves r4-r7.'
+interface: 'void battleInitSceneAudioDisplay_803A7B8(void); /* inputs: r5, r10, lr; outputs: r5, r8, r9, r10, r11,
+  r12; clobbers nzcv, r0-r3, lr; preserves r4-r7 */'
 details: 'Thin dispatcher that calls nine subroutines in a fixed sequence with no parameters
 
   beyond single immediate arguments in r0. The first pair (sub_803BA64, sub_803BA74)
@@ -28,13 +28,12 @@ details: 'Thin dispatcher that calls nine subroutines in a fixed sequence with n
   naming convention.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battle_initSceneAudioDisplay_803A7B8.
-  Bootstraps a battle scene by chaining subsystem initializers: two unspecified setups, a channel reset,
-  two SFX loads/plays, and two display/object setups.
+  Bootstraps a battle scene by chaining subsystem initializers: two unspecified setups, a channel reset, two SFX
+  loads/plays, and two display/object setups.
 
   '
 evidence:
@@ -44,16 +43,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file
-    inbox_farm_old_2.c sub_803A7B8
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 2' --file inbox_farm_old_2.c
+    sub_803A7B8
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_803A7B8
 
     ./wf verify --function sub_803A7B8 --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    300 out of domain (verify run convert-20261011-003240-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 300 out
+    of domain (verify run convert-20261011-003240-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -74,51 +73,49 @@ evidence:
   reproduce: grep -l '^0803a7b8 ' tools/traces/coverage/*.prof
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The body is a fixed chain of calls: sub_803BA64, sub_803BA74, sub_803BAE2(0), two sub_803B522
-    and sub_803B674 pairs, then sub_803A8B4(0) and sub_803A8E2. It has no logic of its own.'
+  detail: 'The body is a fixed chain of calls: sub_803BA64, sub_803BA74, sub_803BAE2(0), two sub_803B522 and sub_803B674
+    pairs, then sub_803A8B4(0) and sub_803A8E2. It has no logic of its own.'
   refs:
   - cport/src/game/asm03_1_1.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: submenu_chipSelectFrameUpdate runs once per frame of the chip-select menu and calls this routine.
-    sub_8049808 falls through to it, which suggests it is a one-time scene entry.
+  detail: submenu_chipSelectFrameUpdate runs once per frame of the chip-select menu and calls this routine. sub_8049808
+    falls through to it, which suggests it is a one-time scene entry.
   refs:
   - cport/src/game/asm03_1_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A7B8|battle_initSceneAudioDisplay_803A7B8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_803A7B8|battle_initSceneAudioDisplay_803A7B8' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm03_2.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: sub_803A8B4 stamps an object's 2x2 tile graphic and sub_803A8E2 redraws a 2x2 background block,
-    so the tail of the chain is display setup.
+  detail: sub_803A8B4 stamps an object's 2x2 tile graphic and sub_803A8E2 redraws a 2x2 background block, so the
+    tail of the chain is display setup.
   refs:
   - cport/src/game/asm03_1_1.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus3 (first executed at game frame 10593; null deterministic): return:0:
-    vram_bg@10595 x115, vram_obj@10595 x115, display_io@10594 x948, sound_io@10594 x158, screen@36 x57;
-    return:1: vram_bg@10595 x115, vram_obj@10595 x115, display_io@10594 x948, sound_io@10594 x158, screen@36
-    x57; skip: vram_bg@10595 x115, vram_obj@10595 x115, display_io@10594 x876, sound_io@10594 x146, screen@36
-    x57. Screenshots: Baseline shows the name entry screen in all four shown frames (36, 46, 66, 96).
-    Patched frames dim the screen and lose the name cursor at frames 36 and 46, then go fully black at
-    frames 66 and 96. Verdict probable: The patched screen loses its display content, which fits a display
-    and object setup step, but the screen is not a battle scene and the blanking does not single out a
-    battle bootstrap.'
+  detail: 'interventions on menus3 (first executed at game frame 10593; null deterministic): return:0: vram_bg@10595
+    x115, vram_obj@10595 x115, display_io@10594 x948, sound_io@10594 x158, screen@36 x57; return:1: vram_bg@10595
+    x115, vram_obj@10595 x115, display_io@10594 x948, sound_io@10594 x158, screen@36 x57; skip: vram_bg@10595 x115,
+    vram_obj@10595 x115, display_io@10594 x876, sound_io@10594 x146, screen@36 x57. Screenshots: Baseline shows
+    the name entry screen in all four shown frames (36, 46, 66, 96). Patched frames dim the screen and lose the
+    name cursor at frames 36 and 46, then go fully black at frames 66 and 96. Verdict probable: The patched screen
+    loses its display content, which fits a display and object setup step, but the screen is not a battle scene
+    and the blanking does not single out a battle bootstrap.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-150947 (spare)
   reproduce: ./wf intervene --function sub_803A7B8 --intervention return:0 --route menus3 --frames 120
-  result: 'return:0: vram_bg@10595 x115, vram_obj@10595 x115, display_io@10594 x948, sound_io@10594 x158,
-    screen@36 x57'
+  result: 'return:0: vram_bg@10595 x115, vram_obj@10595 x115, display_io@10594 x948, sound_io@10594 x158, screen@36
+    x57'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_803A7B8
-  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: menus3 1 2; scn_w4m_comm 1 2
   predictions:
   - when: '1'
@@ -158,12 +155,15 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_initSceneAudioDisplay_803A7B8. Bootstraps a battle scene by chaining
-    subsystem initializers: two unspecified setups, a channel reset, two SFX loads/plays, and two display/object
-    setups.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_initSceneAudioDisplay_803A7B8. Bootstraps a battle scene by chaining subsystem initializers:
+    two unspecified setups, a channel reset, two SFX loads/plays, and two display/object setups.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_1_1.c
 coverage:
 - menus3
@@ -173,8 +173,8 @@ open_questions:
 - Are the two SFX (0x26 and 0x27) battle-start jingles, or environmental ambience for a specific encounter?
 - Do sub_803A8B4 / sub_803A8E2 create battle background/sidebar objects, or something else?
 - Which callers in this battle flow invoke this dispatcher (title -> battle, overworld -> battle, etc.)?
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-003240
 - recomp 9b76b4c
@@ -198,11 +198,11 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness: r5, but through a callee it could not narrow'
   - 'r5: captures: 40 calls, ram eS200A290'
-  - 'model minimax/MiniMax-M3: Upper bound was just r5; function body doesn''t read r5 directly, but callees
-    require it, and captured calls always pass r5.'
+  - 'model minimax/MiniMax-M3: Upper bound was just r5; function body doesn''t read r5 directly, but callees require
+    it, and captured calls always pass r5.'
   - 'a callee may return elsewhere (lifter): calls to it go through the guest'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:ae13973f30fad3ca

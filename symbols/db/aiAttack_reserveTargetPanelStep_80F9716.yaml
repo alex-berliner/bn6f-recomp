@@ -3,15 +3,14 @@ address: '0x080F9716'
 kind: function
 status: confirmed
 summary: 'Proposed name: aiAttack_reserveTargetPanelStep_80F9716. AI attack step: on its first call (AttackElement
-  0) it sets AttackElement and the animation to 4, copies the attacker''s current panel into its future
-  panel and reserves that panel, stores the target panel looked up from the target object and attack variant,
-  sets a flag on the object and starts a 3-tick timer. Later calls count the timer down and, when it expires,
-  set HitElement to 8 and AttackElement to 0.'
+  0) it sets AttackElement and the animation to 4, copies the attacker''s current panel into its future panel and
+  reserves that panel, stores the target panel looked up from the target object and attack variant, sets a flag
+  on the object and starts a 3-tick timer. Later calls count the timer down and, when it expires, set HitElement
+  to 8 and AttackElement to 0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_reserveTargetPanelStep_80F9716.
-  Starts an AI attack step that sets the attack phase, copies the attacker''s current panel into its future
-  panel, reserves the target panel for the attacker, looks up the target panel from the target object
-  and difficulty tier, and sets the cannot-slide flag; when its timer expires it sets the hit element
-  to 8.
+  Starts an AI attack step that sets the attack phase, copies the attacker''s current panel into its future panel,
+  reserves the target panel for the attacker, looks up the target panel from the target object and difficulty tier,
+  and sets the cannot-slide flag; when its timer expires it sets the hit element to 8.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: that the flag set is the cannot-slide
@@ -21,16 +20,16 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The listed caller sub_80F96C2 drives this step along with sub_80F96EC and sub_80F975A, which
-    fits a sequence of attack phases.
+  detail: The listed caller sub_80F96C2 drives this step along with sub_80F96EC and sub_80F975A, which fits a sequence
+    of attack phases.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9716|aiAttack_reserveTargetPanelStep_80F9716'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it copies the object's panel into its future panel, calls object_reservePanel,
-    stores target panel X and Y from sub_80F9B4C, and sets the OBJECT_FLAGS_CANNOT_SLIDE flag. Later it
-    counts down StepTimer and sets HitElement 8 when done.
+  detail: On first entry it copies the object's panel into its future panel, calls object_reservePanel, stores target
+    panel X and Y from sub_80F9B4C, and sets the OBJECT_FLAGS_CANNOT_SLIDE flag. Later it counts down StepTimer
+    and sets HitElement 8 when done.
 - method: caller-analysis
   date: '2026-12-15'
   detail: On first entry it sets AttackElement to 4, animation 4, and copies PanelX and PanelY into FuturePanelX
@@ -39,24 +38,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls sub_80F9B4C with the target object pointer and the difficulty tier, and stores the
-    returned values into TargetPanelX, TargetPanelY and AttackBoost2. This matches 'computes the target
-    panel from the target object'.
+  detail: It calls sub_80F9B4C with the target object pointer and the difficulty tier, and stores the returned values
+    into TargetPanelX, TargetPanelY and AttackBoost2. This matches 'computes the target panel from the target object'.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It ORs OBJECT_FLAGS_CANNOT_SLIDE into the object flags through object_setFlag1, which is the
-    'locks the object so it cannot slide' part of the summary. It then sets StepTimer to 3, and on later
-    ticks it sets HitElement to 8 when the timer ends.
+  detail: It ORs OBJECT_FLAGS_CANNOT_SLIDE into the object flags through object_setFlag1, which is the 'locks the
+    object so it cannot slide' part of the summary. It then sets StepTimer to 3, and on later ticks it sets HitElement
+    to 8 when the timer ends.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_reserveTargetPanelStep_80F9716
-  result: 9 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai8 1 2 3 4 5 8
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -66,8 +63,8 @@ evidence:
     then: after(BattleObject(r5).FuturePanelXY) == BattleObject(r5).PanelXY
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and
-      arg(object_reservePanel, 1) == BattleObject(r5).PanelY
+    then: calls(object_reservePanel) == 1 and arg(object_reservePanel, 0) == BattleObject(r5).PanelX and arg(object_reservePanel,
+      1) == BattleObject(r5).PanelY
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
     then: arg(sub_80F9B4C, 0) == AIAttackVars(r7).TargetObjectPtr and arg(sub_80F9B4C, 1) == AIAttackVars(r7).AttackVariant
@@ -92,8 +89,7 @@ evidence:
     then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
     round: 2
 open_questions:
-- What sub_80F9B4C computes beyond returning a panel position and an extra value is not described in the
-  context.
+- What sub_80F9B4C computes beyond returning a panel position and an extra value is not described in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -115,12 +111,16 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_reserveTargetPanelStep_80F9716. Starts an AI attack step that
-    sets the attack phase, copies the attacker''s current panel into its future panel, reserves the target
-    panel for the attacker, looks up the target panel from the target object and difficulty tier, and
-    sets the cannot-slide flag; when its timer expires it sets the hit element to 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_reserveTargetPanelStep_80F9716. Starts an AI attack step that sets the attack phase,
+    copies the attacker''s current panel into its future panel, reserves the target panel for the attacker, looks
+    up the target panel from the target object and difficulty tier, and sets the cannot-slide flag; when its timer
+    expires it sets the hit element to 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F9716

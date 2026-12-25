@@ -324,10 +324,10 @@ static inline void call_sub_803FA42(void) {
     GUEST_CALL(save_validateInfoBlockFromSram_803FA42);
 }
 
-/* register form: generated typed wrapper: sub_813D90C's signature is confident (symbols/db sub_813D90C.yaml, signature:) */
+/* register form: generated typed wrapper: link_setS200BC50Byte7_813D90C's signature is confident (symbols/db link_setS200BC50Byte7_813D90C.yaml, signature:) */
 static inline void call_sub_813D90C(u8 value) {
     R0 = value;
-    GUEST_CALL(sub_813D90C);
+    GUEST_CALL(link_setS200BC50Byte7_813D90C);
 }
 
 /* register form: generated typed wrapper: zeroFill_813D960's signature is confident (symbols/db zeroFill_813D960.yaml, signature:) */

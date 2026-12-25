@@ -2,28 +2,27 @@ name: cutscene_addPhaseTableStepToXY_809B9EC
 address: '0x0809B9EC'
 kind: function
 status: confirmed
-summary: 'Moves a cutscene mover record by one table step: reads the signed byte pair (dx, dy) at r3 +
-  [r6+0xC]*8 + r4*2 and adds dx << 14 to the x word at [r6] and dy << 14 to the y word at [r6+4].'
-interface: (r3 = table base, r4 = phase index 0-3, r6 = mover record) -> [r6+0] += sbyte[r3 + [r6+0xC]*8
-  + r4*2] << 14, [r6+4] += sbyte[... + 1] << 14; r0-r3 clobbered
-details: 'Adds [r6+0xC]*8 to the table pointer in r3 (a record of four dx,dy byte pairs per direction
-  value) and r4*2 for the phase, reads two signed bytes, shifts each left by 14 and adds them to the words
-  at [r6+0] and [r6+4]. Its three callers (sub_809B890, sub_809B974, sub_809BEC0) each pick r4 by comparing
-  a frame counter with thresholds of the 0x34-byte record at [r5+0x34] and then load r3 with a byte table.
+summary: 'Moves a cutscene mover record by one table step: reads the signed byte pair (dx, dy) at r3 + [r6+0xC]*8
+  + r4*2 and adds dx << 14 to the x word at [r6] and dy << 14 to the y word at [r6+4].'
+interface: (r3 = table base, r4 = phase index 0-3, r6 = mover record) -> [r6+0] += sbyte[r3 + [r6+0xC]*8 + r4*2]
+  << 14, [r6+4] += sbyte[... + 1] << 14; r0-r3 clobbered
+details: 'Adds [r6+0xC]*8 to the table pointer in r3 (a record of four dx,dy byte pairs per direction value) and
+  r4*2 for the phase, reads two signed bytes, shifts each left by 14 and adds them to the words at [r6+0] and [r6+4].
+  Its three callers (sub_809B890, sub_809B974, sub_809BEC0) each pick r4 by comparing a frame counter with thresholds
+  of the 0x34-byte record at [r5+0x34] and then load r3 with a byte table.
 
 
-  The summary before the check on recorded calls (2026-12-25): Adds a signed-byte step pair from a table
-  to the x and y words of the cutscene mover record: step = table[[r6+0xC]*8 + r4*2], x += dx << 14, y
-  += dy << 14.
+  The summary before the check on recorded calls (2026-12-25): Adds a signed-byte step pair from a table to the
+  x and y words of the cutscene mover record: step = table[[r6+0xC]*8 + r4*2], x += dx << 14, y += dy << 14.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-04'
-  detail: 'lsl r0,[r6,#0xc],#3; add r3,r3,r0; lsl r0,r4,#1; add r3,r3,r0; ldrsb r0,[r3,#0]; lsl #14; ldrsb
-    r2,[r3,#1]; lsl #14; ldr r1,[r6]; add; str r1,[r6]; ldr r3,[r6,#4]; add r3,r2; str r3,[r6,#4]. Callers
-    asm28_0.s:3589 (sub_809B890, table byte_809B8F0), 3697 (sub_809B974, table byte_809B9CC) and 4066
-    (sub_809BEC0, table byte_809BF04) set r4 from a threshold ladder and load r3 with their byte table.'
+  detail: 'lsl r0,[r6,#0xc],#3; add r3,r3,r0; lsl r0,r4,#1; add r3,r3,r0; ldrsb r0,[r3,#0]; lsl #14; ldrsb r2,[r3,#1];
+    lsl #14; ldr r1,[r6]; add; str r1,[r6]; ldr r3,[r6,#4]; add r3,r2; str r3,[r6,#4]. Callers asm28_0.s:3589 (sub_809B890,
+    table byte_809B8F0), 3697 (sub_809B974, table byte_809B9CC) and 4066 (sub_809BEC0, table byte_809BF04) set r4
+    from a threshold ladder and load r3 with their byte table.'
   refs:
   - bn6f/asm/asm28_0.s:3718
   - bn6f/asm/asm28_0.s:3589 sub_809B890
@@ -38,27 +37,25 @@ evidence:
   result: 0809b9ec 51856
 - method: runtime
   date: '2026-12-04'
-  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r11, first executed at game frame
-    59879 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames.
-    No anchor changed in any intervention (skip, return:0, return:1: 0 differing frames; the null run
-    is deterministic with 0). It adds a step to the mover record coordinates (RAM); the moved position
-    is not drawn differently within the window. The entry stays probable. Screenshots were not available
-    in the run directory; the verdict rests on the anchor diffs.'
+  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r11, first executed at game frame 59879 (window
+    120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames. No anchor changed in
+    any intervention (skip, return:0, return:1: 0 differing frames; the null run is deterministic with 0). It adds
+    a step to the mover record coordinates (RAM); the moved position is not drawn differently within the window.
+    The entry stays probable. Screenshots were not available in the run directory; the verdict rests on the anchor
+    diffs.'
   refs:
   - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
-  reproduce: ./wf intervene --function cutscene_addPhaseTableStepToXY_809B9EC --intervention skip --route
-    beastsp_r11
+  reproduce: ./wf intervene --function cutscene_addPhaseTableStepToXY_809B9EC --intervention skip --route beastsp_r11
   result: no anchor changed in any intervention
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check cutscene_addPhaseTableStepToXY_809B9EC
-  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1
   predictions:
   - when: '1'
@@ -83,10 +80,14 @@ changes:
   where: bn6f 5d070dd9
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Adds a signed-byte step pair from a table to the x and y words of the cutscene mover
-    record: step = table[[r6+0xC]*8 + r4*2], x += dx << 14, y += dy << 14.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Adds a signed-byte step pair from a table to the x and y words of the cutscene mover record: step = table[[r6+0xC]*8
+    + r4*2], x += dx << 14, y += dy << 14.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_809B9EC

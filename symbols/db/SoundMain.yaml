@@ -3,51 +3,48 @@ address: '0x0814DC04'
 kind: function
 status: confirmed
 summary: Per-frame sound driver update that advances the music player and Game Boy channel callbacks.
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: checks that the sound
-  driver is set up; locks it; works out this frame''s slice of the PCM buffer; jumps into the mixer copy
-  in IWRAM.
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: checks that the sound driver
+  is set up; locks it; works out this frame''s slice of the PCM buffer; jumps into the mixer copy in IWRAM.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It loads the SoundInfo pointer from byte_3007FF0 and compares its ident word with 0x68736d53
-    ("Smsh"). If they differ it returns at once. Otherwise it increments the ident as a lock and saves
-    r0-r11 and lr on the stack.
+  detail: It loads the SoundInfo pointer from byte_3007FF0 and compares its ident word with 0x68736d53 ("Smsh").
+    If they differ it returns at once. Otherwise it increments the ident as a lock and saves r0-r11 and lr on the
+    stack.
   refs:
   - cport/src/game/libs.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls the music player callback at SoundInfo+0x20 when set, then the Game Boy sound callback
-    at SoundInfo+0x28. It then computes the PCM write position from the samples-per-frame and DMA counter
-    fields, and finally branches to the IWRAM mixer at byte_3005700+1.
+  detail: It calls the music player callback at SoundInfo+0x20 when set, then the Game Boy sound callback at SoundInfo+0x28.
+    It then computes the PCM write position from the samples-per-frame and DMA counter fields, and finally branches
+    to the IWRAM mixer at byte_3005700+1.
   refs:
   - cport/src/game/libs.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the max-lines field is nonzero it adds the current scanline count, so mixing stops at a
-    set scanline.
+  detail: When the max-lines field is nonzero it adds the current scanline count, so mixing stops at a set scanline.
   refs:
   - cport/src/game/libs.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: m4aSoundMain is its listed caller and the C comment there says it returns the address and r3
-    as left by SoundMain. The label fits a sound tick that runs once per frame.
+  detail: m4aSoundMain is its listed caller and the C comment there says it returns the address and r3 as left by
+    SoundMain. The label fits a sound tick that runs once per frame.
   refs:
   - cport/src/game/libs.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'SoundMain' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/libs.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check SoundMain
-  result: 4 predictions held on every call that met their condition (10 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: scn_n_r11_ai3 1 7; scn_w4b_bxa_dustf3 1 7; scn_w4b_r9_c122 1 5; scn_w4m_cs_ug 1 2; scn_w4m_unl
-    1 6
+  result: 4 predictions held on every call that met their condition (10 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: scn_n_r11_ai3 1 7; scn_w4b_bxa_dustf3 1 7; scn_w4b_r9_c122 1 5; scn_w4m_cs_ug 1 2; scn_w4m_unl 1 6
   predictions:
   - when: u32(u32(0x03007FF0)) == 0x68736D53
     then: after(u32(u32(0x03007FF0))) == 0x68736D53
@@ -63,8 +60,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/libs.c
 open_questions:
-- The contents of SoundMainRAM in IWRAM are not in the context, so the mixing details and what the caller
-  does with the return value are not confirmed.
+- The contents of SoundMainRAM in IWRAM are not in the context, so the mixing details and what the caller does with
+  the return value are not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -73,9 +70,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame sound driver update. It checks that the sound driver is set up, locks it, advances
-    the music player and Game Boy channel callbacks, works out this frame''s slice of the PCM buffer,
-    then jumps into the mixer copy in IWRAM.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame sound driver update. It checks that the sound driver is set up, locks it, advances the music
+    player and Game Boy channel callbacks, works out this frame''s slice of the PCM buffer, then jumps into the
+    mixer copy in IWRAM.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

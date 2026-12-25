@@ -2,56 +2,51 @@ name: object_phaseHighlightPanelThenSurface
 address: '0x080CCE64'
 kind: function
 status: confirmed
-summary: 'Per-frame phase handler that holds a battle object for a countdown while blinking the highlight
-  on its panel (4 frames on, 4 off), then brings it out: collision region 1, Z cleared, shadow on, action
-  4.'
+summary: 'Per-frame phase handler that holds a battle object for a countdown while blinking the highlight on its
+  panel (4 frames on, 4 off), then brings it out: collision region 1, Z cleared, shadow on, action 4.'
 interface: (r5 = battle object pointer; r0 = scratch) -> void; calls object_highlightPanel, object_setCollisionRegion(1),
   sprite_hasShadow
 details: 'On phase 0 it stores 4 into oBattleObject_CurPhase, copies oBattleObject_Param3 into oBattleObject_Timer
-  and clears Timer2, so 4 is the ''wait'' phase. While waiting it increments Timer2 every frame and, every
-  8th frame (lsr r0,#3 carry check), calls object_highlightPanel with the object''s PanelX/PanelY to keep
-  the panel flagged as highlighted. When the Timer counts down below zero, it calls object_setCollisionRegion
-  with region index 1 (re-enabling collision), zeroes oBattleObject_Z16 (drops the object to ground level),
-  turns the sprite shadow on via sprite_hasShadow, sets oBattleObject_CurAction to 4 and clears the phase/phase-initialized
-  halfword. This reads like a buried/underground or delayed-spawn object that marks its panel while hidden
-  and then surfaces.
+  and clears Timer2, so 4 is the ''wait'' phase. While waiting it increments Timer2 every frame and, every 8th frame
+  (lsr r0,#3 carry check), calls object_highlightPanel with the object''s PanelX/PanelY to keep the panel flagged
+  as highlighted. When the Timer counts down below zero, it calls object_setCollisionRegion with region index 1
+  (re-enabling collision), zeroes oBattleObject_Z16 (drops the object to ground level), turns the sprite shadow
+  on via sprite_hasShadow, sets oBattleObject_CurAction to 4 and clears the phase/phase-initialized halfword. This
+  reads like a buried/underground or delayed-spawn object that marks its panel while hidden and then surfaces.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame phase handler for a battle object
-  that keeps its panel highlighted for a delay, then sets Z=0, re-enables collision/shadow, and switches
-  to action 4.
+  The summary before the check on recorded calls (2026-12-25): Per-frame phase handler for a battle object that
+  keeps its panel highlighted for a delay, then sets Z=0, re-enables collision/shadow, and switches to action 4.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Its first call only sets up
-  the phase and the timers.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Its first call only sets up the phase
+  and the timers.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb [r5,#oBattleObject_CurPhase]; strb #4 -> sets phase 4 and seeds Timer from Param3 on first
-    call; lsr r0,#3 + bcs gates object_highlightPanel(PanelX,PanelY) to every 8 frames; sub Timer/#1,
-    then bl object_setCollisionRegion with r0=1 when it expires; strh #0 -> oBattleObject_Z16 and bl sprite_hasShadow
-    right after the timer expires; strb #4 -> oBattleObject_CurAction and strh #0 -> CurPhaseAndPhaseInitialized
-    ends the routine'
+  detail: 'ldrb [r5,#oBattleObject_CurPhase]; strb #4 -> sets phase 4 and seeds Timer from Param3 on first call;
+    lsr r0,#3 + bcs gates object_highlightPanel(PanelX,PanelY) to every 8 frames; sub Timer/#1, then bl object_setCollisionRegion
+    with r0=1 when it expires; strh #0 -> oBattleObject_Z16 and bl sprite_hasShadow right after the timer expires;
+    strb #4 -> oBattleObject_CurAction and strh #0 -> CurPhaseAndPhaseInitialized ends the routine'
   refs:
   - bn6f/asm/asm31.s:45276
   - 0x0800CBD8 object_highlightPanel
   - 0x0801A07C object_setCollisionRegion
   - 0x08002E3C sprite_hasShadow
   reproduce: python3 tools/asmcat.py 0x080CCE64
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_phaseHighlightPanelThenSurface
-  result: 6 predictions held on every call that met their condition (16 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (16 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 4 5 13 14 70 71; scn_n_r11_ai8 1 2 4 5 13 14 94 95
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
@@ -63,15 +58,14 @@ evidence:
       == 0 and after(BattleObject(r5).PhaseInitialized) == 0
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).Timer2)
-      == BattleObject(r5).Timer2 + 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2
+      + 1
     round: 2
   - when: BattleObject(r5).CurPhase != 0
     then: calls(object_highlightPanel) == (1 if ((BattleObject(r5).Timer2 + 1) & 4) == 0 else 0)
     round: 2
   - when: calls(object_highlightPanel) == 1
-    then: arg(object_highlightPanel, 0) == BattleObject(r5).PanelX and arg(object_highlightPanel, 1) ==
-      BattleObject(r5).PanelY
+    then: arg(object_highlightPanel, 0) == BattleObject(r5).PanelX and arg(object_highlightPanel, 1) == BattleObject(r5).PanelY
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
     then: calls(object_setCollisionRegion) == 0 and after(BattleObject(r5).CurAction) == BattleObject(r5).CurAction
@@ -94,11 +88,15 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame phase handler for a battle object that keeps its panel highlighted for a delay,
-    then sets Z=0, re-enables collision/shadow, and switches to action 4.; taken out as wrong against
-    the assembly: holds a battle object for Param3 frames'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame phase handler for a battle object that keeps its panel highlighted for a delay, then sets Z=0,
+    re-enables collision/shadow, and switches to action 4.; taken out as wrong against the assembly: holds a battle
+    object for Param3 frames'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CCE64

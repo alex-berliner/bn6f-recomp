@@ -2,55 +2,53 @@ name: sub_810AC9A
 address: '0x0810AC9A'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_advanceRandomStepCounter_810AC9A. Advances a per-object cycle counter (byte
-  0x6b of the object) by one plus a random extra 0 or 1. When the plain step would reach 5 it resets the
-  counter to 0 instead and returns r0 = 1 to report that the cycle wrapped; otherwise it returns 0.'
+summary: 'Proposed name: ai_advanceRandomStepCounter_810AC9A. Advances a per-object cycle counter (byte 0x6b of
+  the object) by one plus a random extra 0 or 1. When the plain step would reach 5 it resets the counter to 0 instead
+  and returns r0 = 1 to report that the cycle wrapped; otherwise it returns 0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_advanceRandomStepCounter_810AC9A.
-  Advances a per-object five-step counter, adding a random 0 or 1 each step, and reports when the cycle
-  wraps back to zero.
+  Advances a per-object five-step counter, adding a random 0 or 1 each step, and reports when the cycle wraps back
+  to zero.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The byte at offset 0x6b of the object (r5) is incremented each call. While it stays below 5,
-    the byte is rewritten as the old counter plus (RNG & 1), so each step adds a random 0 or 1. At 5 it
-    resets to 0 and returns 1.
+  detail: The byte at offset 0x6b of the object (r5) is incremented each call. While it stays below 5, the byte
+    is rewritten as the old counter plus (RNG & 1), so each step adds a random 0 or 1. At 5 it resets to 0 and returns
+    1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only listed caller is sub_810AAD0, which calls this routine. The callee list shows only
-    GetPositiveSignedRNG, which supports a random step helper.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810AC9A|ai_advanceRandomStepCounter_810AC9A'
-    bn6f | grep -v '// symdb:'
+  detail: The only listed caller is sub_810AAD0, which calls this routine. The callee list shows only GetPositiveSignedRNG,
+    which supports a random step helper.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810AC9A|ai_advanceRandomStepCounter_810AC9A' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4833; null deterministic):
-    return:0: oam@4837 x116, palette@4867 x77, vram_bg@4866 x87, vram_obj@4866 x87, display_io@4839 x876,
-    sound_io@4839 x218, screen@38 x58; return:1: oam@4837 x116, palette@4837 x45, vram_bg@4836 x117, vram_obj@4836
-    x117, display_io@4835 x780, sound_io@4835 x259, screen@36 x59; skip: oam@4837 x116, palette@4867 x77,
-    vram_bg@4866 x87, vram_obj@4866 x87, display_io@4835 x708, sound_io@4835 x190, screen@38 x58. Screenshots:
-    Baseline and patched match at the first frames; from about frame 46 to 98 the virus sprite sits on
-    different panels under return:0 and return:1, and the skip run matches return:0. The diff panels show
-    large sprite changes. Verdict probable: The changed enemy position and attack timing fit a per-object
-    step counter that gates when an action happens, but the screens do not single out a wrap-detection
-    counter over other timing logic.'
+  detail: 'interventions on scn_battles1_virus2 (first executed at game frame 4833; null deterministic): return:0:
+    oam@4837 x116, palette@4867 x77, vram_bg@4866 x87, vram_obj@4866 x87, display_io@4839 x876, sound_io@4839 x218,
+    screen@38 x58; return:1: oam@4837 x116, palette@4837 x45, vram_bg@4836 x117, vram_obj@4836 x117, display_io@4835
+    x780, sound_io@4835 x259, screen@36 x59; skip: oam@4837 x116, palette@4867 x77, vram_bg@4866 x87, vram_obj@4866
+    x87, display_io@4835 x708, sound_io@4835 x190, screen@38 x58. Screenshots: Baseline and patched match at the
+    first frames; from about frame 46 to 98 the virus sprite sits on different panels under return:0 and return:1,
+    and the skip run matches return:0. The diff panels show large sprite changes. Verdict probable: The changed
+    enemy position and attack timing fit a per-object step counter that gates when an action happens, but the screens
+    do not single out a wrap-detection counter over other timing logic.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152641 (spare)
-  reproduce: ./wf intervene --function sub_810AC9A --intervention return:0 --route scn_battles1_virus2
-    --frames 120
-  result: 'return:0: oam@4837 x116, palette@4867 x77, vram_bg@4866 x87, vram_obj@4866 x87, display_io@4839
-    x876, sound_io@4839 x218, screen@38 x58'
+  reproduce: ./wf intervene --function sub_810AC9A --intervention return:0 --route scn_battles1_virus2 --frames
+    120
+  result: 'return:0: oam@4837 x116, palette@4867 x77, vram_bg@4866 x87, vram_obj@4866 x87, display_io@4839 x876,
+    sound_io@4839 x218, screen@38 x58'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_810AC9A
-  result: 5 predictions held on every call that met their condition (10 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r4 1 2 7 9; beastsp_r6 1 2 4; scn_battles1_virus2 1 2 7
   predictions:
   - when: u8(r5 + 0x6b) < 4
@@ -85,8 +83,12 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_advanceRandomStepCounter_810AC9A. Advances a per-object five-step counter,
-    adding a random 0 or 1 each step, and reports when the cycle wraps back to zero.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_advanceRandomStepCounter_810AC9A. Advances a per-object five-step counter, adding a random
+    0 or 1 each step, and reports when the cycle wraps back to zero.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

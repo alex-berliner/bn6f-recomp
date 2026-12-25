@@ -2,13 +2,12 @@ name: battle_isTimeStopMirrorActive
 address: '0x080BB89C'
 kind: function
 status: confirmed
-summary: Returns bit 0 (0 or 1) of the TimeStopMirrorHeld field in the AI data of the related object,
-  without changing memory.
+summary: Returns bit 0 (0 or 1) of the TimeStopMirrorHeld field in the AI data of the related object, without changing
+  memory.
 interface: (r0 = unused/0) -> r0 = 1 if TimeStopMirrorHeld bit0 set else 0
 details: 'Loads r5''s related-object pointer (oBattleObject_RelatedObject1Ptr), reads that object''s oBattleObject_AIDataPtr,
-  tests bit 0 of oAIData_TimeStopMirrorHeld, and returns 1/0 accordingly. Pure predicate, no state changes;
-  caller at 0x080BB73A uses the result to skip a timer countdown and jump straight to action 0xC / phase
-  0 instead of waiting.
+  tests bit 0 of oAIData_TimeStopMirrorHeld, and returns 1/0 accordingly. Pure predicate, no state changes; caller
+  at 0x080BB73A uses the result to skip a timer countdown and jump straight to action 0xC / phase 0 instead of waiting.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: during a time stop.
@@ -19,19 +18,18 @@ evidence:
   date: '2026-10-19'
   detail: 'asm 0x080BB8A0-0x080BB8AC: loads RelatedObject1Ptr -> AIDataPtr, tests tst r1,#1 of oAIData_TimeStopMirrorHeld,
     returns 1/0; caller 0x080BB73A: bl sub_80BB89C; tst r0,r0; bne skips timer decrement and sets CurAction=0xC,
-    phase=0; caller otherwise falls through to Timer countdown loop, so nonzero result short-circuits
-    the wait'
+    phase=0; caller otherwise falls through to Timer countdown loop, so nonzero result short-circuits the wait'
   refs:
   - bn6f/asm/asm31.s:7720
   - 0x080BB710 sub_80BB710
   reproduce: python3 tools/asmcat.py 0x080BB89C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: assembly-reading
   date: '2026-12-05'
   detail: 'oAIData_TimeStopMirrorHeld bit 0 is A newly pressed during a time stop (battle_updateNaviAIJoypad_8012DFC
-    stores ~prev & cur there), not a held flag. Caller sub_80BB710 is EraseMan''s sweep phase (off_802CD5C[5],
-    chips 0xEC-0xEE): A ends the 360-frame sweep early.'
+    stores ~prev & cur there), not a held flag. Caller sub_80BB710 is EraseMan''s sweep phase (off_802CD5C[5], chips
+    0xEC-0xEE): A ends the 360-frame sweep early.'
   refs:
   - bn6f/asm/asm31.s:8041
   - docs/reviews/chip-inputs.md
@@ -39,31 +37,29 @@ evidence:
     --readers | grep -w battle_isTimeStopMirrorActive
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_isTimeStopMirrorActive
-  result: 4 predictions held on every call that met their condition (2 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (2 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_5 2; scn_c11_6 15
   predictions:
   - when: '1'
     then: out(r0) in [0, 1]
     round: 1
   - when: BattleObject(r5).RelatedObject1Ptr != 0
-    then: out(r0) == (AIData(BattleObject(BattleObject(r5).RelatedObject1Ptr).AIDataPtr).TimeStopMirrorHeld
-      & 1)
+    then: out(r0) == (AIData(BattleObject(BattleObject(r5).RelatedObject1Ptr).AIDataPtr).TimeStopMirrorHeld & 1)
     round: 1
   - when: '1'
     then: stores() == 0
     round: 1
   - when: BattleObject(r5).RelatedObject1Ptr != 0 and out(r0) == 1
-    then: (AIData(BattleObject(BattleObject(r5).RelatedObject1Ptr).AIDataPtr).TimeStopPrevHeld & 1) ==
-      0
+    then: (AIData(BattleObject(BattleObject(r5).RelatedObject1Ptr).AIDataPtr).TimeStopPrevHeld & 1) == 0
     round: 1
 open_questions:
-- which object/attack this wait belongs to (the caller's identity would confirm the in-game role of the
-  mirror-hold check)
+- which object/attack this wait belongs to (the caller's identity would confirm the in-game role of the mirror-hold
+  check)
 - whether other callers use it differently
 sources:
 - wf investigate investigate-20261019-052112
@@ -81,11 +77,15 @@ changes:
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns 1 if the related object''s player pressed A this frame during a time stop (oAIData_TimeStopMirrorHeld
-    bit 0).; taken out as wrong against the assembly: player pressed A this frame (the button and the
-    new-press meaning; only a weak check on the previous-held bit)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns 1 if the related object''s player pressed A this frame during a time stop (oAIData_TimeStopMirrorHeld
+    bit 0).; taken out as wrong against the assembly: player pressed A this frame (the button and the new-press
+    meaning; only a weak check on the previous-held bit)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BB89C

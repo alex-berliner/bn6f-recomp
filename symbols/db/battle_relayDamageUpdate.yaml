@@ -2,39 +2,38 @@ name: battle_relayDamageUpdate
 address: '0x080D95B0'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a battle object that takes damage on behalf of the object two links up its
-  RelatedObject1 chain: it handles its own damage, then subtracts the HP it lost since the last frame
-  (previous HP kept at offset 0x68) from that object''s HP, not going below 0. It destroys itself when
-  the battle is over or damage handling returns -1, in the latter case also zeroing that object''s HP.'
-interface: (r5 = battle object ptr, r0-r3 scratch) -> r0 = clobbered; updates HP, collision region, and
-  CurState of r5 and its RelatedObject1
-details: 'Runs the standard destruction preamble (removeCollisionData, spawnCollisionEffect), then bails
-  out setting CUR_STATE_DESTROY if the battle is over or sub_80D9690 (likely a partner-dead/HP-zero check)
-  says so. If the collision flags (bits 0x0C000000 of oCollisionData_FlagsFromCollision) are set it clears
-  the object''s collision region, then refreshes its pixel coordinates from panels and updates collision
-  panels. It calls basicHandleBattleObjectDamage_801156A; a -1 return means it zeroes the RelatedObject1''s
-  HP, clears its own collision region, and enters CUR_STATE_DESTROY. Otherwise it stores its new HP, computes
-  oldHP-newHP, and subtracts that delta from the RelatedObject1-of-RelatedObject1''s HP, clamped to 0,
-  then calls sub_80D9638 (likely effect/state update) and object_presentCollisionData.
+summary: 'Per-frame update of a battle object that takes damage on behalf of the object two links up its RelatedObject1
+  chain: it handles its own damage, then subtracts the HP it lost since the last frame (previous HP kept at offset
+  0x68) from that object''s HP, not going below 0. It destroys itself when the battle is over or damage handling
+  returns -1, in the latter case also zeroing that object''s HP.'
+interface: (r5 = battle object ptr, r0-r3 scratch) -> r0 = clobbered; updates HP, collision region, and CurState
+  of r5 and its RelatedObject1
+details: 'Runs the standard destruction preamble (removeCollisionData, spawnCollisionEffect), then bails out setting
+  CUR_STATE_DESTROY if the battle is over or sub_80D9690 (likely a partner-dead/HP-zero check) says so. If the collision
+  flags (bits 0x0C000000 of oCollisionData_FlagsFromCollision) are set it clears the object''s collision region,
+  then refreshes its pixel coordinates from panels and updates collision panels. It calls basicHandleBattleObjectDamage_801156A;
+  a -1 return means it zeroes the RelatedObject1''s HP, clears its own collision region, and enters CUR_STATE_DESTROY.
+  Otherwise it stores its new HP, computes oldHP-newHP, and subtracts that delta from the RelatedObject1-of-RelatedObject1''s
+  HP, clamped to 0, then calls sub_80D9638 (likely effect/state update) and object_presentCollisionData.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update that takes normal damage
-  and relays the HP delta to the object two levels deep in RelatedObject1 chain (RelatedObject1->RelatedObject1),
-  destroying itself or its partner chain when battle ends, partner dies, or damage returns -1.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update that takes normal damage and relays
+  the HP delta to the object two levels deep in RelatedObject1 chain (RelatedObject1->RelatedObject1), destroying
+  itself or its partner chain when battle ends, partner dies, or damage returns -1.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: It destroys itself when the
-  relay flags check fails.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: It destroys itself when the relay flags
+  check fails.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'basicHandleBattleObjectDamage_801156A then add r0,#1 / bne: -1 signals a special case that
-    zeroes the partner HP and destroys (loc_80D9600 path); sub r0,r1,r0 on old vs new HP then sub from
-    [RelatedObject1Ptr]->oBattleObject_HP: damage is mirrored to a linked object; ldr r0,[r0,#oCollisionData_FlagsFromCollision];
-    tst r0,0x0C000000: post-hit flags gate clearing the collision region; battle_isBattleOver and CUR_STATE_DESTROY
-    stores: normal end-of-life handling like other battle objects; Callees object_removeCollisionData/object_spawnCollisionEffect/object_presentCollisionData
+  detail: 'basicHandleBattleObjectDamage_801156A then add r0,#1 / bne: -1 signals a special case that zeroes the
+    partner HP and destroys (loc_80D9600 path); sub r0,r1,r0 on old vs new HP then sub from [RelatedObject1Ptr]->oBattleObject_HP:
+    damage is mirrored to a linked object; ldr r0,[r0,#oCollisionData_FlagsFromCollision]; tst r0,0x0C000000: post-hit
+    flags gate clearing the collision region; battle_isBattleOver and CUR_STATE_DESTROY stores: normal end-of-life
+    handling like other battle objects; Callees object_removeCollisionData/object_spawnCollisionEffect/object_presentCollisionData
     are the standard object teardown/effect/collision-update sequence'
   refs:
   - bn6f/asm/asm31.s:71553
@@ -42,61 +41,56 @@ evidence:
   - 0x0801A074 object_clearCollisionRegion
   - 0x0801A018 object_presentCollisionData
   reproduce: python3 tools/asmcat.py 0x080D95B0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The -1 branch and the normal branch both operate on [RelatedObject1]->[RelatedObject1]->HP (lines
-    `ldr r1,[r5,#oBattleObject_RelatedObject1Ptr]; ldr r1,[r1,#oBattleObject_RelatedObject1Ptr]`), not
-    RelatedObject1''s own HP, so the summary and details misidentify the drain target. The collision mask
-    is 0xC000000, not 0x0C000000. The function is a full per-frame update (coords, collision panels, sub_80D9682)
-    that additionally relays damage, making ''relayDamage'' too narrow as a name. The destruction and
-    -1 bail paths do match.; run wf investigate investigate-20261018-155607; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The -1 branch
+    and the normal branch both operate on [RelatedObject1]->[RelatedObject1]->HP (lines `ldr r1,[r5,#oBattleObject_RelatedObject1Ptr];
+    ldr r1,[r1,#oBattleObject_RelatedObject1Ptr]`), not RelatedObject1''s own HP, so the summary and details misidentify
+    the drain target. The collision mask is 0xC000000, not 0x0C000000. The function is a full per-frame update (coords,
+    collision panels, sub_80D9682) that additionally relays damage, making ''relayDamage'' too narrow as a name.
+    The destruction and -1 bail paths do match.; run wf investigate investigate-20261018-155607; proposed by Hyper
+    glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_relayDamageUpdate
-  result: 5 predictions held on every call that met their condition (13 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (13 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r4 1 125 150 171 214 465 718; beastsp_r6 1 16; scn_battles1_virus2 2 75 97 98
   predictions:
-  - when: calls(basicHandleBattleObjectDamage_801156A) == 1 and result(basicHandleBattleObjectDamage_801156A,
-      0) != 0xFFFFFFFF
-    then: after(BattleObject(BattleObject(BattleObject(r5).RelatedObject1Ptr).RelatedObject1Ptr).HP) ==
-      max(0, BattleObject(BattleObject(BattleObject(r5).RelatedObject1Ptr).RelatedObject1Ptr).HP - (u16(r5
-      + 0x68) - after(BattleObject(r5).HP)))
+  - when: calls(basicHandleBattleObjectDamage_801156A) == 1 and result(basicHandleBattleObjectDamage_801156A, 0)
+      != 0xFFFFFFFF
+    then: after(BattleObject(BattleObject(BattleObject(r5).RelatedObject1Ptr).RelatedObject1Ptr).HP) == max(0, BattleObject(BattleObject(BattleObject(r5).RelatedObject1Ptr).RelatedObject1Ptr).HP
+      - (u16(r5 + 0x68) - after(BattleObject(r5).HP)))
     round: 2
   - when: result(battle_isBattleOver, 0) == 0 and result(battle_checkRelayFlags, 0) == 0
-    then: calls(basicHandleBattleObjectDamage_801156A) == 1 and arg(basicHandleBattleObjectDamage_801156A,
-      0) == 0
+    then: calls(basicHandleBattleObjectDamage_801156A) == 1 and arg(basicHandleBattleObjectDamage_801156A, 0) ==
+      0
     round: 2
-  - when: calls(basicHandleBattleObjectDamage_801156A) == 1 and result(basicHandleBattleObjectDamage_801156A,
-      0) != 0xFFFFFFFF
-    then: after(u16(r5 + 0x68)) == after(BattleObject(r5).HP) and after(BattleObject(r5).CurState) ==
-      BattleObject(r5).CurState
+  - when: calls(basicHandleBattleObjectDamage_801156A) == 1 and result(basicHandleBattleObjectDamage_801156A, 0)
+      != 0xFFFFFFFF
+    then: after(u16(r5 + 0x68)) == after(BattleObject(r5).HP) and after(BattleObject(r5).CurState) == BattleObject(r5).CurState
     round: 2
   - when: result(battle_isBattleOver, 0) != 0
     then: after(BattleObject(r5).CurState) == 8 and calls(basicHandleBattleObjectDamage_801156A) == 0
     round: 2
-  - when: calls(basicHandleBattleObjectDamage_801156A) == 1 and result(basicHandleBattleObjectDamage_801156A,
-      0) == 0xFFFFFFFF
-    then: after(BattleObject(BattleObject(BattleObject(r5).RelatedObject1Ptr).RelatedObject1Ptr).HP) ==
-      0 and after(BattleObject(r5).CurState) == 8
+  - when: calls(basicHandleBattleObjectDamage_801156A) == 1 and result(basicHandleBattleObjectDamage_801156A, 0)
+      == 0xFFFFFFFF
+    then: after(BattleObject(BattleObject(BattleObject(r5).RelatedObject1Ptr).RelatedObject1Ptr).HP) == 0 and after(BattleObject(r5).CurState)
+      == 8
     round: 2
 coverage:
 - battlesweep
 open_questions:
-- What sub_80D9690 and sub_80D9638 do exactly (partner-death check vs other condition, and post-damage
-  effect)
-- Which game entity uses this (likely a boss sub-object or shield relaying damage to a main HP pool) —
-  callers are unknown
-- The -1 branch and the normal branch both operate on [RelatedObject1]->[RelatedObject1]->HP (lines `ldr
-  r1,[r5,#oBattleObject_RelatedObject1Ptr]; ldr r1,[r1,#oBattleObject_RelatedObject1Ptr]`), not RelatedObject1's
-  own HP, so the summary and details misidentify the drain target. The collision mask is 0xC000000, not
-  0x0C000000. The function is a full per-frame update (coords, collision panels, sub_80D9682) that additionally
-  relays damage, making 'relayDamage' too narrow as a name. The destruction and -1 bail paths do match.
+- What sub_80D9690 and sub_80D9638 do exactly (partner-death check vs other condition, and post-damage effect)
+- Which game entity uses this (likely a boss sub-object or shield relaying damage to a main HP pool) — callers are
+  unknown
+- The -1 branch and the normal branch both operate on [RelatedObject1]->[RelatedObject1]->HP (lines `ldr r1,[r5,#oBattleObject_RelatedObject1Ptr];
+  ldr r1,[r1,#oBattleObject_RelatedObject1Ptr]`), not RelatedObject1's own HP, so the summary and details misidentify
+  the drain target. The collision mask is 0xC000000, not 0x0C000000. The function is a full per-frame update (coords,
+  collision panels, sub_80D9682) that additionally relays damage, making 'relayDamage' too narrow as a name. The
+  destruction and -1 bail paths do match.
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -109,11 +103,15 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update that takes normal damage and relays the HP delta to the object two levels
-    deep in RelatedObject1 chain (RelatedObject1->RelatedObject1), destroying itself or its partner chain
-    when battle ends, partner dies, or damage returns -1.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update that takes normal damage and relays the HP delta to the object two levels deep in RelatedObject1
+    chain (RelatedObject1->RelatedObject1), destroying itself or its partner chain when battle ends, partner dies,
+    or damage returns -1.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D95B0

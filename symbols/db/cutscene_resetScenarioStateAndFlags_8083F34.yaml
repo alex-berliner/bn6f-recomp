@@ -2,32 +2,31 @@ name: cutscene_resetScenarioStateAndFlags_8083F34
 address: '0x08083F34'
 kind: function
 status: confirmed
-summary: 'Proposed name: cutscene_resetScenarioStateAndFlags_8083F34. Resets the scenario (cutscene) state:
-  runs the pending eStruct200a6a0 callback, reloads graphics animations, sets byte 8 of the scenario state
-  block to 2 and clears its bytes 0-3 and 7, then clears event flags including 0x4E9, 0x4EB and 0x4FB
-  and the BBS request flag, and returns 0.'
+summary: 'Proposed name: cutscene_resetScenarioStateAndFlags_8083F34. Resets the scenario (cutscene) state: runs
+  the pending eStruct200a6a0 callback, reloads graphics animations, sets byte 8 of the scenario state block to 2
+  and clears its bytes 0-3 and 7, then clears event flags including 0x4E9, 0x4EB and 0x4FB and the BBS request flag,
+  and returns 0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: cutscene_resetScenarioStateAndFlags_8083F34.
-  Resets the scenario state block, runs the pending eStruct callback, reloads graphics, and clears the
-  PET-disabled and related event flags and the BBS request flag.
+  Resets the scenario state block, runs the pending eStruct callback, reloads graphics, and clears the PET-disabled
+  and related event flags and the BBS request flag.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: clears the PET-disabled event
-  flag.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: clears the PET-disabled event flag.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat21.c, installed by recomp 69866550; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat21.c
   reproduce: git log -1 --format=%h -S'Next sub_8083F34(' -- cport/src/game
   result: '69866550'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: All listed callers are cutscenescript_* functions, which fits a cutscene script resetting its
-    state when it ends or is reset.
+  detail: All listed callers are cutscenescript_* functions, which fits a cutscene script resetting its state when
+    it ends or is reset.
   refs:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083F34|cutscene_resetScenarioStateAndFlags_8083F34'
@@ -35,28 +34,27 @@ evidence:
   result: '11 lines in 3 files: bn6f/data/dat21.s, bn6f/data/dat27.s, bn6f/maps/PavilionComp/data.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls the eStruct callback and the graphics reload, zeroes the state bytes at offsets 0 to
-    3 and 7, sets byte 8 to 2, then clears four event flags and calls reqBBS_clearFlag.
+  detail: It calls the eStruct callback and the graphics reload, zeroes the state bytes at offsets 0 to 3 and 7,
+    sets byte 8 to 2, then clears four event flags and calls reqBBS_clearFlag.
   refs:
   - cport/src/game/dat21.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check cutscene_resetScenarioStateAndFlags_8083F34
-  result: 7 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2; story5 1; story6 1
   predictions:
   - when: '1'
     then: after(u8(u32(scenarioStateBlockPtr_8083C38) + 8)) == 2
     round: 2
   - when: '1'
-    then: after(u32(u32(scenarioStateBlockPtr_8083C38))) == 0 and after(u8(u32(scenarioStateBlockPtr_8083C38)
-      + 7)) == 0
+    then: after(u32(u32(scenarioStateBlockPtr_8083C38))) == 0 and after(u8(u32(scenarioStateBlockPtr_8083C38) +
+      7)) == 0
     round: 2
   - when: '1'
     then: calls(run_eStruct200a6a0_Callback_8002484) == 1
@@ -89,11 +87,15 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: cutscene_resetScenarioStateAndFlags_8083F34. Resets the scenario state
-    block, runs the pending eStruct callback, reloads graphics, and clears the PET-disabled and related
-    event flags and the BBS request flag.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: cutscene_resetScenarioStateAndFlags_8083F34. Resets the scenario state block, runs the pending
+    eStruct callback, reloads graphics, and clears the PET-disabled and related event flags and the BBS request
+    flag.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8083F34

@@ -4,9 +4,9 @@ kind: function
 previous_names:
 - sub_80CAFC8
 status: confirmed
-summary: Battle-object state that lobs the object in an arc toward its target (future) panel, blinking
-  a panel highlight while it flies. On arrival it spawns an impact effect and collision when the landing
-  panel passes its side's panel-flag check, and goes to the destroy state.
+summary: Battle-object state that lobs the object in an arc toward its target (future) panel, blinking a panel highlight
+  while it flies. On arrival it spawns an impact effect and collision when the landing panel passes its side's panel-flag
+  check, and goes to the destroy state.
 interface: (r5 = oBattleObject*) -> void; updates object state, velocities, timer, panel highlight
 details: 'Phase 0 entry: sets CurPhase to 4 (init phase), looks up pixel coordinates of the future
 
@@ -50,34 +50,32 @@ details: 'Phase 0 entry: sets CurPhase to 4 (init phase), looks up pixel coordin
   listed, consistent with how other battle-object state functions are dispatched.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object state that throws itself
-  (or its 0x34-inline params) to a target panel as a parabolic projectile, spawning an impact effect and
-  collision on arrival.
+  The summary before the check on recorded calls (2026-12-25): Battle-object state that throws itself (or its 0x34-inline
+  params) to a target panel as a parabolic projectile, spawning an impact effect and collision on arrival.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the blinking highlight is
-  on the target panel (only the blink timing of the call is tested); no effect or collision when the panel
-  fails the flag check; goes to the destroy state in either case (one arrival call only).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the blinking highlight is on the target
+  panel (only the blink timing of the call is tested); no effect or collision when the panel fails the flag check;
+  goes to the destroy state in either case (one arrival call only).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- r5 in/r5 out contract with no other args; pushes r4/r6/lr — classic battle-object state handler.
-    - CurPhase==0 branch writes 4 to oBattleObject_CurPhase (+0xa): standard two-phase (init/update) pattern.
-    - object_getCoordinatesForPanels reads FuturePanelX (+0x14) and FuturePanelY (+0x15). - math_getThrowSpeeds
-    is called with r0=object+0x34 (inline coords/target), r4=ExtraVars[0] (+0x60), r6=ExtraVars[4] (+0x64),
-    producing X/Y/Z velocities stored at +0x40/+0x44/+0x48. - Timer (u16 at +0x20) is loaded from the
-    low half of ExtraVars[0] and counts down each frame; bge on the decremented value gates arrival. -
-    Timer2 (u16 at +0x22) is incremented each frame and tested via `lsr r0,r0,#3; bcs` — every 8th frame
-    it highlights the destination panel. - ZVelocity is bumped by ExtraVars[4] each frame, producing a
-    parabolic arc. - object_setPanelsFromCoordinates is called each frame to update PanelX/Y from world
-    coords. - On expiry, object_getPanelParameters fetches the destination panel flags; the byte_80CB070
-    lookup keyed by Alliance<<2 acts as an alliance-aware "valid landing panel" mask. - spawn_t1_0x0_EffectObject
-    (type 4, effect 0) and battle_spawnCollisionForObject_80CB0AE create the on-arrival impact effect/collision.
-    - CurStateActionPhaseAndPhaseInitialized = 0x08 (CUR_STATE_DESTROY) ends the state. - 40 captured
-    calls all share entry r5 as object pointer, lr=0x80cafb6, consistent with a state-dispatch site; exit
-    r0 varies (0/4/5) which are leftover flags / phase values, not meaningful returns.'
+  detail: '- r5 in/r5 out contract with no other args; pushes r4/r6/lr — classic battle-object state handler. -
+    CurPhase==0 branch writes 4 to oBattleObject_CurPhase (+0xa): standard two-phase (init/update) pattern. - object_getCoordinatesForPanels
+    reads FuturePanelX (+0x14) and FuturePanelY (+0x15). - math_getThrowSpeeds is called with r0=object+0x34 (inline
+    coords/target), r4=ExtraVars[0] (+0x60), r6=ExtraVars[4] (+0x64), producing X/Y/Z velocities stored at +0x40/+0x44/+0x48.
+    - Timer (u16 at +0x20) is loaded from the low half of ExtraVars[0] and counts down each frame; bge on the decremented
+    value gates arrival. - Timer2 (u16 at +0x22) is incremented each frame and tested via `lsr r0,r0,#3; bcs` —
+    every 8th frame it highlights the destination panel. - ZVelocity is bumped by ExtraVars[4] each frame, producing
+    a parabolic arc. - object_setPanelsFromCoordinates is called each frame to update PanelX/Y from world coords.
+    - On expiry, object_getPanelParameters fetches the destination panel flags; the byte_80CB070 lookup keyed by
+    Alliance<<2 acts as an alliance-aware "valid landing panel" mask. - spawn_t1_0x0_EffectObject (type 4, effect
+    0) and battle_spawnCollisionForObject_80CB0AE create the on-arrival impact effect/collision. - CurStateActionPhaseAndPhaseInitialized
+    = 0x08 (CUR_STATE_DESTROY) ends the state. - 40 captured calls all share entry r5 as object pointer, lr=0x80cafb6,
+    consistent with a state-dispatch site; exit r0 varies (0/4/5) which are leftover flags / phase values, not meaningful
+    returns.'
   refs:
   - bn6f/asm/asm31.s
   reproduce: 'python3 tools/asmcat.py 0x080CAFC8
@@ -89,14 +87,13 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_throwProjectile_80CAFC8
-  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: battle 1 2 3 5 6 28 47 74; beastsp_r2a 1 2 3 5 6 28 47 74; beastsp_r2b 1 2 3 5 6 28 47 74
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -108,20 +105,19 @@ evidence:
       & 0xffff) and after(BattleObject(r5).Timer2) == 0
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).XCoord)
-      == ((BattleObject(r5).XCoord + BattleObject(r5).XVelocity) & 0xffffffff)
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and after(BattleObject(r5).XCoord) == ((BattleObject(r5).XCoord
+      + BattleObject(r5).XVelocity) & 0xffffffff)
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
-    then: after(BattleObject(r5).ZCoord) == ((BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity) &
-      0xffffffff) and after(BattleObject(r5).ZVelocity) == ((BattleObject(r5).ZVelocity + BattleObject(r5).ExtraWord64)
-      & 0xffffffff)
+    then: after(BattleObject(r5).ZCoord) == ((BattleObject(r5).ZCoord + BattleObject(r5).ZVelocity) & 0xffffffff)
+      and after(BattleObject(r5).ZVelocity) == ((BattleObject(r5).ZVelocity + BattleObject(r5).ExtraWord64) & 0xffffffff)
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer > 0
     then: calls(object_highlightPanel) == (((BattleObject(r5).Timer2 + 1) & 4) == 0)
     round: 2
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0
-    then: calls(spawn_t1_0x0_EffectObject) == ((result(object_getPanelParameters, 0) & (0x15800010 if
-      BattleObject(r5).Alliance == 0 else 0x2A800010)) != 0)
+    then: calls(spawn_t1_0x0_EffectObject) == ((result(object_getPanelParameters, 0) & (0x15800010 if BattleObject(r5).Alliance
+      == 0 else 0x2A800010)) != 0)
     round: 2
   - when: BattleObject(r5).CurPhase != 0
     then: calls(battle_spawnCollisionForObject_80CB0AE) == calls(spawn_t1_0x0_EffectObject)
@@ -130,15 +126,15 @@ evidence:
     then: after(BattleObject(r5).CurState) == 8 and after(BattleObject(r5).Timer2) == 0
     round: 2
 open_questions:
-- What the inline 0x34..0x44 block actually represents (start position? target coords? something else).
-  The 0x60/0x64 ExtraVars are not yet annotated semantically (initial speed, gravity?). Naming the effect
-  "projectile" / "throw" is a guess from math_getThrowSpeeds plus the parabolic Z update; if ExtraVars[0]
-  is actually a number of frames and ExtraVars[4] is a fixed increment, the same code path would still
-  be "move to panel along an arc and explode". Settling this needs a known chip/battle that exercises
-  this state with known parameters (e.g. a thrown BombCorn / SnakeArm / similar).
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The impact
-  effect and collision are not always spawned on arrival. They are spawned only if the current panel''s
-  parameters match the alliance-indexed mask in byte_80CB070; otherwise the object just goes to DESTROY.'
+- What the inline 0x34..0x44 block actually represents (start position? target coords? something else). The 0x60/0x64
+  ExtraVars are not yet annotated semantically (initial speed, gravity?). Naming the effect "projectile" / "throw"
+  is a guess from math_getThrowSpeeds plus the parabolic Z update; if ExtraVars[0] is actually a number of frames
+  and ExtraVars[4] is a fixed increment, the same code path would still be "move to panel along an arc and explode".
+  Settling this needs a known chip/battle that exercises this state with known parameters (e.g. a thrown BombCorn
+  / SnakeArm / similar).
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The impact effect
+  and collision are not always spawned on arrival. They are spawned only if the current panel''s parameters match
+  the alliance-indexed mask in byte_80CB070; otherwise the object just goes to DESTROY.'
 sources:
 - discovery session 2026-10-14 batch 44 (outside model minimax/MiniMax-M3)
 changes:
@@ -151,8 +147,12 @@ changes:
   where: bn6f 0823ec4c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object state that throws itself (or its 0x34-inline params) to a target panel
-    as a parabolic projectile, spawning an impact effect and collision on arrival.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object state that throws itself (or its 0x34-inline params) to a target panel as a parabolic projectile,
+    spawning an impact effect and collision on arrival.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

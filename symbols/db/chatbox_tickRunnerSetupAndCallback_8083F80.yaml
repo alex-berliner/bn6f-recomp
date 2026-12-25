@@ -2,25 +2,23 @@ name: chatbox_tickRunnerSetupAndCallback_8083F80
 address: '0x08083F80'
 kind: function
 status: confirmed
-summary: 'Proposed name: chatbox_tickRunnerSetupAndCallback_8083F80. Drives a two-step runner using the
-  step byte at r5+1. At step 0 it initializes the eStruct200a6a0 runner and advances to step 1; at a later
-  step, once the counter passed in r0 is 1 or less, it runs the runner callback and resets the step to
-  0.'
+summary: 'Proposed name: chatbox_tickRunnerSetupAndCallback_8083F80. Drives a two-step runner using the step byte
+  at r5+1. At step 0 it initializes the eStruct200a6a0 runner and advances to step 1; at a later step, once the
+  counter passed in r0 is 1 or less, it runs the runner callback and resets the step to 0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: chatbox_tickRunnerSetupAndCallback_8083F80.
-  Drives a two-step chatbox runner: on the first call (step byte at offset 1 is 0) it initializes the
-  eStruct200a6a0 runner with the chatbox dispatch table and clear handler and advances the step; on a
-  later call, once the counter is 1 or less, it runs the runner callback and resets the step to 0.
+  Drives a two-step chatbox runner: on the first call (step byte at offset 1 is 0) it initializes the eStruct200a6a0
+  runner with the chatbox dispatch table and clear handler and advances the step; on a later call, once the counter
+  is 1 or less, it runs the runner callback and resets the step to 0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: initializes the runner with
-  the chatbox dispatch table and handler.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: initializes the runner with the chatbox
+  dispatch table and handler.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: sub_8083F80 sits at 0x08083F80 in bn6f/data/dat21.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_8083F80 sits at 0x08083F80 in bn6f/data/dat21.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/data/dat21.s
   reproduce: grep -n -B3 -A6 -E '^sub_8083F80::?' bn6f/data/dat21.s
@@ -28,22 +26,21 @@ evidence:
     / sub_8083F80: / push {r4-r7, lr} / add r6, r0, #0'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 7 reference lines name it, from loc_8083E40, loc_8083FA6, call_reqBBS_setFlag_e17b0f7_8140A00,
-    call_sub_8083F80, cutscene_resetScenarioStateAndFlags_8083F34, update_chatbox_runner.
+  detail: 7 reference lines name it, from loc_8083E40, loc_8083FA6, call_reqBBS_setFlag_e17b0f7_8140A00, call_sub_8083F80,
+    cutscene_resetScenarioStateAndFlags_8083F34, update_chatbox_runner.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083F80' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When the step byte at state+1 is 0 the routine calls Initialize_eStruct200a6a0 with the two
-    chatbox handler pointers and advances the step. Otherwise, if the counter is 1 or less, it calls run_eStruct200a6a0_Callback_8002484
+  detail: When the step byte at state+1 is 0 the routine calls Initialize_eStruct200a6a0 with the two chatbox handler
+    pointers and advances the step. Otherwise, if the counter is 1 or less, it calls run_eStruct200a6a0_Callback_8002484
     and clears the step.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine is called from the cutscene_runIntroStateMachine_8083DF0 state machine, and the
-    handler pointers it passes are the chatbox dispatch and clear-event routines, which fits a chatbox
-    text runner.
+  detail: The routine is called from the cutscene_runIntroStateMachine_8083DF0 state machine, and the handler pointers
+    it passes are the chatbox dispatch and clear-event routines, which fits a chatbox text runner.
   refs:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083F80|chatbox_tickRunnerSetupAndCallback_8083F80'
@@ -51,57 +48,54 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story6 (first executed at game frame 9984; null deterministic): return:0:
-    palette@9986 x118, vram_bg@9986 x118, vram_obj@9986 x118, display_io@9986 x1314, sound_io@9987 x160,
-    screen@130 x60; return:1: palette@9986 x118, vram_bg@9986 x118, vram_obj@9986 x118, display_io@9986
-    x1314, sound_io@9987 x160, screen@130 x60; skip: palette@9986 x118, vram_bg@9986 x118, vram_obj@9986
-    x118, display_io@9986 x1146, sound_io@9986 x132, screen@130 x60. Screenshots: Baseline and patched
-    frames at 130 look the same; the diff panel shows scattered red dots over the field and no change
-    to any text box. Verdict hypothesis: The proposed meaning is a chatbox tick runner, which predicts
-    a change in chatbox text; the packet shows no such change.'
+  detail: 'interventions on story6 (first executed at game frame 9984; null deterministic): return:0: palette@9986
+    x118, vram_bg@9986 x118, vram_obj@9986 x118, display_io@9986 x1314, sound_io@9987 x160, screen@130 x60; return:1:
+    palette@9986 x118, vram_bg@9986 x118, vram_obj@9986 x118, display_io@9986 x1314, sound_io@9987 x160, screen@130
+    x60; skip: palette@9986 x118, vram_bg@9986 x118, vram_obj@9986 x118, display_io@9986 x1146, sound_io@9986 x132,
+    screen@130 x60. Screenshots: Baseline and patched frames at 130 look the same; the diff panel shows scattered
+    red dots over the field and no change to any text box. Verdict hypothesis: The proposed meaning is a chatbox
+    tick runner, which predicts a change in chatbox text; the packet shows no such change.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_8083F80 --intervention return:0 --route story6 --frames 120
-  result: 'return:0: palette@9986 x118, vram_bg@9986 x118, vram_obj@9986 x118, display_io@9986 x1314,
-    sound_io@9987 x160, screen@130 x60'
+  result: 'return:0: palette@9986 x118, vram_bg@9986 x118, vram_obj@9986 x118, display_io@9986 x1314, sound_io@9987
+    x160, screen@130 x60'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The assembly loads the step byte from offset 1 of the state object and branches on it with
-    cmp #0 and bgt. A zero step leads to the Initialize_eStruct200a6a0 call with the dispatch table and
-    clear handler pointers, then the step is incremented and stored back. This matches the C.'
+  detail: 'The assembly loads the step byte from offset 1 of the state object and branches on it with cmp #0 and
+    bgt. A zero step leads to the Initialize_eStruct200a6a0 call with the dispatch table and clear handler pointers,
+    then the step is incremented and stored back. This matches the C.'
   refs:
   - cport/src/game/dat21.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8083F80' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat21.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: At loc_8083F9A the code compares the counter in r6 with 1 using cmp and bgt. When the counter
-    is 1 or less it calls run_eStruct200a6a0_Callback_8002484 and stores 0 back to the step byte, which
-    matches the C.
+  detail: At loc_8083F9A the code compares the counter in r6 with 1 using cmp and bgt. When the counter is 1 or
+    less it calls run_eStruct200a6a0_Callback_8002484 and stores 0 back to the step byte, which matches the C.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Initialize_eStruct200a6a0 is a confirmed callee that zeroes the eStruct and marks it active.
-    The dispatch table and clear handler are the chatbox routines the first step passes in.
+  detail: Initialize_eStruct200a6a0 is a confirmed callee that zeroes the eStruct and marks it active. The dispatch
+    table and clear handler are the chatbox routines the first step passes in.
   refs:
   - cport/src/game/dat21.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: loc_8083E40 is listed as a caller in cutscene_runIntroStateMachine_8083DF0, but that link is
-    only a hypothesis in this context.
+  detail: loc_8083E40 is listed as a caller in cutscene_runIntroStateMachine_8083DF0, but that link is only a hypothesis
+    in this context.
   refs:
   - cport/src/game/dat21.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_tickRunnerSetupAndCallback_8083F80
-  result: 5 predictions held on every call that met their condition (16 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (16 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 120 238; beastsp_r2b 1 2 3 150 298; story5 1 2 119; story6 1 2 149
   predictions:
   - when: u8(r5 + 1) == 0
@@ -148,12 +142,16 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: chatbox_tickRunnerSetupAndCallback_8083F80. Drives a two-step chatbox
-    runner: on the first call (step byte at offset 1 is 0) it initializes the eStruct200a6a0 runner with
-    the chatbox dispatch table and clear handler and advances the step; on a later call, once the counter
-    is 1 or less, it runs the runner callback and resets the step to 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: chatbox_tickRunnerSetupAndCallback_8083F80. Drives a two-step chatbox runner: on the first
+    call (step byte at offset 1 is 0) it initializes the eStruct200a6a0 runner with the chatbox dispatch table and
+    clear handler and advances the step; on a later call, once the counter is 1 or less, it runs the runner callback
+    and resets the step to 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8083F80

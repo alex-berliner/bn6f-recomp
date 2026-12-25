@@ -2082,11 +2082,11 @@ static inline call_tableAddSaturatedByte_800AB46_result call_tableAddSaturatedBy
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4; BattleObject *r5; u32 r8, r9, r10, r11, r12; } call_sub_800E45E_result;
-/* register form: generated wrapper: sub_800E45E has no typed C interface yet */
+/* register form: generated wrapper: battle_resolveContactOffsetWithArg1_800E45E has no typed C interface yet */
 static inline call_sub_800E45E_result call_sub_800E45E(u32 r2, u32 r5) {
     R2 = r2;
     R5 = r5;
-    GUEST_CALL(sub_800E45E);
+    GUEST_CALL(battle_resolveContactOffsetWithArg1_800E45E);
     return (call_sub_800E45E_result){ R0, R1, R2, R3, R4, G(BattleObject, R5), R8, R9, R10, R11, R12 };
 }
 
@@ -2551,10 +2551,10 @@ static inline call_battle_placeObjectOnSourcePanel_80E192C_result call_battle_pl
 }
 
 typedef struct { BattleObject *r5; u32 r10; } call_sub_800B8EE_result;
-/* register form: generated wrapper: sub_800B8EE has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnEffectAtColumn2Or5Row4_800B8EE has no typed C interface yet */
 static inline call_sub_800B8EE_result call_sub_800B8EE(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_800B8EE);
+    GUEST_CALL(battle_spawnEffectAtColumn2Or5Row4_800B8EE);
     return (call_sub_800B8EE_result){ G(BattleObject, R5), R10 };
 }
 

@@ -2,75 +2,71 @@ name: object_highlightOccupiedPanels
 address: '0x08108DF0'
 kind: function
 status: confirmed
-summary: Highlights the panels stored as three packed bytes at r7+0x34 to r7+0x36 (column in the low 3
-  bits, row in the high 4 bits), calling object_highlightPanel(column, row) for them.
-interface: (r7 = object/struct base, panel entries at +0x34..+0x36) -> calls object_highlightPanel(r0=byte,
-  r1=byte>>4); no return value used
-details: 'Iterates r4 = 0..2 over three consecutive bytes at r7+0x34. For each byte, bit 0 (low 3 bits
-  masked via lsl/lsr 0x1d) gates the call: if nonzero, object_highlightPanel is called with r0 = the whole
-  byte and r1 = the byte''s high nibble (field/format of the highlight). Per the callee''s summary, this
-  sets the panel data flag byte at offset 1 to 1, marking the panel highlighted. Objects with multi-panel
-  footprints store one such flag byte per occupied panel here.
+summary: Highlights the panels stored as three packed bytes at r7+0x34 to r7+0x36 (column in the low 3 bits, row
+  in the high 4 bits), calling object_highlightPanel(column, row) for them.
+interface: (r7 = object/struct base, panel entries at +0x34..+0x36) -> calls object_highlightPanel(r0=byte, r1=byte>>4);
+  no return value used
+details: 'Iterates r4 = 0..2 over three consecutive bytes at r7+0x34. For each byte, bit 0 (low 3 bits masked via
+  lsl/lsr 0x1d) gates the call: if nonzero, object_highlightPanel is called with r0 = the whole byte and r1 = the
+  byte''s high nibble (field/format of the highlight). Per the callee''s summary, this sets the panel data flag
+  byte at offset 1 to 1, marking the panel highlighted. Objects with multi-panel footprints store one such flag
+  byte per occupied panel here.
 
 
-  The summary before the check on recorded calls (2026-12-25): For i in 0..2, reads byte at r7+0x34+i;
-  if its low 3 bits are nonzero, calls object_highlightPanel(byte, byte>>4) to highlight that occupied
-  panel.
+  The summary before the check on recorded calls (2026-12-25): For i in 0..2, reads byte at r7+0x34+i; if its low
+  3 bits are nonzero, calls object_highlightPanel(byte, byte>>4) to highlight that occupied panel.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: only bytes whose column is
-  nonzero are highlighted (a zero-column byte being skipped).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only bytes whose column is nonzero are
+  highlighted (a zero-column byte being skipped).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,0x34+r4] with r4 = 0..2 reads three per-panel flag bytes at fixed offsets +0x34..+0x36;
-    lsl/lsr r0,#0x1d masks low 3 bits and tst/beq skips the call when clear, so the byte is a flag, not
-    an index; lsr r1,r0,#4 passes the high nibble as the second argument to object_highlightPanel; callee
-    object_highlightPanel is documented as 'marks the panel an object stands on as highlighted (panel
-    data flag byte offset 1 = 1)'
+  detail: ldrb r0,[r7,0x34+r4] with r4 = 0..2 reads three per-panel flag bytes at fixed offsets +0x34..+0x36; lsl/lsr
+    r0,#0x1d masks low 3 bits and tst/beq skips the call when clear, so the byte is a flag, not an index; lsr r1,r0,#4
+    passes the high nibble as the second argument to object_highlightPanel; callee object_highlightPanel is documented
+    as 'marks the panel an object stands on as highlighted (panel data flag byte offset 1 = 1)'
   refs:
   - bn6f/asm/asm31.s:171799
   - 0x0810831C sub_810831C
   - 0x0800CBD8 object_highlightPanel
   reproduce: python3 tools/asmcat.py 0x08108DF0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The loop bound is `cmp r4, #2 / ble`, so r4 iterates 0..2 (three entries) and reads bytes at r7+0x34,
-    r7+0x35, r7+0x36 — correct. However, `lsl r0, r0, #0x1d; lsr r0, r0, #0x1d` extracts the low 3 bits
-    (mask 0x7), not just bit 0. So the gate is whether the low 3 bits are nonzero, and r1 is the high
-    nibble (0..15) passed to the callee. The summary''s ''bit 0 (low 3 bits masked)'' is correct, but
-    the one-line ''whose flag bytes are set'' is loose; better to say it calls highlightPanel for each
-    panel index whose low-3-bit occupancy flag is nonzero.; run wf investigate investigate-20261018-203615;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The loop
+    bound is `cmp r4, #2 / ble`, so r4 iterates 0..2 (three entries) and reads bytes at r7+0x34, r7+0x35, r7+0x36
+    — correct. However, `lsl r0, r0, #0x1d; lsr r0, r0, #0x1d` extracts the low 3 bits (mask 0x7), not just bit
+    0. So the gate is whether the low 3 bits are nonzero, and r1 is the high nibble (0..15) passed to the callee.
+    The summary''s ''bit 0 (low 3 bits masked)'' is correct, but the one-line ''whose flag bytes are set'' is loose;
+    better to say it calls highlightPanel for each panel index whose low-3-bit occupancy flag is nonzero.; run wf
+    investigate investigate-20261018-203615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by
+    glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_highlightOccupiedPanels
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1; beastsp_r11 1; beastsp_r2b 1; beastsp_r9 1; scn_n_r11_ai18 1; scn_n_r4_ai18 1
   predictions:
   - when: '1'
-    then: calls(object_highlightPanel) == ((u8(r7+0x34) & 7) != 0) + ((u8(r7+0x35) & 7) != 0) + ((u8(r7+0x36)
-      & 7) != 0)
+    then: calls(object_highlightPanel) == ((u8(r7+0x34) & 7) != 0) + ((u8(r7+0x35) & 7) != 0) + ((u8(r7+0x36) &
+      7) != 0)
     round: 2
   - when: (u8(r7+0x34) & 7) != 0
-    then: arg(object_highlightPanel, 0) == (u8(r7+0x34) & 7) and arg(object_highlightPanel, 1) == u8(r7+0x34)
-      >> 4
+    then: arg(object_highlightPanel, 0) == (u8(r7+0x34) & 7) and arg(object_highlightPanel, 1) == u8(r7+0x34) >>
+      4
     round: 2
   - when: (u8(r7+0x35) & 7) != 0
-    then: any_arg(object_highlightPanel, 0, u8(r7+0x35) & 7) and any_arg(object_highlightPanel, 1, u8(r7+0x35)
-      >> 4)
+    then: any_arg(object_highlightPanel, 0, u8(r7+0x35) & 7) and any_arg(object_highlightPanel, 1, u8(r7+0x35) >>
+      4)
     round: 2
   - when: (u8(r7+0x36) & 7) != 0
-    then: any_arg(object_highlightPanel, 0, u8(r7+0x36) & 7) and any_arg(object_highlightPanel, 1, u8(r7+0x36)
-      >> 4)
+    then: any_arg(object_highlightPanel, 0, u8(r7+0x36) & 7) and any_arg(object_highlightPanel, 1, u8(r7+0x36) >>
+      4)
     round: 2
   - when: '1'
     then: not any_arg(object_highlightPanel, 0, 0)
@@ -81,12 +77,11 @@ open_questions:
 - Exact meaning of the low-3-bit mask (is any nonzero bit sufficient or is only bit 0 valid?)
 - What the high nibble passed in r1 selects in object_highlightPanel (highlight color/type?)
 - Which caller sub_810831C is and what object type owns the +0x34 panel list
-- 'The loop bound is `cmp r4, #2 / ble`, so r4 iterates 0..2 (three entries) and reads bytes at r7+0x34,
-  r7+0x35, r7+0x36 — correct. However, `lsl r0, r0, #0x1d; lsr r0, r0, #0x1d` extracts the low 3 bits
-  (mask 0x7), not just bit 0. So the gate is whether the low 3 bits are nonzero, and r1 is the high nibble
-  (0..15) passed to the callee. The summary''s ''bit 0 (low 3 bits masked)'' is correct, but the one-line
-  ''whose flag bytes are set'' is loose; better to say it calls highlightPanel for each panel index whose
-  low-3-bit occupancy flag is nonzero.'
+- 'The loop bound is `cmp r4, #2 / ble`, so r4 iterates 0..2 (three entries) and reads bytes at r7+0x34, r7+0x35,
+  r7+0x36 — correct. However, `lsl r0, r0, #0x1d; lsr r0, r0, #0x1d` extracts the low 3 bits (mask 0x7), not just
+  bit 0. So the gate is whether the low 3 bits are nonzero, and r1 is the high nibble (0..15) passed to the callee.
+  The summary''s ''bit 0 (low 3 bits masked)'' is correct, but the one-line ''whose flag bytes are set'' is loose;
+  better to say it calls highlightPanel for each panel index whose low-3-bit occupancy flag is nonzero.'
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -99,10 +94,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: For i in 0..2, reads byte at r7+0x34+i; if its low 3 bits are nonzero, calls object_highlightPanel(byte,
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: For i in 0..2, reads byte at r7+0x34+i; if its low 3 bits are nonzero, calls object_highlightPanel(byte,
     byte>>4) to highlight that occupied panel.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8108DF0

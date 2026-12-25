@@ -2,21 +2,19 @@ name: aiAttack_woodElementStep
 address: '0x080F5EBE'
 kind: function
 status: confirmed
-summary: 'AI attack state step: when AttackElement is 0 it sets it to 4 and StepTimer to 30. On later
-  calls it counts StepTimer down, and when the timer runs out it sets HitElement to 0x10 and clears AttackElement
-  back to 0.'
+summary: 'AI attack state step: when AttackElement is 0 it sets it to 4 and StepTimer to 30. On later calls it counts
+  StepTimer down, and when the timer runs out it sets HitElement to 0x10 and clears AttackElement back to 0.'
 interface: (r7 = AI attack vars struct oAIAttackVars) -> void; no return value, updates AttackElement/StepTimer/HitElement
   fields
 details: 'Called as part of an AI attack state machine, using r7 as a struct pointer. If oAIAttackVars_AttackElement
-  is 0 (none), it writes 4 into AttackElement and 0x1E (30) into StepTimer, then returns — the initialization
-  pass. On subsequent runs it decrements StepTimer; when it reaches 0 it stores 0x10 into oAIAttackVars_HitElement,
-  which presumably signals the attack''s hit/impact phase to the surrounding AI code. Nothing else is
-  touched and there is no return value.
+  is 0 (none), it writes 4 into AttackElement and 0x1E (30) into StepTimer, then returns — the initialization pass.
+  On subsequent runs it decrements StepTimer; when it reaches 0 it stores 0x10 into oAIAttackVars_HitElement, which
+  presumably signals the attack''s hit/impact phase to the surrounding AI code. Nothing else is touched and there
+  is no return value.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack state step: on first run sets
-  the attack to element 4 (Wood) with a 30-frame timer, then once the timer expires marks the attack hit
-  (HitElement = 0x10)
+  The summary before the check on recorded calls (2026-12-25): AI attack state step: on first run sets the attack
+  to element 4 (Wood) with a 30-frame timer, then once the timer expires marks the attack hit (HitElement = 0x10)
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: for a Wood attack; 4 is Wood.
@@ -25,27 +23,26 @@ details: 'Called as part of an AI attack state machine, using r7 as a struct poi
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst r0,r0; bne — branches on existing element, so
-    this is a state step keyed off the struct; mov r0,#4; strb r0,[r7,#oAIAttackVars_AttackElement] —
-    initializes attack element to 4 on the null-element pass; mov r0,#0x1e; strh r0,[r7,#oAIAttackVars_StepTimer]
-    — arms a 30-frame delay; sub r0,#1; strh ...; bgt — timer countdown each invocation; mov r0,#0x10;
-    strh r0,[r7,#oAIAttackVars_HitElement] — fires the hit flag when the timer expires
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst r0,r0; bne — branches on existing element, so this is a
+    state step keyed off the struct; mov r0,#4; strb r0,[r7,#oAIAttackVars_AttackElement] — initializes attack element
+    to 4 on the null-element pass; mov r0,#0x1e; strh r0,[r7,#oAIAttackVars_StepTimer] — arms a 30-frame delay;
+    sub r0,#1; strh ...; bgt — timer countdown each invocation; mov r0,#0x10; strh r0,[r7,#oAIAttackVars_HitElement]
+    — fires the hit flag when the timer expires
   refs:
   - bn6f/asm/asm31.s:135545
   reproduce: python3 tools/asmcat.py 0x080F5EBE
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_woodElementStep
-  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_n_r11_ai4 1 2 3 31 32 62; scn_w4b_r11_erase 1 2 3 31 32 62
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -76,10 +73,14 @@ changes:
   where: bn6f f3b509a5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack state step: on first run sets the attack to element 4 (Wood) with a 30-frame
-    timer, then once the timer expires marks the attack hit (HitElement = 0x10)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack state step: on first run sets the attack to element 4 (Wood) with a 30-frame timer, then once
+    the timer expires marks the attack hit (HitElement = 0x10)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F5EBE

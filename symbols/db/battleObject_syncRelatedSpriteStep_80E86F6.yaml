@@ -2,99 +2,92 @@ name: battleObject_syncRelatedSpriteStep_80E86F6
 address: '0x080E86F6'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_syncRelatedSpriteStep_80E86F6. Per-frame step that, while the battle
-  is not over, keeps this object looking like its related object by copying its X/Y/Z, header flag bit
-  1, palette, color shader and flip, and calling the final palette, mosaic and alpha helpers. CurState
-  is left unchanged while the related object''s CurAction equals Param1.'
+summary: 'Proposed name: battleObject_syncRelatedSpriteStep_80E86F6. Per-frame step that, while the battle is not
+  over, keeps this object looking like its related object by copying its X/Y/Z, header flag bit 1, palette, color
+  shader and flip, and calling the final palette, mosaic and alpha helpers. CurState is left unchanged while the
+  related object''s CurAction equals Param1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_syncRelatedSpriteStep_80E86F6.
-  Per-frame step that copies the related object''s 12-byte block at offset 0x34, its flag bit 1, palette,
-  color shader, final palette, flip, and mosaic/alpha settings onto this object. It sends this object
-  to its destroy state when the battle is over or when the related object''s CurAction differs from Param1.
+  Per-frame step that copies the related object''s 12-byte block at offset 0x34, its flag bit 1, palette, color
+  shader, final palette, flip, and mosaic/alpha settings onto this object. It sends this object to its destroy state
+  when the battle is over or when the related object''s CurAction differs from Param1.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sends this object to its destroy
-  state (CurState 8) when the battle is over; sends it to CurState 8 when the related object''s CurAction
-  differs from Param1; the copied values of final palette and mosaic/alpha settings.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sends this object to its destroy state
+  (CurState 8) when the battle is over; sends it to CurState 8 when the related object''s CurAction differs from
+  Param1; the copied values of final palette and mosaic/alpha settings.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t4_0x71_80E8688 runs a state step and then refreshes the sprite in paused mode, and this function
-    is the state body that does that refresh, so it is the per-frame sync step.
+  detail: t4_0x71_80E8688 runs a state step and then refreshes the sprite in paused mode, and this function is the
+    state body that does that refresh, so it is the per-frame sync step.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E86F6|battleObject_syncRelatedSpriteStep_80E86F6'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads oBattleObject_RelatedObject1Ptr and copies the palette, color shader, final palette,
-    direction flip, flip and mosaic/alpha values from that object. It also compares the related object's
-    CurAction with Param1 and sets CUR_STATE_DESTROY on mismatch or when battle_isBattleOver reports the
-    battle has ended.
+  detail: It reads oBattleObject_RelatedObject1Ptr and copies the palette, color shader, final palette, direction
+    flip, flip and mosaic/alpha values from that object. It also compares the related object's CurAction with Param1
+    and sets CUR_STATE_DESTROY on mismatch or when battle_isBattleOver reports the battle has ended.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly loads RelatedObject1Ptr, adds 0x34, loads three words with ldmia and stores them
-    at this object's +0x34. That is a 12-byte block copy, which fits a position or transform block, though
-    the field meaning is not confirmed.
+  detail: The assembly loads RelatedObject1Ptr, adds 0x34, loads three words with ldmia and stores them at this
+    object's +0x34. That is a 12-byte block copy, which fits a position or transform block, though the field meaning
+    is not confirmed.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E86F6' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: Bit 1 of the flags byte is cleared on this object and then set from the same bit of the related
-    object, so the object mirrors that flag.
+  detail: Bit 1 of the flags byte is cleared on this object and then set from the same bit of the related object,
+    so the object mirrors that flag.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The palette, color shader, final palette, flip and mosaic/alpha values are each read from the
-    related object through a getter and written to this object through a setter. This matches the summary's
-    sprite-sync description.
+  detail: The palette, color shader, final palette, flip and mosaic/alpha values are each read from the related
+    object through a getter and written to this object through a setter. This matches the summary's sprite-sync
+    description.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The branch to loc_80E876A sets CurState to CUR_STATE_DESTROY. It is taken when battle_isBattleOver
-    returns nonzero, and when the related CurAction is not equal to Param1 (beq skips the destroy only
-    on a match). The callee text says the function returns whether the battle is still running, which
-    contradicts its name. The destroy-on-battle-over reading relies on the name, so the polarity should
-    be checked.
+  detail: The branch to loc_80E876A sets CurState to CUR_STATE_DESTROY. It is taken when battle_isBattleOver returns
+    nonzero, and when the related CurAction is not equal to Param1 (beq skips the destroy only on a match). The
+    callee text says the function returns whether the battle is still running, which contradicts its name. The destroy-on-battle-over
+    reading relies on the name, so the polarity should be checked.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller t4_0x71_80E8688 runs this as a state step in paused mode, which fits a per-frame
-    sync routine.
+  detail: The caller t4_0x71_80E8688 runs this as a state step in paused mode, which fits a per-frame sync routine.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_syncRelatedSpriteStep_80E86F6
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 4 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 4 of 24 other functions
   calls: beastsp_r2b 1; scn_nv_r2_dust2 1 2 221
   predictions:
   - when: result(battle_isBattleOver, 0) == 0
-    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and
-      after(BattleObject(r5).YCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord and after(BattleObject(r5).ZCoord)
-      == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
+    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and after(BattleObject(r5).YCoord)
+      == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord and after(BattleObject(r5).ZCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
     round: 2
   - when: result(battle_isBattleOver, 0) == 0
-    then: (after(BattleObject(r5).Flags) & 2) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).Flags
-      & 2)
+    then: (after(BattleObject(r5).Flags) & 2) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).Flags & 2)
     round: 2
   - when: result(battle_isBattleOver, 0) == 0
     then: calls(sprite_getPalette) == 1 and arg(sprite_setPalette, 0) == result(sprite_getPalette, 0)
     round: 2
   - when: result(battle_isBattleOver, 0) == 0
-    then: calls(sprite_getColorShader) == 1 and arg(sprite_setColorShader, 0) == result(sprite_getColorShader,
-      0)
+    then: calls(sprite_getColorShader) == 1 and arg(sprite_setColorShader, 0) == result(sprite_getColorShader, 0)
     round: 2
   - when: result(battle_isBattleOver, 0) == 0
     then: after(BattleObject(r5).DirectionFlip) == BattleObject(BattleObject(r5).RelatedObject1Ptr).DirectionFlip
@@ -104,13 +97,13 @@ evidence:
     then: calls(sprite_getFinalPalette) == 1 and calls(sprite_getMosaicScalingParameters) == 1 and calls(sprite_setAlpha)
       == 1
     round: 2
-  - when: result(battle_isBattleOver, 0) == 0 and BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction
-      == BattleObject(r5).Param1
+  - when: result(battle_isBattleOver, 0) == 0 and BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction ==
+      BattleObject(r5).Param1
     then: unchanged(BattleObject(r5).CurState)
     round: 2
 open_questions:
-- The exact meaning of the 12-byte block at offset 0x34 is not known. The role of Param1 as an expected
-  action value is inferred from the compare.
+- The exact meaning of the 12-byte block at offset 0x34 is not known. The role of Param1 as an expected action value
+  is inferred from the compare.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -132,12 +125,16 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_syncRelatedSpriteStep_80E86F6. Per-frame step that copies
-    the related object''s 12-byte block at offset 0x34, its flag bit 1, palette, color shader, final palette,
-    flip, and mosaic/alpha settings onto this object. It sends this object to its destroy state when the
-    battle is over or when the related object''s CurAction differs from Param1.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_syncRelatedSpriteStep_80E86F6. Per-frame step that copies the related object''s
+    12-byte block at offset 0x34, its flag bit 1, palette, color shader, final palette, flip, and mosaic/alpha settings
+    onto this object. It sends this object to its destroy state when the battle is over or when the related object''s
+    CurAction differs from Param1.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E86F6

@@ -4,51 +4,48 @@ kind: function
 status: confirmed
 summary: Returns the position (0 to 7) of the current map in the list of the eight soul weapons maps (SoulWeaponsMaps).
   It returns 0xFF when the current map is not on the list.
-details: 'The summary before the check on recorded calls (2026-12-25): Finds the current map in the soul
-  weapons map list and returns its position. It returns 0xFF when the current map is not on the list.
+details: 'The summary before the check on recorded calls (2026-12-25): Finds the current map in the soul weapons
+  map list and returns its position. It returns 0xFF when the current map is not on the list.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the names of the maps on the
-  list (Central Area 1-3, Seaside Area 1-3, Underground 1-2).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the names of the maps on the list (Central
+  Area 1-3, Seaside Area 1-3, Underground 1-2).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads the map id from the toolkit's game state, then scans the zero-terminated
-    SoulWeaponsMaps halfword table. It returns the entry offset divided by 2, or 0xFF when the map id
-    is not found.
+  detail: The function reads the map id from the toolkit's game state, then scans the zero-terminated SoulWeaponsMaps
+    halfword table. It returns the entry offset divided by 2, or 0xFF when the map id is not found.
   refs:
   - cport/src/game/asm37_1.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Many callers are Beast-Out and soul weapon functions, including battleObject_beastOutActivate_8089A10,
-    battle_getBeastOutAvailability_81422BE and getSoulWeaponsUnlockedCount. They all seem to need a per-map
-    soul weapon slot, which matches the index this returns.
+    battle_getBeastOutAvailability_81422BE and getSoulWeaponsUnlockedCount. They all seem to need a per-map soul
+    weapon slot, which matches the index this returns.
   refs:
   - cport/src/game/asm37_1.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetSoulWeaponsMapIndex' bn6f | grep -v '//
-    symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'GetSoulWeaponsMapIndex' bn6f | grep -v '// symdb:'
   result: '18 lines in 2 files: bn6f/asm/asm23.s, bn6f/asm/asm37_1.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check GetSoulWeaponsMapIndex
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1 2 657 658 7868 7869; beastsp_r2b 1 2
   predictions:
   - when: out(r0) != 0xFF
     then: u16(SoulWeaponsMaps + 2 * out(r0)) == GameState.MapId
     round: 2
   - when: out(r0) == 0xFF
-    then: GameState.MapId not in [u16(SoulWeaponsMaps), u16(SoulWeaponsMaps + 2), u16(SoulWeaponsMaps
-      + 4), u16(SoulWeaponsMaps + 6), u16(SoulWeaponsMaps + 8), u16(SoulWeaponsMaps + 10), u16(SoulWeaponsMaps
-      + 12), u16(SoulWeaponsMaps + 14)]
+    then: GameState.MapId not in [u16(SoulWeaponsMaps), u16(SoulWeaponsMaps + 2), u16(SoulWeaponsMaps + 4), u16(SoulWeaponsMaps
+      + 6), u16(SoulWeaponsMaps + 8), u16(SoulWeaponsMaps + 10), u16(SoulWeaponsMaps + 12), u16(SoulWeaponsMaps
+      + 14)]
     round: 2
   - when: '1'
     then: (out(r0) < 8 or out(r0) == 0xFF) and u16(SoulWeaponsMaps + 16) == 0
@@ -64,8 +61,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Finds the current map in the soul weapons map list and returns its position. It returns
-    0xFF when the current map is not on the list.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Finds the current map in the soul weapons map list and returns its position. It returns 0xFF when the current
+    map is not on the list.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

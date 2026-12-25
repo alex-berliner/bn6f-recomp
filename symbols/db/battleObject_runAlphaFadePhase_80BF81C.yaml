@@ -2,50 +2,49 @@ name: battleObject_runAlphaFadePhase_80BF81C
 address: '0x080BF81C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runAlphaFadePhase_80BF81C. Runs a battle object''s alpha-blend sprite
-  fade phase: it starts by playing sound 0xFC, setting palette 0x19 and zeroing its counters, then raises
-  the level given to sprite_setAlpha_8002c7a (Timer2) by one every two calls. When the level reaches 16
-  it turns alpha off and sets CurPhase to 4.'
+summary: 'Proposed name: battleObject_runAlphaFadePhase_80BF81C. Runs a battle object''s alpha-blend sprite fade
+  phase: it starts by playing sound 0xFC, setting palette 0x19 and zeroing its counters, then raises the level given
+  to sprite_setAlpha_8002c7a (Timer2) by one every two calls. When the level reaches 16 it turns alpha off and sets
+  CurPhase to 4.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runAlphaFadePhase_80BF81C.
-  Fades a battle object''s sprite in and out with alpha blending over 16 steps, then turns alpha off and
-  moves the object to the next phase.
+  Fades a battle object''s sprite in and out with alpha blending over 16 steps, then turns alpha off and moves the
+  object to the next phase.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BF81C(' -- cport/src/game
   result: 524760e34
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The caller sub_80BF800 is proposed as battleObject_dispatchCurPhaseFrame_80BF800, a per-frame
-    dispatcher that picks a phase handler by CurPhase. This function is one of its phase handlers.
+  detail: The caller sub_80BF800 is proposed as battleObject_dispatchCurPhaseFrame_80BF800, a per-frame dispatcher
+    that picks a phase handler by CurPhase. This function is one of its phase handlers.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF81C|battleObject_runAlphaFadePhase_80BF81C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BF81C|battleObject_runAlphaFadePhase_80BF81C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On the first frame it plays a sound, clears Timer and Timer2, and sets a palette index. Later
-    frames advance Timer, and every second frame advance Timer2. Timer2 is passed to sprite_setAlpha_8002c7a
-    each frame. After Timer2 passes 0xF, it calls sprite_disableAlpha and sets phase 4.
+  detail: On the first frame it plays a sound, clears Timer and Timer2, and sets a palette index. Later frames advance
+    Timer, and every second frame advance Timer2. Timer2 is passed to sprite_setAlpha_8002c7a each frame. After
+    Timer2 passes 0xF, it calls sprite_disableAlpha and sets phase 4.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_runAlphaFadePhase_80BF81C
-  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 4 5 33; scn_w4b_r9_c111 1 2 3 4 5 33
   predictions:
   - when: calls(sprite_disableAlpha) == 0
@@ -59,21 +58,20 @@ evidence:
     then: after(BattleObject(r5).Timer) == 1 and after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
-    then: after(BattleObject(r5).Timer) == 0 and after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2
-      + 1
+    then: after(BattleObject(r5).Timer) == 0 and after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2 + 1
     round: 2
   - when: '1'
-    then: calls(sprite_disableAlpha) == (BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer
-      >= 1 and BattleObject(r5).Timer2 >= 15)
+    then: calls(sprite_disableAlpha) == (BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer >= 1
+      and BattleObject(r5).Timer2 >= 15)
     round: 2
   - when: calls(sprite_disableAlpha) >= 1
-    then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).PhaseInitialized) == 0 and
-      calls(sprite_setAlpha_8002c7a) == 0
+    then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).PhaseInitialized) == 0 and calls(sprite_setAlpha_8002c7a)
+      == 0
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- Whether the fade is a fade out, a fade in, or a flicker is not clear from the code alone. The meaning
-  of sound 0xFC and palette 0x19 is unknown.
+- Whether the fade is a fade out, a fade in, or a flicker is not clear from the code alone. The meaning of sound
+  0xFC and palette 0x19 is unknown.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:
@@ -86,11 +84,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_runAlphaFadePhase_80BF81C. Fades a battle object''s sprite
-    in and out with alpha blending over 16 steps, then turns alpha off and moves the object to the next
-    phase.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_runAlphaFadePhase_80BF81C. Fades a battle object''s sprite in and out with
+    alpha blending over 16 steps, then turns alpha off and moves the object to the next phase.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BF81C

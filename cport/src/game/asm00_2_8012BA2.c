@@ -179,7 +179,7 @@ Next battle_isChipEligibleForCrossBoost(void) {
     return DONE;
 }
 
-/* ── sub_8012C34 ── */
+/* ── battle_orFlags4000And2000BySelector_8012C34 ── */
 /* Selector bits and the control-value bits they set. */
 enum {
     LAYER_SELECT_FIRST_BIT = 0x2,    /* selector bit 1 */
@@ -199,8 +199,8 @@ u32 apply_layer_enable_bits(u32 value, u32 selector) {
     return value;
 }
 
-/* sub_8012C34(r0 = value, r1 = selector) -> r0, r3 = 4 (the original always leaves r3 = 4) */
-Next sub_8012C34(void) {
+/* battle_orFlags4000And2000BySelector_8012C34(r0 = value, r1 = selector) -> r0, r3 = 4 (the original always leaves r3 = 4) */
+Next battle_orFlags4000And2000BySelector_8012C34(void) {
     R0 = apply_layer_enable_bits(R0, R1);
     R3 = 4;
     RETURN_TO_CALLER();
@@ -13232,7 +13232,7 @@ Next battleObject_clearStatusAndTimers_80158FA(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8015940 ── */
+/* ── battle_resetRecord203CED0AndStorePlayerObject_8015940 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PlayerLookupResult find_player_object(void);
 /* generated wrapper: battle_preUpdateAndGetPlayerObject_80103EC calls its typed function find_player_object directly (C values, no guest registers) */
@@ -13251,8 +13251,8 @@ void update_player_object_slot(void) {
     byte_203CED8 = player_object;
 }
 
-/* sub_8015940(): no register outputs. */
-Next sub_8015940(void) {
+/* battle_resetRecord203CED0AndStorePlayerObject_8015940(): no register outputs. */
+Next battle_resetRecord203CED0AndStorePlayerObject_8015940(void) {
     update_player_object_slot();
     RETURN_TO_CALLER();
 }
@@ -18134,9 +18134,9 @@ static void call_remove_panel_reserve(u32 x, u32 y) {
     GUEST_CALL(object_removePanelReserve);
 }
 
-/* register form: calls sub_800E45E outside this file, which has no typed C interface yet */
+/* register form: calls battle_resolveContactOffsetWithArg1_800E45E outside this file, which has no typed C interface yet */
 static u32 call_sub_800E45E(u32 *dy_out, u32 *phase_out) {
-    GUEST_CALL(sub_800E45E);
+    GUEST_CALL(battle_resolveContactOffsetWithArg1_800E45E);
     *dy_out = R1;
     *phase_out = R2;
     return R0;

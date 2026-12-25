@@ -2,57 +2,55 @@ name: MapScriptCutsceneCmd_add_request_range
 address: '0x08038484'
 kind: function
 status: confirmed
-summary: Cutscene script command that reads a halfword start id and a byte count, then queues that many
-  BBS requests with consecutive ids beginning at the start id. It then advances the script past the 4-byte
-  command and returns 1.
-details: 'The summary before the check on recorded calls (2026-12-25): Cutscene script command that reads
-  a halfword start id and a byte count, then queues that many BBS requests in order, starting at the start
-  id. It then skips the 4-byte command.
+summary: Cutscene script command that reads a halfword start id and a byte count, then queues that many BBS requests
+  with consecutive ids beginning at the start id. It then advances the script past the 4-byte command and returns
+  1.
+details: 'The summary before the check on recorded calls (2026-12-25): Cutscene script command that reads a halfword
+  start id and a byte count, then queues that many BBS requests in order, starting at the start id. It then skips
+  the 4-byte command.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: and one when the count is
-  0.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: and one when the count is 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads a halfword into r4 and then a byte. It moves the byte into r6 and loops,
-    calling reqBBS_addRequest_813F9A0 with r6, incrementing r6, and decrementing r4 until the counter
-    is no longer greater than zero. It then adds 4 to r7.
+  detail: The function reads a halfword into r4 and then a byte. It moves the byte into r6 and loops, calling reqBBS_addRequest_813F9A0
+    with r6, incrementing r6, and decrementing r4 until the counter is no longer greater than zero. It then adds
+    4 to r7.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Because the loop tests after the decrement, a count of 0 still makes one call. This matches
-    the readable C, which runs the do-while loop at least once.
+  detail: Because the loop tests after the decrement, a count of 0 still makes one call. This matches the readable
+    C, which runs the do-while loop at least once.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: ReadCutsceneCameraScriptWord is the listed caller, so this is a command in the cutscene script
-    stream. The source comment gives the intent as the interval [hword1, hword1+byte3).
+  detail: ReadCutsceneCameraScriptWord is the listed caller, so this is a command in the cutscene script stream.
+    The source comment gives the intent as the interval [hword1, hword1+byte3).
   refs:
   - cport/src/game/map_script_cutscene.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_add_request_range' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'MapScriptCutsceneCmd_add_request_range' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/map_script_cutscene.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee name reqBBS_addRequest_813F9A0 indicates that each call adds one request by id. Its
-    readable C is only a thin adapter, so the meaning of the request itself is not shown.
+  detail: The callee name reqBBS_addRequest_813F9A0 indicates that each call adds one request by id. Its readable
+    C is only a thin adapter, so the meaning of the request itself is not shown.
   refs:
   - cport/src/game/map_script_cutscene.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check MapScriptCutsceneCmd_add_request_range
-  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2a 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -62,8 +60,8 @@ evidence:
     then: arg(reqBBS_addRequest_813F9A0, 0) == u8(r7 + 1) + (u8(r7 + 2) << 8)
     round: 2
   - when: u8(r7 + 3) > 0
-    then: any_arg(reqBBS_addRequest_813F9A0, 0, u8(r7 + 1) + (u8(r7 + 2) << 8) + u8(r7 + 3) - 1) and not
-      any_arg(reqBBS_addRequest_813F9A0, 0, u8(r7 + 1) + (u8(r7 + 2) << 8) + u8(r7 + 3))
+    then: any_arg(reqBBS_addRequest_813F9A0, 0, u8(r7 + 1) + (u8(r7 + 2) << 8) + u8(r7 + 3) - 1) and not any_arg(reqBBS_addRequest_813F9A0,
+      0, u8(r7 + 1) + (u8(r7 + 2) << 8) + u8(r7 + 3))
     round: 2
   - when: '1'
     then: out(r7) == r7 + 4
@@ -73,11 +71,11 @@ evidence:
     round: 2
 readable_c: cport/src/game/map_script_cutscene.c
 open_questions:
-- What a BBS request does once queued is not shown in the context. The count of 0 case queues one request,
-  which differs from the interval comment. Whether that is intended or a quirk is not known.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
-  not always queue exactly ''count'' requests. The loop tests after its body (sub r4; bgt), so a count
-  of 0 still queues one request.'
+- What a BBS request does once queued is not shown in the context. The count of 0 case queues one request, which
+  differs from the interval comment. Whether that is intended or a quirk is not known.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does not always
+  queue exactly ''count'' requests. The loop tests after its body (sub r4; bgt), so a count of 0 still queues one
+  request.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -86,8 +84,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Cutscene script command that reads a halfword start id and a byte count, then queues
-    that many BBS requests in order, starting at the start id. It then skips the 4-byte command.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Cutscene script command that reads a halfword start id and a byte count, then queues that many BBS requests
+    in order, starting at the start id. It then skips the 4-byte command.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

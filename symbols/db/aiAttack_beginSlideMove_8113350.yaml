@@ -2,61 +2,58 @@ name: aiAttack_beginSlideMove_8113350
 address: '0x08113350'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_beginSlideMove_8113350. Starts a slide attack move: sets the object''s
-  X velocity toward its front at the attack''s slide speed, times the step from that speed, and advances
-  the first movement step. In some cases it also reserves the object''s current panel and plays sound
-  0x1A9.'
+summary: 'Proposed name: aiAttack_beginSlideMove_8113350. Starts a slide attack move: sets the object''s X velocity
+  toward its front at the attack''s slide speed, times the step from that speed, and advances the first movement
+  step. In some cases it also reserves the object''s current panel and plays sound 0x1A9.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_beginSlideMove_8113350.
-  Starts a slide attack move by reserving the destination panel, setting the slide velocity and step timer,
-  then advancing the move.
+  Starts a slide attack move by reserving the destination panel, setting the slide velocity and step timer, then
+  advancing the move.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the object can move (the
-  refusing branch); When the turn counter is 1.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the object can move (the refusing
+  branch); When the turn counter is 1.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm32.c, installed by recomp 21a582d5; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm32.c
   reproduce: git log -1 --format=%h -S'Next sub_8113350(' -- cport/src/game
   result: 21a582d5
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function checks object_canMove, sets the cannot-slide flag, reserves the panel at the future
-    panel position on turn 1, and plays a sound. It then sets XVelocity from the facing direction and
-    the scratch variable, sets StepTimer and ChargeCycles, and sets HitElement to 4. It ends by calling
-    battleObject_advanceMoveStep_811339A.
+  detail: The function checks object_canMove, sets the cannot-slide flag, reserves the panel at the future panel
+    position on turn 1, and plays a sound. It then sets XVelocity from the facing direction and the scratch variable,
+    sets StepTimer and ChargeCycles, and sets HitElement to 4. It ends by calling battleObject_advanceMoveStep_811339A.
   refs:
   - cport/src/game/asm32.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If object_canMove fails, the function calls object_exitAttackState_801171C to end the attack.
-    This shows the attack is aborted when the object cannot move.
+  detail: If object_canMove fails, the function calls object_exitAttackState_801171C to end the attack. This shows
+    the attack is aborted when the object cannot move.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is reached from aiAttack_dispatchHitElementHandler_8113330, an AI attack post-hit dispatcher,
-    which places it among the AI attack states.
+  detail: It is reached from aiAttack_dispatchHitElementHandler_8113330, an AI attack post-hit dispatcher, which
+    places it among the AI attack states.
   refs:
   - cport/src/game/asm32.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113350|aiAttack_beginSlideMove_8113350'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113350|aiAttack_beginSlideMove_8113350' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_beginSlideMove_8113350
-  result: 9 predictions held on every call that met their condition (12 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (12 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 3 4; beastsp_r2b 1 2 5; beastsp_r6 1 2 3 5; scn_nv_r2_tom2 1 2
   predictions:
   - when: result(object_canMove, 0) != 0
@@ -69,10 +66,8 @@ evidence:
     then: after(BattleObject(r5).XVelocity) == ((signed(result(object_getFrontDirection, 0), 32) * AIAttackVars(r7).ScratchVarWord)
       & 0xFFFFFFFF)
     round: 2
-  - when: calls(battleObject_advanceMoveStep_811339A) == 1 and signed(AIAttackVars(r7).ScratchVarWord,
-      32) > 0
-    then: after(AIAttackVars(r7).ChargeCycles) == ((u32(dword_81135C0) // AIAttackVars(r7).ScratchVarWord)
-      & 0xFFFF)
+  - when: calls(battleObject_advanceMoveStep_811339A) == 1 and signed(AIAttackVars(r7).ScratchVarWord, 32) > 0
+    then: after(AIAttackVars(r7).ChargeCycles) == ((u32(dword_81135C0) // AIAttackVars(r7).ScratchVarWord) & 0xFFFF)
     round: 2
   - when: calls(battleObject_advanceMoveStep_811339A) == 1
     then: after(AIAttackVars(r7).StepTimer) != 0 and after(AIAttackVars(r7).StepTimer) <= after(AIAttackVars(r7).ChargeCycles)
@@ -91,8 +86,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm32.c
 open_questions:
-- The exact trigger for the slide is not visible in this function. The name relies on the reserved destination
-  panel and the slide constant in the readable C.
+- The exact trigger for the slide is not visible in this function. The name relies on the reserved destination panel
+  and the slide constant in the readable C.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -105,10 +100,14 @@ changes:
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_beginSlideMove_8113350. Starts a slide attack move by reserving
-    the destination panel, setting the slide velocity and step timer, then advancing the move.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_beginSlideMove_8113350. Starts a slide attack move by reserving the destination
+    panel, setting the slide velocity and step timer, then advancing the move.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8113350

@@ -294,7 +294,7 @@ Next nullsub_24(void) {
 /* ── irq_initCallbackTableAndEnable_3005DA0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_flag_with_irqs_masked(void);
-/* generated wrapper: sub_3005E18 calls its typed function clear_flag_with_irqs_masked directly (C values, no guest registers) */
+/* generated wrapper: irq_clearDword3001D60WithImeOff_3005E18 calls its typed function clear_flag_with_irqs_masked directly (C values, no guest registers) */
 static inline void call_sub_3005E18(void) {
     clear_flag_with_irqs_masked();
 }
@@ -421,7 +421,7 @@ Next start_clearIrqEnableBits(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_3005E18 ── */
+/* ── irq_clearDword3001D60WithImeOff_3005E18 ── */
 /* Clears dword_3001D60 with interrupts masked. Saves IME, disables it, writes the
  * flag, then restores the saved IME value. */
 void clear_flag_with_irqs_masked(void) {
@@ -431,10 +431,10 @@ void clear_flag_with_irqs_masked(void) {
     REG_IME = saved_ime;  /* restore previous IME state */
 }
 
-/* sub_3005E18: clears dword_3001D60 with interrupts masked.
+/* irq_clearDword3001D60WithImeOff_3005E18: clears dword_3001D60 with interrupts masked.
  * Outputs: r0 = FALSE, r1 = &dword_3001D60, r2 = 0, r3 = &IME, flags from r0 (Z set).
  * r4 is preserved. */
-Next sub_3005E18(void) {
+Next irq_clearDword3001D60WithImeOff_3005E18(void) {
     clear_flag_with_irqs_masked();
     R0 = FALSE;
     R1 = A_dword_3001D60;

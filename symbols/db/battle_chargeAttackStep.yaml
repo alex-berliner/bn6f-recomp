@@ -3,74 +3,68 @@ address: '0x080EFF28'
 kind: function
 status: confirmed
 summary: 'A repeating slash attack step: while its element is set, StepTimer counts down and the hit (collision
-  region and effect) comes when it is 12 in the earlier cycles; it checks the key combo buffer while the
-  extra swing input state is active. When the timer runs out it counts the cycle and either clears the
-  element for another cycle or, after the last one, sets HitElement to 8.'
-interface: (r5 = battle object, r7 = AI attack vars) -> void; no meaningful return, spawns objects as
-  side effects
-details: 'Driven from the AI attack state machine (oAIAttackVars). While AttackElement is 0 it waits for
-  a button press (checked via sub_8012956 against oAIData_JoypadPressed), increments the press counter
-  Unk_40, plays the OK sound, then on the first press plays the charge sound, spawns the temp attack object,
-  sets StepTimer=0x15 and AttackElement=4. Each StepTimer expiry increments ChargeCycles; if fewer presses
-  than the counter Unk_40 were registered the element resets to 0 to wait for the next press, otherwise
-  HitElement is set to 8 to finish. At StepTimer==0xC it attacks: with charge 0-2 it spawns a collision
-  region on the front panel using a per-charge-level table (byte_80F004C: region kind 2/4/6 plus effect
-  params) plus an effect object via spawn_t1_0x0_EffectObject; with charge >=3 it instead calls sub_80CF91E
-  to spawn a projectile and gives it XVelocity 0x800 (forward, flipped via object_getFlip). Damage used
-  is oAIAttackVars_Damage + AttackBoost.
+  region and effect) comes when it is 12 in the earlier cycles; it checks the key combo buffer while the extra swing
+  input state is active. When the timer runs out it counts the cycle and either clears the element for another cycle
+  or, after the last one, sets HitElement to 8.'
+interface: (r5 = battle object, r7 = AI attack vars) -> void; no meaningful return, spawns objects as side effects
+details: 'Driven from the AI attack state machine (oAIAttackVars). While AttackElement is 0 it waits for a button
+  press (checked via sub_8012956 against oAIData_JoypadPressed), increments the press counter Unk_40, plays the
+  OK sound, then on the first press plays the charge sound, spawns the temp attack object, sets StepTimer=0x15 and
+  AttackElement=4. Each StepTimer expiry increments ChargeCycles; if fewer presses than the counter Unk_40 were
+  registered the element resets to 0 to wait for the next press, otherwise HitElement is set to 8 to finish. At
+  StepTimer==0xC it attacks: with charge 0-2 it spawns a collision region on the front panel using a per-charge-level
+  table (byte_80F004C: region kind 2/4/6 plus effect params) plus an effect object via spawn_t1_0x0_EffectObject;
+  with charge >=3 it instead calls sub_80CF91E to spawn a projectile and gives it XVelocity 0x800 (forward, flipped
+  via object_getFlip). Damage used is oAIAttackVars_Damage + AttackBoost.
 
 
-  The summary before the check on recorded calls (2026-12-25): Z Saver''s slash step: three 22-frame slashes;
-  B+LEFT pressed together in a 12-frame window during the third adds a fourth cycle that launches a wave
-  (battle_spawnAndInitObject58).
+  The summary before the check on recorded calls (2026-12-25): Z Saver''s slash step: three 22-frame slashes; B+LEFT
+  pressed together in a 12-frame window during the third adds a fourth cycle that launches a wave (battle_spawnAndInitObject58).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Z Saver; three slashes; 22
-  frames each; entering a key combo in the window that opens during the third slash adds a fourth cycle;
-  sound 0x8B; the fourth cycle launches a wave (battle_spawnAndInitObject58).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Z Saver; three slashes; 22 frames each;
+  entering a key combo in the window that opens during the third slash adds a fourth cycle; sound 0x8B; the fourth
+  cycle launches a wave (battle_spawnAndInitObject58).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'press handler increments [r7,#oAIAttackVars_Unk_40] and plays SOUND_OK_8B (press/tap counting);
-    first entry: object_setAnimation(5), charge sound 0x131, temp attack object spawn, AttackElement=4;
-    locret path: ChargeCycles++ then ''cmp r0, Unk_40; bge -> HitElement=8 else AttackElement=0'' (charge
-    must reach press count); StepTimer==0xC: charge<3 spawns object_spawnCollisionRegion with table byte_80F004C
-    indexed by ChargeCycles*4 + spawn_t1_0x0_EffectObject; charge>=3 spawns via sub_80CF91E with XVelocity
-    0x800; callees object_getFrontDirection/object_getFlip/object_getCoordinatesForPanels place the attack
-    on the panel in front of the actor'
+  detail: 'press handler increments [r7,#oAIAttackVars_Unk_40] and plays SOUND_OK_8B (press/tap counting); first
+    entry: object_setAnimation(5), charge sound 0x131, temp attack object spawn, AttackElement=4; locret path: ChargeCycles++
+    then ''cmp r0, Unk_40; bge -> HitElement=8 else AttackElement=0'' (charge must reach press count); StepTimer==0xC:
+    charge<3 spawns object_spawnCollisionRegion with table byte_80F004C indexed by ChargeCycles*4 + spawn_t1_0x0_EffectObject;
+    charge>=3 spawns via sub_80CF91E with XVelocity 0x800; callees object_getFrontDirection/object_getFlip/object_getCoordinatesForPanels
+    place the attack on the panel in front of the actor'
   refs:
   - bn6f/asm/asm31.s:120893
   - 0x080005CC PlaySoundEffect
   - 0x080EBAE8 battle_getNaviIdFromActor
   - 0x0800E276 object_getCoordinatesForPanels
   reproduce: python3 tools/asmcat.py 0x080EFF28
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: assembly-reading
   date: '2026-12-05'
-  detail: 'Z Saver (chip 0x17D, family 0x5B; table off_80EFEF4 step 1). Each slash cycle lasts 22 frames
-    (StepTimer 0x15..0). At cycle 2 (ChargeCycles 2), StepTimer 0xC, it sets AttackVars Unk_44 = 1, which
-    arms battle_checkKeyComboBuffer on oAIData_JoypadPressed for 12 frames; B and LEFT pressed within
-    3 frames of each other raise Unk_40 from 3 to 4 (SOUND_OK) so a 4th cycle runs, which takes the ChargeCycles
-    >= 3 branch: battle_spawnAndInitObject58 (t3 0x58 wave, XVelocity 8<<16) instead of a slash. The old
-    summary (''A-button presses build charge'') misread the combo check.'
+  detail: 'Z Saver (chip 0x17D, family 0x5B; table off_80EFEF4 step 1). Each slash cycle lasts 22 frames (StepTimer
+    0x15..0). At cycle 2 (ChargeCycles 2), StepTimer 0xC, it sets AttackVars Unk_44 = 1, which arms battle_checkKeyComboBuffer
+    on oAIData_JoypadPressed for 12 frames; B and LEFT pressed within 3 frames of each other raise Unk_40 from 3
+    to 4 (SOUND_OK) so a 4th cycle runs, which takes the ChargeCycles >= 3 branch: battle_spawnAndInitObject58 (t3
+    0x58 wave, XVelocity 8<<16) instead of a slash. The old summary (''A-button presses build charge'') misread
+    the combo check.'
   refs:
   - bn6f/asm/asm31.s:126821
   - docs/reviews/chip-inputs.md
-  reproduce: python3 tools/chip_inputs.py --sites | grep -w battle_chargeAttackStep; sed -n '126821,126930p'
-    bn6f/asm/asm31.s
+  reproduce: python3 tools/chip_inputs.py --sites | grep -w battle_chargeAttackStep; sed -n '126821,126930p' bn6f/asm/asm31.s
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_chargeAttackStep
-  result: 4 predictions held on every call that met their condition (12 different calls from 1 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_7 1 2 3 10 22 23 32 44 54 55 56 66
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer >= 1
@@ -82,8 +76,8 @@ evidence:
       == 0
     round: 2
   - when: '1'
-    then: calls(battle_checkKeyComboBuffer) == (1 if AIAttackVars(r7).ExtraSwingInputState not in [0,
-      0xFF] else 0)
+    then: calls(battle_checkKeyComboBuffer) == (1 if AIAttackVars(r7).ExtraSwingInputState not in [0, 0xFF] else
+      0)
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 0
     then: after(AIAttackVars(r7).ChargeCycles) == AIAttackVars(r7).ChargeCycles + 1 and (after(AIAttackVars(r7).HitElement)
@@ -110,10 +104,14 @@ changes:
   where: bn6f d6ec44a5
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Z Saver''s slash step: three 22-frame slashes; B+LEFT pressed together in a 12-frame
-    window during the third adds a fourth cycle that launches a wave (battle_spawnAndInitObject58).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Z Saver''s slash step: three 22-frame slashes; B+LEFT pressed together in a 12-frame window during the
+    third adds a fourth cycle that launches a wave (battle_spawnAndInitObject58).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EFF28

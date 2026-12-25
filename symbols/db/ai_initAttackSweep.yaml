@@ -2,19 +2,19 @@ name: ai_initAttackSweep
 address: '0x0810EAA6'
 kind: function
 status: confirmed
-summary: 'Sets up an AI sweep attack: increments the object''s counter byte at +0x74, installs the sweep''s
-  panel-choose callback, takes the attack duration from a table by the AI''s version, sets fixed attack
-  parameters (variant 2, AttackBoost2 0x14, TimerOrCycles 0x15, ScratchVar and AiAttackParam 3), switches
-  the object to action 0x0B, runs the shared AI movement routine and returns 0.'
-interface: (r4 = AI data ptr, r5 = AI counter object, r6 = AI state, r7 = oAIAttackVars) -> r0 = 0; sets
-  attack vars and resets oAIState_ScriptId
-details: 'Increments a per-object counter at [r5,0x74] (likely a phase/use counter) and installs sub_810EB76
-  as oAIAttackVars_PanelChooseCallback, the routine that later picks the panel to attack. It loads AttackDuration
-  from byte_810E804 indexed by oAIData_Version_16, hardcodes AiDifficultyTier=2, AttackBoost2=0x14 and
-  TimerOrCycles=0x15, and sets ScratchVar and AiAttackParam to 3. It then calls object_setAttack0 with
-  r0=0x0B to begin attack slot 11, calls genericAI_movementRelated_8109952 to reposition/queue movement,
-  and clears oAIState_ScriptId so the AI state machine returns to script 0. The whole block is a one-shot
-  setup for one attack step of the AI, run during battlesweep-recorded play.
+summary: 'Sets up an AI sweep attack: increments the object''s counter byte at +0x74, installs the sweep''s panel-choose
+  callback, takes the attack duration from a table by the AI''s version, sets fixed attack parameters (variant 2,
+  AttackBoost2 0x14, TimerOrCycles 0x15, ScratchVar and AiAttackParam 3), switches the object to action 0x0B, runs
+  the shared AI movement routine and returns 0.'
+interface: (r4 = AI data ptr, r5 = AI counter object, r6 = AI state, r7 = oAIAttackVars) -> r0 = 0; sets attack
+  vars and resets oAIState_ScriptId
+details: 'Increments a per-object counter at [r5,0x74] (likely a phase/use counter) and installs sub_810EB76 as
+  oAIAttackVars_PanelChooseCallback, the routine that later picks the panel to attack. It loads AttackDuration from
+  byte_810E804 indexed by oAIData_Version_16, hardcodes AiDifficultyTier=2, AttackBoost2=0x14 and TimerOrCycles=0x15,
+  and sets ScratchVar and AiAttackParam to 3. It then calls object_setAttack0 with r0=0x0B to begin attack slot
+  11, calls genericAI_movementRelated_8109952 to reposition/queue movement, and clears oAIState_ScriptId so the
+  AI state machine returns to script 0. The whole block is a one-shot setup for one attack step of the AI, run during
+  battlesweep-recorded play.
 
 
   The summary before the check on recorded calls (2026-12-25): AI attack-phase initializer: arms a panel-choose
@@ -24,28 +24,27 @@ details: 'Increments a per-object counter at [r5,0x74] (likely a phase/use count
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: str r0, [r7,#oAIAttackVars_PanelChooseCallback] with =sub_810EB76+1 arms the panel-choose callback;
-    ldrb r0, [byte_810E804 + oAIData_Version_16]; strh ... AttackDuration — version-dependent duration
-    table; mov r0,#0xb; bl object_setAttack0 — starts attack id 11; bl genericAI_movementRelated_8109952
-    then strb 0, [r6,#oAIState_ScriptId] — hand control back to AI script 0; counter at [r5,0x74] incremented
-    each call, suggesting this state is entered repeatedly per attack cycle
+  detail: str r0, [r7,#oAIAttackVars_PanelChooseCallback] with =sub_810EB76+1 arms the panel-choose callback; ldrb
+    r0, [byte_810E804 + oAIData_Version_16]; strh ... AttackDuration — version-dependent duration table; mov r0,#0xb;
+    bl object_setAttack0 — starts attack id 11; bl genericAI_movementRelated_8109952 then strb 0, [r6,#oAIState_ScriptId]
+    — hand control back to AI script 0; counter at [r5,0x74] incremented each call, suggesting this state is entered
+    repeatedly per attack cycle
   refs:
   - bn6f/asm/asm32.s:2117
   - 0x08109952 genericAI_movementRelated_8109952
   - 0x08011680 object_setAttack0
   reproduce: python3 tools/asmcat.py 0x0810EAA6
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_initAttackSweep
-  result: 8 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 2; scn_battles1_virus2 1
   predictions:
   - when: '1'
@@ -58,8 +57,8 @@ evidence:
     then: after(AIAttackVars(r7).AttackDuration) == u8(u32(0x0810EC58) + u8(r4 + 0x16))
     round: 2
   - when: '1'
-    then: after(AIAttackVars(r7).AttackVariant) == 2 and after(AIAttackVars(r7).AttackBoost2) == 0x14
-      and after(AIAttackVars(r7).TimerOrCycles) == 0x15
+    then: after(AIAttackVars(r7).AttackVariant) == 2 and after(AIAttackVars(r7).AttackBoost2) == 0x14 and after(AIAttackVars(r7).TimerOrCycles)
+      == 0x15
     round: 2
   - when: '1'
     then: after(u32(r7 + 0x30)) == 3 and after(u32(r7 + 0x34)) == 3
@@ -76,8 +75,7 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Which boss/encounter this belongs to (battlesweep route suggests a specific fight) and what attack id
-  0x0B performs
+- Which boss/encounter this belongs to (battlesweep route suggests a specific fight) and what attack id 0x0B performs
 - Meaning of the hardcoded 0x14/0x15/3 constants in oAIAttackVars fields
 - What sub_810EB76 (the installed panel-choose callback) actually chooses
 sources:
@@ -92,10 +90,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-phase initializer: arms a panel-choose callback, loads attack duration by game
-    version, and starts attack id 0x0B.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-phase initializer: arms a panel-choose callback, loads attack duration by game version, and starts
+    attack id 0x0B.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_810EAA6

@@ -2,55 +2,52 @@ name: reqBBS_81407D8
 address: '0x081407D8'
 kind: function
 status: confirmed
-summary: 'Tries to move the request BBS up one request rank: it needs event flag 0x173A set, approval
-  from reqBBS_814084C, and a nonzero requirement for the current rank no greater than a value in the BBS
-  GUI state. If so it adds 1 to the GUI''s RequestRank and returns 1, otherwise it returns 0.'
-details: 'The summary before the check on recorded calls (2026-12-25): Checks whether a BBS request can
-  move forward. If it can, it advances the request index in the BBS GUI state and returns 1, otherwise
-  it returns 0.
+summary: 'Tries to move the request BBS up one request rank: it needs event flag 0x173A set, approval from reqBBS_814084C,
+  and a nonzero requirement for the current rank no greater than a value in the BBS GUI state. If so it adds 1 to
+  the GUI''s RequestRank and returns 1, otherwise it returns 0.'
+details: 'The summary before the check on recorded calls (2026-12-25): Checks whether a BBS request can move forward.
+  If it can, it advances the request index in the BBS GUI state and returns 1, otherwise it returns 0.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: tryStartBbsGuiCutscene_809CF2C calls it as the entry point for the BBS GUI cutscene, only when
-    the player can advance and a BBS request is pending. This matches the return value of 1 for an advanced
-    index.
+  detail: tryStartBbsGuiCutscene_809CF2C calls it as the entry point for the BBS GUI cutscene, only when the player
+    can advance and a BBS request is pending. This matches the return value of 1 for an advanced index.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_81407D8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It first tests event flag 0x173A and exits with 0 if the flag is clear. It then reads the query
-    byte at eReqBBSGui+0xF and passes it to reqBBS_814084C. If that returns nonzero, it reads a limit
-    at +0xD and an index at +0xE, then looks up byte_8140828[index]. If the entry is nonzero and not above
-    the limit, it increments the index at +0xE and returns 1.
+  detail: It first tests event flag 0x173A and exits with 0 if the flag is clear. It then reads the query byte at
+    eReqBBSGui+0xF and passes it to reqBBS_814084C. If that returns nonzero, it reads a limit at +0xD and an index
+    at +0xE, then looks up byte_8140828[index]. If the entry is nonzero and not above the limit, it increments the
+    index at +0xE and returns 1.
   refs:
   - cport/src/game/reqBBS.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine only writes the index back on the success path. All other paths return 0 without
-    changing the GUI state.
+  detail: The routine only writes the index back on the success path. All other paths return 0 without changing
+    the GUI state.
   refs:
   - cport/src/game/reqBBS.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check reqBBS_81407D8
-  result: 6 predictions held on every call that met their condition (19 different calls from 14 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 68635; beastsp_r2a 1; beastsp_r2b 1 16911 71600 119327; beastsp_r6 1 661 662; beastsp_r8
-    1; scn_n_r11_ai3 1; scn_nv_r2_tom2 1; scn_r4_boss4 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r2_m7_idle
-    1; scn_w4b_r9_c122 1; scn_w4m_unl 1; story8 1
+  result: 6 predictions held on every call that met their condition (19 different calls from 14 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 68635; beastsp_r2a 1; beastsp_r2b 1 16911 71600 119327; beastsp_r6 1 661 662; beastsp_r8 1;
+    scn_n_r11_ai3 1; scn_nv_r2_tom2 1; scn_r4_boss4 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_r2_m7_idle 1; scn_w4b_r9_c122
+    1; scn_w4m_unl 1; story8 1
   predictions:
   - when: out(r0) == 1
-    then: after(u8(u32(0x81409BC) + u32(0x814081C))) == u8(u32(0x81409B8) + u32(0x814081C)) + 1 and stores()
-      == 1
+    then: after(u8(u32(0x81409BC) + u32(0x814081C))) == u8(u32(0x81409B8) + u32(0x814081C)) + 1 and stores() ==
+      1
     round: 2
   - when: not event_flag(0x173A)
     then: out(r0) == 0 and calls(reqBBS_814084C) == 0
@@ -62,16 +59,16 @@ evidence:
     then: out(r0) == 0
     round: 2
   - when: calls(reqBBS_814084C) == 1 and result(reqBBS_814084C, 0) != 0
-    then: out(r0) == (u8(u32(0x8140824) + u8(u32(0x81409B8) + u32(0x814081C))) != 0 and u8(u32(0x8140824)
-      + u8(u32(0x81409B8) + u32(0x814081C))) <= u8(u32(0x81409B8) + u32(0x8140818)))
+    then: out(r0) == (u8(u32(0x8140824) + u8(u32(0x81409B8) + u32(0x814081C))) != 0 and u8(u32(0x8140824) + u8(u32(0x81409B8)
+      + u32(0x814081C))) <= u8(u32(0x81409B8) + u32(0x8140818)))
     round: 2
   - when: out(r0) == 0
     then: stores() == 0
     round: 2
 readable_c: cport/src/game/reqBBS.c
 open_questions:
-- What the table at byte_8140828 holds, and what the limit at eReqBBSGui+0xD represents in game terms,
-  are not shown in the context.
+- What the table at byte_8140828 holds, and what the limit at eReqBBSGui+0xD represents in game terms, are not shown
+  in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -80,8 +77,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Checks whether a BBS request can move forward. If it can, it advances the request index
-    in the BBS GUI state and returns 1, otherwise it returns 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Checks whether a BBS request can move forward. If it can, it advances the request index in the BBS GUI
+    state and returns 1, otherwise it returns 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

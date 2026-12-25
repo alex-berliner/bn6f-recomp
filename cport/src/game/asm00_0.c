@@ -273,11 +273,11 @@ static inline void call_sound_8000808_sound_800065A(u32 entry_word0, u32 entry_w
 }
 
 /* Look up entry `index` in the sound table at off_8000704 and pass it to
- * sound_8000808, along with the shared callback sub_814FA14 (Thumb bit set).
+ * sound_8000808, along with the shared callback sound_setTrackBytesByMask_814FA14 (Thumb bit set).
  * arg1 and arg2 are forwarded unchanged. */
 void play_sound_table_entry(u32 index, u32 arg1, u32 arg2) {
     u32 entry = off_8000704[index];
-    call_sound_8000808_sound_800065A(entry, arg1, arg2, A_sub_814FA14 + 1);
+    call_sound_8000808_sound_800065A(entry, arg1, arg2, A_sound_setTrackBytesByMask_814FA14 + 1);
 }
 
 /* sound_800065A(r0 = table index, r1, r2) -> nothing. r4-r6 and r10 are
@@ -2290,7 +2290,7 @@ Next loc_8000E20(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8000E28 ── */
+/* ── toolkit_getS2001c04Word18_8000E28 ── */
 /* The meaning of the field at +0x18 of the S2001c04 struct isn't shown by this function. */
 #define S2001C04_FIELD_18 0x18
 
@@ -2304,8 +2304,8 @@ S2001c04Read read_s2001c04_field_18(void) {
     return result;
 }
 
-/* sub_8000E28(toolkit = A_eToolkit) -> r0 = field value, r3 = struct address */
-Next sub_8000E28(void) {
+/* toolkit_getS2001c04Word18_8000E28(toolkit = A_eToolkit) -> r0 = field value, r3 = struct address */
+Next toolkit_getS2001c04Word18_8000E28(void) {
     S2001c04Read result = read_s2001c04_field_18();
     R0 = result.value;
     R3 = (u32)(uintptr_t)result.structPtr;

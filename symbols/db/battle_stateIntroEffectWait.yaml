@@ -2,57 +2,53 @@ name: battle_stateIntroEffectWait
 address: '0x080092F0'
 kind: function
 status: confirmed
-summary: 'Battle state handler: on first entry it starts the battle effect selected by State4EventCount
-  and marks itself initialized, then on later frames waits until the cross-net readiness check returns
-  0 and advances to state phase 8.'
+summary: 'Battle state handler: on first entry it starts the battle effect selected by State4EventCount and marks
+  itself initialized, then on later frames waits until the cross-net readiness check returns 0 and advances to state
+  phase 8.'
 interface: (r5 = battleState struct) -> void; reads/writes oBattleState_SubPhaseInitFlag, oBattleState_State4EventCount,
   oBattleState_StatePhaseAndInitFlag
-details: 'A per-frame battle state step for one state (state 4?) of the battle state machine. On first
-  invocation (SubPhaseInitFlag == 0) it calls battle_dispatchKindEffect_801E792 with the kind byte taken
-  from oBattleState_State4EventCount (dispatching effect kind 0-ish, likely the battle intro effect) and
-  stores 4 into SubPhaseInitFlag so the effect only starts once. On every later frame it polls comm_checkCrossNetBattleReady_801E754;
-  while that returns nonzero it stays in the current phase, and once it returns 0 it writes phase 8 into
-  oBattleState_StatePhaseAndInitFlag to move the battle state machine on. Being executed on the battlesweep/beastsp
-  routes with no other callers fits a battle-intro state handler that waits for the intro effect and link-battle
-  sync before continuing.
+details: 'A per-frame battle state step for one state (state 4?) of the battle state machine. On first invocation
+  (SubPhaseInitFlag == 0) it calls battle_dispatchKindEffect_801E792 with the kind byte taken from oBattleState_State4EventCount
+  (dispatching effect kind 0-ish, likely the battle intro effect) and stores 4 into SubPhaseInitFlag so the effect
+  only starts once. On every later frame it polls comm_checkCrossNetBattleReady_801E754; while that returns nonzero
+  it stays in the current phase, and once it returns 0 it writes phase 8 into oBattleState_StatePhaseAndInitFlag
+  to move the battle state machine on. Being executed on the battlesweep/beastsp routes with no other callers fits
+  a battle-intro state handler that waits for the intro effect and link-battle sync before continuing.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle state handler: on entry fires the
-  queued battle sub-effect (intro/effect kind), then waits until cross-net battle readiness allows advancing
-  to state phase 8.
+  The summary before the check on recorded calls (2026-12-25): Battle state handler: on entry fires the queued battle
+  sub-effect (intro/effect kind), then waits until cross-net battle readiness allows advancing to state phase 8.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb/tst on oBattleState_SubPhaseInitFlag with bne makes the dispatch a one-shot init (asm
-    80092F2-80092F6); bl battle_dispatchKindEffect_801E792 with r1 = oBattleState_State4EventCount starts
-    the queued battle sub-effect; strb #4 to oBattleState_SubPhaseInitFlag marks the effect as already
-    started; bl comm_checkCrossNetBattleReady_801E754 then tst/bne keeps the state until it returns 0;
-    strh #8 to oBattleState_StatePhaseAndInitFlag advances the battle phase when the check passes'
+  detail: 'ldrb/tst on oBattleState_SubPhaseInitFlag with bne makes the dispatch a one-shot init (asm 80092F2-80092F6);
+    bl battle_dispatchKindEffect_801E792 with r1 = oBattleState_State4EventCount starts the queued battle sub-effect;
+    strb #4 to oBattleState_SubPhaseInitFlag marks the effect as already started; bl comm_checkCrossNetBattleReady_801E754
+    then tst/bne keeps the state until it returns 0; strh #8 to oBattleState_StatePhaseAndInitFlag advances the
+    battle phase when the check passes'
   refs:
   - bn6f/asm/asm00_1.s:13613
   - 0x0801E792 battle_dispatchKindEffect_801E792
   - 0x0801E754 comm_checkCrossNetBattleReady_801E754
   reproduce: python3 tools/asmcat.py 0x080092F0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_stateIntroEffectWait
-  result: 4 predictions held on every call that met their condition (18 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 2 3 60 61 120; beastsp_r2a 1 2 60 61 120; scn_st2_r11_ed 1 2 60; scn_st2_r11_gn
-    1 2 3 60
+  result: 4 predictions held on every call that met their condition (18 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 60 61 120; beastsp_r2a 1 2 60 61 120; scn_st2_r11_ed 1 2 60; scn_st2_r11_gn 1 2 3 60
   predictions:
   - when: BattleState(r5).SubPhaseInitFlag == 0
-    then: calls(battle_dispatchKindEffect_801E792) == 1 and arg(battle_dispatchKindEffect_801E792, 0)
-      == 0 and arg(battle_dispatchKindEffect_801E792, 1) == BattleState(r5).State4EventCount
+    then: calls(battle_dispatchKindEffect_801E792) == 1 and arg(battle_dispatchKindEffect_801E792, 0) == 0 and arg(battle_dispatchKindEffect_801E792,
+      1) == BattleState(r5).State4EventCount
     round: 2
   - when: BattleState(r5).SubPhaseInitFlag == 0
     then: after(BattleState(r5).SubPhaseInitFlag) == 4 and unchanged(BattleState(r5).StatePhase)
@@ -68,8 +64,7 @@ coverage:
 - beastsp
 open_questions:
 - exact semantics of comm_checkCrossNetBattleReady_801E754's 0/1/2 return (which value means 'proceed')
-- what effect kind oBattleState_State4EventCount holds at this point and which state number this handler
-  serves
+- what effect kind oBattleState_State4EventCount holds at this point and which state number this handler serves
 - what state/phase 8 does next in the battle state machine
 sources:
 - wf investigate investigate-20261018-182231
@@ -83,10 +78,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle state handler: on entry fires the queued battle sub-effect (intro/effect kind),
-    then waits until cross-net battle readiness allows advancing to state phase 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle state handler: on entry fires the queued battle sub-effect (intro/effect kind), then waits until
+    cross-net battle readiness allows advancing to state phase 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80092F0

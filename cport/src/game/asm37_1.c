@@ -42,7 +42,7 @@ Next story_initStateAndSetEventFlag700_814187C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814189A ── */
+/* ── story_initStateAndSumFlagGroups_814189A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r2, r3, r4, r5, r7; } call_sub_814187C_result;
 /* register form: generated wrapper: story_initStateAndSetEventFlag700_814187C has no typed C interface yet */
@@ -58,7 +58,7 @@ static inline call_sub_81418F0_result call_sub_81418F0(void) {
     return (call_sub_81418F0_result){ R1, R2, R3, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
-/* sub_814189A: runs story_initStateAndSetEventFlag700_814187C, then battle_sumBeastSpFlagGroups_81418F0, then returns to the caller.
+/* story_initStateAndSumFlagGroups_814189A: runs story_initStateAndSetEventFlag700_814187C, then battle_sumBeastSpFlagGroups_81418F0, then returns to the caller.
  * The original's r5 literal load is dropped: r4-r7 are preserved, and
  * story_initStateAndSetEventFlag700_814187C only reads r10. r0 is a clobber, so the original's mov r0, #0 is
  * not needed. r1-r3 and c/v are left by the battle_sumBeastSpFlagGroups_81418F0 call and are not
@@ -68,8 +68,8 @@ void run_both_steps(void) {
     call_sub_81418F0();
 }
 
-/* sub_814189A(): thin adapter. */
-Next sub_814189A(void) {
+/* story_initStateAndSumFlagGroups_814189A(): thin adapter. */
+Next story_initStateAndSumFlagGroups_814189A(void) {
     run_both_steps();
     RETURN_TO_CALLER();
 }
@@ -736,7 +736,7 @@ static inline call_ZeroFillByWord_result_beast_spawnObjectsAndSetup_8141F7C call
 }
 
 void run_both_steps(void);
-/* generated wrapper: sub_814189A calls its typed function run_both_steps directly (C values, no guest registers) */
+/* generated wrapper: story_initStateAndSumFlagGroups_814189A calls its typed function run_both_steps directly (C values, no guest registers) */
 static inline void call_sub_814189A(void) {
     run_both_steps();
 }
@@ -3554,7 +3554,7 @@ Next ow_getAreaMapTilesOffset(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8142ECC ── */
+/* ── ow_crowLessonSpawnObjects_8142ECC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 crow_lesson_text_id(void);
 /* generated wrapper: ow_crowLessonGetTextId calls its typed function crow_lesson_text_id directly (C values, no guest registers) */
@@ -3612,7 +3612,7 @@ static inline call_SpawnOverworldMapObject_result_sub_8142ECC call_SpawnOverworl
 }
 
 void store_struct2001010_byte(u8 value);
-/* generated wrapper: sub_81433C2 calls its typed function store_struct2001010_byte directly (C values, no guest registers) */
+/* generated wrapper: ow_crowLessonSetByte2001018_81433C2 calls its typed function store_struct2001010_byte directly (C values, no guest registers) */
 static inline void call_sub_81433C2(u32 value) {
     store_struct2001010_byte((u8)value);
 }
@@ -3688,7 +3688,7 @@ static u32 setup_cybercrow_lesson(void) {
     return 0;
 }
 
-Next sub_8142ECC(void) {
+Next ow_crowLessonSpawnObjects_8142ECC(void) {
     u32 saved4 = R4, saved5 = R5, saved6 = R6, saved7 = R7;
     R0 = setup_cybercrow_lesson();
     R4 = saved4;
@@ -4026,7 +4026,7 @@ Next reqBBS_processCompletedRewards(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_814312C ── */
+/* ── ow_crowLessonClearAreaFlags_814312C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r3, r4, r5; } call_reqBBS_clearFlag_8140A0C_result;
 /* register form: generated wrapper: reqBBS_clearFlag_8140A0C has no typed C interface yet */
@@ -4049,7 +4049,7 @@ static inline call_ClearEventFlag_result_sub_814312C call_ClearEventFlag_sub_814
     return (call_ClearEventFlag_result_sub_814312C){ R1, R3 };
 }
 
-/* sub_814312C: clear the crow-lesson event flags for the current overworld area.
+/* ow_crowLessonClearAreaFlags_814312C: clear the crow-lesson event flags for the current overworld area.
  * The area's record list is a run of 8-byte entries ending with a zero byte. Each entry's
  * first byte is a slot index: its slot in unk_2011EA0 is zeroed and its event flag is cleared.
  * Registers the original restores with pop (r4, r5) are passed in and returned unchanged.
@@ -4088,8 +4088,8 @@ static CrowFlagClearResult clear_crow_lesson_flags(u32 entry_r2, u32 entry_r4, u
     return out;
 }
 
-/* sub_814312C(r2, r4, r5 as on entry) -> r2 r4 r5, flags set as the original's final mov r0, #0 */
-Next sub_814312C(void) {
+/* ow_crowLessonClearAreaFlags_814312C(r2, r4, r5 as on entry) -> r2 r4 r5, flags set as the original's final mov r0, #0 */
+Next ow_crowLessonClearAreaFlags_814312C(void) {
     CrowFlagClearResult res = clear_crow_lesson_flags(R2, R4, R5);
     R2 = res.r2;
     R4 = res.r4;
@@ -4636,15 +4636,15 @@ Next e_initMinigameEffectSlot2(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_81433C2 ── */
+/* ── ow_crowLessonSetByte2001018_81433C2 ── */
 /* Store the low byte of value at byte_2001018 (eStruct2001010 + 0x8).
  * eStruct2001010 is a fixed address, so the store needs no base register. */
 void store_struct2001010_byte(u8 value) {
     byte_2001018 = value;
 }
 
-/* sub_81433C2(r0 = value) -> nothing; r4-r7 and the return address are untouched. */
-Next sub_81433C2(void) {
+/* ow_crowLessonSetByte2001018_81433C2(r0 = value) -> nothing; r4-r7 and the return address are untouched. */
+Next ow_crowLessonSetByte2001018_81433C2(void) {
     store_struct2001010_byte((u8)R0);
     RETURN_TO_CALLER();
 }
@@ -4821,7 +4821,7 @@ Next crow_decrementCounter(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8143482 ── */
+/* ── ow_crowLessonUpdateAiObjects_8143482 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 ow_crow_lesson_test_available(void);
 /* generated wrapper: ow_crowLessonTestAvailable_81434BA calls its typed function ow_crow_lesson_test_available directly (C values, no guest registers) */
@@ -4855,7 +4855,7 @@ enum {
     LESSON_SECOND_SLOT_OWNER = 9,    /* actor of the second one */
 };
 
-/* sub_8143482 (0x08143482): crow lesson check, run once per frame.
+/* ow_crowLessonUpdateAiObjects_8143482 (0x08143482): crow lesson check, run once per frame.
  * If the lesson test is not available, do nothing. Otherwise, if the
  * lesson-pending flag is set, clear it and re-init the two AI chip queue
  * slots, then run the AI dispatch and sprite update. */
@@ -4874,7 +4874,7 @@ static void update_crow_lesson_state(SavedRegs_battleObject_updateSpriteGfxForAl
     battleObject_updateSpriteGfxForAll(caller);
 }
 
-Next sub_8143482(void) {
+Next ow_crowLessonUpdateAiObjects_8143482(void) {
     u32 entry_r4 = R4, entry_r5 = R5, entry_r6 = R6, entry_r7 = R7, entry_r8 = R8, entry_r9 = R9, entry_r12 = R12;
     SavedRegs_battleObject_updateSpriteGfxForAll_8046854 saved = { R4, A_eStruct2001010, R6, R7, R8, R9, R12 };
     update_crow_lesson_state(saved);
@@ -5200,7 +5200,7 @@ static inline u32 call_groundmanMinigameGetPlayerGridIndex(void) {
 }
 
 u32 groundman_minigame_flag_clear(u32 key);
-/* generated wrapper: sub_8143BB0 calls its typed function groundman_minigame_flag_clear directly (C values, no guest registers) */
+/* generated wrapper: ow_isGroundmanMinigameEntryFlagClear_8143BB0 calls its typed function groundman_minigame_flag_clear directly (C values, no guest registers) */
 static inline bool call_sub_8143BB0(u32 key) {
     u32 result = groundman_minigame_flag_clear(key);
     return result == 0;
@@ -5238,7 +5238,7 @@ static inline u32 call_GetGroundmanMinigameMapIndex_ow_groundmanStartCutscene(vo
 }
 
 u32 get_minigame_flag_word(void);
-/* generated wrapper: sub_8143F72 calls its typed function get_minigame_flag_word directly (C values, no guest registers) */
+/* generated wrapper: groundmanMinigame_getWordC_8143F72 calls its typed function get_minigame_flag_word directly (C values, no guest registers) */
 static inline bool call_sub_8143F72_ow_groundmanStartCutscene(void) {
     u32 result = get_minigame_flag_word();
     return result == 0;
@@ -5434,7 +5434,7 @@ Next GetGroundmanMinigameProgGridCoordsAndTextScriptIndex(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8143BB0 ── */
+/* ── ow_isGroundmanMinigameEntryFlagClear_8143BB0 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 find_groundman_minigame_map_index(void);
 /* generated wrapper: GetGroundmanMinigameMapIndex calls its typed function find_groundman_minigame_map_index directly (C values, no guest registers) */
@@ -5472,10 +5472,10 @@ u32 groundman_minigame_flag_clear(u32 key) {
     return 0;
 }
 
-/* sub_8143BB0(r0 = key) -> r0 = 1 if the flag is clear, else 0.
+/* ow_isGroundmanMinigameEntryFlagClear_8143BB0(r0 = key) -> r0 = 1 if the flag is clear, else 0.
  * r3 is left by the TestEventFlag call. r5 and r7 are restored by the original's
  * pop, so this adapter does not write them. */
-Next sub_8143BB0(void) {
+Next ow_isGroundmanMinigameEntryFlagClear_8143BB0(void) {
     R0 = groundman_minigame_flag_clear(R0);
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -6231,13 +6231,13 @@ Next groundmanMinigameFindActiveEntry(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8143F1C ── */
+/* ── battle_emptyStub_8143F1C ── */
 /* Empty stub: does nothing in game terms. */
 void sub_8143F1C_stub(void) {
 }
 
-/* sub_8143F1C() */
-Next sub_8143F1C(void) {
+/* battle_emptyStub_8143F1C() */
+Next battle_emptyStub_8143F1C(void) {
     sub_8143F1C_stub();
     RETURN_TO_CALLER();
 }
@@ -6362,16 +6362,16 @@ Next e_setFieldC(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8143F72 ── */
+/* ── groundmanMinigame_getWordC_8143F72 ── */
 /* The word at eStruct2001010 + 0xC (dword_200101C): the minigame flag word. it needs a member added to
  * the header by tools/ptr_pass.py. */
 u32 get_minigame_flag_word(void) {
     return dword_200101C.unk_00; /* Minigame state flag word */
 }
 
-/* sub_8143F72() -> the flag word, Z set when it is zero.
+/* groundmanMinigame_getWordC_8143F72() -> the flag word, Z set when it is zero.
  * r4 and r5 are left as the caller had them. */
-Next sub_8143F72(void) {
+Next groundmanMinigame_getWordC_8143F72(void) {
     R0 = get_minigame_flag_word();
     SET_FLAGS_NZ(R0);
     RETURN_TO_CALLER();
@@ -6404,9 +6404,9 @@ Next e_decrementCountdown(void) {
 /* ── groundmanMinigame_getCountdownScaled40_8143F90 ── */
 /* generated wrapper of the game function it calls (tools/abi/gen.py) */
 typedef struct { u32 remaining; u32 flag_word; } call_sub_8143F72_result;
-/* register form: generated wrapper: sub_8143F72 has no typed C interface yet */
+/* register form: generated wrapper: groundmanMinigame_getWordC_8143F72 has no typed C interface yet */
 static inline call_sub_8143F72_result call_sub_8143F72(void) {
-    GUEST_CALL(sub_8143F72);
+    GUEST_CALL(groundmanMinigame_getWordC_8143F72);
     return (call_sub_8143F72_result){ R0, R5 };
 }
 
@@ -6534,7 +6534,7 @@ Next e_bounceValue(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8144010 ── */
+/* ── groundmanMinigame_getGaugeLevel_8144010 ── */
 /* Result of the level/threshold lookup: the clamped level, the index of the
  * first threshold it is below (4 if none), and that threshold byte. */
 
@@ -6569,9 +6569,9 @@ LevelLookup lookup_level_threshold(void) {
     return found;
 }
 
-/* sub_8144010(-> r0 = level, r1 = index, r2 = threshold table, r3 = threshold).
+/* groundmanMinigame_getGaugeLevel_8144010(-> r0 = level, r1 = index, r2 = threshold table, r3 = threshold).
  * The saved register is restored by the original's pop, so it is not written here. */
-Next sub_8144010(void) {
+Next groundmanMinigame_getGaugeLevel_8144010(void) {
     LevelLookup found = lookup_level_threshold();
     R0 = found.level;
     R1 = found.index;
@@ -6643,7 +6643,7 @@ static inline void call_e_decrementCountdown(BattleObject *owner_addr) {
 }
 
 void sub_8143F1C_stub(void);
-/* generated wrapper: sub_8143F1C calls its typed function sub_8143F1C_stub directly (C values, no guest registers) */
+/* generated wrapper: battle_emptyStub_8143F1C calls its typed function sub_8143F1C_stub directly (C values, no guest registers) */
 static inline void call_sub_8143F1C(void) {
     sub_8143F1C_stub();
 }
@@ -6652,7 +6652,7 @@ static inline void call_sub_8143F1C(void) {
  * If the skip condition is clear, consume the pending init flag (byte_2001013) and
  * queue the three enemy AI chip slots. Then run the AI dispatch and sprite updates,
  * and decrement the countdown while the screen is not fading and the game is in
- * the countdown subsystem. The sub_8143F1C call always runs last.
+ * the countdown subsystem. The battle_emptyStub_8143F1C call always runs last.
  * The sprite update is given the values held while this function runs. */
 static void run_multi_enemy_ai_tick(SavedRegs_battleObject_updateSpriteGfxForAll_8046854 held) {
     bool run_tick = call_get_groundmanMinigameSkipCondition();

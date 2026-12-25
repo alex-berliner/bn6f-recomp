@@ -2,56 +2,54 @@ name: battle_objectSpawnStepEffect
 address: '0x080BAEC0'
 kind: function
 status: confirmed
-summary: Spawns an attack object through sub_80DC4B8 at the column three panels in front of the battle
-  object in r5, in row r0 + 1 (r0 = step index 0 to 2). It passes 3 as the third argument and the object's
-  damage word (Damage with StaminaDamageCounterDisabler) in r6.
-interface: (r0 = step index 0..2, r5 = oBattleObject) -> void; calls sub_80DC4B8 (likely AddObject/spawn)
-  with computed panel X = PanelX + facingDir*3 + (stepIndex+1)
-details: 'Reads the object''s facing direction multiplier (object_getFrontDirection) and its PanelX, computes
-  a target panel column by adding facingDir*3 + (step+1). Then calls sub_80DC4B8 with the oBattleObject
-  pointer and these coordinates. The parameter passed in r0 (the step index from Param3) is incremented
-  before being reused as the third argument to the spawn call. Likely spawns the three lane-stepped line-attack
-  object or a similar moving attack effect.
+summary: Spawns an attack object through sub_80DC4B8 at the column three panels in front of the battle object in
+  r5, in row r0 + 1 (r0 = step index 0 to 2). It passes 3 as the third argument and the object's damage word (Damage
+  with StaminaDamageCounterDisabler) in r6.
+interface: (r0 = step index 0..2, r5 = oBattleObject) -> void; calls sub_80DC4B8 (likely AddObject/spawn) with computed
+  panel X = PanelX + facingDir*3 + (stepIndex+1)
+details: 'Reads the object''s facing direction multiplier (object_getFrontDirection) and its PanelX, computes a
+  target panel column by adding facingDir*3 + (step+1). Then calls sub_80DC4B8 with the oBattleObject pointer and
+  these coordinates. The parameter passed in r0 (the step index from Param3) is incremented before being reused
+  as the third argument to the spawn call. Likely spawns the three lane-stepped line-attack object or a similar
+  moving attack effect.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawns a battle-object step-effect (attack
-  object) three frames'' worth of positions in front of the object based on a step index.
+  The summary before the check on recorded calls (2026-12-25): Spawns a battle-object step-effect (attack object)
+  three frames'' worth of positions in front of the object based on a step index.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
-  detail: Caller invokes it three times with Param3 = 0, 1, 2 then transitions CurAction to 0x14, indicating
-    three discrete spawns per action; Reads facing direction and PanelX, multiplies facingDir by 3 to
-    step across a 3-panel-wide front area; Calls sub_80DC4B8 (unknown spawn helper) with object pointer
-    and computed coords; Increments the step index before passing to sub_80DC4B8, so each call spawns
-    at offset step+1
+  detail: Caller invokes it three times with Param3 = 0, 1, 2 then transitions CurAction to 0x14, indicating three
+    discrete spawns per action; Reads facing direction and PanelX, multiplies facingDir by 3 to step across a 3-panel-wide
+    front area; Calls sub_80DC4B8 (unknown spawn helper) with object pointer and computed coords; Increments the
+    step index before passing to sub_80DC4B8, so each call spawns at offset step+1
   refs:
   - bn6f/asm/asm31.s:6576
   - 0x080BAD76 battle_objectThreeStepDelayUpdate
   - 0x0800E2CA object_getFrontDirection
   - 0x080DC4B8 sub_80DC4B8
   reproduce: python3 tools/asmcat.py 0x080BAEC0
-  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-004112'
+  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-004112'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectSpawnStepEffect
-  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_dc_5 1 2; scn_w4b_r9_c121 1 2
   predictions:
   - when: '1'
     then: calls(sub_80DC4B8) == 1
     round: 2
   - when: '1'
-    then: (arg(sub_80DC4B8, 0) - BattleObject(r5).PanelX - 3 * signed(result(object_getFrontDirection,
-      0), 32)) % 4294967296 == 0
+    then: (arg(sub_80DC4B8, 0) - BattleObject(r5).PanelX - 3 * signed(result(object_getFrontDirection, 0), 32))
+      % 4294967296 == 0
     round: 2
   - when: r0 <= 2
     then: arg(sub_80DC4B8, 1) == r0 + 1
@@ -81,10 +79,14 @@ changes:
   where: bn6f e0313809
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a battle-object step-effect (attack object) three frames'' worth of positions
-    in front of the object based on a step index.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a battle-object step-effect (attack object) three frames'' worth of positions in front of the object
+    based on a step index.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BAEC0

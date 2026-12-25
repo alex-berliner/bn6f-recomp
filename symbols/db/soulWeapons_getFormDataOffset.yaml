@@ -2,54 +2,52 @@ name: soulWeapons_getFormDataOffset
 address: '0x081427A4'
 kind: function
 status: confirmed
-summary: 'Returns where an entry lies in the soul weapon data: GetSoulWeaponsMapIndex of the id picks
-  a base offset from a halfword table (0x750 upward in steps of 0x14), and the id is added to that base.'
+summary: 'Returns where an entry lies in the soul weapon data: GetSoulWeaponsMapIndex of the id picks a base offset
+  from a halfword table (0x750 upward in steps of 0x14), and the id is added to that base.'
 interface: (r0 = form/entry id, also passed to GetSoulWeaponsMapIndex) -> r0 = baseOffset[GetSoulWeaponsMapIndex(id)]
   + id; flags not meaningful
-details: 'Saves the input in r4, calls GetSoulWeaponsMapIndex to reduce it to a form index (0-7), then
-  reads a halfword from the table at byte_81427BC (8 entries spaced 0x14 apart: 0x750, 0x764, 0x778, ...
-  0x7DC, followed by 0x000 as an out-of-range/none entry) and adds the original input back. The table
-  entries look like byte offsets into a larger shared data array, with each Beast Out / Soul form owning
-  a 20-byte block, so the result is the byte offset of a record inside that form''s block. The zero terminator
-  means unknown forms yield a zero offset. Called by soulWeapons_apply_8142510 (which sets up Beast Out
-  map state) and sub_80A7F26.
+details: 'Saves the input in r4, calls GetSoulWeaponsMapIndex to reduce it to a form index (0-7), then reads a halfword
+  from the table at byte_81427BC (8 entries spaced 0x14 apart: 0x750, 0x764, 0x778, ... 0x7DC, followed by 0x000
+  as an out-of-range/none entry) and adds the original input back. The table entries look like byte offsets into
+  a larger shared data array, with each Beast Out / Soul form owning a 20-byte block, so the result is the byte
+  offset of a record inside that form''s block. The zero terminator means unknown forms yield a zero offset. Called
+  by soulWeapons_apply_8142510 (which sets up Beast Out map state) and sub_80A7F26.
 
 
-  The summary before the check on recorded calls (2026-12-25): Computes an offset into a per-Beast-Out/Soul
-  form data table: looks up the form''s base offset and adds the given index to it.
+  The summary before the check on recorded calls (2026-12-25): Computes an offset into a per-Beast-Out/Soul form
+  data table: looks up the form''s base offset and adds the given index to it.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the data and base offsets
-  are per form.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the data and base offsets are per
+  form.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl GetSoulWeaponsMapIndex then lsl r0,#1 / ldrh r0,[r1,r0] reads a halfword base from the 8-entry
-    table off_81427B8; add r0, r0, r4 adds the original argument to the base, i.e. the return is an offset,
-    not a pointer or flag; table byte_81427BC holds 0x750+0x14*n for 8 forms then 0x000, matching one
-    base per Beast Out/Soul form plus a none entry; caller soulWeapons_apply_8142510 applies Beast Out/Soul
-    Unleash map state, consistent with per-form data lookup
+  detail: bl GetSoulWeaponsMapIndex then lsl r0,#1 / ldrh r0,[r1,r0] reads a halfword base from the 8-entry table
+    off_81427B8; add r0, r0, r4 adds the original argument to the base, i.e. the return is an offset, not a pointer
+    or flag; table byte_81427BC holds 0x750+0x14*n for 8 forms then 0x000, matching one base per Beast Out/Soul
+    form plus a none entry; caller soulWeapons_apply_8142510 applies Beast Out/Soul Unleash map state, consistent
+    with per-form data lookup
   refs:
   - bn6f/asm/asm37_1.s:1505
   - 0x08142510 soulWeapons_apply_8142510
   - 0x080A7F26 sub_80A7F26
   - 0x081426CE GetSoulWeaponsMapIndex
   reproduce: python3 tools/asmcat.py 0x081427A4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check soulWeapons_getFormDataOffset
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -67,8 +65,7 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- What array/table these 0x750..0x7DC offsets point into (the caller's use of the returned offset would
-  show it)
+- What array/table these 0x750..0x7DC offsets point into (the caller's use of the returned offset would show it)
 - What the added r0 argument selects within a form's 20-byte block (record index? chip/sub-id?)
 sources:
 - wf investigate investigate-20261018-200615
@@ -82,10 +79,14 @@ changes:
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Computes an offset into a per-Beast-Out/Soul form data table: looks up the form''s base
-    offset and adds the given index to it.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Computes an offset into a per-Beast-Out/Soul form data table: looks up the form''s base offset and adds
+    the given index to it.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_81427A4

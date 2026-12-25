@@ -2,9 +2,9 @@ name: battleObject_spawnBackColumnObjects_80CD4AC
 address: '0x080CD4AC'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnBackColumnObjects_80CD4AC. Spawns object 49 on rows 1, 2 and
-  3 of an end column of the field (column 6 when the caller''s Alliance equals its DirectionFlip), then
-  plays sound effect 0xAD.'
+summary: 'Proposed name: battleObject_spawnBackColumnObjects_80CD4AC. Spawns object 49 on rows 1, 2 and 3 of an
+  end column of the field (column 6 when the caller''s Alliance equals its DirectionFlip), then plays sound effect
+  0xAD.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_spawnBackColumnObjects_80CD4AC.
   Spawns object 49 on each of the three panels in one back column of the field, then plays a sound effect.
 
@@ -15,8 +15,8 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp 6acee8792; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80CD4AC(' -- cport/src/game
@@ -24,14 +24,13 @@ evidence:
 - method: assembly-reading
   date: '2026-12-11'
   detail: A loop runs over rows 1 to 3 at a column chosen from alliance XOR DirectionFlip, calling battle_spawnObject49
-    each time and feeding each returned r3 into the next call. It ends by calling PlaySoundEffect with
-    0xAD.
+    each time and feeding each returned r3 into the next call. It ends by calling PlaySoundEffect with 0xAD.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: aiAttack_runTierHandlerStep_80EC39C refers to this function as part of a per-frame attack step,
-    which fits an attack that fills a column of the field.
+  detail: aiAttack_runTierHandlerStep_80EC39C refers to this function as part of a per-frame attack step, which
+    fits an attack that fills a column of the field.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CD4AC|battleObject_spawnBackColumnObjects_80CD4AC'
@@ -39,14 +38,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnBackColumnObjects_80CD4AC
-  result: 3 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bx_tengu 1 2; scn_dc_5 1; scn_w4b_bxa_tengu 1 2
   predictions:
   - when: '1'
@@ -74,10 +72,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnBackColumnObjects_80CD4AC. Spawns object 49 on each
-    of the three panels in one back column of the field, then plays a sound effect.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnBackColumnObjects_80CD4AC. Spawns object 49 on each of the three panels
+    in one back column of the field, then plays a sound effect.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CD4AC

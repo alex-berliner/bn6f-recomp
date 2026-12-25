@@ -2,59 +2,57 @@ name: battle_getLoserEffectTimer
 address: '0x0800A8B2'
 kind: function
 status: confirmed
-summary: 'Gets a per-navi value: returns the byte of table byte_800A8C8 selected by the NaviIndex in the
-  NaviStats record of the player''s side, changing no memory.'
+summary: 'Gets a per-navi value: returns the byte of table byte_800A8C8 selected by the NaviIndex in the NaviStats
+  record of the player''s side, changing no memory.'
 interface: () -> r0 = byte from byte_800A8C8[NaviStats[side].0x29]; no flags of interest
 details: 'Takes no arguments of its own: it first reads battle state byte 0x0d via battle_getStateByte0d_800A7E2
-  and passes that as the side selector to GetBattleNaviStatsByte with offset 0x29. The returned byte is
-  used as an index into the 12-byte table byte_800A8C8 (0x08, then 0x64,0x68,...,0x8C — steps of 4), and
-  the looked-up byte is returned in r0. The values look like frame counts (8 vs 100–140), matching the
-  loser-sequence caller which ''picks an effect timer''. The state byte 0x0d presumably selects player/enemy
-  (or similar) whose NaviStats byte 0x29 (form/navi-related field) determines which delay applies.
+  and passes that as the side selector to GetBattleNaviStatsByte with offset 0x29. The returned byte is used as
+  an index into the 12-byte table byte_800A8C8 (0x08, then 0x64,0x68,...,0x8C — steps of 4), and the looked-up byte
+  is returned in r0. The values look like frame counts (8 vs 100–140), matching the loser-sequence caller which
+  ''picks an effect timer''. The state byte 0x0d presumably selects player/enemy (or similar) whose NaviStats byte
+  0x29 (form/navi-related field) determines which delay applies.
 
 
-  The summary before the check on recorded calls (2026-12-25): Looks up a frame-timer value for the loser
-  sequence from a table indexed by a byte in the acting side''s NaviStats record.
+  The summary before the check on recorded calls (2026-12-25): Looks up a frame-timer value for the loser sequence
+  from a table indexed by a byte in the acting side''s NaviStats record.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: used by the battle''s loser
-  effect.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: used by the battle''s loser effect.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: bl battle_getStateByte0d_800A7E2 then mov r1,#0x29; bl GetBattleNaviStatsByte — result byte
-    comes from NaviStats offset 0x29 of the state-selected side; ldr r1,off_800A8C4; ldrb r0,[r0,r1] —
-    table lookup byte_800A8C8[index] with entries 0x8,0x64..0x8C; only caller battle_runLoserSequence_800825A
-    'picks an effect timer', consistent with the 8/100–140 frame-sized table values; table entry 0 is
-    0x08 while entries 1..11 are an even 4-step ramp, suggesting a default vs per-form delay
+  detail: bl battle_getStateByte0d_800A7E2 then mov r1,#0x29; bl GetBattleNaviStatsByte — result byte comes from
+    NaviStats offset 0x29 of the state-selected side; ldr r1,off_800A8C4; ldrb r0,[r0,r1] — table lookup byte_800A8C8[index]
+    with entries 0x8,0x64..0x8C; only caller battle_runLoserSequence_800825A 'picks an effect timer', consistent
+    with the 8/100–140 frame-sized table values; table entry 0 is 0x08 while entries 1..11 are an even 4-step ramp,
+    suggesting a default vs per-form delay
   refs:
   - bn6f/asm/asm00_1.s:17016
   - 0x0800825A battle_runLoserSequence_800825A
   - 0x080136CC GetBattleNaviStatsByte
   - 0x0800A7E2 battle_getStateByte0d_800A7E2
   reproduce: python3 tools/asmcat.py 0x0800A8B2
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_getLoserEffectTimer
-  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1; scn_pa_r9_2 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
     then: out(r0) == u8(byte_800A8C8 + NaviStats(Toolkit.NaviStatsPtr + 0x64 * BattleState.PlayerSide).NaviIndex)
     round: 2
   - when: NaviStats(Toolkit.NaviStatsPtr + 0x64 * BattleState.PlayerSide).NaviIndex < 12
-    then: out(r0) == (8 if NaviStats(Toolkit.NaviStatsPtr + 0x64 * BattleState.PlayerSide).NaviIndex ==
-      0 else 0x60 + 4 * NaviStats(Toolkit.NaviStatsPtr + 0x64 * BattleState.PlayerSide).NaviIndex)
+    then: out(r0) == (8 if NaviStats(Toolkit.NaviStatsPtr + 0x64 * BattleState.PlayerSide).NaviIndex == 0 else 0x60
+      + 4 * NaviStats(Toolkit.NaviStatsPtr + 0x64 * BattleState.PlayerSide).NaviIndex)
     round: 2
   - when: '1'
     then: calls(GetBattleNaviStatsByte) == 1 and arg(GetBattleNaviStatsByte, 1) == 0x29 and arg(GetBattleNaviStatsByte,
@@ -71,8 +69,8 @@ coverage:
 - fuzz
 open_questions:
 - exact meaning of NaviStats offset 0x29 (form/cross/navi id?) and of battle state byte 0x0d
-- how battle_runLoserSequence_800825A consumes the returned value (timer vs index) is not visible from
-  the summary alone
+- how battle_runLoserSequence_800825A consumes the returned value (timer vs index) is not visible from the summary
+  alone
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -85,10 +83,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Looks up a frame-timer value for the loser sequence from a table indexed by a byte in
-    the acting side''s NaviStats record.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Looks up a frame-timer value for the loser sequence from a table indexed by a byte in the acting side''s
+    NaviStats record.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_800A8B2

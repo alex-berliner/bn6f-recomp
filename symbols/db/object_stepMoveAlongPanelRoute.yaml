@@ -2,65 +2,62 @@ name: object_stepMoveAlongPanelRoute
 address: '0x080CDE68'
 kind: function
 status: confirmed
-summary: Battle object AI step that teleports the object along a list of panels, one hop every 2 frames
-  with sound 0x113, keeping its collision panel in step. After the set number of hops it restores collision
-  region 1, clears object flag 0x02 and sets CurAction to 8.
-interface: (r5 = battle object) -> void; moves object to next route panel and plays SFX 0x113, or ends
-  the route by setting CurAction=8
-details: 'Run as an object behavior script with the object in r5. Param3 acts as a speed divider: it is
-  decremented each call and returns early unless it hits 0, at which point it is reset to 2 and Timer2
-  is decremented. While Timer2 has not expired, the counter at ExtraVars+0x18 indexes a byte array at
-  object+0x60 (bounded by the word at ExtraVars+0x14, wrapping to 0 at the end); each byte packs a panel
-  coordinate (low 3 bits = X, upper bits = Y), which is written to PanelX/PanelY and the collision data,
-  then object_setCoordinatesFromPanels recomputes pixel position and sound 0x113 plays. When Timer2 reaches
-  0 the route ends: collision region is set to 1, bit 1 of the object flags is cleared, CurAction is set
-  to 8 and CurPhase reset to 0. Reads/writes oBattleObject_Param3, Timer2, ExtraVars+0x14/+0x18, PanelX/Y,
-  CollisionDataPtr fields and oObjectHeader_Flags.
+summary: Battle object AI step that teleports the object along a list of panels, one hop every 2 frames with sound
+  0x113, keeping its collision panel in step. After the set number of hops it restores collision region 1, clears
+  object flag 0x02 and sets CurAction to 8.
+interface: (r5 = battle object) -> void; moves object to next route panel and plays SFX 0x113, or ends the route
+  by setting CurAction=8
+details: 'Run as an object behavior script with the object in r5. Param3 acts as a speed divider: it is decremented
+  each call and returns early unless it hits 0, at which point it is reset to 2 and Timer2 is decremented. While
+  Timer2 has not expired, the counter at ExtraVars+0x18 indexes a byte array at object+0x60 (bounded by the word
+  at ExtraVars+0x14, wrapping to 0 at the end); each byte packs a panel coordinate (low 3 bits = X, upper bits =
+  Y), which is written to PanelX/PanelY and the collision data, then object_setCoordinatesFromPanels recomputes
+  pixel position and sound 0x113 plays. When Timer2 reaches 0 the route ends: collision region is set to 1, bit
+  1 of the object flags is cleared, CurAction is set to 8 and CurPhase reset to 0. Reads/writes oBattleObject_Param3,
+  Timer2, ExtraVars+0x14/+0x18, PanelX/Y, CollisionDataPtr fields and oObjectHeader_Flags.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object AI step that teleports the
-  object along a scripted list of panels on a timer, then restores its normal state when the route finishes.
+  The summary before the check on recorded calls (2026-12-25): Battle-object AI step that teleports the object along
+  a scripted list of panels on a timer, then restores its normal state when the route finishes.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: looping (only one hop was
-  checked for the index, so the wrap back to the start is not shown).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: looping (only one hop was checked for
+  the index, so the wrap back to the start is not shown).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb/sub/strb on Param3 with reset to #2 is a frame-divider gating the per-tick logic; ldrb
-    r0,[r7,r0] with r7=r5+0x60 and index from ExtraVars+0x18 unpacks nibble-packed panel X/Y into PanelX/PanelY;
-    object_setCoordinatesFromPanels call right after storing PanelX/PanelY converts grid to pixel coords;
-    Timer2==0 branch calls object_setCollisionRegion(1), clears flag bit 1 and sets CurAction=8, phase
-    0 (route end); PlaySoundEffect(0x113) on each step indicates an audible teleport/move effect per hop'
+  detail: 'ldrb/sub/strb on Param3 with reset to #2 is a frame-divider gating the per-tick logic; ldrb r0,[r7,r0]
+    with r7=r5+0x60 and index from ExtraVars+0x18 unpacks nibble-packed panel X/Y into PanelX/PanelY; object_setCoordinatesFromPanels
+    call right after storing PanelX/PanelY converts grid to pixel coords; Timer2==0 branch calls object_setCollisionRegion(1),
+    clears flag bit 1 and sets CurAction=8, phase 0 (route end); PlaySoundEffect(0x113) on each step indicates an
+    audible teleport/move effect per hop'
   refs:
   - bn6f/asm/asm31.s:47725
   - 0x080005CC PlaySoundEffect
   - 0x0801A07C object_setCollisionRegion
   - 0x0800E29C object_setCoordinatesFromPanels
   reproduce: python3 tools/asmcat.py 0x080CDE68
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-235109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-235109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_stepMoveAlongPanelRoute
-  result: 7 predictions held on every call that met their condition (7 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (7 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_w4b_r9_c122 1 2 3 4 16 32 120
   predictions:
   - when: BattleObject(r5).Param3 > 1
-    then: after(BattleObject(r5).Param3) == BattleObject(r5).Param3 - 1 and calls(PlaySoundEffect) ==
-      0 and unchanged(BattleObject(r5).PanelXY, BattleObject(r5).Timer2, BattleObject(r5).CurAction)
+    then: after(BattleObject(r5).Param3) == BattleObject(r5).Param3 - 1 and calls(PlaySoundEffect) == 0 and unchanged(BattleObject(r5).PanelXY,
+      BattleObject(r5).Timer2, BattleObject(r5).CurAction)
     round: 2
   - when: BattleObject(r5).Param3 == 1 and BattleObject(r5).Timer2 > 1
-    then: after(BattleObject(r5).Param3) == 2 and after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2
-      - 1
+    then: after(BattleObject(r5).Param3) == 2 and after(BattleObject(r5).Timer2) == BattleObject(r5).Timer2 - 1
     round: 2
   - when: BattleObject(r5).Param3 == 1 and BattleObject(r5).Timer2 > 1
     then: after(BattleObject(r5).ExtraWord78) == (BattleObject(r5).ExtraWord78 + 1 if BattleObject(r5).ExtraWord74
@@ -68,16 +65,16 @@ evidence:
     round: 2
   - when: BattleObject(r5).Param3 == 1 and BattleObject(r5).Timer2 > 1
     then: after(BattleObject(r5).PanelX) == (after(u8(r5 + 0x60 + BattleObject(r5).ExtraWord78 * 0 + after(BattleObject(r5).ExtraWord78)))
-      & 7) and after(BattleObject(r5).PanelY) == (after(u8(r5 + 0x60 + after(BattleObject(r5).ExtraWord78)))
-      >> 4)
+      & 7) and after(BattleObject(r5).PanelY) == (after(u8(r5 + 0x60 + after(BattleObject(r5).ExtraWord78))) >>
+      4)
     round: 2
   - when: BattleObject(r5).Param3 == 1 and BattleObject(r5).Timer2 > 1
-    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).PanelX) == after(BattleObject(r5).PanelX)
-      and after(CollisionData(BattleObject(r5).CollisionDataPtr).PanelY) == after(BattleObject(r5).PanelY)
+    then: after(CollisionData(BattleObject(r5).CollisionDataPtr).PanelX) == after(BattleObject(r5).PanelX) and after(CollisionData(BattleObject(r5).CollisionDataPtr).PanelY)
+      == after(BattleObject(r5).PanelY)
     round: 2
   - when: BattleObject(r5).Param3 == 1 and BattleObject(r5).Timer2 > 1
-    then: calls(object_setCoordinatesFromPanels) == 1 and calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect,
-      0) == 0x113
+    then: calls(object_setCoordinatesFromPanels) == 1 and calls(PlaySoundEffect) == 1 and arg(PlaySoundEffect, 0)
+      == 0x113
     round: 2
   - when: BattleObject(r5).Param3 == 1 and BattleObject(r5).Timer2 == 1
     then: after(BattleObject(r5).CurAction) == 8 and arg(object_setCollisionRegion, 0) == 1 and (after(BattleObject(r5).Flags)
@@ -98,10 +95,14 @@ changes:
   where: bn6f dae34366
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object AI step that teleports the object along a scripted list of panels on a
-    timer, then restores its normal state when the route finishes.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object AI step that teleports the object along a scripted list of panels on a timer, then restores
+    its normal state when the route finishes.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CDE68

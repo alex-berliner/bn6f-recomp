@@ -1,0 +1,80 @@
+name: link_getEntryPairCode_81324A8
+address: '0x081324A8'
+kind: function
+status: probable
+summary: 'Proposed name: link_getEntryPairCode_81324A8. Takes the halfwords at +8 of two 0x10-byte entries
+  at r0 and returns 0xFF if neither is above 2. Otherwise, with A the first and B the second entry''s
+  value if sub_803DD60 returns nonzero (swapped if zero), returns 8 if both are 8, 1 if only A is 8, 2
+  if only B is 8, 4 if both are 4, 3 if B is 4 and A is neither 4 nor 8, else 0xFF.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It walks two 16-byte entries and counts those whose halfword at +8 is greater than 2. It calls
+    sub_803DD60 as a gate, then compares the +8 halfwords of both entries against the values 8 and 4 to
+    pick a code from 1, 2, 3, 4 or 8.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The callers are code labels inside three link-style routines (loc_812C986, loc_812E184, loc_812F6E2),
+    which fits a pairing or connection check, but those routines are not named here.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81324A8|link_getConnectionTypeCode_81324A8'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 4 files: bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s, bn6f/data/dat35.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The loop at loc_81324B4 reads [r0,#8] for r0 and r0+0x10 and counts values above 2 in r3. A
+    count of 0 skips the call and returns r7 = 0xFF. The nonzero path tests the first entry for 8 and
+    then the second for 8 or 4. The path at loc_8132502 does the same with the two entries exchanged.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop runs exactly twice, at r0 and r0+0x10, and counts halfwords at +8 that are above 2.
+    A count of zero skips the call and returns r7 = 0xFF.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81324A8' bn6f | grep -v '// symdb:'
+  result: '6 lines in 4 files: bn6f/asm/asm36.s, bn6f/data/dat33.s, bn6f/data/dat34.s, bn6f/data/dat35.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both branches after sub_803DD60 test 8 and 4 in mirrored order, which gives the listed codes.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The 0xFF fallthrough after the call assumes sub_803DD60 leaves r7 unchanged. The C wrapper lists
+    r7 among the callee's outputs and ignores it, and the callee's code is not shown here.
+  refs:
+  - cport/src/game/asm36.c
+open_questions:
+- What the values 4 and 8 at +8 stand for, and what the returned codes select, is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f c2b402b7
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_81324A8 -> link_getEntryPairCode_81324A8
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Compares the state halfwords of two link
+  entries and returns a small code describing their connection pairing.'
+previous_names:
+- sub_81324A8

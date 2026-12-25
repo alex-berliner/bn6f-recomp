@@ -2,48 +2,46 @@ name: ai_spawnAttackShot
 address: '0x08103A08'
 kind: function
 status: confirmed
-summary: 'Fires one AI enemy shot from the attacker''s panel: packs the shot kind (second byte) with the
-  attack variant (low byte) and forwards it with the element flags, damage and target to battle_spawnType53Object,
-  returning its result.'
+summary: 'Fires one AI enemy shot from the attacker''s panel: packs the shot kind (second byte) with the attack
+  variant (low byte) and forwards it with the element flags, damage and target to battle_spawnType53Object, returning
+  its result.'
 interface: (r0 = shot/attack kind byte) -> spawns attack object via 0x080CED58; returns callee's result
-details: 'r0 is shifted left 8 and ORed with the attacker''s AI difficulty tier byte, producing a 16-bit
-  packed parameter (kind in the high byte, difficulty tier in the low byte) passed as r3. It then loads
-  the attacker''s panel X/Y from the battle object at r5, an init/variant flag and the shot damage from
-  the AI attack-vars struct at r7, plus the target object pointer, and calls sub_80CED58 with all six
-  arguments. The single caller (ai_stepMultiShotAttack) invokes it per shot while counting down its shot
-  budget, so this is the per-shot spawn step of a repeated AI attack. All the real work happens in the
-  shared callee; this function is only argument assembly from the object and AI state structures.
+details: 'r0 is shifted left 8 and ORed with the attacker''s AI difficulty tier byte, producing a 16-bit packed
+  parameter (kind in the high byte, difficulty tier in the low byte) passed as r3. It then loads the attacker''s
+  panel X/Y from the battle object at r5, an init/variant flag and the shot damage from the AI attack-vars struct
+  at r7, plus the target object pointer, and calls sub_80CED58 with all six arguments. The single caller (ai_stepMultiShotAttack)
+  invokes it per shot while counting down its shot budget, so this is the per-shot spawn step of a repeated AI attack.
+  All the real work happens in the shared callee; this function is only argument assembly from the object and AI
+  state structures.
 
 
-  The summary before the check on recorded calls (2026-12-25): Wrapper that fires one AI enemy shot: packs
-  the shot kind and difficulty tier and forwards panel position, damage, and target to the common attack-spawn
-  routine.
+  The summary before the check on recorded calls (2026-12-25): Wrapper that fires one AI enemy shot: packs the shot
+  kind and difficulty tier and forwards panel position, damage, and target to the common attack-spawn routine.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: lsl r0,#8 + orr with oAIAttackVars_AttackVariant packs kind<<8|tier as one 16-bit argument;
-    ldrb r0/[r5,#oBattleObject_PanelX], ldrb r1/[r5,#oBattleObject_PanelY] pass the attacker's panel coords;
-    ldr r6 [r7,#oAIAttackVars_Damage] and ldr r7 [r7,#oAIAttackVars_TargetObjectPtr] pass damage and target;
-    sole caller ai_stepMultiShotAttack calls this between shots while decrementing a shot budget
+  detail: lsl r0,#8 + orr with oAIAttackVars_AttackVariant packs kind<<8|tier as one 16-bit argument; ldrb r0/[r5,#oBattleObject_PanelX],
+    ldrb r1/[r5,#oBattleObject_PanelY] pass the attacker's panel coords; ldr r6 [r7,#oAIAttackVars_Damage] and ldr
+    r7 [r7,#oAIAttackVars_TargetObjectPtr] pass damage and target; sole caller ai_stepMultiShotAttack calls this
+    between shots while decrementing a shot budget
   refs:
   - bn6f/asm/asm31.s:161146
   - 0x081033F6 ai_stepMultiShotAttack
   - 0x080CED58 sub_80CED58
   reproduce: python3 tools/asmcat.py 0x08103A08
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_spawnAttackShot
-  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r5 1 2
   predictions:
   - when: '1'
@@ -53,8 +51,7 @@ evidence:
     then: arg(battle_spawnType53Object, 4) == ((r0 << 8) | AIAttackVars(r7).AttackVariant)
     round: 2
   - when: '1'
-    then: arg(battle_spawnType53Object, 0) == BattleObject(r5).PanelX and arg(battle_spawnType53Object,
-      1) == BattleObject(r5).PanelY
+    then: arg(battle_spawnType53Object, 0) == BattleObject(r5).PanelX and arg(battle_spawnType53Object, 1) == BattleObject(r5).PanelY
     round: 2
   - when: '1'
     then: arg(battle_spawnType53Object, 2) == AIAttackVars(r7).HitElementFlags
@@ -71,8 +68,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- exact semantics of sub_80CED58 (object ID table? projectile type?) would confirm the packed argument
-  layout and what the r2 init flag selects
+- exact semantics of sub_80CED58 (object ID table? projectile type?) would confirm the packed argument layout and
+  what the r2 init flag selects
 sources:
 - wf investigate investigate-20261018-212108
 changes:
@@ -85,10 +82,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Wrapper that fires one AI enemy shot: packs the shot kind and difficulty tier and forwards
-    panel position, damage, and target to the common attack-spawn routine.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Wrapper that fires one AI enemy shot: packs the shot kind and difficulty tier and forwards panel position,
+    damage, and target to the common attack-spawn routine.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8103A08

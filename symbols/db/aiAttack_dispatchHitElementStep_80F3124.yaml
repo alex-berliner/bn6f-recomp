@@ -2,58 +2,54 @@ name: aiAttack_dispatchHitElementStep_80F3124
 address: '0x080F3124'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchHitElementStep_80F3124. Runs the per-frame AI attack step selected
-  by the current hit element (a multiple of 4), using a table of nine step handlers, among them wood attack,
-  move to target panel and charge, charge and strike, quake adjacent panels, no-slide attack preparation
-  and a ninth routine.'
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_80F3124. Runs the per-frame AI attack step selected by
+  the current hit element (a multiple of 4), using a table of nine step handlers, among them wood attack, move to
+  target panel and charge, charge and strike, quake adjacent panels, no-slide attack preparation and a ninth routine.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHitElementStep_80F3124.
-  Runs the per-frame attack step that matches the current hit element, by indexing a table of nine step
-  handlers and calling the one selected.
+  Runs the per-frame attack step that matches the current hit element, by indexing a table of nine step handlers
+  and calling the one selected.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: rise off field as the handler
-  for hit element 4; lift into air as the handler for hit element 20; lunge onto target panels as the
-  handler for hit element 28.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: rise off field as the handler for hit
+  element 4; lift into air as the handler for hit element 20; lunge onto target panels as the handler for hit element
+  28.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads HitElement from the object's AI vars, indexes a table of nine handler pointers with
-    it, and calls the selected handler with a return address set in lr. The table contains the wood attack
-    step and several other attack steps.
+  detail: It loads HitElement from the object's AI vars, indexes a table of nine handler pointers with it, and calls
+    the selected handler with a return address set in lr. The table contains the wood attack step and several other
+    attack steps.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from sub_80F2A1E, which points to a per-frame attack state handler that delegates
-    by element.
+  detail: It is called from sub_80F2A1E, which points to a per-frame attack state handler that delegates by element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3124|aiAttack_dispatchHitElementStep_80F3124'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code loads HitElement as a byte, loads a word from the handler table with that value as
-    the offset, and calls it through lr and bx r1. This is an indirect dispatch on the hit element.
+  detail: The code loads HitElement as a byte, loads a word from the handler table with that value as the offset,
+    and calls it through lr and bx r1. This is an indirect dispatch on the hit element.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F3124' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table has nine word entries. The offset is the raw HitElement value and is not scaled, so
-    element ids are multiples of 4. Under that reading 0x0C selects ai_chargeAndStrikeStep and 0x14 selects
-    ai_attackLiftIntoAir, which agrees with sub_80F31EE and sub_80F30B2 setting those values to move to
-    the next phase.
+  detail: The table has nine word entries. The offset is the raw HitElement value and is not scaled, so element
+    ids are multiples of 4. Under that reading 0x0C selects ai_chargeAndStrikeStep and 0x14 selects ai_attackLiftIntoAir,
+    which agrees with sub_80F31EE and sub_80F30B2 setting those values to move to the next phase.
 - method: caller-analysis
   date: '2026-12-15'
   detail: Each callee in the table is a per-frame attack step, matching the description of the dispatcher.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementStep_80F3124
-  result: 7 predictions held on every call that met their condition (16 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (16 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai1 1 2 17 18 28 29 59 60 70 71 119 120 123 124 127 128
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -80,8 +76,8 @@ evidence:
       + calls(ai_prepNoSlideAttack) + calls(ai_lungeOntoTargetPanels) + calls(sub_80F3400) == 1
     round: 2
 open_questions:
-- The exact role of sub_80F2A1E and the meaning of the unnamed table entries sub_80F31EE, sub_80F32BC
-  and sub_80F3400 are not in this context.
+- The exact role of sub_80F2A1E and the meaning of the unnamed table entries sub_80F31EE, sub_80F32BC and sub_80F3400
+  are not in this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -103,11 +99,14 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchHitElementStep_80F3124. Runs the per-frame attack step
-    that matches the current hit element, by indexing a table of nine step handlers and calling the one
-    selected.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchHitElementStep_80F3124. Runs the per-frame attack step that matches the
+    current hit element, by indexing a table of nine step handlers and calling the one selected.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F3124

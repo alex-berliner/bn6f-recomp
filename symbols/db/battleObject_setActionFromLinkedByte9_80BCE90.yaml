@@ -2,44 +2,43 @@ name: battleObject_setActionFromLinkedByte9_80BCE90
 address: '0x080BCE90'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_setActionFromLinkedByte9_80BCE90. Picks the battle object''s next
-  action from byte +9 of the block at object+0x70: when it is 4, sets CurAction to 4 and runs battleObject_runArmChargeReleaseAction_80BCEB2
+summary: 'Proposed name: battleObject_setActionFromLinkedByte9_80BCE90. Picks the battle object''s next action from
+  byte +9 of the block at object+0x70: when it is 4, sets CurAction to 4 and runs battleObject_runArmChargeReleaseAction_80BCEB2
   at once. For other values apart from 0xC it leaves memory untouched.'
-details: 'Earlier reading by a model, judged not quite right: Reads a state byte from the object''s linked
-  block and sets the object''s action to match: state 4 starts action 4, state 0xC starts action 8.
+details: 'Earlier reading by a model, judged not quite right: Reads a state byte from the object''s linked block
+  and sets the object''s action to match: state 4 starts action 4, state 0xC starts action 8.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_setActionFromLinkedByte9_80BCE90.
   Reads byte +9 of the block pointed to by ExtraVars+0x10. If it is 4, sets CurAction to 4 and calls battleObject_runArmChargeReleaseAction_80BCEB2.
-  If it is 0xC, sets CurAction to 8, CurPhase to 8 and PhaseInitialized to 0. Otherwise it changes nothing
-  in the object.
+  If it is 0xC, sets CurAction to 8, CurPhase to 8 and PhaseInitialized to 0. Otherwise it changes nothing in the
+  object.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BCE90(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads a linked pointer from ExtraVars plus 0x10, reads byte 9 of that block, and compares it
-    with 4 and 0xC to choose the new CurAction (4 or 8).
+  detail: Loads a linked pointer from ExtraVars plus 0x10, reads byte 9 of that block, and compares it with 4 and
+    0xC to choose the new CurAction (4 or 8).
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On state 0xC it also resets the phase bytes of CurPhaseAndPhaseInitialized to 8, and on state
-    4 it calls sub_80BCEB2 right away.
+  detail: On state 0xC it also resets the phase bytes of CurPhaseAndPhaseInitialized to 8, and on state 4 it calls
+    sub_80BCEB2 right away.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is entry 0 of the Param1 == 0 handler table in sub_80BCE4C, so it runs as an action handler
-    each frame.
+  detail: It is entry 0 of the Param1 == 0 handler table in sub_80BCE4C, so it runs as an action handler each frame.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCE90|battleObject_syncActionFromLinkedState_80BCE90'
@@ -47,24 +46,23 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldr r0, [r5,#oBattleObject_ExtraVars+0x10], ldrb r1, [r0,#9], then compares with 4 and 0xC.
-    The 0xC path does strb 8 to CurAction and strh 8 to CurPhaseAndPhaseInitialized, so the low byte (phase)
-    is 8 and the high byte is 0. The 4 path does strb 4 to CurAction and then bl battleObject_runArmChargeReleaseAction_80BCEB2.
+  detail: ldr r0, [r5,#oBattleObject_ExtraVars+0x10], ldrb r1, [r0,#9], then compares with 4 and 0xC. The 0xC path
+    does strb 8 to CurAction and strh 8 to CurPhaseAndPhaseInitialized, so the low byte (phase) is 8 and the high
+    byte is 0. The 4 path does strb 4 to CurAction and then bl battleObject_runArmChargeReleaseAction_80BCEB2.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code loads the pointer at ExtraVars+0x10, reads byte 9 and compares it with 4 and 0xC. Any
-    other value goes straight to the return.
+  detail: The code loads the pointer at ExtraVars+0x10, reads byte 9 and compares it with 4 and 0xC. Any other value
+    goes straight to the return.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCE90' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: For 4 it stores 4 in CurAction and calls battleObject_runArmChargeReleaseAction_80BCEB2. For
-    0xC it stores 8 in CurAction and writes the halfword 8 to CurPhaseAndPhaseInitialized, which clears
-    the high byte.
+  detail: For 4 it stores 4 in CurAction and calls battleObject_runArmChargeReleaseAction_80BCEB2. For 0xC it stores
+    8 in CurAction and writes the halfword 8 to CurPhaseAndPhaseInitialized, which clears the high byte.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
@@ -74,19 +72,17 @@ evidence:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_setActionFromLinkedByte9_80BCE90
-  result: 4 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 49; scn_w4b_r9_c111 1 2 49
   predictions:
   - when: '1'
-    then: calls(battleObject_runArmChargeReleaseAction_80BCEB2) == (u8(BattleObject(r5).ExtraWord70 +
-      9) == 4)
+    then: calls(battleObject_runArmChargeReleaseAction_80BCEB2) == (u8(BattleObject(r5).ExtraWord70 + 9) == 4)
     round: 2
   - when: u8(BattleObject(r5).ExtraWord70 + 9) == 4
     then: after(BattleObject(r5).CurAction) == 4
@@ -124,12 +120,16 @@ changes:
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_setActionFromLinkedByte9_80BCE90. Reads byte +9 of the block
-    pointed to by ExtraVars+0x10. If it is 4, sets CurAction to 4 and calls battleObject_runArmChargeReleaseAction_80BCEB2.
-    If it is 0xC, sets CurAction to 8, CurPhase to 8 and PhaseInitialized to 0. Otherwise it changes nothing
-    in the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_setActionFromLinkedByte9_80BCE90. Reads byte +9 of the block pointed to by
+    ExtraVars+0x10. If it is 4, sets CurAction to 4 and calls battleObject_runArmChargeReleaseAction_80BCEB2. If
+    it is 0xC, sets CurAction to 8, CurPhase to 8 and PhaseInitialized to 0. Otherwise it changes nothing in the
+    object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BCE90

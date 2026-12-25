@@ -2,63 +2,61 @@ name: battleObject_initDelayedPanelChange_80E28C8
 address: '0x080E28C8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initDelayedPanelChange_80E28C8. Init step of a delayed panel change
-  object: points ExtraWord60 at the 0x14-byte entry number Param1 of byte_80E272C and runs the panel routine
-  selected by entry byte 1. It then sets Timer from entry byte 3, switches to the update state (CurState
-  4) and runs the first tick through battleObject_tickDelayedPanelChange_80E292C.'
-details: 'Earlier reading by a model, judged not quite right: Starts a panel trail phase on a battle object:
-  picks a variant by alliance, loads its data table, runs its setup handler, sets a timer, and switches
-  the object to its update state.
+summary: 'Proposed name: battleObject_initDelayedPanelChange_80E28C8. Init step of a delayed panel change object:
+  points ExtraWord60 at the 0x14-byte entry number Param1 of byte_80E272C and runs the panel routine selected by
+  entry byte 1. It then sets Timer from entry byte 3, switches to the update state (CurState 4) and runs the first
+  tick through battleObject_tickDelayedPanelChange_80E292C.'
+details: 'Earlier reading by a model, judged not quite right: Starts a panel trail phase on a battle object: picks
+  a variant by alliance, loads its data table, runs its setup handler, sets a timer, and switches the object to
+  its update state.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_initDelayedPanelChange_80E28C8.
-  Init step of a delayed panel change object: swaps Param1 0x11 and 0x12 if alliance is not 0, points
-  ExtraVars at the Param1 entry of byte_80E272C, runs the setup routine chosen by entry byte 1, sets Timer
-  from entry byte 3, switches to the update state and calls battleObject_tickDelayedPanelChange_80E292C.
+  Init step of a delayed panel change object: swaps Param1 0x11 and 0x12 if alliance is not 0, points ExtraVars
+  at the Param1 entry of byte_80E272C, runs the setup routine chosen by entry byte 1, sets Timer from entry byte
+  3, switches to the update state and calls battleObject_tickDelayedPanelChange_80E292C.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: for a nonzero alliance it
-  swaps Param1 values 0x11 and 0x12; panel routine selection by entry byte 1 for values other than 0 and
-  4.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: for a nonzero alliance it swaps Param1
+  values 0x11 and 0x12; panel routine selection by entry byte 1 for values other than 0 and 4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function swaps Param1 between 0x11 and 0x12 for non-zero alliances, indexes a 0x14-byte
-    table byte_80E272C by Param1, and stores the table pointer in ExtraVars.
+  detail: The function swaps Param1 between 0x11 and 0x12 for non-zero alliances, indexes a 0x14-byte table byte_80E272C
+    by Param1, and stores the table pointer in ExtraVars.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls a setup handler chosen from a jump table (off_80E291C) using a table byte, loads a
-    timer from the table, sets CurState to UPDATE, then calls sub_80E292C, which handles the update and
-    destroy steps.
+  detail: It calls a setup handler chosen from a jump table (off_80E291C) using a table byte, loads a timer from
+    the table, sets CurState to UPDATE, then calls sub_80E292C, which handles the update and destroy steps.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from t4_0x1f_80E28A8, a per-frame state dispatcher, and the jump table includes
-    battle_scanRowForFlaggedPanels and battle_checkPanelInFront, which are panel-search helpers.
+  detail: It is called from t4_0x1f_80E28A8, a per-frame state dispatcher, and the jump table includes battle_scanRowForFlaggedPanels
+    and battle_checkPanelInFront, which are panel-search helpers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E28C8|battleObject_startPanelTrailPhase_80E28C8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When Alliance != 0, Param1 0x11 is stored back as 0x12 and 0x12 as 0x11. r4 = byte_80E272C +
-    Param1*0x14 is stored to ExtraVars. ldrb r0, [r4,#1] indexes off_80E291C and the routine is called
-    with bx r0. strh of byte [r4,#3] to Timer, CUR_STATE_UPDATE to CurState, then bl battleObject_tickDelayedPanelChange_80E292C.
-    The compares of Param1 with 8, 7 and 0xA have no effect.
+  detail: When Alliance != 0, Param1 0x11 is stored back as 0x12 and 0x12 as 0x11. r4 = byte_80E272C + Param1*0x14
+    is stored to ExtraVars. ldrb r0, [r4,#1] indexes off_80E291C and the routine is called with bx r0. strh of byte
+    [r4,#3] to Timer, CUR_STATE_UPDATE to CurState, then bl battleObject_tickDelayedPanelChange_80E292C. The compares
+    of Param1 with 8, 7 and 0xA have no effect.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code does the alliance swap, indexes byte_80E272C by Param1 times 0x14, and calls through
-    off_80E291C using entry byte 1.
+  detail: The code does the alliance swap, indexes byte_80E272C by Param1 times 0x14, and calls through off_80E291C
+    using entry byte 1.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E28C8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It then stores entry byte 3 in Timer, sets CurState to update and calls the tick function. The
-    setup routines in the table find and record panels.
+  detail: It then stores entry byte 3 in Timer, sets CurState to update and calls the tick function. The setup routines
+    in the table find and record panels.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
@@ -68,14 +66,13 @@ evidence:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initDelayedPanelChange_80E28C8
-  result: 7 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_hp_r11_bass 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aie 1
   predictions:
   - when: '1'
@@ -88,8 +85,8 @@ evidence:
     then: calls(battleObject_collectMatchingPanelList_80E29F8) == 1
     round: 2
   - when: u8(after(BattleObject(r5).ExtraWord60) + 1) == 4
-    then: calls(battle_scanRowForFlaggedPanels) == 1 and calls(battleObject_collectMatchingPanelList_80E29F8)
-      == 0
+    then: calls(battle_scanRowForFlaggedPanels) == 1 and calls(battleObject_collectMatchingPanelList_80E29F8) ==
+      0
     round: 2
   - when: u8(after(BattleObject(r5).ExtraWord60) + 3) > 1
     then: (u8(after(BattleObject(r5).ExtraWord60) + 3) - after(BattleObject(r5).Timer)) in [0, 1]
@@ -126,12 +123,16 @@ changes:
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_initDelayedPanelChange_80E28C8. Init step of a delayed panel
-    change object: swaps Param1 0x11 and 0x12 if alliance is not 0, points ExtraVars at the Param1 entry
-    of byte_80E272C, runs the setup routine chosen by entry byte 1, sets Timer from entry byte 3, switches
-    to the update state and calls battleObject_tickDelayedPanelChange_80E292C.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_initDelayedPanelChange_80E28C8. Init step of a delayed panel change object:
+    swaps Param1 0x11 and 0x12 if alliance is not 0, points ExtraVars at the Param1 entry of byte_80E272C, runs
+    the setup routine chosen by entry byte 1, sets Timer from entry byte 3, switches to the update state and calls
+    battleObject_tickDelayedPanelChange_80E292C.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E28C8

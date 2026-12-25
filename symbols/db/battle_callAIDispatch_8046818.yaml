@@ -4,39 +4,36 @@ kind: function
 previous_names:
 - sub_8046818
 status: confirmed
-summary: Walks five 0x58-byte slots and, for each slot whose first byte has bit 0 set, calls the handler
-  selected by the slot's second byte. Each handler gets its slot in r5 and the slot number in r7.
-interface: '() -> void ; side effects: calls function pointers loaded from off_804679C[idx] via a hand-rolled
-  `bx r0` (push/pop r7 around it), preserves r4-r9/r12.'
-details: "- Loads r5 from `byte_2011860` (per the comment `// =byte_2011860`) and uses r5 as the base\
-  \ of an AI-slot table; r7 is the slot index.\n  - For each of 5 slots (cmp r7, #5 / blt): tests `ldrb\
-  \ r0, [r5]`; bit 0 (`#1`) selects whether the slot is \"active\". If not set, it skips the call.\n \
-  \ - When active, it reads `ldrb r1, [r5,#1]` (slot sub-index), does `lsl r1, r1, #2`, loads a function\
-  \ pointer from `off_804679C[r1]` into r0, then performs an indirect call by setting lr=pc, `bx r0` (with\
-  \ r7 pushed around the call so r7 survives). This is a classic Thumb trampoline that avoids BLX range\
-  \ limits.\n  - After each slot, it advances r5 by `0x58` (one slot stride) and bumps r7 by 1.\n  - Captured\
-  \ calls show the function reaches into EWRAM (`020118b8`, `0200df20`, `02001f6e`), and at exit r0=0,\
-  \ `-ZC-` flags held — there is no return value.\n  - The dispatch table at `off_804679C` is referenced\
-  \ (not in this file) and indexed by the second byte of each slot record. Callers include the BSP route\
-  \ handlers and `cb_8038AD0`.\n  - Structually: each 0x58-byte slot starts with a u8 \"active\" flag\
-  \ (bit0) and a u8 sub-index; remaining 0x56 bytes are opaque per-slot context passed implicitly (the\
-  \ trampoline preserves only r0/r1 across the call, so callees must consume their context from wherever\
-  \ r10/its toolkit pointers point).\n\nThe summary before the check on recorded calls (2026-12-25): Iterates\
-  \ up to 5 AI slots in the battle dispatch table and dispatches handlers based on a per-slot flag and\
-  \ sub-index; void, used as a per-frame AI tick.\n\nRead from the code, not shown by the recorded calls\
-  \ tested on 2026-12-25: Per-frame tick; from the table at off_804679C.\n"
+summary: Walks five 0x58-byte slots and, for each slot whose first byte has bit 0 set, calls the handler selected
+  by the slot's second byte. Each handler gets its slot in r5 and the slot number in r7.
+interface: '() -> void ; side effects: calls function pointers loaded from off_804679C[idx] via a hand-rolled `bx
+  r0` (push/pop r7 around it), preserves r4-r9/r12.'
+details: "- Loads r5 from `byte_2011860` (per the comment `// =byte_2011860`) and uses r5 as the base of an AI-slot\
+  \ table; r7 is the slot index.\n  - For each of 5 slots (cmp r7, #5 / blt): tests `ldrb r0, [r5]`; bit 0 (`#1`)\
+  \ selects whether the slot is \"active\". If not set, it skips the call.\n  - When active, it reads `ldrb r1,\
+  \ [r5,#1]` (slot sub-index), does `lsl r1, r1, #2`, loads a function pointer from `off_804679C[r1]` into r0, then\
+  \ performs an indirect call by setting lr=pc, `bx r0` (with r7 pushed around the call so r7 survives). This is\
+  \ a classic Thumb trampoline that avoids BLX range limits.\n  - After each slot, it advances r5 by `0x58` (one\
+  \ slot stride) and bumps r7 by 1.\n  - Captured calls show the function reaches into EWRAM (`020118b8`, `0200df20`,\
+  \ `02001f6e`), and at exit r0=0, `-ZC-` flags held — there is no return value.\n  - The dispatch table at `off_804679C`\
+  \ is referenced (not in this file) and indexed by the second byte of each slot record. Callers include the BSP\
+  \ route handlers and `cb_8038AD0`.\n  - Structually: each 0x58-byte slot starts with a u8 \"active\" flag (bit0)\
+  \ and a u8 sub-index; remaining 0x56 bytes are opaque per-slot context passed implicitly (the trampoline preserves\
+  \ only r0/r1 across the call, so callees must consume their context from wherever r10/its toolkit pointers point).\n\
+  \nThe summary before the check on recorded calls (2026-12-25): Iterates up to 5 AI slots in the battle dispatch\
+  \ table and dispatches handlers based on a per-slot flag and sub-index; void, used as a per-frame AI tick.\n\n\
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Per-frame tick; from the table at off_804679C.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `cmp r7, #5` at the loop bottom directly implies a 5-slot iteration. - `add r5, #0x58` between
-    iterations is the slot stride. - `ldrb r0, [r5]` plus `tst r0, #1` / `beq` skips the dispatch path
-    when bit0 is clear. - `ldrb r1, [r5,#1]; lsl r1, r1, #2; ldr r0, [r0,r1]` is a 4-byte table lookup
-    via `off_804679C` using the slot''s sub-index. - `push {r7}; mov lr, pc; bx r0; pop {r7}` is the canonical
-    Thumb-style indirect dispatch (lr=pc before bx). - Caller set is dominated by the BSP route chain
-    (`sub_81419A0/8142248/8143482/8144048`) plus `cb_8038AD0`, fitting a per-frame "tick AI for the live
-    battle state" role. - `byte_2011860` is an EWRAM base; the 0x58 stride points at a per-actor AI control
-    block that lives next to the AIData (compare ai_data_struct offsets; 0x58 matches `AIData.Unk_5c`-ish
-    range / `AIDataPtr + actor index * 0x58`).'
+  detail: '- `cmp r7, #5` at the loop bottom directly implies a 5-slot iteration. - `add r5, #0x58` between iterations
+    is the slot stride. - `ldrb r0, [r5]` plus `tst r0, #1` / `beq` skips the dispatch path when bit0 is clear.
+    - `ldrb r1, [r5,#1]; lsl r1, r1, #2; ldr r0, [r0,r1]` is a 4-byte table lookup via `off_804679C` using the slot''s
+    sub-index. - `push {r7}; mov lr, pc; bx r0; pop {r7}` is the canonical Thumb-style indirect dispatch (lr=pc
+    before bx). - Caller set is dominated by the BSP route chain (`sub_81419A0/8142248/8143482/8144048`) plus `cb_8038AD0`,
+    fitting a per-frame "tick AI for the live battle state" role. - `byte_2011860` is an EWRAM base; the 0x58 stride
+    points at a per-actor AI control block that lives next to the AIData (compare ai_data_struct offsets; 0x58 matches
+    `AIData.Unk_5c`-ish range / `AIDataPtr + actor index * 0x58`).'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08046818
@@ -52,45 +49,44 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_callAIDispatch_8046818
-  result: 7 predictions held on every call that met their condition (19 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 2 9857 9858 10234 10235; beastsp_r2a 1 2; beastsp_r2b 1 2 147 148 10529 15041 15042
-    15230 15231 26509 26510
+  result: 7 predictions held on every call that met their condition (19 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 9857 9858 10234 10235; beastsp_r2a 1 2; beastsp_r2b 1 2 147 148 10529 15041 15042 15230
+    15231 26509 26510
   predictions:
   - when: calls(battle_dispatchScenarioEffect_811E248) >= 1
     then: u8(arg(battle_dispatchScenarioEffect_811E248, 5)) & 1 == 1
     round: 2
   - when: calls(battle_dispatchScenarioEffect_811E248) >= 1
-    then: arg(battle_dispatchScenarioEffect_811E248, 1) == 4 * u8(arg(battle_dispatchScenarioEffect_811E248,
-      5) + 1)
+    then: arg(battle_dispatchScenarioEffect_811E248, 1) == 4 * u8(arg(battle_dispatchScenarioEffect_811E248, 5)
+      + 1)
     round: 2
   - when: calls(battleObject_dispatchCurStateAction_811E360) >= 1
     then: arg(battleObject_dispatchCurStateAction_811E360, 1) == 4 * u8(arg(battleObject_dispatchCurStateAction_811E360,
       5) + 1)
     round: 2
   - when: calls(object_dispatchKind23Sprite67_811E9A0) >= 1
-    then: arg(object_dispatchKind23Sprite67_811E9A0, 7) < 5 and u8(arg(object_dispatchKind23Sprite67_811E9A0,
-      5)) & 1 == 1
+    then: arg(object_dispatchKind23Sprite67_811E9A0, 7) < 5 and u8(arg(object_dispatchKind23Sprite67_811E9A0, 5))
+      & 1 == 1
     round: 2
   - when: '1'
     then: out(r4) == r4 and out(r5) == r5 and out(r6) == r6 and out(r7) == r7
     round: 2
   - when: calls(battle_dispatchScenarioEffect_811E248) >= 1 and calls(battleObject_dispatchCurStateAction_811E360)
       >= 1
-    then: arg(battle_dispatchScenarioEffect_811E248, 5) - 0x58 * arg(battle_dispatchScenarioEffect_811E248,
-      7) == arg(battleObject_dispatchCurStateAction_811E360, 5) - 0x58 * arg(battleObject_dispatchCurStateAction_811E360,
+    then: arg(battle_dispatchScenarioEffect_811E248, 5) - 0x58 * arg(battle_dispatchScenarioEffect_811E248, 7) ==
+      arg(battleObject_dispatchCurStateAction_811E360, 5) - 0x58 * arg(battleObject_dispatchCurStateAction_811E360,
       7)
     round: 2
   - when: calls(battle_dispatchScenarioEffect_811E248) >= 1
-    then: calls(battle_dispatchScenarioEffect_811E248) == ((u8(arg(battle_dispatchScenarioEffect_811E248,
-      5) - 88 * arg(battle_dispatchScenarioEffect_811E248, 7)) & 1) if u8(arg(battle_dispatchScenarioEffect_811E248,
-      5) - 88 * arg(battle_dispatchScenarioEffect_811E248, 7) + 1) == u8(arg(battle_dispatchScenarioEffect_811E248,
+    then: calls(battle_dispatchScenarioEffect_811E248) == ((u8(arg(battle_dispatchScenarioEffect_811E248, 5) - 88
+      * arg(battle_dispatchScenarioEffect_811E248, 7)) & 1) if u8(arg(battle_dispatchScenarioEffect_811E248, 5)
+      - 88 * arg(battle_dispatchScenarioEffect_811E248, 7) + 1) == u8(arg(battle_dispatchScenarioEffect_811E248,
       5) + 1) else 0) + ((u8(arg(battle_dispatchScenarioEffect_811E248, 5) - 88 * arg(battle_dispatchScenarioEffect_811E248,
       7) + 88) & 1) if u8(arg(battle_dispatchScenarioEffect_811E248, 5) - 88 * arg(battle_dispatchScenarioEffect_811E248,
       7) + 89) == u8(arg(battle_dispatchScenarioEffect_811E248, 5) + 1) else 0) + ((u8(arg(battle_dispatchScenarioEffect_811E248,
@@ -104,10 +100,9 @@ evidence:
       5) + 1) else 0)
     round: 2
 open_questions:
-- The exact meaning of `[r5]`'s bit0 and `[r5+1]`'s sub-index (what selects "this AI handler runs now")
-  is inferred from structure, not seen written here.
-- What `off_804679C` actually contains (jump table of which AIData sub-handlers) — needs the data section
-  to confirm.
+- The exact meaning of `[r5]`'s bit0 and `[r5+1]`'s sub-index (what selects "this AI handler runs now") is inferred
+  from structure, not seen written here.
+- What `off_804679C` actually contains (jump table of which AIData sub-handlers) — needs the data section to confirm.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -120,8 +115,12 @@ changes:
   where: bn6f cff941c0
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Iterates up to 5 AI slots in the battle dispatch table and dispatches handlers based
-    on a per-slot flag and sub-index; void, used as a per-frame AI tick.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Iterates up to 5 AI slots in the battle dispatch table and dispatches handlers based on a per-slot flag
+    and sub-index; void, used as a per-frame AI tick.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

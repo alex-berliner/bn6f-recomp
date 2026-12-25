@@ -2,39 +2,36 @@ name: object_stepSpawnAfterimage
 address: '0x080DD6F4'
 kind: function
 status: confirmed
-summary: With the word at object+0x64 equal to 2, counts frames in the word at object+0x68 and on every
-  sixth frame resets it to 0 and spawns an illusion afterimage of the object at its current position.
-  It leaves 0 in r0 when it spawns and the new count while still counting.
-interface: (r5 = battle object) -> r0 = 0 (stores reset counter into oBattleObject_ExtraVars+8); no meaningful
-  return value
-details: 'Runs only when oBattleObject_ExtraVars+4 (movement/state selector) equals 2; it increments the
-  frame counter at oBattleObject_ExtraVars+8 and, once the count reaches 6, spawns an effect object via
-  spawnIllusionObject_80E33FA and resets the counter to 0. The effect''s packed argument r4 is built as
-  bytes [Alliance XOR DirectionFlip][CurAnim][0x0D][0x10], i.e. mirrored side plus current animation identify
-  which sprite the afterimage shows. It passes the object''s current X/Y/Z as position, 0xA94A as a data/effect
-  pointer, and 0xC (likely lifetime or sort priority) as the last argument. The XOR with DirectionFlip
-  ensures the afterimage faces the same way as the moving object. r0 is forced to 0 and stored back into
-  the counter field on both paths.
+summary: With the word at object+0x64 equal to 2, counts frames in the word at object+0x68 and on every sixth frame
+  resets it to 0 and spawns an illusion afterimage of the object at its current position. It leaves 0 in r0 when
+  it spawns and the new count while still counting.
+interface: (r5 = battle object) -> r0 = 0 (stores reset counter into oBattleObject_ExtraVars+8); no meaningful return
+  value
+details: 'Runs only when oBattleObject_ExtraVars+4 (movement/state selector) equals 2; it increments the frame counter
+  at oBattleObject_ExtraVars+8 and, once the count reaches 6, spawns an effect object via spawnIllusionObject_80E33FA
+  and resets the counter to 0. The effect''s packed argument r4 is built as bytes [Alliance XOR DirectionFlip][CurAnim][0x0D][0x10],
+  i.e. mirrored side plus current animation identify which sprite the afterimage shows. It passes the object''s
+  current X/Y/Z as position, 0xA94A as a data/effect pointer, and 0xC (likely lifetime or sort priority) as the
+  last argument. The XOR with DirectionFlip ensures the afterimage faces the same way as the moving object. r0 is
+  forced to 0 and stored back into the counter field on both paths.
 
 
-  The summary before the check on recorded calls (2026-12-25): During horizontal movement, every 6 frames
-  spawns an ''illusion'' afterimage copy of the object at its current position while a dash/charge state
-  is active.
+  The summary before the check on recorded calls (2026-12-25): During horizontal movement, every 6 frames spawns
+  an ''illusion'' afterimage copy of the object at its current position while a dash/charge state is active.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: While the word at object+0x64
-  is 2 (nothing happens otherwise); showing its current animation.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: While the word at object+0x64 is 2 (nothing
+  happens otherwise); showing its current animation.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'cmp r0,#2 / bne skips: only active in one specific ExtraVars+4 state; counter at ExtraVars+8
-    compared to #6 then reset: periodic every-6-frame spawn; eor r4, DirectionFlip with Alliance plus
-    CurAnim packed with constants 0xD/0x10: afterimage mirrors the mover''s side and animation; ldr r1..r3
-    from oBattleObject_X/Y/Z then bl spawnIllusionObject_80E33FA: spawns the copy at the object''s position;
-    called from object_stepMoveX (per-frame horizontal movement step), matching a trail/afterimage during
-    travel'
+  detail: 'cmp r0,#2 / bne skips: only active in one specific ExtraVars+4 state; counter at ExtraVars+8 compared
+    to #6 then reset: periodic every-6-frame spawn; eor r4, DirectionFlip with Alliance plus CurAnim packed with
+    constants 0xD/0x10: afterimage mirrors the mover''s side and animation; ldr r1..r3 from oBattleObject_X/Y/Z
+    then bl spawnIllusionObject_80E33FA: spawns the copy at the object''s position; called from object_stepMoveX
+    (per-frame horizontal movement step), matching a trail/afterimage during travel'
   refs:
   - bn6f/asm/asm31.s:81544
   - 0x080DD4E8 object_stepMoveX
@@ -42,20 +39,18 @@ evidence:
   - 0x080DD538 sub_80DD538
   - 0x080E33FA spawnIllusionObject_80E33FA
   reproduce: python3 tools/asmcat.py 0x080DD6F4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-010606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-010606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_stepSpawnAfterimage
-  result: 5 predictions held on every call that met their condition (9 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c11_5 6; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_ai8 6; scn_n_r11_aib 6 15; scn_n_r11_aie
-    1 6 12
+  result: 5 predictions held on every call that met their condition (9 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c11_5 6; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_ai8 6; scn_n_r11_aib 6 15; scn_n_r11_aie 1 6 12
   predictions:
   - when: BattleObject(r5).ExtraWord64 == 2 and signed(BattleObject(r5).ExtraWord68, 32) >= 5
     then: calls(spawnIllusionObject_80E33FA) == 1 and after(BattleObject(r5).ExtraWord68) == 0
@@ -65,8 +60,8 @@ evidence:
       + 1) & 0xffffffff)
     round: 2
   - when: calls(spawnIllusionObject_80E33FA) == 1
-    then: arg(spawnIllusionObject_80E33FA, 1) == BattleObject(r5).XCoord and arg(spawnIllusionObject_80E33FA,
-      2) == BattleObject(r5).YCoord and arg(spawnIllusionObject_80E33FA, 3) == BattleObject(r5).ZCoord
+    then: arg(spawnIllusionObject_80E33FA, 1) == BattleObject(r5).XCoord and arg(spawnIllusionObject_80E33FA, 2)
+      == BattleObject(r5).YCoord and arg(spawnIllusionObject_80E33FA, 3) == BattleObject(r5).ZCoord
     round: 2
   - when: calls(spawnIllusionObject_80E33FA) == 1
     then: out(r0) == 0
@@ -75,8 +70,8 @@ evidence:
     then: out(r0) == after(BattleObject(r5).ExtraWord68)
     round: 2
 open_questions:
-- exact meaning of the 0xA94A pointer and the 0xC argument in spawnIllusionObject_80E33FA (resource id
-  vs effect data vs lifetime)
+- exact meaning of the 0xA94A pointer and the 0xC argument in spawnIllusionObject_80E33FA (resource id vs effect
+  data vs lifetime)
 - what ExtraVars+4 == 2 denotes (dash? charge step?) — would need the state machine that sets it
 sources:
 - wf investigate investigate-20261019-010606
@@ -90,10 +85,14 @@ changes:
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: During horizontal movement, every 6 frames spawns an ''illusion'' afterimage copy of
-    the object at its current position while a dash/charge state is active.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: During horizontal movement, every 6 frames spawns an ''illusion'' afterimage copy of the object at its
+    current position while a dash/charge state is active.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DD6F4

@@ -1,0 +1,128 @@
+name: sprite_setUnk2cMaskFromObjectTable_811BBB8
+address: '0x0811BBB8'
+kind: function
+status: confirmed
+summary: 'Proposed name: sprite_setUnk2cMaskFromObjectTable_811BBB8. Gets a flag table for index (halfword
+  at r5+0xE) minus 0x90 and turns its grid of 7 rows of 5 bytes (from table+8, row stride 7) into a 32-bit
+  mask that starts as all ones: the first 28 cells map to bit 27 downward, and each nonzero cell clears
+  its bit. The mask is passed to sprite_setUnk0x2c.'
+details: 'Earlier reading by a model, judged not quite right: Builds a 32-bit mask of 49 panel cells from
+  the AI data table and stores it in the sprite struct.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: sprite_setUnk2cMaskFromObjectTable_811BBB8.
+  Looks up a table using the halfword at r5+0xE minus 0x90, builds a 32-bit mask from all ones by clearing
+  one bit (bit 27 downward) per nonzero flag byte in 7 rows of 5 (stride 7, from table+8, only the first
+  28 can clear a bit), and passes the mask to sprite_setUnk0x2c.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Nearly identical to sub_811BB64. It reads the object index from offset 0xe instead of the grid
+    halfwords, calls battleObject_runAIDispatchTable_813B7A0, and loops over 49 entries at table offset
+    +8 to clear mask bits for nonzero bytes.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Finishes by calling sprite_setUnk0x2c with the built mask.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its listed caller is sub_811BAC4, which is unnamed. The shared body with sub_811BB64 points
+    to the same mask-building role, so both functions likely share one name.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BBB8|battleObject_buildAiPanelMask_811BBB8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrh r0, [r5,#0xe]; sub r0, #0x90; r1 = 0; bl battleObject_runAIDispatchTable_813B7A0. r7 =
+    result + 8, r0 = all ones, r2 = 0x08000000. Each nonzero byte clears the r2 bit, r2 shifts right,
+    and 2 bytes are skipped after every 5 while r4 < 0x31. bl sprite_setUnk0x2c follows the loop with
+    the mask in r0. The caller is battleObject_selectStateAndLoadAnimation_811BAC4.'
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the halfword at r5+0xE, subtracts 0x90 and calls battleObject_runAIDispatchTable_813B7A0.
+    It then walks the bytes from the returned pointer plus 8.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BBB8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The C shows 7 rows of 5 with stride 7, clearing mask bits from 0x08000000 downward. The bit
+    becomes zero after 28 shifts, and the mask is handed to sprite_setUnk0x2c.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_811BBB8
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
+    scenarios); the set passes for 4 of 24 other functions
+  calls: link_program.a 0 1 2; link_program.b 0
+  predictions:
+  - when: '1'
+    then: calls(sprite_setUnk0x2c) == 1 and ((arg(sprite_setUnk0x2c, 0) >> 27) & 1) == (u8(result(battleObject_runAIDispatchTable_813B7A0,
+      0) + 8) == 0)
+    round: 2
+  - when: '1'
+    then: arg(battleObject_runAIDispatchTable_813B7A0, 0) == ((u16(r5 + 0xE) - 0x90) & 0xFFFFFFFF)
+    round: 2
+  - when: '1'
+    then: ((arg(sprite_setUnk0x2c, 0) >> 26) & 1) == (u8(result(battleObject_runAIDispatchTable_813B7A0,
+      0) + 9) == 0) and ((arg(sprite_setUnk0x2c, 0) >> 23) & 1) == (u8(result(battleObject_runAIDispatchTable_813B7A0,
+      0) + 12) == 0)
+    round: 2
+  - when: '1'
+    then: ((arg(sprite_setUnk0x2c, 0) >> 22) & 1) == (u8(result(battleObject_runAIDispatchTable_813B7A0,
+      0) + 15) == 0) and ((arg(sprite_setUnk0x2c, 0) >> 15) & 1) == (u8(result(battleObject_runAIDispatchTable_813B7A0,
+      0) + 24) == 0)
+    round: 2
+  - when: '1'
+    then: (arg(sprite_setUnk0x2c, 0) & 0xF0000000) == 0xF0000000 and (arg(sprite_setUnk0x2c, 0) & 1) ==
+      (u8(result(battleObject_runAIDispatchTable_813B7A0, 0) + 45) == 0)
+    round: 2
+open_questions:
+- What the flag bytes and the mask at sprite field 0x2C stand for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: sprite_setUnk2cMaskFromObjectTable_811BBB8. Looks up a table using the
+    halfword at r5+0xE minus 0x90, builds a 32-bit mask from all ones by clearing one bit (bit 27 downward)
+    per nonzero flag byte in 7 rows of 5 (stride 7, from table+8, only the first 28 can clear a bit),
+    and passes the mask to sprite_setUnk0x2c.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_811BBB8 -> sprite_setUnk2cMaskFromObjectTable_811BBB8
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_811BBB8

@@ -4,20 +4,19 @@ kind: function
 previous_names:
 - sub_809022C
 status: confirmed
-summary: 'Weather comp: tells whether object r0 is inside a ring of points by a ray-crossing parity test,
-  counting at r5+9 each ring edge (point k to k+1, wrapping) whose ends lie on different sides of the
-  object''s saved Y (+0x46+2i) and whose point k has X at least the saved X (+0x40+2i) minus 20. The ring
-  has min(u16 at +6, 25) points (0x2011B30: X at +2k, Y at +0x3C+2k); returns 1 for an odd count, else
-  0 with Z set.'
+summary: 'Weather comp: tells whether object r0 is inside a ring of points by a ray-crossing parity test, counting
+  at r5+9 each ring edge (point k to k+1, wrapping) whose ends lie on different sides of the object''s saved Y (+0x46+2i)
+  and whose point k has X at least the saved X (+0x40+2i) minus 20. The ring has min(u16 at +6, 25) points (0x2011B30:
+  X at +2k, Y at +0x3C+2k); returns 1 for an odd count, else 0 with Z set.'
 interface: r0 = tornado instance, r5 = eWeatherCompState -> r0 = 1 inside / 0, Z
-details: 'The summary before the check on recorded calls (2026-12-25): Mr. Weather comp: is tornado r0
-  inside the orb ring? A ray-crossing parity test of its saved place (eWeatherCompState +0x40+2i / +0x46+2i,
-  s16 px) against the ring''s points (0x2011B30: X at +2k, Y at +0x3C+2k, min(+6, 25) points, wrapping);
-  the crossings counted at +9; odd = inside (returns 1).
+details: 'The summary before the check on recorded calls (2026-12-25): Mr. Weather comp: is tornado r0 inside the
+  orb ring? A ray-crossing parity test of its saved place (eWeatherCompState +0x40+2i / +0x46+2i, s16 px) against
+  the ring''s points (0x2011B30: X at +2k, Y at +0x3C+2k, min(+6, 25) points, wrapping); the crossings counted at
+  +9; odd = inside (returns 1).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: ''Mr. Weather''; the tested
-  object is a ''tornado'' and the ring is of ''orbs''.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: ''Mr. Weather''; the tested object is
+  a ''tornado'' and the ring is of ''orbs''.
 
   '
 evidence:
@@ -27,77 +26,71 @@ evidence:
   reproduce: awk 'index($0,"sub_809022C:")==1{p=1} p{print} p&&/thumb_func_end/{exit}' bn6f/asm/asm25.s
 - method: runtime
   date: '2026-10-16'
-  detail: With tornado 1 put on the video's track (paused at (1,204)) and A held, the ring closes around
-    it and its capture flag 0xBED sets at 435932, two frames after the ring closed (0xBE8 at 435930).
-  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive
-    archive-2026-12:tools/vidsync | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync
-    | tar -x -C build/archive-2026-12/docs/vidsync && cd build/archive-2026-12 && FILL_A=2 bash tools/vidsync/remote/py.sh
-    probes/tornfit.py data/auto/run7x.0/loss_435876.json data/auto/run7x.0/w_435758.state 435800 436010
-    build/repro/fit.json   # on 192.168.1.175 (vidsync data); its JSON lines carry key, orbs (+6), c8
-    (+8), f (flag bytes 0xBE0-0xBEF)'
+  detail: With tornado 1 put on the video's track (paused at (1,204)) and A held, the ring closes around it and
+    its capture flag 0xBED sets at 435932, two frames after the ring closed (0xBE8 at 435930).
+  reproduce: 'mkdir -p build/archive-2026-12/tools/vidsync build/archive-2026-12/docs/vidsync && git archive archive-2026-12:tools/vidsync
+    | tar -x -C build/archive-2026-12/tools/vidsync && git archive archive-2026-12:docs/vidsync | tar -x -C build/archive-2026-12/docs/vidsync
+    && cd build/archive-2026-12 && FILL_A=2 bash tools/vidsync/remote/py.sh probes/tornfit.py data/auto/run7x.0/loss_435876.json
+    data/auto/run7x.0/w_435758.state 435800 436010 build/repro/fit.json   # on 192.168.1.175 (vidsync data); its
+    JSON lines carry key, orbs (+6), c8 (+8), f (flag bytes 0xBE0-0xBEF)'
   result: 435930 key 37e orbs 17 c8 3 f cc80 | 435932 f cc85 | 435942 f cca5 | 435960 f cc25
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check weatherComp_isTornadoInRing_809022C
-  result: 3 predictions held on every call that met their condition (11 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (11 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2 3 4 48 51 66; beastsp_r2b 1 2 3 4
   predictions:
   - when: '1'
     then: after(u8(r5 + 9)) == (0 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B30) and (s16(r5+0x46+2*r0)
-      <= s16(0x2011B6C)) != (s16(r5+0x46+2*r0) <= s16(0x2011B6E if 0 < min(u16(r5+6),25)-1 else 0x2011B6C)))
-      + (1 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B32) and (s16(r5+0x46+2*r0) <= s16(0x2011B6E))
-      != (s16(r5+0x46+2*r0) <= s16(0x2011B70 if 1 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (2 < min(u16(r5+6),25)
+      <= s16(0x2011B6C)) != (s16(r5+0x46+2*r0) <= s16(0x2011B6E if 0 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (1
+      < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B32) and (s16(r5+0x46+2*r0) <= s16(0x2011B6E)) !=
+      (s16(r5+0x46+2*r0) <= s16(0x2011B70 if 1 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (2 < min(u16(r5+6),25)
       and s16(r5+0x40+2*r0)-20 <= s16(0x2011B34) and (s16(r5+0x46+2*r0) <= s16(0x2011B70)) != (s16(r5+0x46+2*r0)
       <= s16(0x2011B72 if 2 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (3 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B36) and (s16(r5+0x46+2*r0) <= s16(0x2011B72)) != (s16(r5+0x46+2*r0) <= s16(0x2011B74
-      if 3 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (4 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <=
-      s16(0x2011B38) and (s16(r5+0x46+2*r0) <= s16(0x2011B74)) != (s16(r5+0x46+2*r0) <= s16(0x2011B76
-      if 4 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (5 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <=
-      s16(0x2011B3A) and (s16(r5+0x46+2*r0) <= s16(0x2011B76)) != (s16(r5+0x46+2*r0) <= s16(0x2011B78
-      if 5 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (6 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <=
-      s16(0x2011B3C) and (s16(r5+0x46+2*r0) <= s16(0x2011B78)) != (s16(r5+0x46+2*r0) <= s16(0x2011B7A
-      if 6 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (7 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <=
-      s16(0x2011B3E) and (s16(r5+0x46+2*r0) <= s16(0x2011B7A)) != (s16(r5+0x46+2*r0) <= s16(0x2011B7C
-      if 7 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (8 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <=
-      s16(0x2011B40) and (s16(r5+0x46+2*r0) <= s16(0x2011B7C)) != (s16(r5+0x46+2*r0) <= s16(0x2011B7E
-      if 8 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (9 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <=
-      s16(0x2011B42) and (s16(r5+0x46+2*r0) <= s16(0x2011B7E)) != (s16(r5+0x46+2*r0) <= s16(0x2011B80
-      if 9 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (10 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B44) and (s16(r5+0x46+2*r0) <= s16(0x2011B80)) != (s16(r5+0x46+2*r0) <= s16(0x2011B82
-      if 10 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (11 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B46) and (s16(r5+0x46+2*r0) <= s16(0x2011B82)) != (s16(r5+0x46+2*r0) <= s16(0x2011B84
-      if 11 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (12 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B48) and (s16(r5+0x46+2*r0) <= s16(0x2011B84)) != (s16(r5+0x46+2*r0) <= s16(0x2011B86
-      if 12 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (13 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B4A) and (s16(r5+0x46+2*r0) <= s16(0x2011B86)) != (s16(r5+0x46+2*r0) <= s16(0x2011B88
-      if 13 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (14 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B4C) and (s16(r5+0x46+2*r0) <= s16(0x2011B88)) != (s16(r5+0x46+2*r0) <= s16(0x2011B8A
-      if 14 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (15 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B4E) and (s16(r5+0x46+2*r0) <= s16(0x2011B8A)) != (s16(r5+0x46+2*r0) <= s16(0x2011B8C
-      if 15 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (16 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B50) and (s16(r5+0x46+2*r0) <= s16(0x2011B8C)) != (s16(r5+0x46+2*r0) <= s16(0x2011B8E
-      if 16 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (17 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B52) and (s16(r5+0x46+2*r0) <= s16(0x2011B8E)) != (s16(r5+0x46+2*r0) <= s16(0x2011B90
-      if 17 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (18 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B54) and (s16(r5+0x46+2*r0) <= s16(0x2011B90)) != (s16(r5+0x46+2*r0) <= s16(0x2011B92
-      if 18 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (19 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B56) and (s16(r5+0x46+2*r0) <= s16(0x2011B92)) != (s16(r5+0x46+2*r0) <= s16(0x2011B94
-      if 19 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (20 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B58) and (s16(r5+0x46+2*r0) <= s16(0x2011B94)) != (s16(r5+0x46+2*r0) <= s16(0x2011B96
-      if 20 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (21 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B5A) and (s16(r5+0x46+2*r0) <= s16(0x2011B96)) != (s16(r5+0x46+2*r0) <= s16(0x2011B98
-      if 21 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (22 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B5C) and (s16(r5+0x46+2*r0) <= s16(0x2011B98)) != (s16(r5+0x46+2*r0) <= s16(0x2011B9A
-      if 22 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (23 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B5E) and (s16(r5+0x46+2*r0) <= s16(0x2011B9A)) != (s16(r5+0x46+2*r0) <= s16(0x2011B9C
-      if 23 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (24 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
-      <= s16(0x2011B60) and (s16(r5+0x46+2*r0) <= s16(0x2011B9C)) != (s16(r5+0x46+2*r0) <= s16(0x2011B6C)))
+      <= s16(0x2011B36) and (s16(r5+0x46+2*r0) <= s16(0x2011B72)) != (s16(r5+0x46+2*r0) <= s16(0x2011B74 if 3 <
+      min(u16(r5+6),25)-1 else 0x2011B6C))) + (4 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B38)
+      and (s16(r5+0x46+2*r0) <= s16(0x2011B74)) != (s16(r5+0x46+2*r0) <= s16(0x2011B76 if 4 < min(u16(r5+6),25)-1
+      else 0x2011B6C))) + (5 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B3A) and (s16(r5+0x46+2*r0)
+      <= s16(0x2011B76)) != (s16(r5+0x46+2*r0) <= s16(0x2011B78 if 5 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (6
+      < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B3C) and (s16(r5+0x46+2*r0) <= s16(0x2011B78)) !=
+      (s16(r5+0x46+2*r0) <= s16(0x2011B7A if 6 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (7 < min(u16(r5+6),25)
+      and s16(r5+0x40+2*r0)-20 <= s16(0x2011B3E) and (s16(r5+0x46+2*r0) <= s16(0x2011B7A)) != (s16(r5+0x46+2*r0)
+      <= s16(0x2011B7C if 7 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (8 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
+      <= s16(0x2011B40) and (s16(r5+0x46+2*r0) <= s16(0x2011B7C)) != (s16(r5+0x46+2*r0) <= s16(0x2011B7E if 8 <
+      min(u16(r5+6),25)-1 else 0x2011B6C))) + (9 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B42)
+      and (s16(r5+0x46+2*r0) <= s16(0x2011B7E)) != (s16(r5+0x46+2*r0) <= s16(0x2011B80 if 9 < min(u16(r5+6),25)-1
+      else 0x2011B6C))) + (10 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B44) and (s16(r5+0x46+2*r0)
+      <= s16(0x2011B80)) != (s16(r5+0x46+2*r0) <= s16(0x2011B82 if 10 < min(u16(r5+6),25)-1 else 0x2011B6C))) +
+      (11 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B46) and (s16(r5+0x46+2*r0) <= s16(0x2011B82))
+      != (s16(r5+0x46+2*r0) <= s16(0x2011B84 if 11 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (12 < min(u16(r5+6),25)
+      and s16(r5+0x40+2*r0)-20 <= s16(0x2011B48) and (s16(r5+0x46+2*r0) <= s16(0x2011B84)) != (s16(r5+0x46+2*r0)
+      <= s16(0x2011B86 if 12 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (13 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
+      <= s16(0x2011B4A) and (s16(r5+0x46+2*r0) <= s16(0x2011B86)) != (s16(r5+0x46+2*r0) <= s16(0x2011B88 if 13 <
+      min(u16(r5+6),25)-1 else 0x2011B6C))) + (14 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B4C)
+      and (s16(r5+0x46+2*r0) <= s16(0x2011B88)) != (s16(r5+0x46+2*r0) <= s16(0x2011B8A if 14 < min(u16(r5+6),25)-1
+      else 0x2011B6C))) + (15 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B4E) and (s16(r5+0x46+2*r0)
+      <= s16(0x2011B8A)) != (s16(r5+0x46+2*r0) <= s16(0x2011B8C if 15 < min(u16(r5+6),25)-1 else 0x2011B6C))) +
+      (16 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B50) and (s16(r5+0x46+2*r0) <= s16(0x2011B8C))
+      != (s16(r5+0x46+2*r0) <= s16(0x2011B8E if 16 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (17 < min(u16(r5+6),25)
+      and s16(r5+0x40+2*r0)-20 <= s16(0x2011B52) and (s16(r5+0x46+2*r0) <= s16(0x2011B8E)) != (s16(r5+0x46+2*r0)
+      <= s16(0x2011B90 if 17 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (18 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
+      <= s16(0x2011B54) and (s16(r5+0x46+2*r0) <= s16(0x2011B90)) != (s16(r5+0x46+2*r0) <= s16(0x2011B92 if 18 <
+      min(u16(r5+6),25)-1 else 0x2011B6C))) + (19 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B56)
+      and (s16(r5+0x46+2*r0) <= s16(0x2011B92)) != (s16(r5+0x46+2*r0) <= s16(0x2011B94 if 19 < min(u16(r5+6),25)-1
+      else 0x2011B6C))) + (20 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B58) and (s16(r5+0x46+2*r0)
+      <= s16(0x2011B94)) != (s16(r5+0x46+2*r0) <= s16(0x2011B96 if 20 < min(u16(r5+6),25)-1 else 0x2011B6C))) +
+      (21 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B5A) and (s16(r5+0x46+2*r0) <= s16(0x2011B96))
+      != (s16(r5+0x46+2*r0) <= s16(0x2011B98 if 21 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (22 < min(u16(r5+6),25)
+      and s16(r5+0x40+2*r0)-20 <= s16(0x2011B5C) and (s16(r5+0x46+2*r0) <= s16(0x2011B98)) != (s16(r5+0x46+2*r0)
+      <= s16(0x2011B9A if 22 < min(u16(r5+6),25)-1 else 0x2011B6C))) + (23 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20
+      <= s16(0x2011B5E) and (s16(r5+0x46+2*r0) <= s16(0x2011B9A)) != (s16(r5+0x46+2*r0) <= s16(0x2011B9C if 23 <
+      min(u16(r5+6),25)-1 else 0x2011B6C))) + (24 < min(u16(r5+6),25) and s16(r5+0x40+2*r0)-20 <= s16(0x2011B60)
+      and (s16(r5+0x46+2*r0) <= s16(0x2011B9C)) != (s16(r5+0x46+2*r0) <= s16(0x2011B6C)))
     round: 2
   - when: '1'
     then: out(r0) == after(u8(r5 + 9)) % 2
@@ -122,14 +115,17 @@ changes:
   where: bn6f 0b2a8a49
   tool: tools/rename_symbol.py
 - date: '2026-12-10'
-  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts
-    them from tag archive-2026-12 into build/archive-2026-12 and runs there'
+  what: 'reproduce: the vidsync scripts and docs it runs were archived in 88c2352b; the command now extracts them
+    from tag archive-2026-12 into build/archive-2026-12 and runs there'
   tool: Claude session (hand edit)
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Mr. Weather comp: is tornado r0 inside the orb ring? A ray-crossing parity test of its
-    saved place (eWeatherCompState +0x40+2i / +0x46+2i, s16 px) against the ring''s points (0x2011B30:
-    X at +2k, Y at +0x3C+2k, min(+6, 25) points, wrapping); the crossings counted at +9; odd = inside
-    (returns 1).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Mr. Weather comp: is tornado r0 inside the orb ring? A ray-crossing parity test of its saved place (eWeatherCompState
+    +0x40+2i / +0x46+2i, s16 px) against the ring''s points (0x2011B30: X at +2k, Y at +0x3C+2k, min(+6, 25) points,
+    wrapping); the crossings counted at +9; odd = inside (returns 1).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

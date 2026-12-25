@@ -1,0 +1,115 @@
+name: link_resetBuffersAndCopyTableWithSum_81317A8
+address: '0x081317A8'
+kind: function
+status: confirmed
+summary: 'Proposed name: link_resetBuffersAndCopyTableWithSum_81317A8. Zeroes 0x40 bytes at 0x202527C
+  and at 0x20252BC, copies 30 halfwords from 0x20251A0 to 0x202523C and stores their 32-bit sum at +0x3C
+  of the copy. Then sets r5+0x34 to 0x40 and clears r5+0x3C and r5+0x40.'
+details: 'Earlier reading by a model, judged not quite right: Clears two 64-byte PET buffers, copies a
+  30-halfword stat table into a working buffer while summing it, and resets the state fields at r5 offsets
+  0x34, 0x3C and 0x40.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine calls ZeroFillByWord twice with size 0x40 on two RAM buffers. It then loops 30 times
+    (cmp with 0x3C in steps of 2) copying halfwords from unk_20251A0 to unk_202523C while accumulating
+    a sum, stores that sum at the end of the copy, and writes 0x40, 0 and 0 into the r5 structure.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: The only caller listed is sub_8130B30, which calls it as a setup step. That fits a one-time
+    initialization before the stat records are emitted.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81317A8|pet_resetStatBuffersAndCopyTable_81317A8'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Two bl ZeroFillByWord calls with r1=0x40, on unk_202527C and unk_20252BC. loc_81317C4 loops
+    while r0 < 0x3C, doing ldrh, strh and add r2, r2, r1. After the loop, str r2, [r7,r3] writes the sum.
+    str 0x40 to [r5,#0x34], str 0 to [r5,#0x40] and [r5,#0x3c]. The only caller listed is link_tickModeAndMatchPartner.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: There are two ZeroFillByWord calls of size 0x40. The loop runs offsets 0 to 0x3A in steps of
+    2, adding each halfword, and then stores the sum at offset 0x3C.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81317A8' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The last stores write 0x40 to r5+0x34 and 0 to r5+0x40 and r5+0x3C. The readable C does the
+    same.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The link_ prefix rests mainly on the caller sub_8130B30, whose own entry is only a hypothesis.
+  refs:
+  - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_81317A8
+  result: 6 predictions held on every call that met their condition (2 different calls from 2 routes or
+    scenarios); the set passes for 1 of 24 other functions
+  calls: link_random.a 0; link_random.b 0
+  predictions:
+  - when: '1'
+    then: after(u32(0x202527C)) == 0 and after(u32(0x2025298)) == 0 and after(u32(0x202529C)) == 0 and
+      after(u32(0x20252B8)) == 0
+    round: 1
+  - when: '1'
+    then: after(u32(0x20252BC)) == 0 and after(u32(0x20252D8)) == 0 and after(u32(0x20252DC)) == 0 and
+      after(u32(0x20252F8)) == 0
+    round: 1
+  - when: '1'
+    then: after(u16(0x202523C)) == u16(0x20251A0) and after(u16(0x202523E)) == u16(0x20251A2) and after(u16(0x2025258))
+      == u16(0x20251BC) and after(u16(0x2025276)) == u16(0x20251DA)
+    round: 1
+  - when: '1'
+    then: after(u32(0x2025278)) == u16(0x20251A0)+u16(0x20251A2)+u16(0x20251A4)+u16(0x20251A6)+u16(0x20251A8)+u16(0x20251AA)+u16(0x20251AC)+u16(0x20251AE)+u16(0x20251B0)+u16(0x20251B2)+u16(0x20251B4)+u16(0x20251B6)+u16(0x20251B8)+u16(0x20251BA)+u16(0x20251BC)+u16(0x20251BE)+u16(0x20251C0)+u16(0x20251C2)+u16(0x20251C4)+u16(0x20251C6)+u16(0x20251C8)+u16(0x20251CA)+u16(0x20251CC)+u16(0x20251CE)+u16(0x20251D0)+u16(0x20251D2)+u16(0x20251D4)+u16(0x20251D6)+u16(0x20251D8)+u16(0x20251DA)
+    round: 1
+  - when: '1'
+    then: after(u32(r5+0x34)) == 0x40
+    round: 1
+  - when: '1'
+    then: after(u32(r5+0x3C)) == 0 and after(u32(r5+0x40)) == 0
+    round: 1
+open_questions:
+- The context does not show what the halfword table holds or what the two zeroed buffers are used for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_81317A8 -> link_resetBuffersAndCopyTableWithSum_81317A8
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_81317A8

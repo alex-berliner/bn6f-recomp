@@ -2,52 +2,49 @@ name: spawn_spawnObjectSwarm
 address: '0x08086F5C'
 kind: function
 status: confirmed
-summary: 'Spawns a map-dependent swarm of overworld map object #0xA at (0,0,0), giving each its index
-  as parameter: 3 copies outside map group 0x81, with the count in group 0x81 set by map number (2 or
-  3). Records the count at offset 0xB of the area state work struct (pointer at 0x8086D18) and returns
-  0.'
+summary: 'Spawns a map-dependent swarm of overworld map object #0xA at (0,0,0), giving each its index as parameter:
+  3 copies outside map group 0x81, with the count in group 0x81 set by map number (2 or 3). Records the count at
+  offset 0xB of the area state work struct (pointer at 0x8086D18) and returns 0.'
 interface: () -> r0 = 0 always; spawns 0xA-objects via SpawnOverworldMapObject, count stored at [off_8086D18]+0xB
-details: 'It reads the current MapGroup from the GameState; if the group is 0x81 it uses byte GameState+5
-  as an index, otherwise it uses constant 3. That index selects a byte from table dword_8086F9C (0x03020202
-  → counts 2,2,2,3), which is saved at struct off_8086D18+0xB (byte_2011A9B). It then loops that many
-  times, calling SpawnOverworldMapObject(0xA, 0, 0, 0, i), spawning i-th object id 0xA at x=0,y=0 — likely
-  objects that reposition themselves (ambient flock/pieces). Always returns 0.
+details: 'It reads the current MapGroup from the GameState; if the group is 0x81 it uses byte GameState+5 as an
+  index, otherwise it uses constant 3. That index selects a byte from table dword_8086F9C (0x03020202 → counts 2,2,2,3),
+  which is saved at struct off_8086D18+0xB (byte_2011A9B). It then loops that many times, calling SpawnOverworldMapObject(0xA,
+  0, 0, 0, i), spawning i-th object id 0xA at x=0,y=0 — likely objects that reposition themselves (ambient flock/pieces).
+  Always returns 0.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawns a map-dependent number of copies
-  of overworld object #0xA at (0,0), recording the count in a work struct.
+  The summary before the check on recorded calls (2026-12-25): Spawns a map-dependent number of copies of overworld
+  object #0xA at (0,0), recording the count in a work struct.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: in map group 0x81 map numbers
-  0 to 2 get 2 and map number 3 gets 3 (only one call in group 0x81 was checked, so only one of the two
-  branches ran).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: in map group 0x81 map numbers 0 to 2
+  get 2 and map number 3 gets 3 (only one call in group 0x81 was checked, so only one of the two branches ran).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r1,[r0,#oGameState_MapGroup]; cmp #0x81; else r0=3, ldrb r7,[table+r0] — count chosen
-    by map/state; strb r7,[r5,#0xb] — count stored into off_8086D18 struct (byte_2011A9B); bl SpawnOverworldMapObject
-    with r0=0xA, r1=r2=r3=0, r4=i in a loop to r7 — spawns N copies of object 0xA at origin; dword_8086F9C
-    = 0x03020202 — lookup table of counts 2,2,2,3; caller sub_8086DF8 / recorded on beastsp route — runs
-    during Beast scenario overworld flow'
+  detail: 'ldrb r1,[r0,#oGameState_MapGroup]; cmp #0x81; else r0=3, ldrb r7,[table+r0] — count chosen by map/state;
+    strb r7,[r5,#0xb] — count stored into off_8086D18 struct (byte_2011A9B); bl SpawnOverworldMapObject with r0=0xA,
+    r1=r2=r3=0, r4=i in a loop to r7 — spawns N copies of object 0xA at origin; dword_8086F9C = 0x03020202 — lookup
+    table of counts 2,2,2,3; caller sub_8086DF8 / recorded on beastsp route — runs during Beast scenario overworld
+    flow'
   refs:
   - bn6f/asm/asm22.s:45
   - 0x08086DF8 sub_8086DF8
   - 0x080047E0 SpawnOverworldMapObject
   reproduce: python3 tools/asmcat.py 0x08086F5C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check spawn_spawnObjectSwarm
-  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -91,10 +88,14 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a map-dependent number of copies of overworld object #0xA at (0,0), recording
-    the count in a work struct.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a map-dependent number of copies of overworld object #0xA at (0,0), recording the count in a work
+    struct.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8086F5C

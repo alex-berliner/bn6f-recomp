@@ -2,12 +2,12 @@ name: aiAttack_dispatchHitStepTable_8102962
 address: '0x08102962'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchHitStepTable_8102962. Runs the current step of a multi-step
-  AI attack, chosen by HitElement used as a byte offset: 0 selects aiAttack_countdownThenAdvanceHit_810298C,
-  8 ai_stepQuakeAttack, 12 sub_8102A1C, 16 sub_8102A6E and 20 aiAttack_playAnimThenExitTick_8102AF2.'
+summary: 'Proposed name: aiAttack_dispatchHitStepTable_8102962. Runs the current step of a multi-step AI attack,
+  chosen by HitElement used as a byte offset: 0 selects aiAttack_countdownThenAdvanceHit_810298C, 8 ai_stepQuakeAttack,
+  12 sub_8102A1C, 16 sub_8102A6E and 20 aiAttack_playAnimThenExitTick_8102AF2.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHitStepTable_8102962.
-  Calls one of six attack step handlers chosen by the HitElement value. The value is used as a byte offset
-  into the handler table, so it is a multiple of 4.
+  Calls one of six attack step handlers chosen by the HitElement value. The value is used as a byte offset into
+  the handler table, so it is a multiple of 4.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: offset 4 selects aiAttack_chargeWindupStepTick_81029AA.
@@ -16,45 +16,43 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads HitElement from the attack variables, uses it as an index into a table of seven word
-    entries, and calls the selected routine through blx style register jump. Entries include sub_810298C
-    and ai_stepQuakeAttack.
+  detail: It loads HitElement from the attack variables, uses it as an index into a table of seven word entries,
+    and calls the selected routine through blx style register jump. Entries include sub_810298C and ai_stepQuakeAttack.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller sub_810179C is an unnamed attack routine that appears to hand off to this table,
-    and one of the table targets is ai_stepQuakeAttack, an attack step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102962|aiAttack_dispatchHitStepTable_8102962'
-    bn6f | grep -v '// symdb:'
+  detail: Its caller sub_810179C is an unnamed attack routine that appears to hand off to this table, and one of
+    the table targets is ai_stepQuakeAttack, an attack step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102962|aiAttack_dispatchHitStepTable_8102962' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The code loads HitElement into r0, loads the table base from off_8102970, then does ldr r1,
-    [r1, r0] and calls the result with bx r1. This is an indirect call through a table.
+  detail: The code loads HitElement into r0, loads the table base from off_8102970, then does ldr r1, [r1, r0] and
+    calls the result with bx r1. This is an indirect call through a table.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8102962' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table holds six handler pointers, each Thumb-adjusted with +1. This matches the 'six handlers'
-    in the summary.
+  detail: The table holds six handler pointers, each Thumb-adjusted with +1. This matches the 'six handlers' in
+    the summary.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: HitElement is indexed as a byte offset, not as an element index. The writes of 4 to HitElement
-    and AttackElement in sub_8102544 and sub_81025A8 support offsets 0, 4, 8, 12, 16, 20. The summary's
-    'index' wording should read 'byte offset'.
+  detail: HitElement is indexed as a byte offset, not as an element index. The writes of 4 to HitElement and AttackElement
+    in sub_8102544 and sub_81025A8 support offsets 0, 4, 8, 12, 16, 20. The summary's 'index' wording should read
+    'byte offset'.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The six callees are the handlers listed in the summary, and their own statuses are probable
-    or hypothesis, so their names are only partly confirmed.
+  detail: The six callees are the handlers listed in the summary, and their own statuses are probable or hypothesis,
+    so their names are only partly confirmed.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitStepTable_8102962
-  result: 5 predictions held on every call that met their condition (12 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (12 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_hp_r11_bass 1 2 3 4 10 11 22 23 39 40 136 137
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -97,11 +95,14 @@ changes:
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchHitStepTable_8102962. Calls one of six attack step handlers
-    chosen by the HitElement value. The value is used as a byte offset into the handler table, so it is
-    a multiple of 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchHitStepTable_8102962. Calls one of six attack step handlers chosen by the
+    HitElement value. The value is used as a byte offset into the handler table, so it is a multiple of 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8102962

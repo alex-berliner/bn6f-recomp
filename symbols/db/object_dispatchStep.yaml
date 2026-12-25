@@ -2,21 +2,21 @@ name: object_dispatchStep
 address: '0x080AA058'
 kind: function
 status: confirmed
-summary: 'Per-call state dispatcher for an overworld map object, indexed by the state byte at offset 8:
-  state 0 initializes its sprite and runs the first approach-target step in the same call, and state 4
-  steps it toward its target.'
-interface: (r0 = unused/scratch, r5 = object pointer with state id at +0x8) -> r0 = whatever the state
-  handler returns; no flags
-details: 'This is a small state-machine dispatcher. It loads a table base (off_80AA068 -> off_80AA06C),
-  indexes it with the object''s state byte at [r5,#8], and jumps to the handler with lr set to the return
-  address (mov lr, pc; bx r0), so the handler returns here and the wrapper just pops back to its caller.
-  The table has three entries: object_initSprite (state 0, one-time setup), object_stepApproachTarget
-  (walking toward a target), and sub_80AA0FC (a third state''s behavior). r0 is not used as an argument;
-  r5 is the implicit object pointer, a convention shared by object step routines.
+summary: 'Per-call state dispatcher for an overworld map object, indexed by the state byte at offset 8: state 0
+  initializes its sprite and runs the first approach-target step in the same call, and state 4 steps it toward its
+  target.'
+interface: (r0 = unused/scratch, r5 = object pointer with state id at +0x8) -> r0 = whatever the state handler returns;
+  no flags
+details: 'This is a small state-machine dispatcher. It loads a table base (off_80AA068 -> off_80AA06C), indexes
+  it with the object''s state byte at [r5,#8], and jumps to the handler with lr set to the return address (mov lr,
+  pc; bx r0), so the handler returns here and the wrapper just pops back to its caller. The table has three entries:
+  object_initSprite (state 0, one-time setup), object_stepApproachTarget (walking toward a target), and sub_80AA0FC
+  (a third state''s behavior). r0 is not used as an argument; r5 is the implicit object pointer, a convention shared
+  by object step routines.
 
 
-  The summary before the check on recorded calls (2026-12-25): Dispatches to an object''s per-state step
-  handler by indexing a function table with the state byte at [r5,#8] and tail-calling the selected handler.
+  The summary before the check on recorded calls (2026-12-25): Dispatches to an object''s per-state step handler
+  by indexing a function table with the state byte at [r5,#8] and tail-calling the selected handler.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: state 8 frees it.
@@ -25,36 +25,33 @@ details: 'This is a small state-machine dispatcher. It loads a table base (off_8
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r1,[r5,#8] + ldr r0,[r0,r1] indexes the handler table by the object's state field; mov
-    lr, pc; bx r0 performs a tail-call to the selected handler and returns to the pop {pc}; table entries
-    object_initSprite and object_stepApproachTarget are existing named object subsystem routines; recorded
-    execution only on maps, consistent with an overworld object/NPC updater
+  detail: ldrb r1,[r5,#8] + ldr r0,[r0,r1] indexes the handler table by the object's state field; mov lr, pc; bx
+    r0 performs a tail-call to the selected handler and returns to the pop {pc}; table entries object_initSprite
+    and object_stepApproachTarget are existing named object subsystem routines; recorded execution only on maps,
+    consistent with an overworld object/NPC updater
   refs:
   - bn6f/asm/asm29.s:10177
   reproduce: python3 tools/asmcat.py 0x080AA058
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the proposal: it loads a dispatch table at off_80AA06C, indexes it by state byte
-    at [r5,#8], and tail-calls the handler via ''mov lr, pc; bx r0'', then pops pc to return to the wrapper''s
-    caller. However, the name ''object_stepByState'' and the ''r0 = unused/scratch'' claim are inaccurate:
-    r0 is actually used as the table base pointer, and there are three entries (not just three names—it''s
-    exactly three here). A name like ''object_dispatchStep'' better reflects the dispatch nature.; run
-    wf investigate investigate-20261018-212108; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the proposal: it loads a dispatch table at off_80AA06C, indexes it by state byte at [r5,#8], and tail-calls
+    the handler via ''mov lr, pc; bx r0'', then pops pc to return to the wrapper''s caller. However, the name ''object_stepByState''
+    and the ''r0 = unused/scratch'' claim are inaccurate: r0 is actually used as the table base pointer, and there
+    are three entries (not just three names—it''s exactly three here). A name like ''object_dispatchStep'' better
+    reflects the dispatch nature.; run wf investigate investigate-20261018-212108; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_dispatchStep
-  result: 2 predictions held on every call that met their condition (8 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (8 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 2 5; beastsp_r2b 1 2 5 6; beastsp_r9 6
   predictions:
   - when: u8(r5 + 8) == 0
-    then: calls(object_initSprite) == 1 and calls(object_stepApproachTarget) == 1 and after(u8(r5 + 8))
-      in [4, 8]
+    then: calls(object_initSprite) == 1 and calls(object_stepApproachTarget) == 1 and after(u8(r5 + 8)) in [4, 8]
     round: 2
   - when: u8(r5 + 8) == 4
     then: calls(object_stepApproachTarget) == 1 and calls(object_initSprite) == 0 and calls(ow_stateFreeMapObject_80AA0FC)
@@ -64,13 +61,13 @@ coverage:
 - maps
 open_questions:
 - what object type uses this dispatcher (whose r5 is this) and what sub_80AA0FC's third state does
-- whether r5 is set by the caller before entry or the function is meant to be called with r5 already pointing
-  at the object
-- 'The code matches the proposal: it loads a dispatch table at off_80AA06C, indexes it by state byte at
-  [r5,#8], and tail-calls the handler via ''mov lr, pc; bx r0'', then pops pc to return to the wrapper''s
-  caller. However, the name ''object_stepByState'' and the ''r0 = unused/scratch'' claim are inaccurate:
-  r0 is actually used as the table base pointer, and there are three entries (not just three names—it''s
-  exactly three here). A name like ''object_dispatchStep'' better reflects the dispatch nature.'
+- whether r5 is set by the caller before entry or the function is meant to be called with r5 already pointing at
+  the object
+- 'The code matches the proposal: it loads a dispatch table at off_80AA06C, indexes it by state byte at [r5,#8],
+  and tail-calls the handler via ''mov lr, pc; bx r0'', then pops pc to return to the wrapper''s caller. However,
+  the name ''object_stepByState'' and the ''r0 = unused/scratch'' claim are inaccurate: r0 is actually used as the
+  table base pointer, and there are three entries (not just three names—it''s exactly three here). A name like ''object_dispatchStep''
+  better reflects the dispatch nature.'
 sources:
 - wf investigate investigate-20261018-212108
 changes:
@@ -83,10 +80,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches to an object''s per-state step handler by indexing a function table with the
-    state byte at [r5,#8] and tail-calling the selected handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches to an object''s per-state step handler by indexing a function table with the state byte at [r5,#8]
+    and tail-calling the selected handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80AA058

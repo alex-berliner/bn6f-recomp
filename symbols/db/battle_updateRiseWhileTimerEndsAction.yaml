@@ -2,51 +2,50 @@ name: battle_updateRiseWhileTimerEndsAction
 address: '0x080C3A50'
 kind: function
 status: confirmed
-summary: Battle-object update step that counts the object's timer down and floats the object upward (Z
-  += 0x8000 per frame) while the timer is 0x50 or less.
+summary: Battle-object update step that counts the object's timer down and floats the object upward (Z += 0x8000
+  per frame) while the timer is 0x50 or less.
 interface: (r5 = battle object ptr, implicit; r0/r1 scratch) -> void; sets oBattleObject_Z, oBattleObject_Timer,
   oBattleObject_CurAction=4, oBattleObject_CurPhaseAndPhaseInitialized=0 on expiry
-details: 'r5 is a battle object: it reads oBattleObject_Timer; while Timer > 0x50 it adds 0x8000 (fixed-point
-  step, ~half a unit in the battle Z coordinate) to oBattleObject_Z each tick, making the object drift
-  upward/away. It then decrements Timer unconditionally (strh after sub, flags set). Once the decrement
-  underflows (Timer goes negative), it stores 4 into oBattleObject_CurAction and zeroes oBattleObject_CurPhaseAndPhaseInitialized,
-  ending this behavior and handing the object to whatever action 4 is. No other state is touched, so it
-  is a self-contained timed ''rise then end'' phase handler, typical of an object that departs the field
-  (e.g. flies off) before returning to its next action.
+details: 'r5 is a battle object: it reads oBattleObject_Timer; while Timer > 0x50 it adds 0x8000 (fixed-point step,
+  ~half a unit in the battle Z coordinate) to oBattleObject_Z each tick, making the object drift upward/away. It
+  then decrements Timer unconditionally (strh after sub, flags set). Once the decrement underflows (Timer goes negative),
+  it stores 4 into oBattleObject_CurAction and zeroes oBattleObject_CurPhaseAndPhaseInitialized, ending this behavior
+  and handing the object to whatever action 4 is. No other state is touched, so it is a self-contained timed ''rise
+  then end'' phase handler, typical of an object that departs the field (e.g. flies off) before returning to its
+  next action.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object update step: floats the object
-  upward (Z += 0x8000/frame) while its timer is still above 0x50, counts the timer down, and when it expires
-  switches the object to action 4 with phase reset.
+  The summary before the check on recorded calls (2026-12-25): Battle-object update step: floats the object upward
+  (Z += 0x8000/frame) while its timer is still above 0x50, counts the timer down, and when it expires switches the
+  object to action 4 with phase reset.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: When the timer counts down
-  past zero it switches the object to action 4 with the phase reset.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: When the timer counts down past zero
+  it switches the object to action 4 with the phase reset.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrh r0,[r5,#oBattleObject_Timer]; cmp #0x50; ldr r1,=0x8000; add to [r5,#oBattleObject_Z]
-    — upward drift gated by timer threshold; sub r0,#1; strh r0,[r5,#oBattleObject_Timer]; bge — timer
-    counts down and ends behavior on underflow; mov r0,#4; strb [r5,#oBattleObject_CurAction]; strh 0
-    to CurPhaseAndPhaseInitialized — expiry hands object to action 4, phase reset; uses only oBattleObject
-    fields (Timer, Z, CurAction, CurPhase) — pattern of a battle object per-frame state handler'
+  detail: 'ldrh r0,[r5,#oBattleObject_Timer]; cmp #0x50; ldr r1,=0x8000; add to [r5,#oBattleObject_Z] — upward drift
+    gated by timer threshold; sub r0,#1; strh r0,[r5,#oBattleObject_Timer]; bge — timer counts down and ends behavior
+    on underflow; mov r0,#4; strb [r5,#oBattleObject_CurAction]; strh 0 to CurPhaseAndPhaseInitialized — expiry
+    hands object to action 4, phase reset; uses only oBattleObject fields (Timer, Z, CurAction, CurPhase) — pattern
+    of a battle object per-frame state handler'
   refs:
   - bn6f/asm/asm31.s:26027
   reproduce: python3 tools/asmcat.py 0x080C3A50
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_updateRiseWhileTimerEndsAction
-  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2 21 22 101
   predictions:
   - when: '1'
@@ -63,8 +62,8 @@ evidence:
     round: 2
 open_questions:
 - no callers known — which objects use this and what action 4 means (despawn vs. return to idle) is unconfirmed
-- what fixed-point scale oBattleObject_Z uses (is 0x8000 half a tile or a full unit) and whether 'up'
-  or 'away' is the visual direction
+- what fixed-point scale oBattleObject_Z uses (is 0x8000 half a tile or a full unit) and whether 'up' or 'away'
+  is the visual direction
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -77,11 +76,14 @@ changes:
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object update step: floats the object upward (Z += 0x8000/frame) while its timer
-    is still above 0x50, counts the timer down, and when it expires switches the object to action 4 with
-    phase reset.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object update step: floats the object upward (Z += 0x8000/frame) while its timer is still above
+    0x50, counts the timer down, and when it expires switches the object to action 4 with phase reset.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C3A50

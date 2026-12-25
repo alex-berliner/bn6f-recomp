@@ -688,11 +688,11 @@ Next sub_8038BEC(void) {
 /* ── battle_exitStateMoveThreeObjects_8038C10 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r3, r4, r5, r6, r7; } call_sub_811D66C_result;
-/* register form: generated wrapper: sub_811D66C has no typed C interface yet */
+/* register form: generated wrapper: object_setSignedHalfword14ByIndex_811D66C has no typed C interface yet */
 static inline call_sub_811D66C_result call_sub_811D66C(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_811D66C);
+    GUEST_CALL(object_setSignedHalfword14ByIndex_811D66C);
     return (call_sub_811D66C_result){ R0, R1, R3, R4, R5, R6, R7 };
 }
 
@@ -7774,7 +7774,7 @@ static inline void call_rfu_setStateEnded_rfu_pollLinkStepAndStoreValue_803A524(
 }
 
 void init_link_hardware(void);
-/* generated wrapper: sub_8147F98 calls its typed function init_link_hardware directly (C values, no guest registers) */
+/* generated wrapper: rfu_initLinkSession_8147F98 calls its typed function init_link_hardware directly (C values, no guest registers) */
 static inline void call_sub_8147F98(void) {
     init_link_hardware();
 }
@@ -15729,9 +15729,9 @@ static inline call_ZeroFillByWord_result_sub_803C9DC call_ZeroFillByWord_sub_803
 }
 
 typedef struct { u32 r1; bool c, v; } call_sub_8146D20_result;
-/* register form: generated wrapper: sub_8146D20 has no typed C interface yet */
+/* register form: generated wrapper: rfu_testAndSetByte200AF82_8146D20 has no typed C interface yet */
 static inline call_sub_8146D20_result call_sub_8146D20(void) {
-    GUEST_CALL(sub_8146D20);
+    GUEST_CALL(rfu_testAndSetByte200AF82_8146D20);
     return (call_sub_8146D20_result){ R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -15841,9 +15841,9 @@ static inline call_ZeroFillByWord_result_sub_803CA64 call_ZeroFillByWord_sub_803
 }
 
 typedef struct { u32 r0, r1; bool c, v; } call_sub_8146D20_result_sub_803CA64;
-/* register form: generated wrapper: sub_8146D20 has no typed C interface yet */
+/* register form: generated wrapper: rfu_testAndSetByte200AF82_8146D20 has no typed C interface yet */
 static inline call_sub_8146D20_result_sub_803CA64 call_sub_8146D20_sub_803CA64(void) {
-    GUEST_CALL(sub_8146D20);
+    GUEST_CALL(rfu_testAndSetByte200AF82_8146D20);
     return (call_sub_8146D20_result_sub_803CA64){ R0, R1, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -15876,13 +15876,13 @@ Next rfu_initLinkBufferAndSetState4_803CA64(void) {
 /* ── rfu_endLinkConnection ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r12; bool c, v; } call_sub_8146C20_result;
-/* register form: generated wrapper: sub_8146C20 has no typed C interface yet */
+/* register form: generated wrapper: rfu_stepSendState_8146C20 has no typed C interface yet */
 static inline call_sub_8146C20_result call_sub_8146C20(u32 r0, u32 r7, u32 r8, u32 r9) {
     R0 = r0;
     R7 = r7;
     R8 = r8;
     R9 = r9;
-    GUEST_CALL(sub_8146C20);
+    GUEST_CALL(rfu_stepSendState_8146C20);
     return (call_sub_8146C20_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R12, CARRY_FLAG(), OVERFLOW_FLAG() };
 }
 
@@ -22131,7 +22131,7 @@ static inline call_sub_8147B3C_result call_sub_8147B3C(u32 r4, u32 r5, u32 r6, u
 }
 
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8148FC0_result;
-/* register form: generated wrapper: sub_8148FC0 has no typed C interface yet */
+/* register form: generated wrapper: rfu_tickLinkStepStates_8148FC0 has no typed C interface yet */
 static inline call_sub_8148FC0_result call_sub_8148FC0(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
     R5 = r5;
@@ -22141,7 +22141,7 @@ static inline call_sub_8148FC0_result call_sub_8148FC0(u32 r4, u32 r5, u32 r6, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_8148FC0);
+    GUEST_CALL(rfu_tickLinkStepStates_8148FC0);
     return (call_sub_8148FC0_result){ R1, R2, R3, R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -23057,13 +23057,13 @@ static inline u32 call_sub_803EF7C_link_syncInputs(void) {
 }
 
 u32 read_link_state_byte(void);
-/* generated wrapper: sub_8144D18 calls its typed function read_link_state_byte directly (C values, no guest registers) */
+/* generated wrapper: link_getByte200F440_8144D18 calls its typed function read_link_state_byte directly (C values, no guest registers) */
 static inline u32 call_sub_8144D18(void) {
     return read_link_state_byte();
 }
 
 u32 read_link_state_byte_sub_8144D24(void);
-/* generated wrapper: sub_8144D24 calls its typed function read_link_state_byte_sub_8144D24 directly (C values, no guest registers) */
+/* generated wrapper: link_getByte200F448_8144D24 calls its typed function read_link_state_byte_sub_8144D24 directly (C values, no guest registers) */
 static inline u32 call_sub_8144D24(void) {
     return read_link_state_byte_sub_8144D24();
 }
@@ -25046,7 +25046,7 @@ Next loc_803F7A2(void) {
 /* ── toolkit_initAndVerifyWorkArea_0803F838 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r4, r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_814D8F0_result_toolkit_initAndVerifyWorkArea_0803F838;
-/* register form: generated wrapper: sub_814D8F0 has no typed C interface yet */
+/* register form: generated wrapper: save_readSramViaStackCopy_814D8F0 has no typed C interface yet */
 static inline call_sub_814D8F0_result_toolkit_initAndVerifyWorkArea_0803F838 call_sub_814D8F0_toolkit_initAndVerifyWorkArea_0803F838(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
@@ -25056,7 +25056,7 @@ static inline call_sub_814D8F0_result_toolkit_initAndVerifyWorkArea_0803F838 cal
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_814D8F0);
+    GUEST_CALL(save_readSramViaStackCopy_814D8F0);
     return (call_sub_814D8F0_result_toolkit_initAndVerifyWorkArea_0803F838){ R4, R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -25371,7 +25371,7 @@ Next saveInfoTextBlockToSram(void) {
 /* ── save_verifyInfoTextBlock_803F976 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_814D8F0_result_sub_803F976;
-/* register form: generated wrapper: sub_814D8F0 has no typed C interface yet */
+/* register form: generated wrapper: save_readSramViaStackCopy_814D8F0 has no typed C interface yet */
 static inline call_sub_814D8F0_result_sub_803F976 call_sub_814D8F0_sub_803F976(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
@@ -25381,7 +25381,7 @@ static inline call_sub_814D8F0_result_sub_803F976 call_sub_814D8F0_sub_803F976(u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_814D8F0);
+    GUEST_CALL(save_readSramViaStackCopy_814D8F0);
     return (call_sub_814D8F0_result_sub_803F976){ R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -25591,7 +25591,7 @@ Next save_writeInfoTextBlock_803F9E4(void) {
 /* ── save_validateInfoBlockFromSram_803FA42 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_814D8F0_result;
-/* register form: generated wrapper: sub_814D8F0 has no typed C interface yet */
+/* register form: generated wrapper: save_readSramViaStackCopy_814D8F0 has no typed C interface yet */
 static inline call_sub_814D8F0_result call_sub_814D8F0(u32 r0, u32 r1, u32 r2, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R1 = r1;
@@ -25601,7 +25601,7 @@ static inline call_sub_814D8F0_result call_sub_814D8F0(u32 r0, u32 r1, u32 r2, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_814D8F0);
+    GUEST_CALL(save_readSramViaStackCopy_814D8F0);
     return (call_sub_814D8F0_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 

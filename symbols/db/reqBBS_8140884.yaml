@@ -2,43 +2,42 @@ name: reqBBS_8140884
 address: '0x08140884'
 kind: function
 status: confirmed
-summary: Returns 1 if the player's request BBS rank is below the threshold that a byte table gives for
-  the index in r0, otherwise 0.
-details: 'The summary before the check on recorded calls (2026-12-25): Returns 1 if the player''s request
-  BBS rank is below a per-index threshold from a byte table, otherwise 0.
+summary: Returns 1 if the player's request BBS rank is below the threshold that a byte table gives for the index
+  in r0, otherwise 0.
+details: 'The summary before the check on recorded calls (2026-12-25): Returns 1 if the player''s request BBS rank
+  is below a per-index threshold from a byte table, otherwise 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The code calls reqBBS_getRequestBBSRank, loads a byte from byte_813F380 indexed by the saved
-    r0, and compares the two with a signed blt. It returns 1 when the rank is lower.
+  detail: The code calls reqBBS_getRequestBBSRank, loads a byte from byte_813F380 indexed by the saved r0, and compares
+    the two with a signed blt. It returns 1 when the rank is lower.
   refs:
   - cport/src/game/reqBBS.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: reqBBS_81408F0 is the only caller shown. It is the BBS request that checks slot availability,
-    so this rank threshold check is likely one of its requirements.
+  detail: reqBBS_81408F0 is the only caller shown. It is the BBS request that checks slot availability, so this
+    rank threshold check is likely one of its requirements.
   refs:
   - cport/src/game/reqBBS.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_8140884' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The callee reqBBS_getRequestBBSRank reads the rank byte from the request BBS GUI work area,
-    which ties the comparison to the player's request BBS rank.
+  detail: The callee reqBBS_getRequestBBSRank reads the rank byte from the request BBS GUI work area, which ties
+    the comparison to the player's request BBS rank.
   refs:
   - cport/src/game/reqBBS.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check reqBBS_8140884
-  result: 3 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r4 1; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -61,8 +60,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns 1 if the player''s request BBS rank is below a per-index threshold from a byte
-    table, otherwise 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns 1 if the player''s request BBS rank is below a per-index threshold from a byte table, otherwise
+    0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

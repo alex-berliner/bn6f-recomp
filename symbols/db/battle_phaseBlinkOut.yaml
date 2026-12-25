@@ -2,59 +2,55 @@ name: battle_phaseBlinkOut
 address: '0x080BD084'
 kind: function
 status: confirmed
-summary: 'Battle-object phase handler for blinking out: on its first call it sets the color shader, starts
-  a countdown of 0x1F in DirectionAngle, plays sound 0x94 and clears Timer. On later frames it counts
-  Timer up, hides flag bit 1 on odd ticks and shows it on even ones, and lowers the countdown by 2; when
-  that runs out it leaves bit 1 set and advances CurPhase to 4.'
+summary: 'Battle-object phase handler for blinking out: on its first call it sets the color shader, starts a countdown
+  of 0x1F in DirectionAngle, plays sound 0x94 and clears Timer. On later frames it counts Timer up, hides flag bit
+  1 on odd ticks and shows it on even ones, and lowers the countdown by 2; when that runs out it leaves bit 1 set
+  and advances CurPhase to 4.'
 interface: (r5 = battle object) -> void; sets oBattleObject_PhaseInitialized=4 (curPhase 4) when done
 details: 'On first run it clears any color shader (0x7fff), stores 0x1f (31) into oBattleObject_DirectionAngle,
-  plays sound effect 0x94, resets oBattleObject_Timer, and marks the phase initialized. Each subsequent
-  frame it increments Timer and toggles oObjectHeader_Flags bit 1 on odd frames (blink), while decrementing
-  DirectionAngle by 2 each frame — DirectionAngle here is evidently repurposed as a countdown/rotation
-  counter, not a facing angle. When the counter hits zero it re-sets flag bit 1, zeroes the counter, and
-  advances the object to phase 4. This is a self-terminating dissolve/blink-out animation for a battle
-  object, driven from a phase script table rather than a direct call, which explains why no callers are
-  known.
+  plays sound effect 0x94, resets oBattleObject_Timer, and marks the phase initialized. Each subsequent frame it
+  increments Timer and toggles oObjectHeader_Flags bit 1 on odd frames (blink), while decrementing DirectionAngle
+  by 2 each frame — DirectionAngle here is evidently repurposed as a countdown/rotation counter, not a facing angle.
+  When the counter hits zero it re-sets flag bit 1, zeroes the counter, and advances the object to phase 4. This
+  is a self-terminating dissolve/blink-out animation for a battle object, driven from a phase script table rather
+  than a direct call, which explains why no callers are known.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler that clears
-  color shader, stores 0x1F in DirectionAngle (repurposed as countdown), plays SFX 0x94, then on subsequent
-  frames blinks flag bit 1 each odd Timer tick while decrementing the counter by 2 per frame, advancing
-  CurPhase to 4 when it hits zero.
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler that clears color shader,
+  stores 0x1F in DirectionAngle (repurposed as countdown), plays SFX 0x94, then on subsequent frames blinks flag
+  bit 1 each odd Timer tick while decrementing the counter by 2 per frame, advancing CurPhase to 4 when it hits
+  zero.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'first-run branch: sprite_setColorShader(0x7fff), PlaySoundEffect(0x94), Timer=0, PhaseInitialized=4;
-    loop toggles oObjectHeader_Flags bit 1 every other frame via lsr/bcc on Timer — a blink; DirectionAngle
-    starts at 0x1f and is decremented by 2 per frame, bgt exits, so ~16 frames of fade; exit path writes
-    phase 4 into oBattleObject_CurPhaseAndPhaseInitialized, i.e. falls through to a next phase; uses battle-object
-    fields (PhaseInitialized, Timer, CurPhase), so it is a phase-script handler, not a directly called
-    routine'
+    loop toggles oObjectHeader_Flags bit 1 every other frame via lsr/bcc on Timer — a blink; DirectionAngle starts
+    at 0x1f and is decremented by 2 per frame, bgt exits, so ~16 frames of fade; exit path writes phase 4 into oBattleObject_CurPhaseAndPhaseInitialized,
+    i.e. falls through to a next phase; uses battle-object fields (PhaseInitialized, Timer, CurPhase), so it is
+    a phase-script handler, not a directly called routine'
   refs:
   - bn6f/asm/asm31.s:10807
   - 0x080005CC PlaySoundEffect
   - 0x08002ED0 sprite_setColorShader
   reproduce: python3 tools/asmcat.py 0x080BD084
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary correctly describes the blink/fade-out behavior, but the final phase write at `strh
-    r0, [r5,#oBattleObject_CurPhaseAndPhaseInitialized]` sets CurPhase to 4 (the high byte), not just
-    PhaseInitialized. Also `oBattleObject_PhaseInitialized` and CurPhase share one field, so on first
-    run writing 4 also sets CurPhase=0 (a quirk worth noting). The naming rules require an ''object''
-    or ''battle'' prefix; ''battle_phaseBlinkFadeOut'' works but could be tightened.; run wf investigate
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    correctly describes the blink/fade-out behavior, but the final phase write at `strh r0, [r5,#oBattleObject_CurPhaseAndPhaseInitialized]`
+    sets CurPhase to 4 (the high byte), not just PhaseInitialized. Also `oBattleObject_PhaseInitialized` and CurPhase
+    share one field, so on first run writing 4 also sets CurPhase=0 (a quirk worth noting). The naming rules require
+    an ''object'' or ''battle'' prefix; ''battle_phaseBlinkFadeOut'' works but could be tightened.; run wf investigate
     investigate-20261019-010606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
     (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_phaseBlinkOut
-  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 4 5 17; scn_w4b_r9_c111 1 2 3 4 5 17
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).DirectionAngle > 2
@@ -81,13 +77,11 @@ evidence:
     round: 2
 open_questions:
 - which object/phase table references this handler (identifies which enemy or effect blinks out)
-- what shader id 0x7fff means exactly (likely 'no shader' or full palette cycling) and what sound 0x94
-  is
-- The summary correctly describes the blink/fade-out behavior, but the final phase write at `strh r0,
-  [r5,#oBattleObject_CurPhaseAndPhaseInitialized]` sets CurPhase to 4 (the high byte), not just PhaseInitialized.
-  Also `oBattleObject_PhaseInitialized` and CurPhase share one field, so on first run writing 4 also sets
-  CurPhase=0 (a quirk worth noting). The naming rules require an 'object' or 'battle' prefix; 'battle_phaseBlinkFadeOut'
-  works but could be tightened.
+- what shader id 0x7fff means exactly (likely 'no shader' or full palette cycling) and what sound 0x94 is
+- The summary correctly describes the blink/fade-out behavior, but the final phase write at `strh r0, [r5,#oBattleObject_CurPhaseAndPhaseInitialized]`
+  sets CurPhase to 4 (the high byte), not just PhaseInitialized. Also `oBattleObject_PhaseInitialized` and CurPhase
+  share one field, so on first run writing 4 also sets CurPhase=0 (a quirk worth noting). The naming rules require
+  an 'object' or 'battle' prefix; 'battle_phaseBlinkFadeOut' works but could be tightened.
 sources:
 - wf investigate investigate-20261019-010606
 changes:
@@ -100,11 +94,15 @@ changes:
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object phase handler that clears color shader, stores 0x1F in DirectionAngle (repurposed
-    as countdown), plays SFX 0x94, then on subsequent frames blinks flag bit 1 each odd Timer tick while
-    decrementing the counter by 2 per frame, advancing CurPhase to 4 when it hits zero.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object phase handler that clears color shader, stores 0x1F in DirectionAngle (repurposed as countdown),
+    plays SFX 0x94, then on subsequent frames blinks flag bit 1 each odd Timer tick while decrementing the counter
+    by 2 per frame, advancing CurPhase to 4 when it hits zero.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BD084

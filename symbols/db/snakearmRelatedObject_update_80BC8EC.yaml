@@ -2,38 +2,36 @@ name: snakearmRelatedObject_update_80BC8EC
 address: '0x080BC8EC'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a Snakearm companion object: runs the handler for its current action (0,
-  4 or 8), then sets its flag bit 0x2 (visibility) to match that of its related object, so the two show
-  and hide together.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame action dispatcher. Runs
-  the handler for the current action (values 0, 4, or 8), then copies flag bit 0x2 from the related object
-  into this object''s flags.
+summary: 'Per-frame update of a Snakearm companion object: runs the handler for its current action (0, 4 or 8),
+  then sets its flag bit 0x2 (visibility) to match that of its related object, so the two show and hide together.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame action dispatcher. Runs the handler
+  for the current action (values 0, 4, or 8), then copies flag bit 0x2 from the related object into this object''s
+  flags.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function indexes a three-entry table by CurAction, using the byte values 0, 4, and 8 as
-    offsets. It then clears bit 0x2 of the object's own flags and ORs in the same bit taken from RelatedObject1Ptr.
+  detail: The function indexes a three-entry table by CurAction, using the byte values 0, 4, and 8 as offsets. It
+    then clears bit 0x2 of the object's own flags and ORs in the same bit taken from RelatedObject1Ptr.
 - method: caller-analysis
   date: '2026-12-09'
   detail: The dispatcher calls it as the state 1 handler, and init calls it once directly. It is the steady-state
     routine for the object.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_update_80BC8EC' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_update_80BC8EC' bn6f | grep -v
+    '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearmRelatedObject_update_80BC8EC
-  result: 5 predictions held on every call that met their condition (17 different calls from 6 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r2b 1 47 48 106; beastsp_r4 1 26 40; beastsp_r6 1 24 25 54; scn_c11_4 1; scn_c11_5 1
-    26; scn_st2_r11_ed 1 24 38
+  result: 5 predictions held on every call that met their condition (17 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 47 48 106; beastsp_r4 1 26 40; beastsp_r6 1 24 25 54; scn_c11_4 1; scn_c11_5 1 26; scn_st2_r11_ed
+    1 24 38
   predictions:
   - when: '1'
     then: (after(BattleObject(r5).Flags) & 2) == (after(u8(BattleObject(r5).RelatedObject1Ptr)) & 2)
@@ -54,9 +52,8 @@ evidence:
       == 0 and calls(snakearmRelatedObject_action0x4_80BC958) == 0
     round: 2
 open_questions:
-- The meaning of the copied bit 0x2 is unknown. The code suggests this object follows the flag of its
-  related object, but the context does not say what that flag means. The three action handlers are not
-  described yet.
+- The meaning of the copied bit 0x2 is unknown. The code suggests this object follows the flag of its related object,
+  but the context does not say what that flag means. The three action handlers are not described yet.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -65,8 +62,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame action dispatcher. Runs the handler for the current action (values 0, 4, or
-    8), then copies flag bit 0x2 from the related object into this object''s flags.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame action dispatcher. Runs the handler for the current action (values 0, 4, or 8), then copies flag
+    bit 0x2 from the related object into this object''s flags.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

@@ -3,34 +3,32 @@ address: '0x081016C8'
 kind: function
 status: confirmed
 summary: 'Sets up Colonel''s AI attack in the attack variables (r7): stores the difficulty tier as AttackVariant,
-  clears HitElementFlags, loads the tier''s attack parameters (ai_loadColonelAttackParams with r0 = 3),
-  AttackDuration and AttackBoost2, and installs a ROM panel-choosing callback. It targets the opposing
-  side''s player, starts action 12 through object_setAttack0 and returns 0.'
+  clears HitElementFlags, loads the tier''s attack parameters (ai_loadColonelAttackParams with r0 = 3), AttackDuration
+  and AttackBoost2, and installs a ROM panel-choosing callback. It targets the opposing side''s player, starts action
+  12 through object_setAttack0 and returns 0.'
 interface: (r7 = AI attack vars struct, r5 = own BattleObject) -> r0 = 0 via object_setAttack0; sets difficulty
   tier, init flag, duration, boost, target, panel callback in struct
 details: 'Stores the AI difficulty tier (from battle_getAiDifficultyTier_800FE36) into oAIAttackVars_AttackVariant
-  and clears oAIAttackVars_HitElementFlags. Calls sub_810176E with 3 (likely selects attack type 3 in
-  the AI state machine), then sub_8101524/sub_8101538 to fill oAIAttackVars_AttackDuration and oAIAttackVars_AttackBoost2,
-  and installs sub_81038FE as oAIAttackVars_PanelChooseCallback, implying the attack needs panel selection.
-  It XORs oBattleObject_Alliance with 1 and calls battle_findPlayer to store the player-side object as
-  oAIAttackVars_TargetObjectPtr, then issues attack id 0xc (12) via object_setAttack0. Called from sub_81013AA
-  under state guards (cmp 2/3/1) with a random 1-or-2 pick, so it is one of Colonel''s randomly chosen
-  attack initializations.
+  and clears oAIAttackVars_HitElementFlags. Calls sub_810176E with 3 (likely selects attack type 3 in the AI state
+  machine), then sub_8101524/sub_8101538 to fill oAIAttackVars_AttackDuration and oAIAttackVars_AttackBoost2, and
+  installs sub_81038FE as oAIAttackVars_PanelChooseCallback, implying the attack needs panel selection. It XORs
+  oBattleObject_Alliance with 1 and calls battle_findPlayer to store the player-side object as oAIAttackVars_TargetObjectPtr,
+  then issues attack id 0xc (12) via object_setAttack0. Called from sub_81013AA under state guards (cmp 2/3/1) with
+  a random 1-or-2 pick, so it is one of Colonel''s randomly chosen attack initializations.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes Colonel''s AI attack state:
-  resets per-attack vars, picks a panel-choosing attack (id 12) targeting the player.
+  The summary before the check on recorded calls (2026-12-25): Initializes Colonel''s AI attack state: resets per-attack
+  vars, picks a panel-choosing attack (id 12) targeting the player.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_HitElementFlags] / strb tier — writes the oAIAttackVars init block
-    (sub_81016C8 start); ldr r0,off_810184C(=sub_81038FE+1); str r0,[r7,#oAIAttackVars_PanelChooseCallback]
-    — registers a panel-choose callback; eor alliance,1; bl battle_findPlayer; str r0,[r7,#oAIAttackVars_TargetObjectPtr]
-    — targets the opposing side's player object; mov r0,#0xc; bl object_setAttack0 — kicks off attack
-    id 12; callers at 0x81013AA/0x810141E guard on AI state (cmp 2/3/1) and use GetPositiveSignedRNG&1+1
-    — random attack selection leading here
+  detail: strb r0,[r7,#oAIAttackVars_HitElementFlags] / strb tier — writes the oAIAttackVars init block (sub_81016C8
+    start); ldr r0,off_810184C(=sub_81038FE+1); str r0,[r7,#oAIAttackVars_PanelChooseCallback] — registers a panel-choose
+    callback; eor alliance,1; bl battle_findPlayer; str r0,[r7,#oAIAttackVars_TargetObjectPtr] — targets the opposing
+    side's player object; mov r0,#0xc; bl object_setAttack0 — kicks off attack id 12; callers at 0x81013AA/0x810141E
+    guard on AI state (cmp 2/3/1) and use GetPositiveSignedRNG&1+1 — random attack selection leading here
   refs:
   - bn6f/asm/asm31.s:155367
   - 0x081013AA sub_81013AA
@@ -39,18 +37,17 @@ evidence:
   - 0x080103BC battle_findPlayer
   - 0x08011680 object_setAttack0
   reproduce: python3 tools/asmcat.py 0x081016C8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_initColonelAttack
-  result: 9 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r5 1; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -86,8 +83,7 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Which of Colonel's attacks id 0xc is (Screen Divide vs other) — needs the attack table or sub_81038FE
-  behavior
+- Which of Colonel's attacks id 0xc is (Screen Divide vs other) — needs the attack table or sub_81038FE behavior
 - Meaning of the value 3 passed to sub_810176E and fields set by sub_8101524/sub_8101538
 sources:
 - wf investigate investigate-20261018-155607
@@ -101,10 +97,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes Colonel''s AI attack state: resets per-attack vars, picks a panel-choosing
-    attack (id 12) targeting the player.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes Colonel''s AI attack state: resets per-attack vars, picks a panel-choosing attack (id 12) targeting
+    the player.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_81016C8

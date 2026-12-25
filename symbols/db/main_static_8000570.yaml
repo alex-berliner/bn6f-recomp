@@ -2,12 +2,11 @@ name: main_static_8000570
 address: '0x08000570'
 kind: function
 status: confirmed
-summary: 'Startup routine that brings up sound: it initialises the sound engine, applies sound mode 0x93040D,
-  installs sound_vcountCallback as the LCD line (VCount) interrupt handler and enables that interrupt,
-  so that sound is serviced from it.'
-details: 'The summary before the check on recorded calls (2026-12-25): Startup routine that brings up
-  the sound engine and hooks its per-frame timer interrupt, then sets the LCD line interrupt for scanline
-  80.
+summary: 'Startup routine that brings up sound: it initialises the sound engine, applies sound mode 0x93040D, installs
+  sound_vcountCallback as the LCD line (VCount) interrupt handler and enables that interrupt, so that sound is serviced
+  from it.'
+details: 'The summary before the check on recorded calls (2026-12-25): Startup routine that brings up the sound
+  engine and hooks its per-frame timer interrupt, then sets the LCD line interrupt for scanline 80.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: at scanline 80.
@@ -16,29 +15,27 @@ details: 'The summary before the check on recorded calls (2026-12-25): Startup r
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from main_initToolkitAndOtherSubsystems, so it runs once during boot, before any
-    scene starts.
+  detail: It is called from main_initToolkitAndOtherSubsystems, so it runs once during boot, before any scene starts.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'main_static_8000570' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/main.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls m4aSoundInit, writes the sound control value 0x93040d through sound_setM4AControl_814EE2C,
-    and installs sound_vcountCallback as the handler for interrupt slot 8 with SetInterruptCallback.
+  detail: It calls m4aSoundInit, writes the sound control value 0x93040d through sound_setM4AControl_814EE2C, and
+    installs sound_vcountCallback as the handler for interrupt slot 8 with SetInterruptCallback.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'It edits the LCD status register: the low byte is kept, bit 5 (the VCount interrupt enable)
-    is set, and the high byte is set to 0x50, which is the scanline compare value 80. So the VCount interrupt
-    fires on line 80, which drives the sound callback.'
+  detail: 'It edits the LCD status register: the low byte is kept, bit 5 (the VCount interrupt enable) is set, and
+    the high byte is set to 0x50, which is the scanline compare value 80. So the VCount interrupt fires on line
+    80, which drives the sound callback.'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check main_static_8000570
-  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; title_mash_a 1
   predictions:
   - when: '1'
@@ -57,8 +54,8 @@ evidence:
     then: after(u16(0x4000200)) & 4 != 0
     round: 2
 open_questions:
-- The exact meaning of interrupt slot 8 is not confirmed in the context, though the callback name suggests
-  the VCount path.
+- The exact meaning of interrupt slot 8 is not confirmed in the context, though the callback name suggests the VCount
+  path.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
 changes:
@@ -67,8 +64,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Startup routine that brings up the sound engine and hooks its per-frame timer interrupt,
-    then sets the LCD line interrupt for scanline 80.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Startup routine that brings up the sound engine and hooks its per-frame timer interrupt, then sets the
+    LCD line interrupt for scanline 80.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

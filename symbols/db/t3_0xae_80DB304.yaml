@@ -2,11 +2,11 @@ name: t3_0xae_80DB304
 address: '0x080DB304'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for a battle object that has been launched away: CurState 0 starts
-  the launch and moves to state 4, and CurState 4 runs the launched frame update.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
-  a battle object that has been launched away. State 0 starts the launch, state 1 runs a follow-up handler,
-  and state 2 destroys the object.
+summary: 'Per-frame state dispatcher for a battle object that has been launched away: CurState 0 starts the launch
+  and moves to state 4, and CurState 4 runs the launched frame update.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for a battle object
+  that has been launched away. State 0 starts the launch, state 1 runs a follow-up handler, and state 2 destroys
+  the object.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: CurState 8 destroys the object.
@@ -16,49 +16,46 @@ evidence:
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function indexes a three-entry table by CurState. State 0 goes to battleObject_initLaunchedState,
-    state 1 to sub_80DB376, and state 2 to object_genericDestroy. Unlike the t3_0xad dispatcher, it does
-    not call object_updateSprite.
+    state 1 to sub_80DB376, and state 2 to object_genericDestroy. Unlike the t3_0xad dispatcher, it does not call
+    object_updateSprite.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleObject_initLaunchedState is described as setting up a launched-away state with a velocity,
-    a backward shift, and a 16-frame timer. That matches the state 0 entry here, so this dispatcher drives
-    the launched-away sequence.
+  detail: battleObject_initLaunchedState is described as setting up a launched-away state with a velocity, a backward
+    shift, and a 16-frame timer. That matches the state 0 entry here, so this dispatcher drives the launched-away
+    sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xae_80DB304' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per
-    frame. As with the t3_0xad dispatcher, that caller's description does not match a per-object dispatcher.
+  detail: The only listed caller is scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame. As
+    with the t3_0xad dispatcher, that caller's description does not match a per-object dispatcher.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0xae_80DB304
-  result: 3 predictions held on every call that met their condition (13 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (13 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1 3 19; scn_c12_2 1 2 19; scn_w4b_r9_c114 1 2 48; scn_w4b_r9_c122 1 2 3 48
   predictions:
   - when: BattleObject(r5).CurState in [0,4,8]
     then: calls(battleObject_initLaunchedState) == (BattleObject(r5).CurState == 0) and calls(battleObject_runLaunchedFrameUpdate_80DB376)
-      == (BattleObject(r5).CurState == 4) and calls(object_genericDestroy) == (BattleObject(r5).CurState
-      == 8)
+      == (BattleObject(r5).CurState == 4) and calls(object_genericDestroy) == (BattleObject(r5).CurState == 8)
     round: 2
   - when: BattleObject(r5).CurState == 0
     then: calls(battleObject_initLaunchedState) == 1 and after(BattleObject(r5).CurState) == 4
     round: 2
   - when: BattleObject(r5).CurState == 4
-    then: calls(battleObject_runLaunchedFrameUpdate_80DB376) == 1 and calls(battleObject_initLaunchedState)
-      == 0
+    then: calls(battleObject_runLaunchedFrameUpdate_80DB376) == 1 and calls(battleObject_initLaunchedState) == 0
     round: 2
 open_questions:
-- sub_80DB376 is unnamed, so the meaning of state 1 (probably the flight or landing phase) is not confirmed.
-  It is not known which object types use this table.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''State
-  1'' and ''state 2'': CurState indexes the word table unscaled, so the follow-up handler is state 4 and
-  destroy is state 8'
+- sub_80DB376 is unnamed, so the meaning of state 1 (probably the flight or landing phase) is not confirmed. It
+  is not known which object types use this table.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''State 1'' and
+  ''state 2'': CurState indexes the word table unscaled, so the follow-up handler is state 4 and destroy is state
+  8'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -67,8 +64,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a battle object that has been launched away. State 0 starts
-    the launch, state 1 runs a follow-up handler, and state 2 destroys the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a battle object that has been launched away. State 0 starts the launch,
+    state 1 runs a follow-up handler, and state 2 destroys the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

@@ -1,0 +1,65 @@
+name: object_setSignedHalfword14ByIndex_811D66C
+address: '0x0811D66C'
+kind: function
+status: probable
+summary: 'Proposed name: object_setSignedHalfword14ByIndex_811D66C. If entry r1 of the 0x58-byte struct
+  array at 0x2008450 is in use, stores r0 (multiplied by 100, then divided by 100) as a halfword at entry
+  +0x14, negated when the index r1 is nonzero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function first calls getStructFrom2008450 and exits if the entry is not in use. It then
+    multiplies the index by 100 (0x32 shifted left by 1), divides it through svc 6, negates the result
+    when the second argument is nonzero, and stores the halfword at entry offset +0x14.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only listed caller is sub_8038C10, which has no description, so the game-level meaning of
+    the stored value is not confirmed.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D66C|battle_storeSignedStructHalfword_811D66C'
+    bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`bl getStructFrom2008450; beq` skips the write when the entry''s first byte is zero. r5 takes
+    the entry pointer from r1. r1 = 0x32 << 1 = 100, then `mul r0, r1` and `svc 6` (BIOS Div) by the same
+    100. `tst r6, r6` keeps the index. When it is nonzero the result is multiplied by 0xFFFFFFFF before
+    `strh r0, [r5,#0x14]`.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It returns early when getStructFrom2008450 gives a zero flag. Otherwise it multiplies by 100
+    and calls BIOS divide (svc 6) with the divisor still 100.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D66C' bn6f | grep -v '// symdb:'
+  result: '6 lines in 2 files: bn6f/asm/asm03_1_1.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When the saved index is nonzero the result is multiplied by -1, then stored with strh at +0x14.
+    The caller sub_8038C10 is described as calling it for indexes 0 to 2.
+open_questions:
+- What the halfword at +0x14 controls is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_811D66C -> object_setSignedHalfword14ByIndex_811D66C
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Computes a signed halfword value from an
+  index and a flag, then stores it in a struct entry that is in use'
+previous_names:
+- sub_811D66C

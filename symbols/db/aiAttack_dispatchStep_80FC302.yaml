@@ -2,65 +2,64 @@ name: aiAttack_dispatchStep_80FC302
 address: '0x080FC302'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchStep_80FC302. Runs the current step of an AI attack, chosen
-  by the AIAttackVars HitElement byte (r7): 0 chooses and reserves a panel, 8 ticks the step timer and
-  starts the move, and 12 runs the guard step. It preserves r7.'
-details: 'Earlier reading by a model, judged not quite right: Calls the attack step handler picked by
-  the object''s current hit element, covering charge, guard, lunge, and commit-move steps.
+summary: 'Proposed name: aiAttack_dispatchStep_80FC302. Runs the current step of an AI attack, chosen by the AIAttackVars
+  HitElement byte (r7): 0 chooses and reserves a panel, 8 ticks the step timer and starts the move, and 12 runs
+  the guard step. It preserves r7.'
+details: 'Earlier reading by a model, judged not quite right: Calls the attack step handler picked by the object''s
+  current hit element, covering charge, guard, lunge, and commit-move steps.
 
 
-  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchStep_80FC302.
-  Runs the current AI attack step: uses the byte at AIAttackVars HitElement (r7) as a byte offset into
-  a table of nine step handlers, calls that handler and keeps r7.
+  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchStep_80FC302. Runs
+  the current AI attack step: uses the byte at AIAttackVars HitElement (r7) as a byte offset into a table of nine
+  step handlers, calls that handler and keeps r7.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: table of nine step handlers;
-  charging; striking; lunging.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: table of nine step handlers; charging;
+  striking; lunging.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads oAIAttackVars_HitElement, indexes a nine-entry jump table of handler pointers, and calls
-    the selected one with a bx through lr. It has the same shape as sub_80FC152.
+  detail: Loads oAIAttackVars_HitElement, indexes a nine-entry jump table of handler pointers, and calls the selected
+    one with a bx through lr. It has the same shape as sub_80FC152.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callees are AI attack handlers for charging, guarding, lunging and committing a move, and
-    it shares the caller sub_80FB886 with sub_80FC152, so it is the second half of the same attack dispatch.
+  detail: Its callees are AI attack handlers for charging, guarding, lunging and committing a move, and it shares
+    the caller sub_80FB886 with sub_80FC152, so it is the second half of the same attack dispatch.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC302|aiAttack_dispatchChargeElementStep_80FC302'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; bx r1. The byte is used directly as
-    the table offset. off_80FC314 holds nine handler addresses, from aiAttack_chooseAndReservePanel_80FC338
-    to ai_stepAttackLungeCommit. push {r7,lr} and pop {r7,pc} preserve r7 across the handler call.
+  detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; bx r1. The byte is used directly as the table
+    offset. off_80FC314 holds nine handler addresses, from aiAttack_chooseAndReservePanel_80FC338 to ai_stepAttackLungeCommit.
+    push {r7,lr} and pop {r7,pc} preserve r7 across the handler call.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: ldrb reads HitElement, ldr r1,[r1,r0] uses it unscaled as an offset into off_80FC314, and bx
-    r1 calls the entry. push and pop keep r7.
+  detail: ldrb reads HitElement, ldr r1,[r1,r0] uses it unscaled as an offset into off_80FC314, and bx r1 calls
+    the entry. push and pop keep r7.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC302' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds nine attack step handlers covering panel reserve, move, guard, charge, windup
-    strike and lunge. sub_80FB886 only refers to this function.
+  detail: The table holds nine attack step handlers covering panel reserve, move, guard, charge, windup strike and
+    lunge. sub_80FB886 only refers to this function.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchStep_80FC302
-  result: 4 predictions held on every call that met their condition (8 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r9 1 2 3 5 6 8 9 49
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -76,8 +75,8 @@ evidence:
     then: out(r7) == r7
     round: 2
 open_questions:
-- The context does not show how sub_80FB886 refers to this function. The field is named HitElement, but
-  here it selects the step.
+- The context does not show how sub_80FB886 refers to this function. The field is named HitElement, but here it
+  selects the step.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -102,11 +101,14 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchStep_80FC302. Runs the current AI attack step: uses the
-    byte at AIAttackVars HitElement (r7) as a byte offset into a table of nine step handlers, calls that
-    handler and keeps r7.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchStep_80FC302. Runs the current AI attack step: uses the byte at AIAttackVars
+    HitElement (r7) as a byte offset into a table of nine step handlers, calls that handler and keeps r7.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FC302

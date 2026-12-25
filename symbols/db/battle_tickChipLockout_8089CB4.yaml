@@ -4,32 +4,30 @@ kind: function
 previous_names:
 - sub_8089CB4
 status: confirmed
-summary: Ticks the countdown halfword at offset 0x18 of the structure in r5 (such as the cutscene state's
-  script 3 long pause timer). While the timer is nonzero it lowers it by one and returns 0; when the timer
-  is already 0 it leaves it and returns 1, signalling that the wait is over.
-interface: (r5 = *AIData) -> r0 = 0 if timer remained >0 after decrement, 1 if it reached 0 or was already
-  <=0; r0 holds the new timer value on the 0 path
-details: "Loads the u16 at r5+0x18 (AIData.ChipLockoutTimer per AIData.inc loc=0x19... actually struct\
-  \ shows 0x18 as `Unk_18`; callers use it as a u16 halfword here) into r0, does `sub r0, #1`, and on\
-  \ BLT (i.e. the result was negative, meaning the timer was 0 and underflowed) sets r0=1. Otherwise stores\
-  \ the decremented value back to [r5,#0x18] with `strh r0,[r5,#0x18]` and returns r0=0. Uses Thumb `mov\
-  \ pc, lr`, so it is a non-save leaf. r1/r2/r3/r4 are not touched.\n  Equivalent to: `return val = (uint16)(AIData->field_0x18\
-  \ - 1); AIData->field_0x18 = (val & 0x8000) ? val : (uint16)val; return (val & 0x8000) ? 1 : 0;` — i.e.,\
-  \ a saturating-decision test for \"did the timer expire this frame\".\n  18 distinct in-function callers\
-  \ in the `sub_80897xx..sub_8089Cx` cluster all live in the same function (`sub_80897E8`'s jump-table\
-  \ driven AI/beastout step), so this is a per-frame AI timer tick helper.\n\nThe summary before the check\
-  \ on recorded calls (2026-12-25): decrements ChipLockoutTimer (AIData+0x18) and returns whether it hit/exceeded\
-  \ zero this frame\n"
+summary: Ticks the countdown halfword at offset 0x18 of the structure in r5 (such as the cutscene state's script
+  3 long pause timer). While the timer is nonzero it lowers it by one and returns 0; when the timer is already 0
+  it leaves it and returns 1, signalling that the wait is over.
+interface: (r5 = *AIData) -> r0 = 0 if timer remained >0 after decrement, 1 if it reached 0 or was already <=0;
+  r0 holds the new timer value on the 0 path
+details: "Loads the u16 at r5+0x18 (AIData.ChipLockoutTimer per AIData.inc loc=0x19... actually struct shows 0x18\
+  \ as `Unk_18`; callers use it as a u16 halfword here) into r0, does `sub r0, #1`, and on BLT (i.e. the result\
+  \ was negative, meaning the timer was 0 and underflowed) sets r0=1. Otherwise stores the decremented value back\
+  \ to [r5,#0x18] with `strh r0,[r5,#0x18]` and returns r0=0. Uses Thumb `mov pc, lr`, so it is a non-save leaf.\
+  \ r1/r2/r3/r4 are not touched.\n  Equivalent to: `return val = (uint16)(AIData->field_0x18 - 1); AIData->field_0x18\
+  \ = (val & 0x8000) ? val : (uint16)val; return (val & 0x8000) ? 1 : 0;` — i.e., a saturating-decision test for\
+  \ \"did the timer expire this frame\".\n  18 distinct in-function callers in the `sub_80897xx..sub_8089Cx` cluster\
+  \ all live in the same function (`sub_80897E8`'s jump-table driven AI/beastout step), so this is a per-frame AI\
+  \ timer tick helper.\n\nThe summary before the check on recorded calls (2026-12-25): decrements ChipLockoutTimer\
+  \ (AIData+0x18) and returns whether it hit/exceeded zero this frame\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrh r0,[r5,#0x18]` (offset 0x18 = AIData.Unk_18; callers consistently treat this halfword
-    as the chip lockout counter) - `sub r0,#1` / `blt loc_8089CC0` takes the underflow path only when
-    the original was 0; behavior matches a signed-decision tick of an unsigned halfword - `strh r0,[r5,#0x18]`
-    stores the decremented value only on the non-expired path - `mov r0,#0` vs `mov r0,#1` are the two
-    return values; exit snapshots show r0=0 on the in-progress branch and r0=1 only on one capture (`snap_beastsp_0180000_10.bin`)
-    - 18 callers all share `r5` as AIData pointer per the captured call entries (r5 holds AIData across
-    the AI handler)'
+  detail: '- `ldrh r0,[r5,#0x18]` (offset 0x18 = AIData.Unk_18; callers consistently treat this halfword as the
+    chip lockout counter) - `sub r0,#1` / `blt loc_8089CC0` takes the underflow path only when the original was
+    0; behavior matches a signed-decision tick of an unsigned halfword - `strh r0,[r5,#0x18]` stores the decremented
+    value only on the non-expired path - `mov r0,#0` vs `mov r0,#1` are the two return values; exit snapshots show
+    r0=0 on the in-progress branch and r0=1 only on one capture (`snap_beastsp_0180000_10.bin`) - 18 callers all
+    share `r5` as AIData pointer per the captured call entries (r5 holds AIData across the AI handler)'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08089CB4
@@ -45,14 +43,13 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_tickChipLockout_8089CB4
-  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1 2 11 17; beastsp_r2b 1 2 11 17
   predictions:
   - when: u16(r5 + 0x18) > 0
@@ -68,9 +65,9 @@ evidence:
     then: stores() == 0
     round: 2
 open_questions:
-- Exact semantic of AIData+0x18 (the struct labels it `Unk_18`); tying it to chip-lockout relies on the
-  captured-call filenames (`beastsp`) and the surrounding chip-selection code in the same call cluster
-  — would settle by reading adjacent handlers' use of the return value to skip chip firing.
+- Exact semantic of AIData+0x18 (the struct labels it `Unk_18`); tying it to chip-lockout relies on the captured-call
+  filenames (`beastsp`) and the surrounding chip-selection code in the same call cluster — would settle by reading
+  adjacent handlers' use of the return value to skip chip firing.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -83,8 +80,11 @@ changes:
   where: bn6f c2454a87
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: decrements ChipLockoutTimer (AIData+0x18) and returns whether it hit/exceeded zero this
-    frame'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: decrements ChipLockoutTimer (AIData+0x18) and returns whether it hit/exceeded zero this frame'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

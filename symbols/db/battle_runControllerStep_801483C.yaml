@@ -6,32 +6,29 @@ previous_names:
 status: confirmed
 summary: 'Runs one step of the battle controller: the byte at 0x20367F0 selects one handler (0: battle_stepSlotsAndCheckBeastGate_801486C,
   8: battle_clearObjectActionIfNoAiFlags). It returns the byte at 0x20367F4 as it stands after that handler.'
-interface: '(no caller-supplied inputs) -> r0 = sub-handler''s r0 ; side effects: reads controller-state
-  byte at dword_20367F0, calls one of three handlers, returns handler''s r0 and writes handler''s r0 back
-  to dword_20367F0+4.'
-details: "Loads a base pointer (r5) from dword_20367F0, then uses the byte at [r5] as an\n  index into\
-  \ a 3-entry table at off_8014860. With r0 holding the table and r1 the\n  index, it does `ldr r1, [r1,\
-  \ r0]; bx r1` — a Thumb->Thumb dispatch via Thumb\n  bx. After the dispatched routine returns, it reads\
-  \ byte [r5, #4] (i.e. the\n  next state slot in the controller struct) and pops with lr as the return.\n\
-  \  The controller struct base is shared between two callers (both in the pre-battle\n  intro step at\
-  \ 0x0800840c and 0x08008492), so r5/byte_0 and byte_4 belong to the\n  same per-controller state block.\
-  \ The three dispatch targets are\n  sub_801486C (case 0), sub_80148CC (case 1), and sub_8014A00 (case\
-  \ 2). Return\n  values seen in captured calls are 0/1 (boolean-looking), matching typical\n  \"did the\
-  \ controller finish a step\" semantics. The function is `void`-shaped\n  from the caller contract perspective:\
-  \ r0 is read by callers as a result, but\n  the contract lists it as out, and sub-handlers are responsible\
-  \ for it.\n\nThe summary before the check on recorded calls (2026-12-25): Dispatches a battle controller\
-  \ state to one of three step handlers indexed by an internal byte.\n\nRead from the code, not shown\
-  \ by the recorded calls tested on 2026-12-25: value 4 selects battle_dispatchBeastOutEvent_80148CC;\
-  \ called with r5 = 0x20367F0, r6 = r5 + 8 and r7 = r5 + 0x18.\n"
+interface: '(no caller-supplied inputs) -> r0 = sub-handler''s r0 ; side effects: reads controller-state byte at
+  dword_20367F0, calls one of three handlers, returns handler''s r0 and writes handler''s r0 back to dword_20367F0+4.'
+details: "Loads a base pointer (r5) from dword_20367F0, then uses the byte at [r5] as an\n  index into a 3-entry\
+  \ table at off_8014860. With r0 holding the table and r1 the\n  index, it does `ldr r1, [r1, r0]; bx r1` — a Thumb->Thumb\
+  \ dispatch via Thumb\n  bx. After the dispatched routine returns, it reads byte [r5, #4] (i.e. the\n  next state\
+  \ slot in the controller struct) and pops with lr as the return.\n  The controller struct base is shared between\
+  \ two callers (both in the pre-battle\n  intro step at 0x0800840c and 0x08008492), so r5/byte_0 and byte_4 belong\
+  \ to the\n  same per-controller state block. The three dispatch targets are\n  sub_801486C (case 0), sub_80148CC\
+  \ (case 1), and sub_8014A00 (case 2). Return\n  values seen in captured calls are 0/1 (boolean-looking), matching\
+  \ typical\n  \"did the controller finish a step\" semantics. The function is `void`-shaped\n  from the caller\
+  \ contract perspective: r0 is read by callers as a result, but\n  the contract lists it as out, and sub-handlers\
+  \ are responsible for it.\n\nThe summary before the check on recorded calls (2026-12-25): Dispatches a battle\
+  \ controller state to one of three step handlers indexed by an internal byte.\n\nRead from the code, not shown\
+  \ by the recorded calls tested on 2026-12-25: value 4 selects battle_dispatchBeastOutEvent_80148CC; called with\
+  \ r5 = 0x20367F0, r6 = r5 + 8 and r7 = r5 + 0x18.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldr r5, off_801485C // =dword_20367F0` is the controller state pointer. - `ldrb r0, [r5]`
-    and `ldr r1, [r1, r0]; mov lr, pc; bx r1` is a 3-entry Thumb jumptable dispatch (off_8014860 holds
-    sub_801486C+1, sub_80148CC+1, sub_8014A00+1). - `ldrb r0, [r5, #0x4]` after the call writes/returns
-    the controller struct''s next-state byte; the captured r0 values 0/1 across 40 calls match this byte.
-    - Both callers (sub_800840C and battle_objAdvanceStateTimer_8008492) sit in the pre-battle intro controller
-    flow, consistent with a controller step dispatcher.'
+  detail: '- `ldr r5, off_801485C // =dword_20367F0` is the controller state pointer. - `ldrb r0, [r5]` and `ldr
+    r1, [r1, r0]; mov lr, pc; bx r1` is a 3-entry Thumb jumptable dispatch (off_8014860 holds sub_801486C+1, sub_80148CC+1,
+    sub_8014A00+1). - `ldrb r0, [r5, #0x4]` after the call writes/returns the controller struct''s next-state byte;
+    the captured r0 values 0/1 across 40 calls match this byte. - Both callers (sub_800840C and battle_objAdvanceStateTimer_8008492)
+    sit in the pre-battle intro controller flow, consistent with a controller step dispatcher.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0801483C
@@ -40,37 +37,35 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
+    story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^0801483c '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4,
-    story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_runControllerStep_801483C
-  result: 4 predictions held on every call that met their condition (17 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 10; beastsp_r5 2; beastsp_r6 1 2 126; scn_bx_dust 16; scn_n_r11_ai3 1 2; scn_r4_boss1
-    2; scn_st_r11_gs 1 2; scn_w4b_bxa_dustf3 1 16; scn_w4b_r9_c122 1 2; story8 1 2
+  result: 4 predictions held on every call that met their condition (17 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 10; beastsp_r5 2; beastsp_r6 1 2 126; scn_bx_dust 16; scn_n_r11_ai3 1 2; scn_r4_boss1 2; scn_st_r11_gs
+    1 2; scn_w4b_bxa_dustf3 1 16; scn_w4b_r9_c122 1 2; story8 1 2
   predictions:
   - when: u8(0x20367F0) == 0
     then: calls(battle_stepSlotsAndCheckBeastGate_801486C) == 1 and calls(battle_dispatchBeastOutEvent_80148CC)
       == 0
     round: 2
   - when: u8(0x20367F0) == 8
-    then: calls(battle_clearObjectActionIfNoAiFlags) == 1 and calls(battle_dispatchBeastOutEvent_80148CC)
-      == 0
+    then: calls(battle_clearObjectActionIfNoAiFlags) == 1 and calls(battle_dispatchBeastOutEvent_80148CC) == 0
     round: 2
   - when: '1'
-    then: calls(battle_stepSlotsAndCheckBeastGate_801486C) + calls(battle_dispatchBeastOutEvent_80148CC)
-      + calls(battle_clearObjectActionIfNoAiFlags) == 1
+    then: calls(battle_stepSlotsAndCheckBeastGate_801486C) + calls(battle_dispatchBeastOutEvent_80148CC) + calls(battle_clearObjectActionIfNoAiFlags)
+      == 1
     round: 2
   - when: '1'
     then: out(r0) == after(u8(0x20367F4))
@@ -90,8 +85,11 @@ changes:
   where: bn6f dfa12bf8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches a battle controller state to one of three step handlers indexed by an internal
-    byte.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches a battle controller state to one of three step handlers indexed by an internal byte.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

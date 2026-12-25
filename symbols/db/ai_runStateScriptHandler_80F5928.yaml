@@ -2,62 +2,60 @@ name: ai_runStateScriptHandler_80F5928
 address: '0x080F5928'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_runStateScriptHandler_80F5928. Runs the AI state handler chosen by the ScriptId
-  byte at AIData+0x80, a byte offset into a two-entry table: 0 runs ai_decideAttackPattern, 4 runs ai_resetAttackIfNotMoved.
+summary: 'Proposed name: ai_runStateScriptHandler_80F5928. Runs the AI state handler chosen by the ScriptId byte
+  at AIData+0x80, a byte offset into a two-entry table: 0 runs ai_decideAttackPattern, 4 runs ai_resetAttackIfNotMoved.
   The handler gets r6 = AIData+0x80 and r7 = AIData+0xA0.'
-details: 'Earlier reading by a model, judged not quite right: Looks up the handler for the current AI
-  state script id in a small table and calls it, choosing between the attack pattern decision and the
-  reset-if-not-moved routine.
+details: 'Earlier reading by a model, judged not quite right: Looks up the handler for the current AI state script
+  id in a small table and calls it, choosing between the attack pattern decision and the reset-if-not-moved routine.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: ai_runStateScriptHandler_80F5928.
-  Calls the handler picked by the AI state''s ScriptId byte, used as a byte offset into a two-entry table
-  (ai_decideAttackPattern, ai_resetAttackIfNotMoved), with r6 = AIData+0x80 and r7 = AIData+0xA0.
+  Calls the handler picked by the AI state''s ScriptId byte, used as a byte offset into a two-entry table (ai_decideAttackPattern,
+  ai_resetAttackIfNotMoved), with r6 = AIData+0x80 and r7 = AIData+0xA0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine reads oAIState_ScriptId from the AI data block, indexes the two-entry table off_80F5944
-    with it, and calls the selected handler through a blx-style call.
+  detail: The routine reads oAIState_ScriptId from the AI data block, indexes the two-entry table off_80F5944 with
+    it, and calls the selected handler through a blx-style call.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The caller ai_spawnIllusionOfSelf is an enemy attack routine, and the two callees are an attack
-    chooser and a state reset, both of which are AI attack steps.
+  detail: The caller ai_spawnIllusionOfSelf is an enemy attack routine, and the two callees are an attack chooser
+    and a state reset, both of which are AI attack steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5928|aiAttack_dispatchStateScriptHandler_80F5928'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: r7 = AIDataPtr, r6 = r7 + 0x80, r7 += 0xA0. Then ldrb r0 of oAIState_ScriptId, ldr r1,[off_80F5944,r0]
-    and bx r1. off_80F5944 holds ai_decideAttackPattern+1 and ai_resetAttackIfNotMoved+1. r6 and r7 are
-    pushed and popped around the call.
+    and bx r1. off_80F5944 holds ai_decideAttackPattern+1 and ai_resetAttackIfNotMoved+1. r6 and r7 are pushed and
+    popped around the call.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads AIDataPtr, forms r6 at +0x80 and r7 at +0xA0, reads oAIState_ScriptId and
-    does ldr r1,[r1,r0] on off_80F5944 before the indirect call.
+  detail: The assembly loads AIDataPtr, forms r6 at +0x80 and r7 at +0xA0, reads oAIState_ScriptId and does ldr
+    r1,[r1,r0] on off_80F5944 before the indirect call.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F5928' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table holds exactly ai_decideAttackPattern and ai_resetAttackIfNotMoved. ai_spawnIllusionOfSelf
-    is listed only as referring to it.
+  detail: The table holds exactly ai_decideAttackPattern and ai_resetAttackIfNotMoved. ai_spawnIllusionOfSelf is
+    listed only as referring to it.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_runStateScriptHandler_80F5928
-  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (7 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2 7 14; scn_w4b_r11_erase 2 7 14
   predictions:
   - when: '1'
@@ -105,11 +103,15 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_runStateScriptHandler_80F5928. Calls the handler picked by the AI state''s
-    ScriptId byte, used as a byte offset into a two-entry table (ai_decideAttackPattern, ai_resetAttackIfNotMoved),
-    with r6 = AIData+0x80 and r7 = AIData+0xA0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_runStateScriptHandler_80F5928. Calls the handler picked by the AI state''s ScriptId byte,
+    used as a byte offset into a two-entry table (ai_decideAttackPattern, ai_resetAttackIfNotMoved), with r6 = AIData+0x80
+    and r7 = AIData+0xA0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F5928

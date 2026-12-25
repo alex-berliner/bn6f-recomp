@@ -2,37 +2,36 @@ name: battle_pickRandomTargetPanel
 address: '0x0802D430'
 kind: function
 status: confirmed
-summary: 'Picks a random target panel for an attack and returns x in r0 and y in r1: it looks for objects
-  in rows 1 to 3 and picks panels along rows using the filters in r2 and r3, with a random choice. A panel
-  is reserved during the search and released before returning.'
-interface: (r0 = row/alliance param for the row-object picker, r2/r3 = filter args, r5 = source battle
-  object) -> r0 = panel x (low 3 bits), r1 = panel y; flags clobbered
+summary: 'Picks a random target panel for an attack and returns x in r0 and y in r1: it looks for objects in rows
+  1 to 3 and picks panels along rows using the filters in r2 and r3, with a random choice. A panel is reserved during
+  the search and released before returning.'
+interface: (r0 = row/alliance param for the row-object picker, r2/r3 = filter args, r5 = source battle object) ->
+  r0 = panel x (low 3 bits), r1 = panel y; flags clobbered
 details: 'Reserves the panel under object r5 via object_reservePanel, then scans rows 1-3: battle_pickRandomRowObjectFields_810971A
-  picks a random object per row and sub_8015CC0 turns it into panel coords packed as x|(y<<4) into a 32-byte
-  stack buffer, counting hits in r6. If no object panels were found, it falls back to object_getPanelsInRowFiltered
-  over the same rows, appending every filtered panel''s coords. If the buffer is still empty it uses the
-  source object''s own panel x/y. Otherwise GetPositiveSignedRNG with svc 6 (modulo r6) selects one entry,
-  decoded to x (bits 0-2) and y (bits 4+). Finally object_removePanelReserve releases the reservation
-  taken at entry before returning.
+  picks a random object per row and sub_8015CC0 turns it into panel coords packed as x|(y<<4) into a 32-byte stack
+  buffer, counting hits in r6. If no object panels were found, it falls back to object_getPanelsInRowFiltered over
+  the same rows, appending every filtered panel''s coords. If the buffer is still empty it uses the source object''s
+  own panel x/y. Otherwise GetPositiveSignedRNG with svc 6 (modulo r6) selects one entry, decoded to x (bits 0-2)
+  and y (bits 4+). Finally object_removePanelReserve releases the reservation taken at entry before returning.
 
 
-  The summary before the check on recorded calls (2026-12-25): Picks a random panel for an attack, preferring
-  panels occupied by objects over empty filtered panels, and returns its coordinates.
+  The summary before the check on recorded calls (2026-12-25): Picks a random panel for an attack, preferring panels
+  occupied by objects over empty filtered panels, and returns its coordinates.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: If no row has an object it
-  returns the source object''s own panel; only rows where an object is found get a panel; that panel (the
-  source''s own) is the one reserved and released.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: If no row has an object it returns the
+  source object''s own panel; only rows where an object is found get a panel; that panel (the source''s own) is
+  the one reserved and released.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'entry: ldrb x/y from r5 then bl object_reservePanel; mirrored object_removePanelReserve before
-    return; loop r4=1..3 calls battle_pickRandomRowObjectFields_810971A, packs result via lsl r1,#4/orr
-    r0 as x|y<<4 byte; fallback path calls object_getPanelsInRowFiltered per row and accumulates counts
-    into r6/buffer pointer; GetPositiveSignedRNG + svc 6 (mod r6) indexes the buffer; lsr #4 / lsl 29,lsr
-    29 split y and x; empty-buffer fallback returns r5''s own oBattleObject_PanelX/PanelY'
+  detail: 'entry: ldrb x/y from r5 then bl object_reservePanel; mirrored object_removePanelReserve before return;
+    loop r4=1..3 calls battle_pickRandomRowObjectFields_810971A, packs result via lsl r1,#4/orr r0 as x|y<<4 byte;
+    fallback path calls object_getPanelsInRowFiltered per row and accumulates counts into r6/buffer pointer; GetPositiveSignedRNG
+    + svc 6 (mod r6) indexes the buffer; lsr #4 / lsl 29,lsr 29 split y and x; empty-buffer fallback returns r5''s
+    own oBattleObject_PanelX/PanelY'
   refs:
   - bn6f/asm/asm03_0.s:15502
   - 0x0802D3CA sub_802D3CA
@@ -40,18 +39,17 @@ evidence:
   - 0x0810971A battle_pickRandomRowObjectFields_810971A
   - 0x0800D012 object_getPanelsInRowFiltered
   reproduce: python3 tools/asmcat.py 0x0802D430
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_pickRandomTargetPanel
-  result: 4 predictions held on every call that met their condition (11 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (11 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bl_tom 2; scn_c11_7 1 2; scn_nc_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1 2 3; scn_w4b_bxa_tom
     1 2 3
   predictions:
@@ -63,8 +61,8 @@ evidence:
       0, 2) and any_arg(battle_pickRandomRowObjectFields_810971A, 0, 3)
     round: 2
   - when: calls(battle_pickRandomPanelAlongRow) > 0
-    then: arg(battle_pickRandomPanelAlongRow, 2) == r2 and arg(battle_pickRandomPanelAlongRow, 3) == r3
-      and calls(battle_pickRandomPanelAlongRow) <= 3
+    then: arg(battle_pickRandomPanelAlongRow, 2) == r2 and arg(battle_pickRandomPanelAlongRow, 3) == r3 and calls(battle_pickRandomPanelAlongRow)
+      <= 3
     round: 2
   - when: '1'
     then: calls(object_reservePanel) == 1 and calls(object_removePanelReserve) == 1
@@ -85,11 +83,15 @@ changes:
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Picks a random panel for an attack, preferring panels occupied by objects over empty
-    filtered panels, and returns its coordinates.; taken out as wrong against the assembly: chooses one
-    of these at random (only that the RNG was called, not that the result is one of the collected panels)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Picks a random panel for an attack, preferring panels occupied by objects over empty filtered panels, and
+    returns its coordinates.; taken out as wrong against the assembly: chooses one of these at random (only that
+    the RNG was called, not that the result is one of the collected panels)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_802D430

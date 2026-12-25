@@ -2,62 +2,59 @@ name: battle_objectFrameTick
 address: '0x080CE87C'
 kind: function
 status: confirmed
-summary: 'Per-frame tick for a battle object: removes its old collision data, spawns any hit effect, clears
-  its collision region if it was hit, and runs the handler for its current action (0, 4 or 8). It highlights
-  its panel while it has a collision region, updates its sprite and presents collision data again.'
+summary: 'Per-frame tick for a battle object: removes its old collision data, spawns any hit effect, clears its
+  collision region if it was hit, and runs the handler for its current action (0, 4 or 8). It highlights its panel
+  while it has a collision region, updates its sprite and presents collision data again.'
 interface: (r5 = battle object) -> void; preserves r7, clobbers lr/pc dispatch
-details: 'The routine operates on a battle object in r5. It first calls object_removeCollisionData and
-  object_spawnCollisionEffect (so collision state from the previous frame is cleared and any hit effect
-  is spawned), then reads the object''s collision-data pointer and, if the collision flags word is nonzero,
-  stores 1 into oBattleObject_ExtraVars+8 (a ''was hit this frame'' style flag) and calls object_clearCollisionRegion.
-  When battle_isTimeStop is false, it indexes off_80CE8CC by oBattleObject_CurAction (3 handlers: sub_80CE8D8,
-  sub_80CE9A4, sub_80CEA0A) and tail-dispatches via blx-style ''mov lr,pc; bx r1''. After the handler
-  returns, it re-reads the collision region and, if the object is inside one, calls object_highlightPanel
-  with the object''s panel X/Y; it then calls object_updateSprite (skipped during time-stop) and finally
-  object_presentCollisionData to re-establish this frame''s collision state.
+details: 'The routine operates on a battle object in r5. It first calls object_removeCollisionData and object_spawnCollisionEffect
+  (so collision state from the previous frame is cleared and any hit effect is spawned), then reads the object''s
+  collision-data pointer and, if the collision flags word is nonzero, stores 1 into oBattleObject_ExtraVars+8 (a
+  ''was hit this frame'' style flag) and calls object_clearCollisionRegion. When battle_isTimeStop is false, it
+  indexes off_80CE8CC by oBattleObject_CurAction (3 handlers: sub_80CE8D8, sub_80CE9A4, sub_80CEA0A) and tail-dispatches
+  via blx-style ''mov lr,pc; bx r1''. After the handler returns, it re-reads the collision region and, if the object
+  is inside one, calls object_highlightPanel with the object''s panel X/Y; it then calls object_updateSprite (skipped
+  during time-stop) and finally object_presentCollisionData to re-establish this frame''s collision state.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame tick for a battle object: tears
-  down previous collision data, spawns hit effect, dispatches its current action via a 3-entry jump table,
-  re-reads collision region to highlight panel, updates sprite, and re-presents collision data.
+  The summary before the check on recorded calls (2026-12-25): Per-frame tick for a battle object: tears down previous
+  collision data, spawns hit effect, dispatches its current action via a 3-entry jump table, re-reads collision
+  region to highlight panel, updates sprite, and re-presents collision data.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: during time stop the action
-  handler and sprite update are skipped.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: during time stop the action handler
+  and sprite update are skipped.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'entry calls object_removeCollisionData then object_spawnCollisionEffect before any dispatch;
-    ''ldr r1,[r1,r0]; mov lr,pc; bx r1'' with off_80CE8C8 indexed by oBattleObject_CurAction is an action-state
-    dispatch; hit path: ''str r0,[r5,#oBattleObject_ExtraVars+8]'' + object_clearCollisionRegion when
-    oCollisionData_FlagsFromCollision != 0; exit sequence object_highlightPanel -> object_updateSprite
-    -> object_presentCollisionData matches a per-frame object update wrapper; battle_isTimeStop guards
-    both the action dispatch and the sprite update, as expected in battle-frame logic'
+  detail: 'entry calls object_removeCollisionData then object_spawnCollisionEffect before any dispatch; ''ldr r1,[r1,r0];
+    mov lr,pc; bx r1'' with off_80CE8C8 indexed by oBattleObject_CurAction is an action-state dispatch; hit path:
+    ''str r0,[r5,#oBattleObject_ExtraVars+8]'' + object_clearCollisionRegion when oCollisionData_FlagsFromCollision
+    != 0; exit sequence object_highlightPanel -> object_updateSprite -> object_presentCollisionData matches a per-frame
+    object update wrapper; battle_isTimeStop guards both the action dispatch and the sprite update, as expected
+    in battle-frame logic'
   refs:
   - bn6f/asm/asm31.s:48969
   - 0x0800A098 battle_isTimeStop
   - 0x0801A074 object_clearCollisionRegion
   - 0x0800CBD8 object_highlightPanel
   reproduce: python3 tools/asmcat.py 0x080CE87C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The callee list and code confirm the collision teardown/set-up, time-stop gating, panel highlight,
-    and sprite refresh; however the summary incorrectly claims object_presentCollisionData runs after
-    the highlight while the code shows object_removeCollisionData/object_spawnCollisionData run first,
-    and it omits object_updateSprite. The routine is correctly a per-frame tick of a battle object.; run
-    wf investigate investigate-20261018-223614; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The callee
+    list and code confirm the collision teardown/set-up, time-stop gating, panel highlight, and sprite refresh;
+    however the summary incorrectly claims object_presentCollisionData runs after the highlight while the code shows
+    object_removeCollisionData/object_spawnCollisionData run first, and it omits object_updateSprite. The routine
+    is correctly a per-frame tick of a battle object.; run wf investigate investigate-20261018-223614; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectFrameTick
-  result: 9 predictions held on every call that met their condition (24 different calls from 5 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 9 predictions held on every call that met their condition (24 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r6 1 14 15 18 26 35 51 78 129; scn_n_r11_ai3 1 18 35 51; scn_n_r11_ai4 14 15 18; scn_n_r11_ai5
     1 18; scn_w5b_r9_yoyo 1 4 31 127 148 298
   predictions:
@@ -71,8 +68,8 @@ evidence:
     then: calls(object_clearCollisionRegion) >= 1
     round: 2
   - when: result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction == 0
-    then: calls(object_dispatchPhaseUpdate) >= 1 and calls(battleObject_dispatchTimedPhaseTick_80CE9A4)
-      == 0 and calls(sub_80CEA0A) == 0
+    then: calls(object_dispatchPhaseUpdate) >= 1 and calls(battleObject_dispatchTimedPhaseTick_80CE9A4) == 0 and
+      calls(sub_80CEA0A) == 0
     round: 2
   - when: result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction == 4
     then: calls(battleObject_dispatchTimedPhaseTick_80CE9A4) == 1 and calls(sub_80CEA0A) == 0
@@ -91,16 +88,16 @@ evidence:
     then: calls(object_presentCollisionData) == 1
     round: 2
 open_questions:
-- no callers known, so it is unclear which object(s) reference this as their update pointer and what the
-  three action handlers (sub_80CE8D8/sub_80CE9A4/sub_80CEA0A) do
+- no callers known, so it is unclear which object(s) reference this as their update pointer and what the three action
+  handlers (sub_80CE8D8/sub_80CE9A4/sub_80CEA0A) do
 - exact meaning of oBattleObject_ExtraVars+8 (set to 1 on collision) is unconfirmed
-- The callee list and code confirm the collision teardown/set-up, time-stop gating, panel highlight, and
-  sprite refresh; however the summary incorrectly claims object_presentCollisionData runs after the highlight
-  while the code shows object_removeCollisionData/object_spawnCollisionData run first, and it omits object_updateSprite.
-  The routine is correctly a per-frame tick of a battle object.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Action
-  dispatch and sprite update are stated as unconditional, but battle_isTimeStop skips both during time
-  stop. Panel highlight and collision presentation still run.'
+- The callee list and code confirm the collision teardown/set-up, time-stop gating, panel highlight, and sprite
+  refresh; however the summary incorrectly claims object_presentCollisionData runs after the highlight while the
+  code shows object_removeCollisionData/object_spawnCollisionData run first, and it omits object_updateSprite. The
+  routine is correctly a per-frame tick of a battle object.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Action dispatch
+  and sprite update are stated as unconditional, but battle_isTimeStop skips both during time stop. Panel highlight
+  and collision presentation still run.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -113,11 +110,15 @@ changes:
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame tick for a battle object: tears down previous collision data, spawns hit effect,
-    dispatches its current action via a 3-entry jump table, re-reads collision region to highlight panel,
-    updates sprite, and re-presents collision data.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame tick for a battle object: tears down previous collision data, spawns hit effect, dispatches its
+    current action via a 3-entry jump table, re-reads collision region to highlight panel, updates sprite, and re-presents
+    collision data.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CE87C

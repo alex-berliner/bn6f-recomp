@@ -2,72 +2,70 @@ name: chatbox_queueEntryToTable_804312C
 address: '0x0804312C'
 kind: function
 status: confirmed
-summary: 'Proposed name: chatbox_queueEntryToTable_804312C. Queues one chatbox entry: clears the chatbox
-  flag byte at 0x4C + id (id is the byte at r4+2), claims the next 12-byte slot of the table at chatbox
-  offset 0x154 (count at 0x1CC), and stores there the id, TileBufferOffset and TextDrawBitPos. It then
-  advances the script pointer r4 by 3 and returns 1.'
+summary: 'Proposed name: chatbox_queueEntryToTable_804312C. Queues one chatbox entry: clears the chatbox flag byte
+  at 0x4C + id (id is the byte at r4+2), claims the next 12-byte slot of the table at chatbox offset 0x154 (count
+  at 0x1CC), and stores there the id, TileBufferOffset and TextDrawBitPos. It then advances the script pointer r4
+  by 3 and returns 1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: chatbox_queueEntryToTable_804312C.
-  Queues one chatbox entry: clears the flag byte at id+0x4C, claims the next 12-byte slot in the entry
-  table at 0x154 (count kept at 0x1CC), writes the entry id and two chatbox words into that slot, and
-  advances the record pointer by 3.
+  Queues one chatbox entry: clears the flag byte at id+0x4C, claims the next 12-byte slot in the entry table at
+  0x154 (count kept at 0x1CC), writes the entry id and two chatbox words into that slot, and advances the record
+  pointer by 3.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/chatbox.c, installed by recomp 39d69a55; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/chatbox.c, installed by recomp 39d69a55; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/chatbox.c
   reproduce: git log -1 --format=%h -S'Next sub_804312C(' -- cport/src/game
   result: 39d69a55
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller chatbox_FE_numberinput dispatches number-input operations, which fits feeding entries
-    into a chatbox queue.
+  detail: Its caller chatbox_FE_numberinput dispatches number-input operations, which fits feeding entries into
+    a chatbox queue.
   refs:
   - cport/src/game/chatbox.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804312C|chatbox_queueEntryToTable_804312C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804312C|chatbox_queueEntryToTable_804312C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It increments a running entry count at +0x1CC, computes a slot at 12 bytes per entry from base
-    0x154, writes the id byte and the tile buffer offset and unknown word into that slot, and advances
-    the record pointer by 3.
+  detail: It increments a running entry count at +0x1CC, computes a slot at 12 bytes per entry from base 0x154,
+    writes the id byte and the tile buffer offset and unknown word into that slot, and advances the record pointer
+    by 3.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly loads the id from [r4,#2], clears the byte at r5 + (id + 0x4C), then increments
-    the count at 0x1CC and multiplies it by 12 to get the slot offset from base 0x154. This matches the
-    C one for one.
+  detail: The assembly loads the id from [r4,#2], clears the byte at r5 + (id + 0x4C), then increments the count
+    at 0x1CC and multiplies it by 12 to get the slot offset from base 0x154. This matches the C one for one.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_804312C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The assembly stores the id byte at the slot start, the TileBufferOffset word at +4 and the Unk_7C
-    word at +8, then adds 3 to r4 and sets r0 to 1. The C result struct matches these outputs.
+  detail: The assembly stores the id byte at the slot start, the TileBufferOffset word at +4 and the Unk_7C word
+    at +8, then adds 3 to r4 and sets r0 to 1. The C result struct matches these outputs.
   refs:
   - cport/src/game/chatbox.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: chatbox_FE_numberinput is confirmed and is the only referrer, so the queueing role fits the
-    caller's dispatch on the chatbox state byte.
+  detail: chatbox_FE_numberinput is confirmed and is the only referrer, so the queueing role fits the caller's dispatch
+    on the chatbox state byte.
   refs:
   - cport/src/game/chatbox.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_queueEntryToTable_804312C
-  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -93,8 +91,7 @@ evidence:
     round: 2
 readable_c: cport/src/game/chatbox.c
 open_questions:
-- What the queued entries are used for later, and the meaning of the flag table at +0x4C, are not shown
-  in the context.
+- What the queued entries are used for later, and the meaning of the flag table at +0x4C, are not shown in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -115,11 +112,15 @@ changes:
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: chatbox_queueEntryToTable_804312C. Queues one chatbox entry: clears the
-    flag byte at id+0x4C, claims the next 12-byte slot in the entry table at 0x154 (count kept at 0x1CC),
-    writes the entry id and two chatbox words into that slot, and advances the record pointer by 3.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: chatbox_queueEntryToTable_804312C. Queues one chatbox entry: clears the flag byte at id+0x4C,
+    claims the next 12-byte slot in the entry table at 0x154 (count kept at 0x1CC), writes the entry id and two
+    chatbox words into that slot, and advances the record pointer by 3.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_804312C

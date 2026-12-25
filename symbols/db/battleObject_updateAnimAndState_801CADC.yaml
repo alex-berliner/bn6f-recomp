@@ -4,44 +4,39 @@ kind: function
 previous_names:
 - sub_801CADC
 status: confirmed
-summary: 'Per-frame form graphics update for the battle display record in r5: when byte 0x17 is 0xFF,
-  takes the form id from navi stats byte 0x29 of the player''s side, loads that form''s graphics with
-  battleObject_loadBeastOutFormGfx_801CC34 or, for id 0, runs battle_updateObjectAnim_801CB38, saves the
-  result in byte 0x15, then ticks power attack presses. A change of form starts a 10-frame countdown in
-  byte 0x14.'
-interface: '(r5 = BattleObject*, r10 = Toolkit*) -> void ; side effects: writes r5+0x14/0x15/0x1f, calls
-  GetBattleNaviStatsByte/sub_801CC34/battle_updateObjectAnim_801CB38/sub_801CC94'
-details: "- Prologue pushes only lr; callee-saved r4/r5/r6/r7/r10 are live through, so this is invoked\
-  \ from a routine that already saved them.\n  - Reads BattleObject+0x17 (DirectionFlip/anim field). If\
-  \ it is 0xFF (NegaWisp / controlled by NaviStats 0x29 flag), loads Toolkit->BattleStatePtr+0x0D and\
-  \ asks GetBattleNaviStatsByte(_, _, 0x29) for the current anim; the result sits in r0 for the rest of\
-  \ the function.\n  - Reads BattleObject+0x14 (FuturePanelX). If non-zero, decrements it; when it underflows\
-  \ to 0 (BVS-style decay), copies the just-computed anim r0 into BattleObject+0x15 (CurAnimCopy/PanelY).\
-  \ When CurAnimCopy ends up 0, jumps straight to battle_updateObjectAnim_801CB38 (skip sub_801CC34).\n\
-  \  - On every even tick (r1&2 test), checks BattleObject+0x1F (Unk_1f); if zero calls sub_801CC34, otherwise\
-  \ falls through to battle_updateObjectAnim_801CB38.\n  - When FuturePanelX was 0, if CurAnimCopy (r5+0x15)\
-  \ mismatches the desired anim r0 and CurAnimCopy != 0xFF, re-arms FuturePanelX with 0x0A; if r0==0 jumps\
-  \ to anim updater.\n  - At exit stores the returned anim byte back into r5+0x15 and calls sub_801CC94\
-  \ (battle_ai_tickPwrAtkPresses_801CC94, the AI PwrAtk press tick).\n  - Returns via pop {pc}; only callee-saved\
-  \ registers are in the out contract, so this is effectively void from the caller's view.\n\nThe summary\
-  \ before the check on recorded calls (2026-12-25): Battle-object per-frame anim/state update: refreshes\
-  \ CurAnim when NegaWisp (id 0x29) flag set, ticks a future-panel timer/anim, and dispatches to either\
-  \ sub_801CC34 or battle_updateObjectAnim_801CB38.\n\nRead from the code, not shown by the recorded calls\
-  \ tested on 2026-12-25: takes the form id from byte 0x17 when it is not 0xFF; the countdown flickers\
-  \ between the new form and the one in byte 0x1F (and counts down).\n"
+summary: 'Per-frame form graphics update for the battle display record in r5: when byte 0x17 is 0xFF, takes the
+  form id from navi stats byte 0x29 of the player''s side, loads that form''s graphics with battleObject_loadBeastOutFormGfx_801CC34
+  or, for id 0, runs battle_updateObjectAnim_801CB38, saves the result in byte 0x15, then ticks power attack presses.
+  A change of form starts a 10-frame countdown in byte 0x14.'
+interface: '(r5 = BattleObject*, r10 = Toolkit*) -> void ; side effects: writes r5+0x14/0x15/0x1f, calls GetBattleNaviStatsByte/sub_801CC34/battle_updateObjectAnim_801CB38/sub_801CC94'
+details: "- Prologue pushes only lr; callee-saved r4/r5/r6/r7/r10 are live through, so this is invoked from a routine\
+  \ that already saved them.\n  - Reads BattleObject+0x17 (DirectionFlip/anim field). If it is 0xFF (NegaWisp /\
+  \ controlled by NaviStats 0x29 flag), loads Toolkit->BattleStatePtr+0x0D and asks GetBattleNaviStatsByte(_, _,\
+  \ 0x29) for the current anim; the result sits in r0 for the rest of the function.\n  - Reads BattleObject+0x14\
+  \ (FuturePanelX). If non-zero, decrements it; when it underflows to 0 (BVS-style decay), copies the just-computed\
+  \ anim r0 into BattleObject+0x15 (CurAnimCopy/PanelY). When CurAnimCopy ends up 0, jumps straight to battle_updateObjectAnim_801CB38\
+  \ (skip sub_801CC34).\n  - On every even tick (r1&2 test), checks BattleObject+0x1F (Unk_1f); if zero calls sub_801CC34,\
+  \ otherwise falls through to battle_updateObjectAnim_801CB38.\n  - When FuturePanelX was 0, if CurAnimCopy (r5+0x15)\
+  \ mismatches the desired anim r0 and CurAnimCopy != 0xFF, re-arms FuturePanelX with 0x0A; if r0==0 jumps to anim\
+  \ updater.\n  - At exit stores the returned anim byte back into r5+0x15 and calls sub_801CC94 (battle_ai_tickPwrAtkPresses_801CC94,\
+  \ the AI PwrAtk press tick).\n  - Returns via pop {pc}; only callee-saved registers are in the out contract, so\
+  \ this is effectively void from the caller's view.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Battle-object per-frame anim/state update: refreshes CurAnim when NegaWisp (id 0x29) flag set, ticks a future-panel\
+  \ timer/anim, and dispatches to either sub_801CC34 or battle_updateObjectAnim_801CB38.\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-25: takes the form id from byte 0x17 when it is not 0xFF;\
+  \ the countdown flickers between the new form and the one in byte 0x1F (and counts down).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- ldrb r0,[r5,#0x17]; cmp r0,#0xff; bne loc_801CAF0 — explicit 0xFF sentinel check at BattleObject+0x17.
-    - GetBattleNaviStatsByte is invoked with r1=0x29 after loading BattleStatePtr+0x0D (the NaviStats
-    "nega wisp / controlled anim" flag). - strb r0,[r5,#0x15] — new anim byte stored into CurAnimCopy.
-    - sub r1,#1; strb r1,[r5,#0x14]; bne loc_801CB02 — FuturePanelX down-counter; the bne path copies
-    r0 into CurAnimCopy, matching the "queue anim, wait N frames, then commit" pattern. - mov r1,#0xa;
-    strb r1,[r5,#0x14] — re-arm FuturePanelX to 10 when current anim drifts. - tst r1,#2 / every-other-frame
-    gate before sub_801CC34. - ldrb r0,[r5,#0x1f]; cmp r0,#0 — gating variable at BattleObject+0x1F (Unk_1f)
-    choosing between sub_801CC34 and battle_updateObjectAnim_801CB38. - Final strb r0,[r5,#0x15]; bl battle_ai_tickPwrAtkPresses_801CC94
-    — anim echoed and AI PwrAtk pressed-bit tick invoked. - Contract: out only r4/r5/r6/r7 + push/pop
-    {lr,pc} — no return value intended.'
+    - GetBattleNaviStatsByte is invoked with r1=0x29 after loading BattleStatePtr+0x0D (the NaviStats "nega wisp
+    / controlled anim" flag). - strb r0,[r5,#0x15] — new anim byte stored into CurAnimCopy. - sub r1,#1; strb r1,[r5,#0x14];
+    bne loc_801CB02 — FuturePanelX down-counter; the bne path copies r0 into CurAnimCopy, matching the "queue anim,
+    wait N frames, then commit" pattern. - mov r1,#0xa; strb r1,[r5,#0x14] — re-arm FuturePanelX to 10 when current
+    anim drifts. - tst r1,#2 / every-other-frame gate before sub_801CC34. - ldrb r0,[r5,#0x1f]; cmp r0,#0 — gating
+    variable at BattleObject+0x1F (Unk_1f) choosing between sub_801CC34 and battle_updateObjectAnim_801CB38. - Final
+    strb r0,[r5,#0x15]; bl battle_ai_tickPwrAtkPresses_801CC94 — anim echoed and AI PwrAtk pressed-bit tick invoked.
+    - Contract: out only r4/r5/r6/r7 + push/pop {lr,pc} — no return value intended.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0801CADC
@@ -50,39 +45,34 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
+    story4, story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^0801cadc '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
-    story4, story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_updateAnimAndState_801CADC
-  result: 6 predictions held on every call that met their condition (20 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 16986 16987; beastsp_r2b 7294 7295; scn_n_r11_ai3 1 2; scn_nv_r2_dust2 1 2; scn_nv_r2_tom2
-    1 2; scn_st_r11_gs 1 2; scn_w4b_bxa_dustf3 1 2; scn_w4b_r9_c122 1 2; scn_w4m_cs_ug 1 190; story8 1
-    2
+  result: 6 predictions held on every call that met their condition (20 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 16986 16987; beastsp_r2b 7294 7295; scn_n_r11_ai3 1 2; scn_nv_r2_dust2 1 2; scn_nv_r2_tom2 1
+    2; scn_st_r11_gs 1 2; scn_w4b_bxa_dustf3 1 2; scn_w4b_r9_c122 1 2; scn_w4m_cs_ug 1 190; story8 1 2
   predictions:
   - when: u8(r5+0x14) == 0 and u8(r5+0x17) == 0xff
-    then: calls(battleObject_loadBeastOutFormGfx_801CC34) == (result(GetBattleNaviStatsByte,0) & 0xff
-      != 0) and calls(battle_updateObjectAnim_801CB38) == (result(GetBattleNaviStatsByte,0) & 0xff ==
-      0)
+    then: calls(battleObject_loadBeastOutFormGfx_801CC34) == (result(GetBattleNaviStatsByte,0) & 0xff != 0) and
+      calls(battle_updateObjectAnim_801CB38) == (result(GetBattleNaviStatsByte,0) & 0xff == 0)
     round: 2
-  - when: u8(r5+0x14) == 0 and u8(r5+0x17) == 0xff and calls(battleObject_loadBeastOutFormGfx_801CC34)
-      > 0
+  - when: u8(r5+0x14) == 0 and u8(r5+0x17) == 0xff and calls(battleObject_loadBeastOutFormGfx_801CC34) > 0
     then: arg(battleObject_loadBeastOutFormGfx_801CC34,0) == result(GetBattleNaviStatsByte,0)
     round: 2
   - when: u8(r5+0x17) == 0xff
-    then: arg(GetBattleNaviStatsByte,0) == BattleState.PlayerSide and arg(GetBattleNaviStatsByte,1) ==
-      0x29
+    then: arg(GetBattleNaviStatsByte,0) == BattleState.PlayerSide and arg(GetBattleNaviStatsByte,1) == 0x29
     round: 2
   - when: u8(r5+0x14) == 0 and u8(r5+0x17) == 0xff
     then: after(u8(r5+0x14)) == (10 if (u8(r5+0x15) != 0xff and u8(r5+0x15) != result(GetBattleNaviStatsByte,0)
@@ -95,9 +85,9 @@ evidence:
     then: calls(battle_ai_tickPwrAtkPresses_801CC94) == 1
     round: 2
 open_questions:
-- Exact semantics of r5+0x1F gating (why sub_801CC34 is skipped when it is non-zero) and the relationship
-  between r5+0x14/0x15/0x17 — would settle with one cross-reference of how other NegaWisp / puppet anim
-  objects populate these fields.
+- Exact semantics of r5+0x1F gating (why sub_801CC34 is skipped when it is non-zero) and the relationship between
+  r5+0x14/0x15/0x17 — would settle with one cross-reference of how other NegaWisp / puppet anim objects populate
+  these fields.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -114,8 +104,12 @@ changes:
   where: bn6f 22c74dca
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object per-frame anim/state update: refreshes CurAnim when NegaWisp (id 0x29)
-    flag set, ticks a future-panel timer/anim, and dispatches to either sub_801CC34 or battle_updateObjectAnim_801CB38.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object per-frame anim/state update: refreshes CurAnim when NegaWisp (id 0x29) flag set, ticks a
+    future-panel timer/anim, and dispatches to either sub_801CC34 or battle_updateObjectAnim_801CB38.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

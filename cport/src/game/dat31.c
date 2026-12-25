@@ -4179,9 +4179,9 @@ static inline void call_object_setAttack0_sub_810D61E(u32 attack, u32 object) {
     set_attack_zero(attack, object);
 }
 
-/* Panel-choose callback used by every AI attack: sub_810D69A, with the Thumb bit set. */
+/* Panel-choose callback used by every AI attack: virusAI_choosePanel_810D69A, with the Thumb bit set. */
 static void set_panel_choose_callback(Rec_set_panel_choose_callback_attackVars *attackVars) {
-    attackVars->PanelChooseCallback = A_sub_810D69A + 1;
+    attackVars->PanelChooseCallback = A_virusAI_choosePanel_810D69A + 1;
 }
 
 /* Starts the next AI attack for a battle object. attackVars is the AI attack-vars block (r7).
@@ -4230,7 +4230,7 @@ Next sub_810D61E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810D69A ── */
+/* ── virusAI_choosePanel_810D69A ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 object_read_flags(BattleObject *object);
 /* generated wrapper: object_getFlag calls its typed function object_read_flags directly (C values, no guest registers) */
@@ -4305,8 +4305,8 @@ static PanelPosition chooseObjectPanel(BattleObject *object) {
     return panel;
 }
 
-/* sub_810D69A: r5 = battle object -> r0 = panel X, r1 = panel Y */
-Next sub_810D69A(void) {
+/* virusAI_choosePanel_810D69A: r5 = battle object -> r0 = panel X, r1 = panel Y */
+Next virusAI_choosePanel_810D69A(void) {
     PanelPosition panel = chooseObjectPanel(G(BattleObject, R5));
     R0 = panel.x;
     R1 = panel.y;
@@ -4318,7 +4318,7 @@ Next sub_810D69A(void) {
  * into a table of 4-byte handler pointers (0, 4, 8, 12):
  *   0: ai_attackVars_stepChargeAndShoot_810D808
  *   4: battleAiAttackTick
- *   8: sub_810D8EA
+ *   8: aiAttack_countdownThenSpawnOwnedObject_810D8EA
  *  12: genericAI_exitAttackStateAfterDelay_81097BA */
 
 /* Look up the step handler in the jump table and call it at its code address.
@@ -4567,7 +4567,7 @@ Next battleAiAttackTick(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_810D8EA ── */
+/* ── aiAttack_countdownThenSpawnOwnedObject_810D8EA ── */
 u32 spawn_owned_object_once(BattleObject *object);
 
 /* AI attack step: counts down the step timer and the charge counter. When the charge counter
@@ -4595,7 +4595,7 @@ void run_attack_step_sub_810D8EA(BattleObject *battleObject,
 }
 
 /* Thin adapter: r5 = battle object, r7 = AI attack vars; r1 receives the scratch flag address. */
-Next sub_810D8EA(void) {
+Next aiAttack_countdownThenSpawnOwnedObject_810D8EA(void) {
     u32 savedR4 = R4;
     run_attack_step_sub_810D8EA(G(BattleObject, R5), G(Rec_run_attack_step_sub_810D8EA_attackVars, R7), &R1);
     R4 = savedR4;

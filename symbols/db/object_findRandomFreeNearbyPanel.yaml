@@ -2,61 +2,59 @@ name: object_findRandomFreeNearbyPanel
 address: '0x08108C10'
 kind: function
 status: confirmed
-summary: 'Picks a random battle panel with the required (r2) and without the forbidden (r3) attributes
-  for the object in r5 to go to, preferring one away from it: the 3x3 area around the object is temporarily
-  reserved while the field is scanned, so those panels are filtered out. If that finds none, all panels
-  but the current one are scanned (r0 = column, r1 = row).'
-interface: (r0 = object whose byte 0x13 (row) is the ignore-row for the panel scan, r2 = required panel
-  attribute mask, r3 = forbidden panel attribute mask, r5 = object whose x/y at +0x12/+0x13 anchor the
-  offsets) -> r0 = panel column, r1 = panel row; no flags of interest
-details: 'It walks a 9-entry table at byte_8108CA8 of signed (dx,dy) offsets — (0,0) plus the 8 surrounding
-  tiles — and calls object_reservePanel for each tile around the object at r5+0x12/+0x13, so reserved
-  panels count as unavailable. It then calls object_getPanelsIgnoreColumnFiltered (skipping the row in
-  r0''s byte 0x13, applying the r2/r3 attribute masks) into a stack buffer, releases all nine reservations,
-  and if any candidates were found picks one with GetPositiveSignedRNG modulo the count (svc 6), unpacking
-  the packed (col | row<<4) byte into column and row. If no nearby panel passes the filter it retries
-  with object_getPanelsExceptCurrentFiltered over the whole grid; if that also fails it returns the object''s
-  own x/y unchanged.
+summary: 'Picks a random battle panel with the required (r2) and without the forbidden (r3) attributes for the object
+  in r5 to go to, preferring one away from it: the 3x3 area around the object is temporarily reserved while the
+  field is scanned, so those panels are filtered out. If that finds none, all panels but the current one are scanned
+  (r0 = column, r1 = row).'
+interface: (r0 = object whose byte 0x13 (row) is the ignore-row for the panel scan, r2 = required panel attribute
+  mask, r3 = forbidden panel attribute mask, r5 = object whose x/y at +0x12/+0x13 anchor the offsets) -> r0 = panel
+  column, r1 = panel row; no flags of interest
+details: 'It walks a 9-entry table at byte_8108CA8 of signed (dx,dy) offsets — (0,0) plus the 8 surrounding tiles
+  — and calls object_reservePanel for each tile around the object at r5+0x12/+0x13, so reserved panels count as
+  unavailable. It then calls object_getPanelsIgnoreColumnFiltered (skipping the row in r0''s byte 0x13, applying
+  the r2/r3 attribute masks) into a stack buffer, releases all nine reservations, and if any candidates were found
+  picks one with GetPositiveSignedRNG modulo the count (svc 6), unpacking the packed (col | row<<4) byte into column
+  and row. If no nearby panel passes the filter it retries with object_getPanelsExceptCurrentFiltered over the whole
+  grid; if that also fails it returns the object''s own x/y unchanged.
 
 
-  The summary before the check on recorded calls (2026-12-25): Picks a random free battle panel in the
-  3x3 area around an object (falling back to anywhere, then to its own tile), using temporary panel reservations
-  to filter out occupied/claimed tiles.
+  The summary before the check on recorded calls (2026-12-25): Picks a random free battle panel in the 3x3 area
+  around an object (falling back to anywhere, then to its own tile), using temporary panel reservations to filter
+  out occupied/claimed tiles.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: failing that the object''s
-  own panel is returned.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: failing that the object''s own panel
+  is returned.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 9-iteration loop over byte_8108CA8 pairs calling object_reservePanel with table offset + r5+0x12/+0x13
-    (loc_8108C1C); object_getPanelsIgnoreColumnFiltered called with r0 = object byte 0x13 and r7 = sp+0xc
-    output buffer, result count in r6 (8108C44); matching 9-iteration loop calling object_removePanelReserve
-    to undo the reservations (loc_8108C50); GetPositiveSignedRNG + svc 6 modulo of r6 then 'col = b&7,
-    row = b>>4' from the packed panel byte (8108C86-8108C9C); fallback to object_getPanelsExceptCurrentFiltered,
-    then to object's own +0x12/+0x13 coords (8108C76-8108C9A)
+    (loc_8108C1C); object_getPanelsIgnoreColumnFiltered called with r0 = object byte 0x13 and r7 = sp+0xc output
+    buffer, result count in r6 (8108C44); matching 9-iteration loop calling object_removePanelReserve to undo the
+    reservations (loc_8108C50); GetPositiveSignedRNG + svc 6 modulo of r6 then 'col = b&7, row = b>>4' from the
+    packed panel byte (8108C86-8108C9C); fallback to object_getPanelsExceptCurrentFiltered, then to object's own
+    +0x12/+0x13 coords (8108C76-8108C9A)
   refs:
   - bn6f/asm/asm31.s:170632
   - 0x08001532 GetPositiveSignedRNG
   - 0x0800CE64 object_getPanelsExceptCurrentFiltered
   - 0x0800CFA6 object_getPanelsIgnoreColumnFiltered
   reproduce: python3 tools/asmcat.py 0x08108C10
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_findRandomFreeNearbyPanel
-  result: 7 predictions held on every call that met their condition (12 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r10 1 2; beastsp_r11 1 2; beastsp_r2b 1 2; beastsp_r9 1 2; scn_n_r11_ai18 1 2; scn_n_r4_ai18
-    1 2
+  result: 7 predictions held on every call that met their condition (12 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1 2; beastsp_r11 1 2; beastsp_r2b 1 2; beastsp_r9 1 2; scn_n_r11_ai18 1 2; scn_n_r4_ai18 1
+    2
   predictions:
   - when: '1'
     then: out(r0) >= 1 and out(r0) <= 6 and out(r1) >= 1 and out(r1) <= 3
@@ -68,15 +66,14 @@ evidence:
     then: arg(object_reservePanel, 0) == BattleObject(r5).PanelX and arg(object_reservePanel, 1) == BattleObject(r5).PanelY
     round: 2
   - when: '1'
-    then: arg(object_getPanelsIgnoreColumnFiltered, 2) == r2 and arg(object_getPanelsIgnoreColumnFiltered,
-      3) == r3
+    then: arg(object_getPanelsIgnoreColumnFiltered, 2) == r2 and arg(object_getPanelsIgnoreColumnFiltered, 3) ==
+      r3
     round: 2
   - when: result(object_getPanelsIgnoreColumnFiltered, 0) != 0
     then: abs(out(r0) - BattleObject(r5).PanelX) > 1 or abs(out(r1) - BattleObject(r5).PanelY) > 1
     round: 2
   - when: '1'
-    then: calls(object_getPanelsExceptCurrentFiltered) == (result(object_getPanelsIgnoreColumnFiltered,
-      0) == 0)
+    then: calls(object_getPanelsExceptCurrentFiltered) == (result(object_getPanelsIgnoreColumnFiltered, 0) == 0)
     round: 2
   - when: result(object_getPanelsIgnoreColumnFiltered, 0) != 0
     then: calls(GetPositiveSignedRNG) == 1
@@ -84,10 +81,10 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Which object/caller invokes this (no callers known) — needed to confirm the semantics of r0 byte 0x13
-  (ignore row) and whether r0 and r5 are the same object
-- The exact meaning of the r2/r3 attribute bitmasks depends on object_getPanelsExceptCurrentFiltered's
-  panel attribute field layout
+- Which object/caller invokes this (no callers known) — needed to confirm the semantics of r0 byte 0x13 (ignore
+  row) and whether r0 and r5 are the same object
+- The exact meaning of the r2/r3 attribute bitmasks depends on object_getPanelsExceptCurrentFiltered's panel attribute
+  field layout
 - What game behavior consumes the returned col/row (likely a boss/AI teleport or move)
 sources:
 - wf investigate investigate-20261018-155607
@@ -101,10 +98,14 @@ changes:
   where: bn6f 2b08d76c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Picks a random free battle panel in the 3x3 area around an object (falling back to anywhere,
-    then to its own tile), using temporary panel reservations to filter out occupied/claimed tiles.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Picks a random free battle panel in the 3x3 area around an object (falling back to anywhere, then to its
+    own tile), using temporary panel reservations to filter out occupied/claimed tiles.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8108C10

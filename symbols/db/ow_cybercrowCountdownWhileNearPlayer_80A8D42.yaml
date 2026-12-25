@@ -2,33 +2,31 @@ name: ow_cybercrowCountdownWhileNearPlayer_80A8D42
 address: '0x080A8D42'
 kind: function
 status: confirmed
-summary: While the object is closer than 0x14 units (0x140000 in 16.16, measured in X and Y) to the overworld
-  player, counts down the halfword at r7+6. Otherwise it calls init_setRandomTimer with the object index
-  at r5+4.
+summary: While the object is closer than 0x14 units (0x140000 in 16.16, measured in X and Y) to the overworld player,
+  counts down the halfword at r7+6. Otherwise it calls init_setRandomTimer with the object index at r5+4.
 interface: (r5 = overworld object, r7 = Cybercrow record) -> void; r0-r3 clobbered
-details: 'Reads the overworld player object through GameStatePtr, takes the distance of the object (x
-  at +0xC, y at +0x10) from the player (+0x1C, +0x20) with calc_hypotFixed12 and compares it with 0x14
-  << 16. Near: decrements the halfword at [r7+6] and, when it is not above 0, stores 4 in [r7+1] (second
-  behavior of ow_cybercrowDispatchBehavior_80A8B2C). Far: calls init_setRandomTimer with the byte [r5+4],
-  which writes a random 30-93 frame delay into the crow state. Called once per frame by object_cybercrowOrbitUpdate.
+details: 'Reads the overworld player object through GameStatePtr, takes the distance of the object (x at +0xC, y
+  at +0x10) from the player (+0x1C, +0x20) with calc_hypotFixed12 and compares it with 0x14 << 16. Near: decrements
+  the halfword at [r7+6] and, when it is not above 0, stores 4 in [r7+1] (second behavior of ow_cybercrowDispatchBehavior_80A8B2C).
+  Far: calls init_setRandomTimer with the byte [r5+4], which writes a random 30-93 frame delay into the crow state.
+  Called once per frame by object_cybercrowOrbitUpdate.
 
 
-  The summary before the check on recorded calls (2026-12-25): Cybercrow helper: when the object is within
-  0x14 units (16.16 distance 0x140000) of the overworld player it counts down the halfword at [r7+6] and
-  sets behavior 4 at [r7+1] when it reaches 0; when farther away it calls init_setRandomTimer for the
-  object index [r5+4].
+  The summary before the check on recorded calls (2026-12-25): Cybercrow helper: when the object is within 0x14
+  units (16.16 distance 0x140000) of the overworld player it counts down the halfword at [r7+6] and sets behavior
+  4 at [r7+1] when it reaches 0; when farther away it calls init_setRandomTimer for the object index [r5+4].
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Cybercrow; sets behavior 4
-  at r7+1 when it reaches 0.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Cybercrow; sets behavior 4 at r7+1 when
+  it reaches 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-04'
-  detail: 'ldr r0,[GameStatePtr]->OverworldPlayerObjectPtr; ldr r2,[r0,#0x20]; ldr r3,[r0,#0x1c]; ldr
-    r0,[r5,#0x10]; ldr r1,[r5,#0xc]; sub; bl calc_hypotFixed12; ldr r1,=0x14; lsl r1,#16; cmp; bge far;
-    ldrh [r7,#6]; sub #1; strh; bgt ret; mov r0,#4; strb r0,[r7,#1]; far: ldrb r0,[r5,#4]; bl init_setRandomTimer.'
+  detail: 'ldr r0,[GameStatePtr]->OverworldPlayerObjectPtr; ldr r2,[r0,#0x20]; ldr r3,[r0,#0x1c]; ldr r0,[r5,#0x10];
+    ldr r1,[r5,#0xc]; sub; bl calc_hypotFixed12; ldr r1,=0x14; lsl r1,#16; cmp; bge far; ldrh [r7,#6]; sub #1; strh;
+    bgt ret; mov r0,#4; strb r0,[r7,#1]; far: ldrb r0,[r5,#4]; bl init_setRandomTimer.'
   refs:
   - bn6f/asm/asm29.s:7901
   - bn6f/asm/asm29.s:7630 object_cybercrowOrbitUpdate
@@ -41,27 +39,25 @@ evidence:
   result: 080a8d42 51924
 - method: runtime
   date: '2026-12-04'
-  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame
-    690144 (window 120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames.
-    No anchor changed in any intervention (skip, return:0, return:1: 0 differing frames; the null run
-    is deterministic with 0). It only counts a RAM timer down or arms a random timer; no visible effect
-    inside the window. The entry stays probable. Screenshots were not available in the run directory;
-    the verdict rests on the anchor diffs.'
+  detail: 'Interventions null, skip, return:0 and return:1 on beastsp_r2, first executed at game frame 690144 (window
+    120 frames); null shows 0 differences. skip 0, return:0 0, return:1 0 differing frames. No anchor changed in
+    any intervention (skip, return:0, return:1: 0 differing frames; the null run is deterministic with 0). It only
+    counts a RAM timer down or arms a random timer; no visible effect inside the window. The entry stays probable.
+    Screenshots were not available in the run directory; the verdict rests on the anchor diffs.'
   refs:
   - build-wf-runs/intervene-pilot-20261204-201943/pilot.tsv
-  reproduce: ./wf intervene --function ow_cybercrowCountdownWhileNearPlayer_80A8D42 --intervention skip
-    --route beastsp_r2
+  reproduce: ./wf intervene --function ow_cybercrowCountdownWhileNearPlayer_80A8D42 --intervention skip --route
+    beastsp_r2
   result: no anchor changed in any intervention
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_cybercrowCountdownWhileNearPlayer_80A8D42
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 4950 4956
   predictions:
   - when: calls(init_setRandomTimer) == 0
@@ -90,11 +86,15 @@ changes:
   where: bn6f 5d070dd9
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Cybercrow helper: when the object is within 0x14 units (16.16 distance 0x140000) of the
-    overworld player it counts down the halfword at [r7+6] and sets behavior 4 at [r7+1] when it reaches
-    0; when farther away it calls init_setRandomTimer for the object index [r5+4].'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Cybercrow helper: when the object is within 0x14 units (16.16 distance 0x140000) of the overworld player
+    it counts down the halfword at [r7+6] and sets behavior 4 at [r7+1] when it reaches 0; when farther away it
+    calls init_setRandomTimer for the object index [r5+4].'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A8D42

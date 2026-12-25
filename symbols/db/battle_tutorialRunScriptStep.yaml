@@ -2,58 +2,56 @@ name: battle_tutorialRunScriptStep
 address: '0x080272D0'
 kind: function
 status: confirmed
-summary: 'Runs one two-byte step {command, argument} of the first-battle tutorial script and sets the
-  controller''s next state: command 0 starts tutorial chatbox script number argument (state 8), command
-  1 starts an 80-frame wait (state 0xC), command 2 writes the argument into the player''s NaviStats mood
-  field, and any other command sets state 0x10. Commands 0 and 2 advance the script pointer by 2.'
-interface: (r4 = ptr to current tutorial opcode {u8 cmd, u8 arg}, r5 = tutorial controller struct) ->
-  updates r5+0x40 instruction pointer / r5+0x2 next-state; r0 clobbered
-details: 'This is one dispatch handler of the battle-tutorial state machine. The controller struct at
-  r5 holds the instruction pointer at +0x40 (advanced by 2 after non-terminal commands), a next-state/action
-  code at +2 (8 after a script, 0xC after the wait, 0x10 for the unknown/default opcode which appears
-  to end or abort the step), a tutorial-archive selector at +0xC used to index the TextScriptFirstBattleTutorials
-  pointer array, and a countdown at +0x44 set to 0x50 (80 frames) for the wait command. Opcode 0 runs
-  chatbox_runScript on the selected tutorial archive with the operand as script index; opcode 1 just sets
-  the wait state and timer; opcode 2 passes its operand and the byte at BattleState+0xD to battle_setPlayerNaviStatsField0E,
-  i.e. it patches a per-side player NaviStats byte mid-tutorial.
+summary: 'Runs one two-byte step {command, argument} of the first-battle tutorial script and sets the controller''s
+  next state: command 0 starts tutorial chatbox script number argument (state 8), command 1 starts an 80-frame wait
+  (state 0xC), command 2 writes the argument into the player''s NaviStats mood field, and any other command sets
+  state 0x10. Commands 0 and 2 advance the script pointer by 2.'
+interface: (r4 = ptr to current tutorial opcode {u8 cmd, u8 arg}, r5 = tutorial controller struct) -> updates r5+0x40
+  instruction pointer / r5+0x2 next-state; r0 clobbered
+details: 'This is one dispatch handler of the battle-tutorial state machine. The controller struct at r5 holds the
+  instruction pointer at +0x40 (advanced by 2 after non-terminal commands), a next-state/action code at +2 (8 after
+  a script, 0xC after the wait, 0x10 for the unknown/default opcode which appears to end or abort the step), a tutorial-archive
+  selector at +0xC used to index the TextScriptFirstBattleTutorials pointer array, and a countdown at +0x44 set
+  to 0x50 (80 frames) for the wait command. Opcode 0 runs chatbox_runScript on the selected tutorial archive with
+  the operand as script index; opcode 1 just sets the wait state and timer; opcode 2 passes its operand and the
+  byte at BattleState+0xD to battle_setPlayerNaviStatsField0E, i.e. it patches a per-side player NaviStats byte
+  mid-tutorial.
 
 
-  The summary before the check on recorded calls (2026-12-25): Executes one two-byte step of the first-battle
-  tutorial script: run a tutorial chatbox script, wait a fixed timer, or write a byte into the player''s
-  NaviStats.
+  The summary before the check on recorded calls (2026-12-25): Executes one two-byte step of the first-battle tutorial
+  script: run a tutorial chatbox script, wait a fixed timer, or write a byte into the player''s NaviStats.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r4] / cmp 0,1,2 then default: dispatch on 2-byte tutorial opcodes at [r4], operand
-    at [r4,#1]; ldr r0,off_802731C; ldrb r1,[r5,#0xc]; lsl r1,#2; ldr r0,[r0,r1]; bl chatbox_runScript
-    — runs tutorial text selected by controller field 0xC; str r4,[r5,#0x40] after add r4,#2 — controller
-    +0x40 is the tutorial script program counter; mov r0,#0x50; str r0,[r5,#0x44] with state 0xC — a frame
-    countdown (~80 frames) for the wait opcode; bl battle_setPlayerNaviStatsField0E with [r4,#1] and [BattleState+0xD]
-    — opcode 2 writes a NaviStats field for one battle side'
+  detail: 'ldrb r0,[r4] / cmp 0,1,2 then default: dispatch on 2-byte tutorial opcodes at [r4], operand at [r4,#1];
+    ldr r0,off_802731C; ldrb r1,[r5,#0xc]; lsl r1,#2; ldr r0,[r0,r1]; bl chatbox_runScript — runs tutorial text
+    selected by controller field 0xC; str r4,[r5,#0x40] after add r4,#2 — controller +0x40 is the tutorial script
+    program counter; mov r0,#0x50; str r0,[r5,#0x44] with state 0xC — a frame countdown (~80 frames) for the wait
+    opcode; bl battle_setPlayerNaviStatsField0E with [r4,#1] and [BattleState+0xD] — opcode 2 writes a NaviStats
+    field for one battle side'
   refs:
   - bn6f/asm/asm03_0.s:2024
   - 0x08015BEC battle_setPlayerNaviStatsField0E_8015BEC
   - 0x08040384 chatbox_runScript
   reproduce: python3 tools/asmcat.py 0x080272D0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_tutorialRunScriptStep
-  result: 6 predictions held on every call that met their condition (14 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (14 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 3 4 14 22 38; menus2 1 2 3 4 14 22 38
   predictions:
   - when: u8(r4) == 0
-    then: calls(chatbox_runScript) == 1 and arg(chatbox_runScript, 1) == u8(r4 + 1) and arg(chatbox_runScript,
-      0) == u32(TextScriptFirstBattleTutorials + u8(r5 + 0xc) * 4)
+    then: calls(chatbox_runScript) == 1 and arg(chatbox_runScript, 1) == u8(r4 + 1) and arg(chatbox_runScript, 0)
+      == u32(TextScriptFirstBattleTutorials + u8(r5 + 0xc) * 4)
     round: 2
   - when: u8(r4) == 0
     then: after(u16(r5 + 2)) == 8
@@ -62,25 +60,23 @@ evidence:
     then: after(u32(r5 + 0x40)) == r4 + 2
     round: 2
   - when: u8(r4) == 1
-    then: after(u32(r5 + 0x44)) == 0x50 and after(u16(r5 + 2)) == 0xC and after(u32(r5 + 0x40)) == u32(r5
-      + 0x40)
+    then: after(u32(r5 + 0x44)) == 0x50 and after(u16(r5 + 2)) == 0xC and after(u32(r5 + 0x40)) == u32(r5 + 0x40)
     round: 2
   - when: u8(r4) == 2
     then: calls(battle_setPlayerNaviStatsField0E_8015BEC) == 1 and arg(battle_setPlayerNaviStatsField0E_8015BEC,
-      1) == u8(r4 + 1) and arg(battle_setPlayerNaviStatsField0E_8015BEC, 0) == u8(Toolkit.BattleStatePtr
-      + 0xd) and calls(chatbox_runScript) == 0
+      1) == u8(r4 + 1) and arg(battle_setPlayerNaviStatsField0E_8015BEC, 0) == u8(Toolkit.BattleStatePtr + 0xd)
+      and calls(chatbox_runScript) == 0
     round: 2
   - when: u8(r4) > 2
-    then: after(u16(r5 + 2)) == 0x10 and calls(chatbox_runScript) == 0 and after(u32(r5 + 0x40)) == u32(r5
-      + 0x40)
+    then: after(u16(r5 + 2)) == 0x10 and calls(chatbox_runScript) == 0 and after(u32(r5 + 0x40)) == u32(r5 + 0x40)
     round: 2
 coverage:
 - battlesweep
 - beastsp
 - menus2
 open_questions:
-- exact meaning of the next-state codes written to r5+0x2 (8/0xC/0x10) depends on the dispatcher that
-  owns this struct
+- exact meaning of the next-state codes written to r5+0x2 (8/0xC/0x10) depends on the dispatcher that owns this
+  struct
 - which NaviStats field offset 0x0E is (HP byte? flag?) and what tutorial step uses opcode 2
 - what TextScriptFirstBattleTutorials entries correspond to which tutorial message
 sources:
@@ -95,10 +91,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Executes one two-byte step of the first-battle tutorial script: run a tutorial chatbox
-    script, wait a fixed timer, or write a byte into the player''s NaviStats.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Executes one two-byte step of the first-battle tutorial script: run a tutorial chatbox script, wait a fixed
+    timer, or write a byte into the player''s NaviStats.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80272D0

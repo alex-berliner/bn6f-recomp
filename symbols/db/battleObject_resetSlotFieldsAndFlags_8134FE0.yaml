@@ -2,32 +2,31 @@ name: battleObject_resetSlotFieldsAndFlags_8134FE0
 address: '0x08134FE0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_resetSlotFieldsAndFlags_8134FE0. Resets a menu''s two selection
-  slots (the words at r5+0x5C and +0x60) to 0xFFFF, looks up records 5 and 6 of the 0x2008450 array, clears
-  bits 0x60 of the flags at +0x4C and zeroes the word at +0x64.'
+summary: 'Proposed name: battleObject_resetSlotFieldsAndFlags_8134FE0. Resets a menu''s two selection slots (the
+  words at r5+0x5C and +0x60) to 0xFFFF, looks up records 5 and 6 of the 0x2008450 array, clears bits 0x60 of the
+  flags at +0x4C and zeroes the word at +0x64.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_resetSlotFieldsAndFlags_8134FE0.
-  Resets two battle object slot fields to 0xFFFF, marks two related structs, clears a flag mask and zeroes
-  a counter word
+  Resets two battle object slot fields to 0xFFFF, marks two related structs, clears a flag mask and zeroes a counter
+  word
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: puts records 5 and 6 into
-  state 8 if present.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: puts records 5 and 6 into state 8 if
+  present.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm36.c, installed by recomp afdc958c; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm36.c
   reproduce: git log -1 --format=%h -S'Next sub_8134FE0(' -- cport/src/game
   result: afdc958c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Three callers run it from the Beast SP submenu tick, the chatbox submenu input handler and a
-    cutscene step. Those are menu or script flows that would plausibly reset object state when they change
-    screens.
+  detail: Three callers run it from the Beast SP submenu tick, the chatbox submenu input handler and a cutscene
+    step. Those are menu or script flows that would plausibly reset object state when they change screens.
   refs:
   - cport/src/game/asm36.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8134FE0|battleObject_resetSlotFieldsAndFlags_8134FE0'
@@ -35,21 +34,20 @@ evidence:
   result: '6 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function writes 0xFFFF to two object offsets (0x5C and 0x60), sets byte +8 to 8 on structs
-    found by getStructFrom2008450, clears bits 0x60 of the word at +0x4C and zeroes the word at +0x64.
-    Together these reset slot fields and flags on the object.
+  detail: The function writes 0xFFFF to two object offsets (0x5C and 0x60), sets byte +8 to 8 on structs found by
+    getStructFrom2008450, clears bits 0x60 of the word at +0x4C and zeroes the word at +0x64. Together these reset
+    slot fields and flags on the object.
   refs:
   - cport/src/game/asm36.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_resetSlotFieldsAndFlags_8134FE0
-  result: 4 predictions held on every call that met their condition (5 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1 10; scn_n_r11_ai3 1; story8 1
   predictions:
   - when: '1'
@@ -80,10 +78,14 @@ changes:
   where: bn6f bd15e96a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_resetSlotFieldsAndFlags_8134FE0. Resets two battle object
-    slot fields to 0xFFFF, marks two related structs, clears a flag mask and zeroes a counter word'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_resetSlotFieldsAndFlags_8134FE0. Resets two battle object slot fields to 0xFFFF,
+    marks two related structs, clears a flag mask and zeroes a counter word'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8134FE0

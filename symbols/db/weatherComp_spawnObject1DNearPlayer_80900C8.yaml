@@ -4,15 +4,15 @@ kind: function
 previous_names:
 - sub_80900C8
 status: confirmed
-summary: 'Mr. Weather comp: spawns overworld map object 0x1D just beside MegaMan (X + 0x20, Y - 0x20,
-  Z - 0x20), counts it in eWeatherCompState+6 and sets three event flags, including 0xBE5 and 0x1739.'
+summary: 'Mr. Weather comp: spawns overworld map object 0x1D just beside MegaMan (X + 0x20, Y - 0x20, Z - 0x20),
+  counts it in eWeatherCompState+6 and sets three event flags, including 0xBE5 and 0x1739.'
 interface: r5 = eWeatherCompState
-details: 'The summary before the check on recorded calls (2026-12-25): Mr. Weather comp: spawns map object
-  0x1D near MegaMan, counts it in eWeatherCompState+6 and sets flags 0xBE5, PET_DISABLED and 0x1739.
+details: 'The summary before the check on recorded calls (2026-12-25): Mr. Weather comp: spawns map object 0x1D
+  near MegaMan, counts it in eWeatherCompState+6 and sets flags 0xBE5, PET_DISABLED and 0x1739.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that one of the three event
-  flags set is PET_DISABLED.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that one of the three event flags set
+  is PET_DISABLED.
 
   '
 evidence:
@@ -22,23 +22,22 @@ evidence:
   reproduce: grep -n -A30 '^weatherComp_spawnObject1DNearPlayer_80900C8:' bn6f/asm/asm25.s
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check weatherComp_spawnObject1DNearPlayer_80900C8
-  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
     then: calls(SpawnOverworldMapObject) == 1 and arg(SpawnOverworldMapObject, 0) == 0x1D
     round: 2
   - when: '1'
-    then: arg(SpawnOverworldMapObject, 1) == ((result(ReadOWPlayerObjectCoords, 0) + 0x20) & 0xFFFFFFFF)
-      and arg(SpawnOverworldMapObject, 2) == ((result(ReadOWPlayerObjectCoords, 1) - 0x20) & 0xFFFFFFFF)
-      and arg(SpawnOverworldMapObject, 3) == ((result(ReadOWPlayerObjectCoords, 2) - 0x20) & 0xFFFFFFFF)
+    then: arg(SpawnOverworldMapObject, 1) == ((result(ReadOWPlayerObjectCoords, 0) + 0x20) & 0xFFFFFFFF) and arg(SpawnOverworldMapObject,
+      2) == ((result(ReadOWPlayerObjectCoords, 1) - 0x20) & 0xFFFFFFFF) and arg(SpawnOverworldMapObject, 3) == ((result(ReadOWPlayerObjectCoords,
+      2) - 0x20) & 0xFFFFFFFF)
     round: 2
   - when: '1'
     then: after(u16(r5 + 6)) == ((u16(r5 + 6) + 1) & 0xFFFF)
@@ -54,8 +53,8 @@ evidence:
     round: 2
   - when: '1'
     then: arg(SpawnOverworldMapObject, 1) == ((OWPlayerObject.X + 0x20) & 0xFFFFFFFF) and arg(SpawnOverworldMapObject,
-      2) == ((OWPlayerObject.Y - 0x20) & 0xFFFFFFFF) and arg(SpawnOverworldMapObject, 3) == ((OWPlayerObject.Z
-      - 0x20) & 0xFFFFFFFF)
+      2) == ((OWPlayerObject.Y - 0x20) & 0xFFFFFFFF) and arg(SpawnOverworldMapObject, 3) == ((OWPlayerObject.Z -
+      0x20) & 0xFFFFFFFF)
     round: 2
   - when: '1'
     then: r5 == eWeatherCompState
@@ -76,8 +75,12 @@ changes:
   where: bn6f e40ea42f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Mr. Weather comp: spawns map object 0x1D near MegaMan, counts it in eWeatherCompState+6
-    and sets flags 0xBE5, PET_DISABLED and 0x1739.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Mr. Weather comp: spawns map object 0x1D near MegaMan, counts it in eWeatherCompState+6 and sets flags
+    0xBE5, PET_DISABLED and 0x1739.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

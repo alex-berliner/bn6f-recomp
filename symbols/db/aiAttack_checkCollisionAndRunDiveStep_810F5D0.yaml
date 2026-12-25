@@ -1,0 +1,153 @@
+name: aiAttack_checkCollisionAndRunDiveStep_810F5D0
+address: '0x0810F5D0'
+kind: function
+status: confirmed
+summary: 'Proposed name: aiAttack_checkCollisionAndRunDiveStep_810F5D0. Runs one step of a dive/swoop
+  attack: if the object''s collision flags have any 0xC000000 bit, it first calls sub_8110222 with a value
+  picked from a table by the byte at object+0x7E and clears the collision region. It then runs the step
+  handler selected by the attack-variables byte HitElement (0 dive landing, 4 rush, 8 dive to back row,
+  16 swoop).'
+details: 'Earlier reading by a model, judged not quite right: Per-frame dive attack handler that clears
+  collision and panel state, then runs the attack step picked by the hit element.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_checkCollisionAndRunDiveStep_810F5D0.
+  If the collision flags have any 0xC000000 bit, calls sub_8110222 with a value picked by obj+0x7E, clears
+  the collision region and, if the AI version byte is 0, turns the object''s own panel to type 2 when
+  it has flag 0x400. It then always runs the handler from off_810F620 selected by the attack-vars byte
+  labelled HitElement.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: further return and exit steps.
+
+  '
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_computeDiveDuration calls this routine, which fits a dive attack that sets up its flight
+    and then updates each frame.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F5D0|aiAttack_dispatchDiveSwoopStep_810F5D0'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: When the collision flags hit the 0xC000000 mask, it clears the collision region. If the panel
+    has flag 0x400 and the AI data version is zero, it sets the panel type to 2. It then dispatches on
+    oAIAttackVars_HitElement through a seven-entry table of dive, rush, swoop and return-home steps.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The dispatch table entries include sub_810F660, ai_rushAttackStep, ai_diveToBackRowUpdate, ai_swoopAttackUpdate
+    and ai_returnToHomePanel, all of which are flight or attack phases.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: FlagsFromCollision is tested against dword_810F658 = 0xC000000. If zero, control goes straight
+    to loc_810F610. The byte at r5+0x7E, times 4, indexes byte_810F640. The word read is passed in r0
+    to sub_8110222, then object_clearCollisionRegion is called. When oAIData_Version_16 is 0 and object_getPanelParameters
+    for the object's panel has bit 0x400, object_setPanelType is called with r2 = 2. At loc_810F610 the
+    byte at r7+oAIAttackVars_HitElement is used unscaled as an offset into the 7-entry handler table off_810F620,
+    which holds dive, rush, swoop, return and exit steps.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The code tests FlagsFromCollision against 0xC000000. When it matches, it loads a word from byte_810F640
+    at index obj+0x7E, calls sub_8110222 and then object_clearCollisionRegion.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810F5D0' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The panel change needs AI Version_16 equal to 0 and panel flag 0x400, and it passes 2 to object_setPanelType
+    at PanelX and PanelY.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Every path reaches loc_810F610, which uses the attack-vars byte unscaled as a byte offset into
+    a table of seven handlers. This suggests it acts as a step selector here, despite the HitElement label.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds dive, rush, swoop, return home and exit steps, so Dive in the name covers only
+    part of them.
+  refs:
+  - cport/src/game/asm32.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_810F5D0
+  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 81 141 156 168 180 217 520 591 1052; scn_st2_r11_ed 1 41 606; scn_st_r11_ed 1 41
+    101 116 122 140 177 359 471 1075 1312
+  predictions:
+  - when: AIAttackVars(r7).HitElement == 0
+    then: calls(aiAttack_diveLandAfterDelayTick_810F660) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 4
+    then: calls(ai_rushAttackStep) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 8
+    then: calls(ai_diveToBackRowUpdate) == 1
+    round: 2
+  - when: AIAttackVars(r7).HitElement == 16
+    then: calls(ai_swoopAttackUpdate) == 1
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision & 0xC000000 != 0
+    then: calls(sub_8110222) == 1
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision & 0xC000000 == 0
+    then: calls(sub_8110222) == 0
+    round: 2
+  - when: calls(sub_8110222) >= 1
+    then: arg(sub_8110222, 0) == u32(u32(0x0810F63C) + u8(r5 + 0x7E) * 4)
+    round: 2
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).FlagsFromCollision & 0xC000000 != 0
+    then: calls(object_clearCollisionRegion) >= 1
+    round: 2
+open_questions:
+- The meaning of obj+0x7E, panel flag 0x400 and panel type 2 is not shown. The byte labelled HitElement
+  selects a step here, so the label may be wrong.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: aiAttack_checkCollisionAndRunDiveStep_810F5D0. If the collision flags
+    have any 0xC000000 bit, calls sub_8110222 with a value picked by obj+0x7E, clears the collision region
+    and, if the AI version byte is 0, turns the object''s own panel to type 2 when it has flag 0x400.
+    It then always runs the handler from off_810F620 selected by the attack-vars byte labelled HitElement.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_810F5D0 -> aiAttack_checkCollisionAndRunDiveStep_810F5D0
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_810F5D0

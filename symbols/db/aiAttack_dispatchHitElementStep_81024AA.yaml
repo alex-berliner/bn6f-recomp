@@ -2,9 +2,9 @@ name: aiAttack_dispatchHitElementStep_81024AA
 address: '0x081024AA'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchHitElementStep_81024AA. Runs the current step of an AI attack,
-  chosen by HitElement through a four-entry jump table: 0 runs sub_81024CC, 4 ai_attackStepWaitThenHit,
-  8 aiAttack_stepSpawnPairThenAdvance_8102510, and 12 sub_8102544.'
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_81024AA. Runs the current step of an AI attack, chosen
+  by HitElement through a four-entry jump table: 0 runs sub_81024CC, 4 ai_attackStepWaitThenHit, 8 aiAttack_stepSpawnPairThenAdvance_8102510,
+  and 12 sub_8102544.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHitElementStep_81024AA.
   Runs the attack step selected by the current HitElement value, using a four-entry jump table.
 
@@ -12,21 +12,20 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads oAIAttackVars_HitElement and uses it as a byte offset into a word table of four step handlers,
-    then calls the selected handler with blx-style call. The table entries are 0, 4, 8 and 0xC, and the
-    steps write those values back to HitElement to move the sequence forward.
+  detail: Loads oAIAttackVars_HitElement and uses it as a byte offset into a word table of four step handlers, then
+    calls the selected handler with blx-style call. The table entries are 0, 4, 8 and 0xC, and the steps write those
+    values back to HitElement to move the sequence forward.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_810179C, and it is the single entry point that routes to the four
-    attack step functions, so it works as the dispatcher for the attack sequence.
+  detail: Its only listed caller is sub_810179C, and it is the single entry point that routes to the four attack
+    step functions, so it works as the dispatcher for the attack sequence.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81024AA|aiAttack_dispatchHitElementStep_81024AA'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It reads HitElement with ldrb and calls the entry at off_81024BC through mov lr, pc and bx r1.
-    The table is indexed by the raw HitElement value, so the reachable values are the byte offsets 0,
-    4, 8 and 12.
+  detail: It reads HitElement with ldrb and calls the entry at off_81024BC through mov lr, pc and bx r1. The table
+    is indexed by the raw HitElement value, so the reachable values are the byte offsets 0, 4, 8 and 12.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81024AA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
@@ -39,16 +38,15 @@ evidence:
     so HitElement works as the step selector that this function reads.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementStep_81024AA
-  result: 5 predictions held on every call that met their condition (19 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r11 1 7; beastsp_r4 7 40; beastsp_r9 19 34 35; scn_l_r11_f13_2 1 7 25 40 41; scn_r4_boss1
-    1 2 8 25 26 40 41
+  result: 5 predictions held on every call that met their condition (19 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r11 1 7; beastsp_r4 7 40; beastsp_r9 19 34 35; scn_l_r11_f13_2 1 7 25 40 41; scn_r4_boss1 1 2 8
+    25 26 40 41
   predictions:
   - when: '1'
     then: AIAttackVars(r7).HitElement in [0, 4, 8, 12]
@@ -66,8 +64,8 @@ evidence:
     then: calls(sub_8102544) == 1
     round: 2
 open_questions:
-- The caller sub_810179C is not analyzed here, so the exact attack type that uses this table is unknown.
-  The fourth handler sub_8102544 is not read.
+- The caller sub_810179C is not analyzed here, so the exact attack type that uses this table is unknown. The fourth
+  handler sub_8102544 is not read.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -89,10 +87,14 @@ changes:
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchHitElementStep_81024AA. Runs the attack step selected
-    by the current HitElement value, using a four-entry jump table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchHitElementStep_81024AA. Runs the attack step selected by the current HitElement
+    value, using a four-entry jump table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_81024AA

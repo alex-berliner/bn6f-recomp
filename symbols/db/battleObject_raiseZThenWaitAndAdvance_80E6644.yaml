@@ -2,81 +2,77 @@ name: battleObject_raiseZThenWaitAndAdvance_80E6644
 address: '0x080E6644'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_raiseZThenWaitAndAdvance_80E6644. Battle object AI step that raises
-  the object by 4 pixels of Z per frame up to a height of 16 pixels, then holds it there for a 16-frame
-  timer. When the timer runs out it switches the object to action 8 and resets the phase.'
+summary: 'Proposed name: battleObject_raiseZThenWaitAndAdvance_80E6644. Battle object AI step that raises the object
+  by 4 pixels of Z per frame up to a height of 16 pixels, then holds it there for a 16-frame timer. When the timer
+  runs out it switches the object to action 8 and resets the phase.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_raiseZThenWaitAndAdvance_80E6644.
-  Raises the battle object''s Z each frame by 4 pixels until it reaches 16 pixels, then counts down a
-  16-frame timer and switches the object to action 8 when the timer expires.
+  Raises the battle object''s Z each frame by 4 pixels until it reaches 16 pixels, then counts down a 16-frame timer
+  and switches the object to action 8 when the timer expires.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Each call adds 0x40000 to the Z field until the integer part reaches 0x10, which it then clamps.
-    It then sets a timer of 0x10 and phase 4, and counts the timer down. When the timer goes negative
-    it sets CurAction to 8 and clears the phase.
+  detail: Each call adds 0x40000 to the Z field until the integer part reaches 0x10, which it then clamps. It then
+    sets a timer of 0x10 and phase 4, and counts the timer down. When the timer goes negative it sets CurAction
+    to 8 and clears the phase.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectDispatchByAction is the dispatcher for the player-anchored battle object and reads
-    CurAction to pick this handler among three action handlers, so this is one of its state steps.
+  detail: battle_objectDispatchByAction is the dispatcher for the player-anchored battle object and reads CurAction
+    to pick this handler among three action handlers, so this is one of its state steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6644|battleObject_raiseZThenWaitAndAdvance_80E6644'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: While PhaseInitialized is zero, the assembly adds 0x40000 to Z each frame. Shifting right by
-    16 gives 4 pixels per frame, which matches the rising phase.
+  detail: While PhaseInitialized is zero, the assembly adds 0x40000 to Z each frame. Shifting right by 16 gives
+    4 pixels per frame, which matches the rising phase.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E6644' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly compares the height with 0x10 (16). When it reaches 16, Z is set to 16 << 16, Timer
-    is set to 16, and PhaseInitialized is set to 4.
+  detail: The assembly compares the height with 0x10 (16). When it reaches 16, Z is set to 16 << 16, Timer is set
+    to 16, and PhaseInitialized is set to 4.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: 'The countdown uses ldrh, sub #1, strh and bge. The branch falls through only when the timer
-    was zero before the decrement, and then the function sets CurAction to 8 and clears CurPhaseAndPhaseInitialized,
-    which matches the summary''s next-action switch.'
+  detail: 'The countdown uses ldrh, sub #1, strh and bge. The branch falls through only when the timer was zero
+    before the decrement, and then the function sets CurAction to 8 and clears CurPhaseAndPhaseInitialized, which
+    matches the summary''s next-action switch.'
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: loc_80E666A is a local label inside this same function, not a separate callee, so it adds no
-    meaning. battle_objectDispatchByAction is probable and dispatches by action, which fits this function
-    being one of its handlers.
+  detail: loc_80E666A is a local label inside this same function, not a separate callee, so it adds no meaning.
+    battle_objectDispatchByAction is probable and dispatches by action, which fits this function being one of its
+    handlers.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_raiseZThenWaitAndAdvance_80E6644
-  result: 5 predictions held on every call that met their condition (16 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (16 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 2 7 8 9 10 39 40; scn_pg_r9_1 1 2 7 8 9 10 39 40
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
-    then: signed(after(BattleObject(r5).ZCoord), 32) == min(signed(BattleObject(r5).ZCoord, 32) + 0x40000,
-      0x100000)
+    then: signed(after(BattleObject(r5).ZCoord), 32) == min(signed(BattleObject(r5).ZCoord, 32) + 0x40000, 0x100000)
     round: 2
-  - when: BattleObject(r5).PhaseInitialized == 0 and signed(BattleObject(r5).ZCoord, 32) + 0x40000 >=
-      0x100000
+  - when: BattleObject(r5).PhaseInitialized == 0 and signed(BattleObject(r5).ZCoord, 32) + 0x40000 >= 0x100000
     then: after(BattleObject(r5).Timer) == 15 and after(BattleObject(r5).PhaseInitialized) == 4
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0 and signed(BattleObject(r5).ZCoord, 32) + 0x40000 < 0x100000
     then: unchanged(BattleObject(r5).Timer, BattleObject(r5).PhaseInitialized, BattleObject(r5).CurAction)
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).ZCoord,
-      BattleObject(r5).CurAction)
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).ZCoord, BattleObject(r5).CurAction)
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
     then: after(BattleObject(r5).CurAction) == 8 and after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized)
@@ -105,11 +101,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_raiseZThenWaitAndAdvance_80E6644. Raises the battle object''s
-    Z each frame by 4 pixels until it reaches 16 pixels, then counts down a 16-frame timer and switches
-    the object to action 8 when the timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_raiseZThenWaitAndAdvance_80E6644. Raises the battle object''s Z each frame
+    by 4 pixels until it reaches 16 pixels, then counts down a 16-frame timer and switches the object to action
+    8 when the timer expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E6644

@@ -2,58 +2,55 @@ name: battle_lungeUpdate
 address: '0x080BFA38'
 kind: function
 status: confirmed
-summary: 'Per-frame phase handler for a battle object''s diving lunge: the first frame plays sound 0x13B
-  and moves the object 100 px back from its front direction and 100 px up, then it dives 10 px forward
-  and 10 px down per frame (the first frame included), leaving afterimages when its timer is 5 and 7.
-  On the tenth frame it snaps back to its panel, turns alpha off and advances to phase 4.'
-interface: (r5 = battle object, no args) -> r0 = undefined; sets object's CurPhaseAndPhaseInitialized
-  = 4 when done
-details: 'On first entry (PhaseInitialized==0) it plays sound 0x3B, resets the timer, instantly offsets
-  X by facing*0x640000 (100px, 16.16 fixed point), sets Z=0x640000, sets XVelocity = -facing*0xa0000 and
-  ZVelocity = -0xa0000, and marks PhaseInitialized=4. Each subsequent frame it integrates X/Z by those
-  velocities and spawns an illusion/afterimage pair via battle_spawnIllusionPair on timer frames 5 and
-  7. When the timer reaches 10 (i.e. it has slid back ~100px), it snaps position to the panel grid with
-  object_setCoordinatesFromPanels, calls sprite_disableAlpha to clear any alpha blending, and writes phase
-  4 to CurPhaseAndPhaseInitialized to advance the state machine. The object pointer is passed in r5, matching
-  the project''s phase-handler convention; the function takes no arguments.
+summary: 'Per-frame phase handler for a battle object''s diving lunge: the first frame plays sound 0x13B and moves
+  the object 100 px back from its front direction and 100 px up, then it dives 10 px forward and 10 px down per
+  frame (the first frame included), leaving afterimages when its timer is 5 and 7. On the tenth frame it snaps back
+  to its panel, turns alpha off and advances to phase 4.'
+interface: (r5 = battle object, no args) -> r0 = undefined; sets object's CurPhaseAndPhaseInitialized = 4 when done
+details: 'On first entry (PhaseInitialized==0) it plays sound 0x3B, resets the timer, instantly offsets X by facing*0x640000
+  (100px, 16.16 fixed point), sets Z=0x640000, sets XVelocity = -facing*0xa0000 and ZVelocity = -0xa0000, and marks
+  PhaseInitialized=4. Each subsequent frame it integrates X/Z by those velocities and spawns an illusion/afterimage
+  pair via battle_spawnIllusionPair on timer frames 5 and 7. When the timer reaches 10 (i.e. it has slid back ~100px),
+  it snaps position to the panel grid with object_setCoordinatesFromPanels, calls sprite_disableAlpha to clear any
+  alpha blending, and writes phase 4 to CurPhaseAndPhaseInitialized to advance the state machine. The object pointer
+  is passed in r5, matching the project''s phase-handler convention; the function takes no arguments.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame phase handler for a battle object
-  that teleports 100px to the opposite side, then dashes back to its panel over 10 frames leaving afterimages.
+  The summary before the check on recorded calls (2026-12-25): Per-frame phase handler for a battle object that
+  teleports 100px to the opposite side, then dashes back to its panel over 10 frames leaving afterimages.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized]; bne loc_80BFA74 — standard one-shot init guard
-    of a phase handler; ldr r1,=0x640000; mul r1,r0; add X — instant 100px teleport opposite facing, then
-    constant velocity 0xa0000/frame back for exactly 10 frames; cmp r0,#7 / #5; beq; bl battle_spawnIllusionPair
-    — afterimages spawned mid-dash; timer>=10: bl object_setCoordinatesFromPanels; bl sprite_disableAlpha;
-    mov r0,#4; strh CurPhaseAndPhaseInitialized — snaps home and exits to phase 4; callee PlaySoundEffect(0x3B)
-    on entry and callee battle_spawnIllusionPair summaries match a dash/teleport attack with afterimages'
+  detail: 'ldrb r0,[r5,#oBattleObject_PhaseInitialized]; bne loc_80BFA74 — standard one-shot init guard of a phase
+    handler; ldr r1,=0x640000; mul r1,r0; add X — instant 100px teleport opposite facing, then constant velocity
+    0xa0000/frame back for exactly 10 frames; cmp r0,#7 / #5; beq; bl battle_spawnIllusionPair — afterimages spawned
+    mid-dash; timer>=10: bl object_setCoordinatesFromPanels; bl sprite_disableAlpha; mov r0,#4; strh CurPhaseAndPhaseInitialized
+    — snaps home and exits to phase 4; callee PlaySoundEffect(0x3B) on entry and callee battle_spawnIllusionPair
+    summaries match a dash/teleport attack with afterimages'
   refs:
   - bn6f/asm/asm31.s:16506
   - 0x080005CC PlaySoundEffect
   - 0x080BFD90 battle_spawnIllusionPair
   - 0x0800E2CA object_getFrontDirection
   reproduce: python3 tools/asmcat.py 0x080BFA38
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_lungeUpdate
-  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 6 8 10; scn_w4b_r9_c111 1 2 3 6 8 10
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
-    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord - signed(result(object_getFrontDirection,
-      0), 32) * 0x5a0000) & 0xffffffff and after(BattleObject(r5).ZCoord) == 0x5a0000
+    then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord - signed(result(object_getFrontDirection, 0),
+      32) * 0x5a0000) & 0xffffffff and after(BattleObject(r5).ZCoord) == 0x5a0000
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
     then: arg(PlaySoundEffect, 0) == 0x13b and after(BattleObject(r5).Timer) == 1 and after(BattleObject(r5).PhaseInitialized)
@@ -77,9 +74,8 @@ evidence:
     then: after(u16(r5 + 10)) == 4
     round: 2
 open_questions:
-- No caller is known, so the owning object (which enemy/Navi uses this lunge) is unidentified; a caller
-  or the phase table that dispatches r5 would confirm the entity and whether phase 4 leads into an attack
-  handler.
+- No caller is known, so the owning object (which enemy/Navi uses this lunge) is unidentified; a caller or the phase
+  table that dispatches r5 would confirm the entity and whether phase 4 leads into an attack handler.
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -92,10 +88,14 @@ changes:
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame phase handler for a battle object that teleports 100px to the opposite side,
-    then dashes back to its panel over 10 frames leaving afterimages.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame phase handler for a battle object that teleports 100px to the opposite side, then dashes back
+    to its panel over 10 frames leaving afterimages.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BFA38

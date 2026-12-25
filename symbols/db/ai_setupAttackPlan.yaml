@@ -2,60 +2,57 @@ name: ai_setupAttackPlan
 address: '0x08111E14'
 kind: function
 status: confirmed
-summary: 'Enemy AI attack chooser: it calls the selected-chip use helper and, when that reports no chip
-  used, starts either attack 0xB, with damage and timing scaled by the enemy''s version, or the panel-targeted
-  attack 0xA, filling the AI attack variables and, for 0xA, running its first step.'
+summary: 'Enemy AI attack chooser: it calls the selected-chip use helper and, when that reports no chip used, starts
+  either attack 0xB, with damage and timing scaled by the enemy''s version, or the panel-targeted attack 0xA, filling
+  the AI attack variables and, for 0xA, running its first step.'
 interface: (r5 = battle object, r4 = AI data, r6 = AI state, r7 = AI attack vars) -> r0 = 0/1 from battleObject_tryUseSelectedChip;
   flags from tst/cmp only
-details: 'First lets battleObject_tryUseSelectedChip commit a selected chip and exits if it did. On turn
-  counter 0 it runs sub_8111F70 (likely a condition to attack), and unless >=2 actors match (0x60,0x73,0x78)
-  it sets ExtraDamage=0xA and loads damage/stepTimer/attackDuration from three per-difficulty byte tables
-  indexed by oAIData_Version, sets PanelChooseCallback to r5+0x60, derives AiDifficultyTier from version
-  (2 or 3, forced to 1 if flag 0xa000 set), issues object_setAttack0(0xB), and sets turn counter/ExtraVars
-  to 1. Otherwise it clears the turn counter, stores a target panel (from sub_8111F08 or the object''s
-  own PanelX/Y), fetches alliance-dependent panel param args into AiAttackParam/PanelParamFlags2, loads
-  AttackDuration from a table, adds 0x3C if flag 0x8000 is set, clears TargetObjectPtr, sets PanelChooseCallback
-  to sub_8111F94+1, and issues object_setAttack0(0xA) before calling sub_8111A00.
+details: 'First lets battleObject_tryUseSelectedChip commit a selected chip and exits if it did. On turn counter
+  0 it runs sub_8111F70 (likely a condition to attack), and unless >=2 actors match (0x60,0x73,0x78) it sets ExtraDamage=0xA
+  and loads damage/stepTimer/attackDuration from three per-difficulty byte tables indexed by oAIData_Version, sets
+  PanelChooseCallback to r5+0x60, derives AiDifficultyTier from version (2 or 3, forced to 1 if flag 0xa000 set),
+  issues object_setAttack0(0xB), and sets turn counter/ExtraVars to 1. Otherwise it clears the turn counter, stores
+  a target panel (from sub_8111F08 or the object''s own PanelX/Y), fetches alliance-dependent panel param args into
+  AiAttackParam/PanelParamFlags2, loads AttackDuration from a table, adds 0x3C if flag 0x8000 is set, clears TargetObjectPtr,
+  sets PanelChooseCallback to sub_8111F94+1, and issues object_setAttack0(0xA) before calling sub_8111A00.
 
 
-  The summary before the check on recorded calls (2026-12-25): Enemy AI per-turn attack initializer: on
-  each AI turn it picks a difficulty-scaled attack setup (attack 0xB) or a panel-targeted attack (attack
-  0xA) and fills the AI attack variables.
+  The summary before the check on recorded calls (2026-12-25): Enemy AI per-turn attack initializer: on each AI
+  turn it picks a difficulty-scaled attack setup (attack 0xB) or a panel-targeted attack (attack 0xA) and fills
+  the AI attack variables.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: no attack is started when
-  the selected chip is used.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: no attack is started when the selected
+  chip is used.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: byte_8111EF0/EF6/EFC are per-version (difficulty) tables for Damage, StepTimer, AttackDuration,
-    indexed by oAIData_Version_16; two branches call object_setAttack0 with 0xB vs 0xA — the standard
-    AI 'begin attack state' setter; PanelChooseCallback is set to r5+0x60 or sub_8111F94+1, matching AI
-    attack-var layout; GetAllianceDependentPanelParamArgs result is stored into AiAttackParam/PanelParamFlags2
-    for the attack's panel effect; turn counter byte_8111F02 (0x1E..0x82) reads as per-difficulty step
-    timing values
+  detail: byte_8111EF0/EF6/EFC are per-version (difficulty) tables for Damage, StepTimer, AttackDuration, indexed
+    by oAIData_Version_16; two branches call object_setAttack0 with 0xB vs 0xA — the standard AI 'begin attack state'
+    setter; PanelChooseCallback is set to r5+0x60 or sub_8111F94+1, matching AI attack-var layout; GetAllianceDependentPanelParamArgs
+    result is stored into AiAttackParam/PanelParamFlags2 for the attack's panel effect; turn counter byte_8111F02
+    (0x1E..0x82) reads as per-difficulty step timing values
   refs:
   - bn6f/asm/asm32.s:8060
   - 0x081096FA GetAllianceDependentPanelParamArgs
   - 0x08111FAE battleObject_tryUseSelectedChip_8111FAE
   - 0x0801A166 object_getFlag
   reproduce: python3 tools/asmcat.py 0x08111E14
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_setupAttackPlan
-  result: 7 predictions held on every call that met their condition (24 different calls from 7 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r1 1 3 6; beastsp_r11 10 11; beastsp_r2a 2 3 8 18; beastsp_r2b 1 2 4 5 6 15; beastsp_r6
-    1 2 3 4 6 8; scn_co_r11_own 1; scn_st2_r11_sw 5 7
+  result: 7 predictions held on every call that met their condition (24 different calls from 7 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 3 6; beastsp_r11 10 11; beastsp_r2a 2 3 8 18; beastsp_r2b 1 2 4 5 6 15; beastsp_r6 1 2 3 4
+    6 8; scn_co_r11_own 1; scn_st2_r11_sw 5 7
   predictions:
   - when: result(battleObject_tryUseSelectedChip_8111FAE, 0) == 0
     then: calls(object_setAttack0) == 1 and arg(object_setAttack0, 0) in [0xA, 0xB]
@@ -63,18 +60,15 @@ evidence:
   - when: '1'
     then: calls(battleObject_tryUseSelectedChip_8111FAE) == 1
     round: 2
-  - when: calls(object_setAttack0) > 0 and arg(object_setAttack0, 0) == 0xB and AIData(r4).Version_16
-      < 6
+  - when: calls(object_setAttack0) > 0 and arg(object_setAttack0, 0) == 0xB and AIData(r4).Version_16 < 6
     then: after(AIAttackVars(r7).Damage) == u8(0x8111F02 + AIData(r4).Version_16) and after(AIAttackVars(r7).AttackDuration)
       == u8(0x8111EFC + AIData(r4).Version_16)
     round: 2
-  - when: calls(object_setAttack0) > 0 and arg(object_setAttack0, 0) == 0xB and AIData(r4).Version_16
-      < 6
+  - when: calls(object_setAttack0) > 0 and arg(object_setAttack0, 0) == 0xB and AIData(r4).Version_16 < 6
     then: after(AIAttackVars(r7).StepTimer) == 0x19 and after(AIAttackVars(r7).ExtraDamage) == 10
     round: 2
   - when: calls(object_setAttack0) > 0 and arg(object_setAttack0, 0) == 0xA
-    then: after(AIAttackVars(r7).TargetPanelX) in [1,2,3,4,5,6] and after(AIAttackVars(r7).TargetPanelY)
-      in [1,2,3]
+    then: after(AIAttackVars(r7).TargetPanelX) in [1,2,3,4,5,6] and after(AIAttackVars(r7).TargetPanelY) in [1,2,3]
     round: 2
   - when: result(battleObject_tryUseSelectedChip_8111FAE, 0) == 0
     then: calls(ai_dispatchAttackStep) == (1 if arg(object_setAttack0, 0) == 0xA else 0)
@@ -86,8 +80,7 @@ coverage:
 - battlesweep
 - beastsp
 open_questions:
-- what sub_8111F70 and sub_8111F08 test (visibility? player on own side?) to confirm the attack-choice
-  condition
+- what sub_8111F70 and sub_8111F08 test (visibility? player on own side?) to confirm the attack-choice condition
 - which enemy this AI belongs to and what its attacks 0xA/0xB do
 sources:
 - wf investigate investigate-20261018-155607
@@ -101,10 +94,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Enemy AI per-turn attack initializer: on each AI turn it picks a difficulty-scaled attack
-    setup (attack 0xB) or a panel-targeted attack (attack 0xA) and fills the AI attack variables.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Enemy AI per-turn attack initializer: on each AI turn it picks a difficulty-scaled attack setup (attack
+    0xB) or a panel-targeted attack (attack 0xA) and fills the AI attack variables.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8111E14

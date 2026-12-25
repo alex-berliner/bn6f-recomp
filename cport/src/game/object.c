@@ -153,7 +153,7 @@ Next sub_800B8D8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800B8EE ── */
+/* ── battle_spawnEffectAtColumn2Or5Row4_800B8EE ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 PanelPos_object_getCoordinatesForPanels panel_to_screen_coords(u32 column, u32 row);
 typedef struct { u32 x; u32 y; } call_object_getCoordinatesForPanels_result_sub_800B8EE;
@@ -198,7 +198,7 @@ static void play_panel_hit_effect(u32 panel_index) {
 }
 
 /* Entry point: r0 = panel index, returns nothing; r4 is restored to its entry value */
-Next sub_800B8EE(void) {
+Next battle_spawnEffectAtColumn2Or5Row4_800B8EE(void) {
     u32 entry_r4 = R4;
     play_panel_hit_effect(R0);
     R4 = entry_r4;
@@ -1594,7 +1594,7 @@ Next zeroFill_800BF66(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800BF88 ── */
+/* ── battle_buildPanelGridAndInitPairTable_800BF88 ── */
 /* Named constants of the panel setup. */
 enum {
     PANEL_CONTROL_WORD = 0x8C,      /* value written to the panel control word (byte_203CB04) */
@@ -1624,7 +1624,7 @@ void init_player_panel_tables(u32 grid_arg, u32 column_mask) {
 }
 
 /* Entry point: passes the arguments on to the table setup. */
-Next sub_800BF88(void) {
+Next battle_buildPanelGridAndInitPairTable_800BF88(void) {
     init_player_panel_tables(R0, R1);
     RETURN_TO_CALLER();
 }
@@ -6750,7 +6750,7 @@ Next object_getFlip(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800E45E ── */
+/* ── battle_resolveContactOffsetWithArg1_800E45E ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r8, r9, r10, r11, r12; bool v; } call_battle_objectResolveContactOffset_800E468_result;
 /* register form: generated wrapper: battle_objectResolveContactOffset_800E468 has no typed C interface yet */
@@ -6761,15 +6761,15 @@ static inline call_battle_objectResolveContactOffset_800E468_result call_battle_
     return (call_battle_objectResolveContactOffset_800E468_result){ R0, R1, R2, R3, R4, R5, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
-/* sub_800E45E: tail-call wrapper. Calls battle_objectResolveContactOffset_800E468
+/* battle_resolveContactOffsetWithArg1_800E45E: tail-call wrapper. Calls battle_objectResolveContactOffset_800E468
  * with r0 = 1 and passes its r2/r5 arguments through. The callee's outputs stay
  * in the guest registers after the wrapper returns, so nothing is copied back. */
 static void call_contact_offset_with_flag(u32 r2, u32 r5) {
     call_battle_objectResolveContactOffset_800E468(r2, r5);
 }
 
-/* sub_800E45E(r2, r5) -> the callee's r0..r12 are left in place. */
-Next sub_800E45E(void) {
+/* battle_resolveContactOffsetWithArg1_800E45E(r2, r5) -> the callee's r0..r12 are left in place. */
+Next battle_resolveContactOffsetWithArg1_800E45E(void) {
     R0 = 1;
     call_contact_offset_with_flag(R2, R5);
     RETURN_TO_CALLER();
@@ -8470,7 +8470,7 @@ Next sub_800EC08(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800EC3C ── */
+/* ── battle_objectSetFlag2Bit8000_800EC3C ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ObjectFlags2Update object_setFlag2_update(u32 flagsToSet, BattleObject *battleObject);
 /* generated wrapper: object_setFlag2 calls its typed function object_setFlag2_update directly (C values, no guest registers) */
@@ -8489,9 +8489,9 @@ u32 set_object_flag2_8000(BattleObject *object) {
     return call_object_setFlag2_sub_800EC3C(OBJECT_FLAG2_MARKED_BY_THIS_CALL, object);
 }
 
-/* sub_800EC3C(r0 = object) -> r2. The original restores r5 from the stack
+/* battle_objectSetFlag2Bit8000_800EC3C(r0 = object) -> r2. The original restores r5 from the stack
  * on return, so the adapter puts the caller's r5 back after the call. */
-Next sub_800EC3C(void) {
+Next battle_objectSetFlag2Bit8000_800EC3C(void) {
     u32 saved_r5 = R5;
     R2 = set_object_flag2_8000(G(BattleObject, R0));
     R5 = saved_r5;

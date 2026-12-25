@@ -1,0 +1,107 @@
+name: setThreeTableEntryFieldsFromPacked_812D5D0
+address: '0x0812D5D0'
+kind: function
+status: confirmed
+summary: 'Proposed name: setThreeTableEntryFieldsFromPacked_812D5D0. Splits r0 into bits 0-8 and bits
+  9-14, calls setFieldsInThreeTableEntries_811980C with those two values and the incoming r1 and r2 (as
+  r2 and r3), and returns bits 0-8.'
+details: 'Earlier reading by a model, judged not quite right: Unpacks a 9-bit value and a 6-bit field
+  from its arguments and passes them on to write fields into three consecutive table entries.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function masks r0 to its low 9 bits and extracts bits 9 to 14 of r1, then calls setFieldsInThreeTableEntries_811980C
+    with the remaining arguments, so it is a thin packing wrapper around that callee.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is reached from t4_restoreBgTilemapAfterBattle, which rebuilds the battle-overlay state,
+    and from two code labels inside sub_812C884 and sub_812D204, so it sets up table state during screen
+    or tilemap setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D5D0|battle_setThreeEntryFieldsPacked_812D5D0'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`lsl r0, #0x17; lsr r0, #0x17` keeps bits 0-8 in r0. `lsl r1, #0x11; lsr r1, #0x1a` takes bits
+    9-14 of the original r0. `mov r3, r2` and `mov r2, r1` shift the other two arguments up before the
+    call. r4 holds the 9-bit value across the call and is moved back to r0 before the return.'
+  refs:
+  - cport/src/game/asm34.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: lsl/lsr by 0x17 keeps bits 0-8 in r0. lsl 0x11 then lsr 0x1a on a copy of the original r0 leaves
+    bits 9-14 in r1.
+  refs:
+  - cport/src/game/asm34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D5D0' bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The incoming r1 and r2 are moved to r2 and r3 before the call. r4 holds bits 0-8 across the
+    call and is copied back to r0.
+  refs:
+  - cport/src/game/asm34.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The confirmed callee writes a byte and two halfwords into three consecutive table entries.
+  refs:
+  - cport/src/game/asm34.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_812D5D0
+  result: 4 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_trade.a 0 1 2
+  predictions:
+  - when: '1'
+    then: calls(setFieldsInThreeTableEntries_811980C) == 1 and arg(setFieldsInThreeTableEntries_811980C,0)
+      == (r0 & 0x1FF)
+    round: 1
+  - when: '1'
+    then: arg(setFieldsInThreeTableEntries_811980C,1) == ((r0 >> 9) & 0x3F)
+    round: 1
+  - when: '1'
+    then: arg(setFieldsInThreeTableEntries_811980C,2) == r1 and arg(setFieldsInThreeTableEntries_811980C,3)
+      == r2
+    round: 1
+  - when: '1'
+    then: out(r0) == (r0 & 0x1FF)
+    round: 1
+open_questions:
+- The context does not show what the packed value or the other two arguments represent.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812D5D0 -> setThreeTableEntryFieldsFromPacked_812D5D0
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_812D5D0

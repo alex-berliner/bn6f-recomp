@@ -2,33 +2,33 @@ name: t4_0x5e_80E7568
 address: '0x080E7568'
 kind: function
 status: confirmed
-summary: 'Runs one step of a time-freeze sequence for the battle object in R5, picked by its current state:
-  it starts the freeze in state 0 and ends it in state 8.'
-details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: run an unnamed middle
-  step (no tested call was in state 4).
+summary: 'Runs one step of a time-freeze sequence for the battle object in R5, picked by its current state: it starts
+  the freeze in state 0 and ends it in state 8.'
+details: 'Read from the code, not shown by the recorded calls tested on 2026-12-25: run an unnamed middle step (no
+  tested call was in state 4).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine loads oBattleObject_CurState from the object in R5 and indexes a three-entry jump
-    table. Entry 0 is object_timefreezeBegin, entry 1 is sub_80E7588, and entry 2 is object_timefreezeEnd.
-    It has the same shape as t4_0x5d_80E74D4.
+  detail: The routine loads oBattleObject_CurState from the object in R5 and indexes a three-entry jump table. Entry
+    0 is object_timefreezeBegin, entry 1 is sub_80E7588, and entry 2 is object_timefreezeEnd. It has the same shape
+    as t4_0x5d_80E74D4.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 is the only known caller and refers to this routine. The start and end callees match
-    the time-freeze lifecycle described for them.
+  detail: sub_80042A6 is the only known caller and refers to this routine. The start and end callees match the time-freeze
+    lifecycle described for them.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x5e_80E7568' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x5e_80E7568
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_5 1 2 3 511
   predictions:
   - when: '1'
@@ -44,16 +44,13 @@ evidence:
     then: calls(object_timefreezeEnd) == (BattleObject(r5).CurState == 8)
     round: 2
   - when: BattleObject(r5).CurState == 0
-    then: calls(object_timefreezeBegin) == 1 and calls(sub_80E7588) == 0 and calls(object_timefreezeEnd)
-      == 0
+    then: calls(object_timefreezeBegin) == 1 and calls(sub_80E7588) == 0 and calls(object_timefreezeEnd) == 0
     round: 2
   - when: BattleObject(r5).CurState == 8
-    then: calls(object_timefreezeEnd) == 1 and calls(object_timefreezeBegin) == 0 and calls(sub_80E7588)
-      == 0
+    then: calls(object_timefreezeEnd) == 1 and calls(object_timefreezeBegin) == 0 and calls(sub_80E7588) == 0
     round: 2
 open_questions:
-- sub_80E7588 has no description, so the middle step that separates this variant from t4_0x5d_80E74D4
-  is unknown.
+- sub_80E7588 has no description, so the middle step that separates this variant from t4_0x5d_80E74D4 is unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -62,8 +59,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Runs one step of a time-freeze sequence for the battle object in R5, picked by its current
-    state: start the freeze, run an unnamed middle step, then end the freeze.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Runs one step of a time-freeze sequence for the battle object in R5, picked by its current state: start
+    the freeze, run an unnamed middle step, then end the freeze.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

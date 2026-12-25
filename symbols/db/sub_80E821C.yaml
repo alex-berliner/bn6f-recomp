@@ -73,6 +73,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: On first visit sets up the object''s phase through
   a helper, then moves the object to its next action when its Param2 field is zero.
 

@@ -1,0 +1,107 @@
+name: sprite_runStateHandler_811DC34
+address: '0x0811DC34'
+kind: function
+status: confirmed
+summary: 'Proposed name: sprite_runStateHandler_811DC34. Calls a handler chosen by the state byte at +8
+  of the object in r5: 0 runs sub_811DC54, 4 runs sprite_updateIfFlagSet.'
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
+  no meaning recorded yet.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: 8 runs sub_811DC80.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-19'
+  detail: sub_811DC34 sits at 0x0811DC34 in bn6f/asm/asm32.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/asm/asm32.s
+  reproduce: grep -n -B3 -A6 -E '^sub_811DC34::?' bn6f/asm/asm32.s
+  result: 'definition and lines around it: thumb_func_end sub_811DC00 /  / thumb_func_start sub_811DC34
+    / sub_811DC34: / push {lr} / ldr r0, off_811DC44 // =off_811DC48'
+- method: caller-analysis
+  date: '2026-12-19'
+  detail: 5 reference lines name it, from entity_runStateHandler_8046450, battleObject_getUnk_0cPtr_811CC68,
+    run_object_state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811DC34' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r1, [r5,#8]; ldr r0, [r0,r1] indexes off_811DC48 with the state byte as a byte offset,
+    then bx r0 with lr set calls the entry. off_811DC48 holds sub_811DC54, sprite_updateIfFlagSet and
+    sub_811DC80, in that order.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the byte at [r5,#8], uses it unscaled as a byte offset into off_811DC48,
+    and calls the loaded address.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811DC34' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds sub_811DC54, sprite_updateIfFlagSet and sub_811DC80 in that order, so they match
+    states 0, 4 and 8.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_811DC34
+  result: 3 predictions held on every call that met their condition (3 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4m_bc 1 2 3
+  predictions:
+  - when: u8(r5+8) == 0
+    then: calls(sub_811DC54) == 1 and calls(sub_811DC80) == 0
+    round: 1
+  - when: u8(r5+8) == 4
+    then: calls(sprite_updateIfFlagSet) >= 1 and calls(sub_811DC54) == 0 and calls(sub_811DC80) == 0
+    round: 1
+  - when: '1'
+    then: u8(r5+8) in [0, 4, 8]
+    round: 1
+open_questions:
+- The context does not show what kind of object r5 is, or what sets the state to 8.
+sources:
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
+  facts only; no model, no name proposed)
+changes:
+- date: '2026-12-19'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0f855e22
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: sprite_runStateHandler_811DC34. Calls the handler for the state byte at
+    +8 of the object in r5: 0 runs sub_811DC54, 4 runs sprite_updateIfFlagSet, 8 runs sub_811DC80.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 9fd1e43d
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_811DC34 -> sprite_runStateHandler_811DC34
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_811DC34

@@ -2,9 +2,9 @@ name: sub_80E18DA
 address: '0x080E18DA'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_waitThirtyFramesToPhaseC_80E18DA. Timed wait phase of a battle object:
-  once the phase is initialized it counts Timer down once per call. When the count goes below zero it
-  advances the object to phase 0x0C with the phase-initialized byte cleared.'
+summary: 'Proposed name: battleObject_waitThirtyFramesToPhaseC_80E18DA. Timed wait phase of a battle object: once
+  the phase is initialized it counts Timer down once per call. When the count goes below zero it advances the object
+  to phase 0x0C with the phase-initialized byte cleared.'
 interface: void sub_80E18DA(battleObject_t *r5); /* clobbers r0, sets N/Z based on timer-1 */
 details: 'On first entry (phase-init byte == 0) seeds oBattleObject_Timer with 0x1E and writes
 
@@ -19,16 +19,15 @@ details: 'On first entry (phase-init byte == 0) seeds oBattleObject_Timer with 0
   wait/vanish-style phase tick used by battle object state machines.
 
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_waitThirtyFramesToPhaseC_80E18DA.
   Tick a battle object''s timed phase, advancing to phase 0x0C after a 0x1E-frame countdown.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: on first entry it starts Timer
-  at 0x1E and marks the phase initialized.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: on first entry it starts Timer at 0x1E
+  and marks the phase initialized.
 
   '
 evidence:
@@ -38,16 +37,16 @@ evidence:
     reviewed by Claude before the commit.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file
-    inbox_farm_old_5.c sub_80E18DA
+  reproduce: ./wf convert --subsystem 'small functions from the model farm, old prompt, set 5' --file inbox_farm_old_5.c
+    sub_80E18DA
 - method: difftest
   date: '2026-10-11'
   detail: Readable vs lifted on the original's captured calls and on random inputs.
   reproduce: './wf capture --function sub_80E18DA
 
     ./wf verify --function sub_80E18DA --snapshots build-snapshots'
-  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    183 out of domain (verify run convert-20261011-053938-verify-3)'
+  result: 'captured calls: 40 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 183 out
+    of domain (verify run convert-20261011-053938-verify-3)'
 - method: cpu-oracle
   date: '2026-10-11'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -76,42 +75,39 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It seeds the timer with 0x1E and PhaseInitialized with 4 on first entry, decrements the timer
-    on every call, and writes 0x0C to the phase field when the timer goes negative. It makes no notify
-    call.
+  detail: It seeds the timer with 0x1E and PhaseInitialized with 4 on first entry, decrements the timer on every
+    call, and writes 0x0C to the phase field when the timer goes negative. It makes no notify call.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on story9 (first executed at game frame 2174; null deterministic): return:0:
-    oam@2226 x68, palette@2209 x85, vram_bg@2227 x67, vram_obj@2227 x67, display_io@2175 x912, sound_io@2175
-    x364, screen@162 x43; return:1: oam@2226 x68, palette@2209 x85, vram_bg@2227 x67, vram_obj@2227 x67,
-    display_io@2175 x912, sound_io@2175 x364, screen@162 x43; skip: oam@2226 x68, palette@2209 x85, vram_bg@2227
-    x67, vram_obj@2227 x67, display_io@2175 x924, sound_io@2175 x366, screen@162 x43. Screenshots: Baseline
-    shows the smoke burst and the ''DOUBLE DELETE!'' and ''ENEMY DELETED'' text as the enemy is removed.
-    In all three patched variants the enemy stays on the panel and the burst and text do not appear. Verdict
-    probable: A countdown that no longer advances to the removal phase would stop the removal effect,
-    which fits the proposed timed phase change, but the screens do not show the 30-frame countdown itself.'
+  detail: 'interventions on story9 (first executed at game frame 2174; null deterministic): return:0: oam@2226 x68,
+    palette@2209 x85, vram_bg@2227 x67, vram_obj@2227 x67, display_io@2175 x912, sound_io@2175 x364, screen@162
+    x43; return:1: oam@2226 x68, palette@2209 x85, vram_bg@2227 x67, vram_obj@2227 x67, display_io@2175 x912, sound_io@2175
+    x364, screen@162 x43; skip: oam@2226 x68, palette@2209 x85, vram_bg@2227 x67, vram_obj@2227 x67, display_io@2175
+    x924, sound_io@2175 x366, screen@162 x43. Screenshots: Baseline shows the smoke burst and the ''DOUBLE DELETE!''
+    and ''ENEMY DELETED'' text as the enemy is removed. In all three patched variants the enemy stays on the panel
+    and the burst and text do not appear. Verdict probable: A countdown that no longer advances to the removal phase
+    would stop the removal effect, which fits the proposed timed phase change, but the screens do not show the 30-frame
+    countdown itself.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-152022 (spare)
   reproduce: ./wf intervene --function sub_80E18DA --intervention skip --route story9 --frames 120
-  result: 'skip: oam@2226 x68, palette@2209 x85, vram_bg@2227 x67, vram_obj@2227 x67, display_io@2175
-    x924, sound_io@2175 x366, screen@162 x43'
+  result: 'skip: oam@2226 x68, palette@2209 x85, vram_bg@2227 x67, vram_obj@2227 x67, display_io@2175 x924, sound_io@2175
+    x366, screen@162 x43'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_80E18DA
-  result: 2 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 2 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: beastsp_r6 31; scn_n_r11_ai3 1 2 31; scn_w4b_r9_c122 1 2
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase,
-      BattleObject(r5).PhaseInitialized)
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase, BattleObject(r5).PhaseInitialized)
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 0
     then: after(BattleObject(r5).CurPhase) == 0x0C and after(BattleObject(r5).PhaseInitialized) == 0
@@ -134,19 +130,23 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_waitThirtyFramesToPhaseC_80E18DA. Tick a battle object''s
-    timed phase, advancing to phase 0x0C after a 0x1E-frame countdown.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_waitThirtyFramesToPhaseC_80E18DA. Tick a battle object''s timed phase, advancing
+    to phase 0x0C after a 0x1E-frame countdown.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm31_80E0F02.c
 coverage:
 - story9
 open_questions:
 - Which battle object(s) route into this handler (which sub-state ID number this is).
 - Whether the "0x0C" handoff represents "vanish" or "teleport done" or just an arbitrary next-phase slot.
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
 sources:
 - tools/wf run convert-20261011-053938
 - recomp 2a51d63
@@ -166,8 +166,8 @@ signature:
   - 'contract (lifter, refined): may read r5; result none'
   - 'liveness over the assembly and callees (tools/sig/derive.py): reads r5'
   - 'r5: captures: 40 calls, struct eT4BattleObject0'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:938040bc160359ff

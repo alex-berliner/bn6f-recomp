@@ -4,32 +4,29 @@ kind: function
 previous_names:
 - sub_813C4A8
 status: confirmed
-summary: Checks key item 0x71 and uses the result to pick a pointer from the table at 0x813C4BC. It returns
-  that pointer in r1 and the table byte offset (the check result times 4) in r0, and writes no lasting
-  memory.
+summary: Checks key item 0x71 and uses the result to pick a pointer from the table at 0x813C4BC. It returns that
+  pointer in r1 and the table byte offset (the check result times 4) in r0, and writes no lasting memory.
 interface: (r10 = toolkit) -> r0 = handler function pointer ; r1 preserved
-details: "Calls CheckKeyItem(0x71) to query ownership/quantity of key item id 0x71, uses the\n  returned\
-  \ index << 2 as an offset into a 3-entry jump table at pt_813C4BC, and\n  returns the word at that slot\
-  \ in r0. The function is a leaf (push {lr} / pop {pc})\n  and restores r1 from a constant table base.\
-  \ The three handler targets resolve\n  to byte_813B3AE+225, +274, +323, suggesting three tiered beast-out\
-  \ A-button\n  power attack handlers (e.g., per beast level / element). The caller in\n  sub_813C06C\
-  \ passes the toolkit in r10 (no other args), and the other caller\n  sub_813C1C0 appears to be a similar\
-  \ dispatch; the returned handler pointer is\n  ultimately used to install/select an A-button power attack\
-  \ for beast-out states.\n\nThe summary before the check on recorded calls (2026-12-25): Look up the\
-  \ beast-out A-press power attack handler index from a 0x71 key-item check and return its handler pointer\n\
-  \nRead from the code, not shown by the recorded calls tested on 2026-12-25: beast-out A-press power\
-  \ attack (what the pointer is for); three-entry table.\n"
+details: "Calls CheckKeyItem(0x71) to query ownership/quantity of key item id 0x71, uses the\n  returned index <<\
+  \ 2 as an offset into a 3-entry jump table at pt_813C4BC, and\n  returns the word at that slot in r0. The function\
+  \ is a leaf (push {lr} / pop {pc})\n  and restores r1 from a constant table base. The three handler targets resolve\n\
+  \  to byte_813B3AE+225, +274, +323, suggesting three tiered beast-out A-button\n  power attack handlers (e.g.,\
+  \ per beast level / element). The caller in\n  sub_813C06C passes the toolkit in r10 (no other args), and the\
+  \ other caller\n  sub_813C1C0 appears to be a similar dispatch; the returned handler pointer is\n  ultimately\
+  \ used to install/select an A-button power attack for beast-out states.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): Look up the beast-out A-press power attack handler index from a 0x71 key-item check and\
+  \ return its handler pointer\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: beast-out\
+  \ A-press power attack (what the pointer is for); three-entry table.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `mov r0, #0x71` then `bl CheckKeyItem` at the entry: the function uses the standard 0x71
-    key-item probe, consistent with key item 0x71 being a beast-tier marker. - `lsl r0, r0, #2` and `ldr
-    r1, [r1,r0]` with r1 = pt_813C4BC shows the index from CheckKeyItem is a direct table index into a
-    3-entry word table. - The table contents: byte_813B3AE+225 (0x0813b48f), +274 (0x0813b4c0), +323 (0x0813b4f1)
-    — three contiguous handlers within the same 0x813Bxxx region that holds the beast-out action scripts.
-    - The function is a leaf (`push {lr}` / `pop {pc}`) and writes only r0 out, matching a pure pointer-returning
-    helper. - Callers sub_813C06C and sub_813C1C0 take r10 (toolkit) and use the returned value as a battle
-    handler; both live in the same battle AI / beast-out'
+  detail: '- `mov r0, #0x71` then `bl CheckKeyItem` at the entry: the function uses the standard 0x71 key-item probe,
+    consistent with key item 0x71 being a beast-tier marker. - `lsl r0, r0, #2` and `ldr r1, [r1,r0]` with r1 =
+    pt_813C4BC shows the index from CheckKeyItem is a direct table index into a 3-entry word table. - The table
+    contents: byte_813B3AE+225 (0x0813b48f), +274 (0x0813b4c0), +323 (0x0813b4f1) — three contiguous handlers within
+    the same 0x813Bxxx region that holds the beast-out action scripts. - The function is a leaf (`push {lr}` / `pop
+    {pc}`) and writes only r0 out, matching a pure pointer-returning helper. - Callers sub_813C06C and sub_813C1C0
+    take r10 (toolkit) and use the returned value as a battle handler; both live in the same battle AI / beast-out'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0813C4A8
@@ -45,14 +42,13 @@ evidence:
   result: beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_getBeastOutAPwrAtkHandlerByItemCheck_813C4A8
-  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r11 1; beastsp_r2a 1; beastsp_r8 1
   predictions:
   - when: '1'
@@ -87,8 +83,12 @@ changes:
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Look up the beast-out A-press power attack handler index from a 0x71 key-item check and
-    return its handler pointer'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Look up the beast-out A-press power attack handler index from a 0x71 key-item check and return its handler
+    pointer'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

@@ -4,43 +4,40 @@ kind: function
 previous_names:
 - sub_80EDF0C
 status: confirmed
-summary: AI attack step that gives a one-tick wait (on first entry it marks the attack-vars byte at +0x01
-  with 4 and starts StepTimer, which is counted down) and then ends the attack. On expiry with AI flag
-  0x1000 it sets DirectionFlip to 0 and refreshes the sprite and arm position; it clears flags 0x1000
-  and 0x2000 and calls object_exitAttackState.
-interface: (r5 = BattleObject, r7 = AIAttackVars) -> void ; mutates AIData->Unk_44 (clears 0x1000|0x2000),
-  BattleObject->DirectionFlip, AIAttackVars->Unk_01/Unk_10, then arms/exits attack state
-details: "1. Test AIAttackVars->Unk_01 at [r7,oAIAttackVars_Unk_01]; if zero, this is the first tick of\
-  \ a new attack so set Unk_10 = 1 (mov r0,#1; strh r0,[r7,#0x10]) and Unk_01 = 4 (state-marker, mov r0,#4;\
-  \ strb r0,[r7,#0x01]).\n  2. Decrement Unk_10 by 1 each tick (ldrh r0,[r7,#0x10]; sub r0,#1; strh r0,[r7,#0x10]);\
-  \ while the result is >= 0 the function returns early (bge locret_80EDF4C).\n  3. When Unk_10 underflows,\
-  \ read AIData->Unk_44 via GetAIData_Unk_44_Flag and look for two mask bits stored in literal pools:\
-  \ dword_80EDF50 = 0x1000 and dword_80EDF54 = 0x2000.\n  4. If either bit is set, pick r2 = 0 (0x1000)\
-  \ or r2 = 1 (0x2000) — i.e. a \"direction\" value derived from which bit fired — and write it to BattleObject->DirectionFlip\
-  \ at [r5,oBattleObject_DirectionFlip] (strb r2,[r5,#0x17]), then call battleObject_refreshSpriteAndArm_800F2C6\
-  \ and battleRefreshTrackedObjectArmPos_801DBD4 to resync the sprite and the hand-position tracker.\n\
-  \  5. Always clear the combined mask 0x3000 (dword_80EDF58) from AIData->Unk_44 with ClearAIData_Unk_44_Flag\
-  \ and finish by calling object_exitAttackState, which walks the attack-state exit path on this object.\n\
-  \  Net effect: a per-attack ticker on the AIAttackVars sub-struct that, on countdown completion, optionally\
-  \ nudges DirectionFlip and refreshes the sprite/arm, then unconditionally tears down the attack state\
-  \ and clears the 0x1000/0x2000 latch bits.\n\nThe summary before the check on recorded calls (2026-12-25):\
-  \ AI attack-vars step: count down Unk_10, then on expiry clear the AI flag bits 0x1000/0x2000 (flip\
-  \ direction + refresh sprite/arm) and call object_exitAttackState.\n\nRead from the code, not shown\
-  \ by the recorded calls tested on 2026-12-25: or else to 1 for flag 0x2000; refreshing the sprite and\
-  \ arm position in the 0x2000 case.\n"
+summary: AI attack step that gives a one-tick wait (on first entry it marks the attack-vars byte at +0x01 with 4
+  and starts StepTimer, which is counted down) and then ends the attack. On expiry with AI flag 0x1000 it sets DirectionFlip
+  to 0 and refreshes the sprite and arm position; it clears flags 0x1000 and 0x2000 and calls object_exitAttackState.
+interface: (r5 = BattleObject, r7 = AIAttackVars) -> void ; mutates AIData->Unk_44 (clears 0x1000|0x2000), BattleObject->DirectionFlip,
+  AIAttackVars->Unk_01/Unk_10, then arms/exits attack state
+details: "1. Test AIAttackVars->Unk_01 at [r7,oAIAttackVars_Unk_01]; if zero, this is the first tick of a new attack\
+  \ so set Unk_10 = 1 (mov r0,#1; strh r0,[r7,#0x10]) and Unk_01 = 4 (state-marker, mov r0,#4; strb r0,[r7,#0x01]).\n\
+  \  2. Decrement Unk_10 by 1 each tick (ldrh r0,[r7,#0x10]; sub r0,#1; strh r0,[r7,#0x10]); while the result is\
+  \ >= 0 the function returns early (bge locret_80EDF4C).\n  3. When Unk_10 underflows, read AIData->Unk_44 via\
+  \ GetAIData_Unk_44_Flag and look for two mask bits stored in literal pools: dword_80EDF50 = 0x1000 and dword_80EDF54\
+  \ = 0x2000.\n  4. If either bit is set, pick r2 = 0 (0x1000) or r2 = 1 (0x2000) — i.e. a \"direction\" value derived\
+  \ from which bit fired — and write it to BattleObject->DirectionFlip at [r5,oBattleObject_DirectionFlip] (strb\
+  \ r2,[r5,#0x17]), then call battleObject_refreshSpriteAndArm_800F2C6 and battleRefreshTrackedObjectArmPos_801DBD4\
+  \ to resync the sprite and the hand-position tracker.\n  5. Always clear the combined mask 0x3000 (dword_80EDF58)\
+  \ from AIData->Unk_44 with ClearAIData_Unk_44_Flag and finish by calling object_exitAttackState, which walks the\
+  \ attack-state exit path on this object.\n  Net effect: a per-attack ticker on the AIAttackVars sub-struct that,\
+  \ on countdown completion, optionally nudges DirectionFlip and refreshes the sprite/arm, then unconditionally\
+  \ tears down the attack state and clears the 0x1000/0x2000 latch bits.\n\nThe summary before the check on recorded\
+  \ calls (2026-12-25): AI attack-vars step: count down Unk_10, then on expiry clear the AI flag bits 0x1000/0x2000\
+  \ (flip direction + refresh sprite/arm) and call object_exitAttackState.\n\nRead from the code, not shown by the\
+  \ recorded calls tested on 2026-12-25: or else to 1 for flag 0x2000; refreshing the sprite and arm position in\
+  \ the 0x2000 case.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrb r0,[r7,#oAIAttackVars_Unk_01]; tst r0,r0; bne loc_80EDF1C` is the first-tick guard.
-    - `mov r0,#1; strh r0,[r7,#oAIAttackVars_Unk_10]` followed by `mov r0,#4; strb r0,[r7,#oAIAttackVars_Unk_01]`
-    initialises Unk_10 = 1 and stamps Unk_01 = 4 only on the first call. - `ldrh r0,[r7,#0x10]; sub r0,#1;
-    strh r0,[r7,#0x10]; bge locret_80EDF4C` is the decrement-and-return-while-non-negative loop. - `bl
-    GetAIData_Unk_44_Flag` returns the AI flag word; tests against `0x1000` (`dword_80EDF50`) and `0x2000`
-    (`dword_80EDF54`) select r2 = 0 or 1. - `strb r2,[r5,#oBattleObject_DirectionFlip]` writes that selector
-    into BattleObject offset 0x17 (oBattleObject_DirectionFlip). - `bl battleObject_refreshSpriteAndArm_800F2C6;
-    bl battleRefreshTrackedObjectArmPos_801DBD4` resync the sprite/arm after the flip. - `ldr r0,=0x3000;
-    bl ClearAIData_Unk_44_Flag; bl object_exitAttackState` clears both bits and exits the attack state
-    regardless of branch.'
+  detail: '- `ldrb r0,[r7,#oAIAttackVars_Unk_01]; tst r0,r0; bne loc_80EDF1C` is the first-tick guard. - `mov r0,#1;
+    strh r0,[r7,#oAIAttackVars_Unk_10]` followed by `mov r0,#4; strb r0,[r7,#oAIAttackVars_Unk_01]` initialises
+    Unk_10 = 1 and stamps Unk_01 = 4 only on the first call. - `ldrh r0,[r7,#0x10]; sub r0,#1; strh r0,[r7,#0x10];
+    bge locret_80EDF4C` is the decrement-and-return-while-non-negative loop. - `bl GetAIData_Unk_44_Flag` returns
+    the AI flag word; tests against `0x1000` (`dword_80EDF50`) and `0x2000` (`dword_80EDF54`) select r2 = 0 or 1.
+    - `strb r2,[r5,#oBattleObject_DirectionFlip]` writes that selector into BattleObject offset 0x17 (oBattleObject_DirectionFlip).
+    - `bl battleObject_refreshSpriteAndArm_800F2C6; bl battleRefreshTrackedObjectArmPos_801DBD4` resync the sprite/arm
+    after the flip. - `ldr r0,=0x3000; bl ClearAIData_Unk_44_Flag; bl object_exitAttackState` clears both bits and
+    exits the attack state regardless of branch.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080EDF0C
@@ -56,14 +53,13 @@ evidence:
   result: battlesweep, beastsp
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiAttackVarsTickOrExit_80EDF0C
-  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2 3 6 8
   predictions:
   - when: '1'
@@ -75,17 +71,17 @@ evidence:
       == 0
     round: 2
   - when: calls(object_exitAttackState) > 0 and AIData(BattleObject(r5).AIDataPtr).AIFlags & 0x1000
-    then: after(BattleObject(r5).DirectionFlip) == 0 and calls(battleObject_refreshSpriteAndArm_800F2C6)
-      == 1 and calls(battleRefreshTrackedObjectArmPos_801DBD4) >= 1
+    then: after(BattleObject(r5).DirectionFlip) == 0 and calls(battleObject_refreshSpriteAndArm_800F2C6) == 1 and
+      calls(battleRefreshTrackedObjectArmPos_801DBD4) >= 1
     round: 2
   - when: calls(object_exitAttackState) > 0
-    then: after(AIData(BattleObject(r5).AIDataPtr).AIFlags) & 0x3000 == 0 and any_arg(ClearAIData_Unk_44_Flag,
-      0, 0x3000)
+    then: after(AIData(BattleObject(r5).AIDataPtr).AIFlags) & 0x3000 == 0 and any_arg(ClearAIData_Unk_44_Flag, 0,
+      0x3000)
     round: 2
 open_questions:
 - Exact semantic of Unk_01 = 4 (attack-vars phase byte) and of the 0x1000 vs 0x2000 bits (DAMAGE_ERASECROSS_SKULL_HIT
-  / DAMAGE_UNINSTALL in BattleObject->Damage, but here stored in AIData->Unk_44 — purpose unconfirmed).
-  What AI action calls into this tick is also unknown (no callers listed).
+  / DAMAGE_UNINSTALL in BattleObject->Damage, but here stored in AIData->Unk_44 — purpose unconfirmed). What AI
+  action calls into this tick is also unknown (no callers listed).
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -98,8 +94,12 @@ changes:
   where: bn6f ffe506a3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-vars step: count down Unk_10, then on expiry clear the AI flag bits 0x1000/0x2000
-    (flip direction + refresh sprite/arm) and call object_exitAttackState.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-vars step: count down Unk_10, then on expiry clear the AI flag bits 0x1000/0x2000 (flip direction
+    + refresh sprite/arm) and call object_exitAttackState.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

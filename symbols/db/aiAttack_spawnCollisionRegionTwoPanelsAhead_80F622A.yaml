@@ -2,71 +2,66 @@ name: aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A
 address: '0x080F622A'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A. Spawns an attack''s collision
-  region on the object''s row, two panels ahead of it (PanelX + 2 * front direction). It passes the attack
-  vars'' HitElementFlags byte in r2, 0 in r3, 0x0705FF04 in r4, the attack vars'' damage word in r6 and
-  3 in r7.'
-details: 'Earlier reading by a model, judged not quite right: Spawns an attack collision region two panels
-  in front of the attacker on the attacker''s row, using the attack''s element and damage values.
+summary: 'Proposed name: aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A. Spawns an attack''s collision region
+  on the object''s row, two panels ahead of it (PanelX + 2 * front direction). It passes the attack vars'' HitElementFlags
+  byte in r2, 0 in r3, 0x0705FF04 in r4, the attack vars'' damage word in r6 and 3 in r7.'
+details: 'Earlier reading by a model, judged not quite right: Spawns an attack collision region two panels in front
+  of the attacker on the attacker''s row, using the attack''s element and damage values.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A.
-  Spawns a collision region on the object''s row, two panels ahead of it (PanelX + 2 * front direction),
-  passing the attack vars'' InitFlag byte in r2, 0 in r3, 0x0705FF04 in r4, the Damage word in r6 and
-  3 in r7.
+  Spawns a collision region on the object''s row, two panels ahead of it (PanelX + 2 * front direction), passing
+  the attack vars'' InitFlag byte in r2, 0 in r3, 0x0705FF04 in r4, the Damage word in r6 and 3 in r7.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function computes a column from the front direction doubled plus the object's panel X, uses
-    the panel Y as the row, and passes the attack init flag, damage, and fixed colour values to object_spawnCollisionRegion.
+  detail: The function computes a column from the front direction doubled plus the object's panel X, uses the panel
+    Y as the row, and passes the attack init flag, damage, and fixed colour values to object_spawnCollisionRegion.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackSpawnEffectStep spawns the attack effect two panels in front of the enemy on frame
-    5 of its timer and marks the hit element there, which matches this function's two-panel offset and
-    spawn.
+  detail: ai_attackSpawnEffectStep spawns the attack effect two panels in front of the enemy on frame 5 of its timer
+    and marks the hit element there, which matches this function's two-panel offset and spawn.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F622A|ai_spawnAttackRegionTwoPanelsAhead_80F622A'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'bl object_getFrontDirection, then mov r1, #2, mul r0, r1 and add with PanelX give the column.
-    PanelY is loaded into r1. ldrb r2, [r7,#oAIAttackVars_HitElementFlags], mov r3, #0, r4 = 0x705FF04,
-    r6 = oAIAttackVars_Damage and r7 = 3 are set before bl object_spawnCollisionRegion. r4, r6 and r7
-    are restored by the pop.'
+  detail: 'bl object_getFrontDirection, then mov r1, #2, mul r0, r1 and add with PanelX give the column. PanelY
+    is loaded into r1. ldrb r2, [r7,#oAIAttackVars_HitElementFlags], mov r3, #0, r4 = 0x705FF04, r6 = oAIAttackVars_Damage
+    and r7 = 3 are set before bl object_spawnCollisionRegion. r4, r6 and r7 are restored by the pop.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The front direction is multiplied by 2 and added to PanelX for r0, and PanelY goes in r1. The
-    other arguments are loaded as described before the call to object_spawnCollisionRegion.
+  detail: The front direction is multiplied by 2 and added to PanelX for r0, and PanelY goes in r1. The other arguments
+    are loaded as described before the call to object_spawnCollisionRegion.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F622A' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The caller ai_attackSpawnEffectStep is described as spawning its attack effect two panels in
-    front of the enemy on frame 5 of its timer.
+  detail: The caller ai_attackSpawnEffectStep is described as spawning its attack effect two panels in front of
+    the enemy on frame 5 of its timer.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A
-  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2; scn_w4b_r11_erase 1 2
   predictions:
   - when: '1'
-    then: calls(object_spawnCollisionRegion) == 1 and (arg(object_spawnCollisionRegion, 0) & 0xFF) ==
-      (BattleObject(r5).PanelX + 2 * signed(result(object_getFrontDirection, 0), 32)) & 0xFF and (arg(object_spawnCollisionRegion,
-      1) & 0xFF) == BattleObject(r5).PanelY
+    then: calls(object_spawnCollisionRegion) == 1 and (arg(object_spawnCollisionRegion, 0) & 0xFF) == (BattleObject(r5).PanelX
+      + 2 * signed(result(object_getFrontDirection, 0), 32)) & 0xFF and (arg(object_spawnCollisionRegion, 1) & 0xFF)
+      == BattleObject(r5).PanelY
     round: 2
   - when: '1'
     then: (arg(object_spawnCollisionRegion, 2) & 0xFF) == AIAttackVars(r7).HitElementFlags
@@ -109,11 +104,15 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A. Spawns a collision
-    region on the object''s row, two panels ahead of it (PanelX + 2 * front direction), passing the attack
-    vars'' InitFlag byte in r2, 0 in r3, 0x0705FF04 in r4, the Damage word in r6 and 3 in r7.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_spawnCollisionRegionTwoPanelsAhead_80F622A. Spawns a collision region on the object''s
+    row, two panels ahead of it (PanelX + 2 * front direction), passing the attack vars'' InitFlag byte in r2, 0
+    in r3, 0x0705FF04 in r4, the Damage word in r6 and 3 in r7.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F622A

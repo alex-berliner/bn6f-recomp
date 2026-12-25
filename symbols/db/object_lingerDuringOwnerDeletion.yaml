@@ -2,59 +2,55 @@ name: object_lingerDuringOwnerDeletion
 address: '0x080D51E4'
 kind: function
 status: confirmed
-summary: 'Per-frame update for a battle object that lasts only while its related object is in the deleted
-  action (0xB): it runs its own CurAction handler, then presents its collision data. When the related
-  object has left action 0xB it instead clears its collision region and goes to the destroy state (CurState
-  8).'
-interface: (r5 = battle object) -> void; destroys object by setting oBattleObject_CurState = CUR_STATE_DESTROY
-  when battle is over, PhaseInitialized is set, or the owner's CurAction != 0xB
-details: 'Spawns the hit-effect object for r5''s last collision (jittered by GetRNG), then keeps the object
-  alive only while battle_isBattleOver is false, oBattleObject_PhaseInitialized is 0, and the related
-  object''s oBattleObject_CurAction equals 0xB. When time is stopped it only calls object_presentCollisionData
-  to refresh collision state; otherwise it dispatches through off_80D5230, a 2-entry table indexed by
-  the object''s own oBattleObject_CurAction (0 -> sub_80D5240, 1 -> sub_80D5280), implying two sub-states
-  in this state. On any exit path it calls object_clearCollisionRegion, then sub_80D5348 (unknown), and
-  sets oBattleObject_CurState to CUR_STATE_DESTROY. dword_80D523C (0x281E140A) looks like packed parameters/flag
-  data sitting next to the table, probably consumed by the sub-handlers.
+summary: 'Per-frame update for a battle object that lasts only while its related object is in the deleted action
+  (0xB): it runs its own CurAction handler, then presents its collision data. When the related object has left action
+  0xB it instead clears its collision region and goes to the destroy state (CurState 8).'
+interface: (r5 = battle object) -> void; destroys object by setting oBattleObject_CurState = CUR_STATE_DESTROY when
+  battle is over, PhaseInitialized is set, or the owner's CurAction != 0xB
+details: 'Spawns the hit-effect object for r5''s last collision (jittered by GetRNG), then keeps the object alive
+  only while battle_isBattleOver is false, oBattleObject_PhaseInitialized is 0, and the related object''s oBattleObject_CurAction
+  equals 0xB. When time is stopped it only calls object_presentCollisionData to refresh collision state; otherwise
+  it dispatches through off_80D5230, a 2-entry table indexed by the object''s own oBattleObject_CurAction (0 ->
+  sub_80D5240, 1 -> sub_80D5280), implying two sub-states in this state. On any exit path it calls object_clearCollisionRegion,
+  then sub_80D5348 (unknown), and sets oBattleObject_CurState to CUR_STATE_DESTROY. dword_80D523C (0x281E140A) looks
+  like packed parameters/flag data sitting next to the table, probably consumed by the sub-handlers.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object that
-  survives while its related object is in the deleted action (0xB), running its own sub-state handler,
-  and destroys itself otherwise.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object that survives
+  while its related object is in the deleted action (0xB), running its own sub-state handler, and destroys itself
+  otherwise.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: unless time is stopped (the
-  own handler is skipped during time stop); goes to the destroy state if the battle is over; goes to the
-  destroy state if its PhaseInitialized is nonzero.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: unless time is stopped (the own handler
+  is skipped during time stop); goes to the destroy state if the battle is over; goes to the destroy state if its
+  PhaseInitialized is nonzero.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl object_spawnCollisionEffect at entry refreshes the hit effect for the object''s last collision
-    each frame; destroy path: bl battle_isBattleOver / tst / bne loc_80D521C plus PhaseInitialized and
-    owner-CurAction==0xB checks gate continued life; bl battle_isTimeStop; bne skips the handler dispatch
-    and only runs object_presentCollisionData; ldr r1, off_80D522C; ldr r1,[r1,r0]; bx r1 dispatches to
-    sub_80D5240/sub_80D5280 by the object''s own CurAction; exit sets mov r0,#CUR_STATE_DESTROY; strb
-    r0,[r5,#oBattleObject_CurState] after object_clearCollisionRegion'
+  detail: 'bl object_spawnCollisionEffect at entry refreshes the hit effect for the object''s last collision each
+    frame; destroy path: bl battle_isBattleOver / tst / bne loc_80D521C plus PhaseInitialized and owner-CurAction==0xB
+    checks gate continued life; bl battle_isTimeStop; bne skips the handler dispatch and only runs object_presentCollisionData;
+    ldr r1, off_80D522C; ldr r1,[r1,r0]; bx r1 dispatches to sub_80D5240/sub_80D5280 by the object''s own CurAction;
+    exit sets mov r0,#CUR_STATE_DESTROY; strb r0,[r5,#oBattleObject_CurState] after object_clearCollisionRegion'
   refs:
   - bn6f/asm/asm31.s:63183
   - 0x0800A18E battle_isBattleOver
   - 0x0800A098 battle_isTimeStop
   - 0x0801A074 object_clearCollisionRegion
   reproduce: python3 tools/asmcat.py 0x080D51E4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-223614'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-223614'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_lingerDuringOwnerDeletion
-  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 53 54 545 546
   predictions:
   - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).CurAction == 0xB and BattleObject(r5).PhaseInitialized
@@ -81,10 +77,10 @@ open_questions:
 - What sub_80D5348 does before the destroy transition
 - What sub_80D5240 and sub_80D5280 (the two sub-state handlers) do, and the use of dword_80D523C = 0x281E140A
 - No callers known, so which state assigns this handler to which object type is unidentified
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Survives
-  while its related object is in action 0xB, otherwise destroyed'': being in 0xB is not enough. It also
-  goes to the destroy state if battle_isBattleOver returns nonzero or its own PhaseInitialized is nonzero,
-  even with the related object in 0xB.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Survives while
+  its related object is in action 0xB, otherwise destroyed'': being in 0xB is not enough. It also goes to the destroy
+  state if battle_isBattleOver returns nonzero or its own PhaseInitialized is nonzero, even with the related object
+  in 0xB.'
 sources:
 - wf investigate investigate-20261018-223614
 changes:
@@ -97,10 +93,14 @@ changes:
   where: bn6f 96b5015b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle object that survives while its related object is in the
-    deleted action (0xB), running its own sub-state handler, and destroys itself otherwise.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle object that survives while its related object is in the deleted action (0xB),
+    running its own sub-state handler, and destroys itself otherwise.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D51E4

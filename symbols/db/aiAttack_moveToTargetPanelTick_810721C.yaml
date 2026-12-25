@@ -2,13 +2,12 @@ name: aiAttack_moveToTargetPanelTick_810721C
 address: '0x0810721C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_moveToTargetPanelTick_810721C. Enemy attack step that, when StepTimer
-  runs out (value 1), sets animation 3 and moves the object onto its target panel, updating its coordinates
-  and collision panels. It then restarts StepTimer at 3 and advances the attack to its next step (value
-  8 in the HitElement byte).'
+summary: 'Proposed name: aiAttack_moveToTargetPanelTick_810721C. Enemy attack step that, when StepTimer runs out
+  (value 1), sets animation 3 and moves the object onto its target panel, updating its coordinates and collision
+  panels. It then restarts StepTimer at 3 and advances the attack to its next step (value 8 in the HitElement byte).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_moveToTargetPanelTick_810721C.
-  Counts down a step timer, then moves the enemy object onto its target panel, updates its collision panels,
-  and arms the next hit element.
+  Counts down a step timer, then moves the enemy object onto its target panel, updates its collision panels, and
+  arms the next hit element.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: counts down StepTimer.
@@ -17,50 +16,47 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Decrements oAIAttackVars_StepTimer each call and returns early while it stays positive. When
-    it expires, it copies oAIAttackVars_TargetPanelX/Y into the object's PanelX/Y, which is the move to
-    the target panel.
+  detail: Decrements oAIAttackVars_StepTimer each call and returns early while it stays positive. When it expires,
+    it copies oAIAttackVars_TargetPanelX/Y into the object's PanelX/Y, which is the move to the target panel.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: After the move it calls object_setCoordinatesFromPanels and object_updateCollisionPanels, then
-    sets CurAnim to 3, resets the step timer to 3, and writes 8 to oAIAttackVars_HitElement, which arms
-    the next hit.
+  detail: After the move it calls object_setCoordinatesFromPanels and object_updateCollisionPanels, then sets CurAnim
+    to 3, resets the step timer to 3, and writes 8 to oAIAttackVars_HitElement, which arms the next hit.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Its only caller is sub_8107184, which has no name yet, so the caller gives little extra context.
-    The callee names agree that this is a panel positioning step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810721C|aiAttack_moveToTargetPanelTick_810721C'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller is sub_8107184, which has no name yet, so the caller gives little extra context. The callee
+    names agree that this is a panel positioning step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810721C|aiAttack_moveToTargetPanelTick_810721C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When the decremented StepTimer is not greater than zero, it sets the object animation to 3,
-    copies TargetPanelX and TargetPanelY into the object's PanelX and PanelY, and calls object_setCoordinatesFromPanels.
+  detail: When the decremented StepTimer is not greater than zero, it sets the object animation to 3, copies TargetPanelX
+    and TargetPanelY into the object's PanelX and PanelY, and calls object_setCoordinatesFromPanels.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810721C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It then calls object_updateCollisionPanels, resets StepTimer to 3, and sets HitElement to 8.
-    The 8 selects the next step handler in the dispatch table.
+  detail: It then calls object_updateCollisionPanels, resets StepTimer to 3, and sets HitElement to 8. The 8 selects
+    the next step handler in the dispatch table.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The confirmed callees match the described panel move and collision update. The caller sub_8107184
-    is the table dispatcher that runs this function when HitElement is 4.
+  detail: The confirmed callees match the described panel move and collision update. The caller sub_8107184 is the
+    table dispatcher that runs this function when HitElement is 4.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_moveToTargetPanelTick_810721C
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_n_r11_ai17 1 2 3 6
   predictions:
   - when: AIAttackVars(r7).StepTimer == 1
-    then: after(BattleObject(r5).PanelX) == AIAttackVars(r7).TargetPanelX and after(BattleObject(r5).PanelY)
-      == AIAttackVars(r7).TargetPanelY
+    then: after(BattleObject(r5).PanelX) == AIAttackVars(r7).TargetPanelX and after(BattleObject(r5).PanelY) ==
+      AIAttackVars(r7).TargetPanelY
     round: 2
   - when: AIAttackVars(r7).StepTimer == 1
     then: calls(object_setCoordinatesFromPanels) == 1 and calls(object_updateCollisionPanels) == 1
@@ -75,8 +71,7 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == 8 and after(AIAttackVars(r7).AttackElement) == 0
     round: 2
 open_questions:
-- The exact meaning of hit element 8 and animation 3 is not in the context. The caller sub_8107184 is
-  unnamed.
+- The exact meaning of hit element 8 and animation 3 is not in the context. The caller sub_8107184 is unnamed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -98,11 +93,14 @@ changes:
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_moveToTargetPanelTick_810721C. Counts down a step timer, then
-    moves the enemy object onto its target panel, updates its collision panels, and arms the next hit
-    element.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_moveToTargetPanelTick_810721C. Counts down a step timer, then moves the enemy object
+    onto its target panel, updates its collision panels, and arms the next hit element.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_810721C

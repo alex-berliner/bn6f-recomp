@@ -1,0 +1,161 @@
+name: grid_copy7x7RotatedCcw_813B830
+address: '0x0813B830'
+kind: function
+status: confirmed
+summary: 'Proposed name: grid_copy7x7RotatedCcw_813B830. Copies a 7x7 byte grid from r7 into the buffer
+  at r4, rotated 90 degrees counterclockwise, and leaves r7 advanced by 49 bytes.'
+details: 'Earlier reading by a model, judged not quite right: Copies a 7 by 7 block of bytes from a source
+  pointer into a buffer, storing it transposed.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: Two nested loops run 7 rows by 7 columns, reading bytes sequentially from [r7] and writing them
+    to [r4 + row + col*7], so 49 bytes are copied with a column-major layout.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: battleObject_runAIDispatchTable_813B7A0 is the battle AI dispatcher that picks AIData fields,
+    so this copy most likely loads an AI data grid for the calling battle object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813B830|battleObject_copyAIPattern7x7_813B830'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: runtime
+  date: '2026-12-15'
+  detail: 'interventions on scn_w4m_mail (first executed at game frame 47142; null deterministic): return:0:
+    display_io@47144 x876, sound_io@47144 x146; return:1: display_io@47144 x876, sound_io@47144 x146;
+    skip: display_io@47143 x1164, sound_io@47143 x194. Screenshots: no screenshots Verdict hypothesis:
+    Only display_io and sound_io registers differ, and the screen does not change, so the packet says
+    nothing about copying a 7 by 7 transposed block.'
+  refs:
+  - build-wf-runs/intervene-pilot-20261215-134748 (spare)
+  reproduce: ./wf intervene --function sub_813B830 --intervention skip --route scn_w4m_mail --frames 120
+  result: 'skip: display_io@47143 x1164, sound_io@47143 x194'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r5 counts columns 0 to 6. r6 steps 0x2a, 0x23, down to 0, and each byte read from r7 is stored
+    at r4 + r5 + r6 before r7 is incremented. Source row s, column t lands at destination row 6 - t, column
+    s. That is a counterclockwise rotation, not a plain transpose.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The outer counter r5 runs 0 to 6 as the column. The inner offset r6 runs 42 down to 0 in steps
+    of 7 as the row, so source byte (c, k) lands at destination (6 - k, c). That is a counterclockwise
+    turn.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813B830' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'The assembly does add r7, #1 once per byte, 49 times in all, and does not restore r7. The readable
+    C uses a local source pointer and does not show this advance, so that part rests on the assembly.'
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer is a battle AI dispatcher. It does not show what the grid is used for, and
+    the name claims no use.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_813B830
+  result: 14 predictions held on every call that met their condition (3 different calls from 3 routes
+    or scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1; beastsp_r8 1; scn_n_r11_ai3 1
+  predictions:
+  - when: '1'
+    then: after(u8(r4)) == u8(r7 + 6)
+    round: 1
+  - when: '1'
+    then: after(u8(r4 + 6)) == u8(r7 + 48)
+    round: 1
+  - when: '1'
+    then: after(u8(r4 + 42)) == u8(r7)
+    round: 1
+  - when: '1'
+    then: after(u8(r4 + 48)) == u8(r7 + 42)
+    round: 1
+  - when: '1'
+    then: after(u8(r4 + 7)) == u8(r7 + 5)
+    round: 1
+  - when: '1'
+    then: out(r7) == r7 + 49
+    round: 1
+  - when: '1'
+    then: stores() <= 49
+    round: 1
+  - when: '1'
+    then: after(u8(r4)) == u8(r7+6) and after(u8(r4+1)) == u8(r7+13) and after(u8(r4+2)) == u8(r7+20)
+      and after(u8(r4+3)) == u8(r7+27) and after(u8(r4+4)) == u8(r7+34) and after(u8(r4+5)) == u8(r7+41)
+      and after(u8(r4+6)) == u8(r7+48)
+    round: 1
+  - when: '1'
+    then: after(u8(r4+7)) == u8(r7+5) and after(u8(r4+8)) == u8(r7+12) and after(u8(r4+9)) == u8(r7+19)
+      and after(u8(r4+10)) == u8(r7+26) and after(u8(r4+11)) == u8(r7+33) and after(u8(r4+12)) == u8(r7+40)
+      and after(u8(r4+13)) == u8(r7+47)
+    round: 1
+  - when: '1'
+    then: after(u8(r4+14)) == u8(r7+4) and after(u8(r4+15)) == u8(r7+11) and after(u8(r4+16)) == u8(r7+18)
+      and after(u8(r4+17)) == u8(r7+25) and after(u8(r4+18)) == u8(r7+32) and after(u8(r4+19)) == u8(r7+39)
+      and after(u8(r4+20)) == u8(r7+46)
+    round: 1
+  - when: '1'
+    then: after(u8(r4+21)) == u8(r7+3) and after(u8(r4+22)) == u8(r7+10) and after(u8(r4+23)) == u8(r7+17)
+      and after(u8(r4+24)) == u8(r7+24) and after(u8(r4+25)) == u8(r7+31) and after(u8(r4+26)) == u8(r7+38)
+      and after(u8(r4+27)) == u8(r7+45)
+    round: 1
+  - when: '1'
+    then: after(u8(r4+28)) == u8(r7+2) and after(u8(r4+29)) == u8(r7+9) and after(u8(r4+30)) == u8(r7+16)
+      and after(u8(r4+31)) == u8(r7+23) and after(u8(r4+32)) == u8(r7+30) and after(u8(r4+33)) == u8(r7+37)
+      and after(u8(r4+34)) == u8(r7+44)
+    round: 1
+  - when: '1'
+    then: after(u8(r4+35)) == u8(r7+1) and after(u8(r4+36)) == u8(r7+8) and after(u8(r4+37)) == u8(r7+15)
+      and after(u8(r4+38)) == u8(r7+22) and after(u8(r4+39)) == u8(r7+29) and after(u8(r4+40)) == u8(r7+36)
+      and after(u8(r4+41)) == u8(r7+43)
+    round: 1
+  - when: '1'
+    then: after(u8(r4+42)) == u8(r7) and after(u8(r4+43)) == u8(r7+7) and after(u8(r4+44)) == u8(r7+14)
+      and after(u8(r4+45)) == u8(r7+21) and after(u8(r4+46)) == u8(r7+28) and after(u8(r4+47)) == u8(r7+35)
+      and after(u8(r4+48)) == u8(r7+42)
+    round: 1
+open_questions:
+- The context does not show what the grid holds or how the referring AI dispatcher reaches this routine.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+- tools/runtime_judge.py (intervene-pilot-20261215-134748; judged by Claude Haiku from the screenshots)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_813B830 -> grid_copy7x7RotatedCcw_813B830
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_813B830

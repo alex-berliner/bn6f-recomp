@@ -2,76 +2,71 @@ name: snakearm_pickAdjacentPanel
 address: '0x08114AC4'
 kind: function
 status: confirmed
-summary: 'SnakeArm AI helper that picks a panel horizontally next to the actor: it gets alliance-dependent
-  panel parameters using byte_8114C60, gives panelFlagCheck_8015D80 the actor''s own panel and a list
-  of relative offsets (one right, one left, at byte_8114AE8), and returns that function''s result.'
-interface: (implicit r5 = battle object) -> r0 = panelFlagCheck_8015D80 result for the chosen relative
-  offset; flags from callee
+summary: 'SnakeArm AI helper that picks a panel horizontally next to the actor: it gets alliance-dependent panel
+  parameters using byte_8114C60, gives panelFlagCheck_8015D80 the actor''s own panel and a list of relative offsets
+  (one right, one left, at byte_8114AE8), and returns that function''s result.'
+interface: (implicit r5 = battle object) -> r0 = panelFlagCheck_8015D80 result for the chosen relative offset; flags
+  from callee
 details: 'Reads the battle object''s PanelX/PanelY from r5 and passes them with the object''s panel coordinates
-  to GetAllianceDependentPanelParamArgs using table byte_8114C60, so the search behavior depends on the
-  object''s alliance/team field. It then calls panelFlagCheck_8015D80 with the candidate list byte_8114AE8,
-  whose entries are relative offsets (1,0) and (-1,0) — i.e. one panel right and one panel left — terminated
-  by 0x7F. That callee transforms the relative offsets by the object''s facing and picks a candidate panel
-  passing flag checks. Returns whatever panelFlagCheck_8015D80 yields (picked panel or failure). Only
-  known caller is snakearmAI_81149E0.
+  to GetAllianceDependentPanelParamArgs using table byte_8114C60, so the search behavior depends on the object''s
+  alliance/team field. It then calls panelFlagCheck_8015D80 with the candidate list byte_8114AE8, whose entries
+  are relative offsets (1,0) and (-1,0) — i.e. one panel right and one panel left — terminated by 0x7F. That callee
+  transforms the relative offsets by the object''s facing and picks a candidate panel passing flag checks. Returns
+  whatever panelFlagCheck_8015D80 yields (picked panel or failure). Only known caller is snakearmAI_81149E0.
 
 
-  The summary before the check on recorded calls (2026-12-25): SnakeArm AI helper that picks one of the
-  actor''s horizontally adjacent panels (right, left) via panelFlagCheck_8015D80, supplying an alliance-dependent
-  param table that the callee does not consume.
+  The summary before the check on recorded calls (2026-12-25): SnakeArm AI helper that picks one of the actor''s
+  horizontally adjacent panels (right, left) via panelFlagCheck_8015D80, supplying an alliance-dependent param table
+  that the callee does not consume.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the alliance-dependent
-  panel conditions obtained with byte_8114C60 are what is handed to panelFlagCheck_8015D80.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the alliance-dependent panel conditions
+  obtained with byte_8114C60 are what is handed to panelFlagCheck_8015D80.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: ldrb r0/[r5,#oBattleObject_PanelX], ldrb r1/[r5,#oBattleObject_PanelY] then bl GetAllianceDependentPanelParamArgs
-    with table byte_8114C60; bl panelFlagCheck_8015D80 with list byte_8114AE8 = (0x1,0x0),(0xFF,0x0),0x7F
-    terminator = relative +/-1 in x; only caller is snakearmAI_81149E0, placing it in the SnakeArm AI
-    routine set
+    with table byte_8114C60; bl panelFlagCheck_8015D80 with list byte_8114AE8 = (0x1,0x0),(0xFF,0x0),0x7F terminator
+    = relative +/-1 in x; only caller is snakearmAI_81149E0, placing it in the SnakeArm AI routine set
   refs:
   - bn6f/asm/asm32.s:13409
   - 0x081149E0 snakearmAI_81149E0
   - 0x081096FA GetAllianceDependentPanelParamArgs
   - 0x08015D80 panelFlagCheck_8015D80
   reproduce: python3 tools/asmcat.py 0x08114AC4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The offsets in byte_8114AE8 are (1,0), (-1,0), 0x7F — i.e., right then left, not random or facing-transformed
-    in any obvious way; panelFlagCheck_8015D80 applies facing via object_getEnemyDirection per the callee
-    description, so naming it ''pickAdjacentPanel'' is fine, but the alliance-dependent param args are
-    passed but not really used by this function (r0-r2 may end up unused by the second bl). Suggest a
-    tighter name reflecting just the panel pick. Only caller is snakearmAI_81149E0, matching ''snakearm''
-    prefix.; run wf investigate investigate-20261018-182231; proposed by Hyper glm-5.3-flash, revised
-    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The offsets
+    in byte_8114AE8 are (1,0), (-1,0), 0x7F — i.e., right then left, not random or facing-transformed in any obvious
+    way; panelFlagCheck_8015D80 applies facing via object_getEnemyDirection per the callee description, so naming
+    it ''pickAdjacentPanel'' is fine, but the alliance-dependent param args are passed but not really used by this
+    function (r0-r2 may end up unused by the second bl). Suggest a tighter name reflecting just the panel pick.
+    Only caller is snakearmAI_81149E0, matching ''snakearm'' prefix.; run wf investigate investigate-20261018-182231;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearm_pickAdjacentPanel
-  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1
   predictions:
   - when: '1'
     then: calls(panelFlagCheck_8015D80) == 1
     round: 2
   - when: '1'
-    then: arg(panelFlagCheck_8015D80, 0) == BattleObject(r5).PanelX and arg(panelFlagCheck_8015D80, 1)
-      == BattleObject(r5).PanelY
+    then: arg(panelFlagCheck_8015D80, 0) == BattleObject(r5).PanelX and arg(panelFlagCheck_8015D80, 1) == BattleObject(r5).PanelY
     round: 2
   - when: '1'
-    then: arg(panelFlagCheck_8015D80, 4) == byte_8114AE8 and s8(byte_8114AE8) == 1 and u8(byte_8114AE8
-      + 1) == 0 and s8(byte_8114AE8 + 2) == -1 and u8(byte_8114AE8 + 3) == 0
+    then: arg(panelFlagCheck_8015D80, 4) == byte_8114AE8 and s8(byte_8114AE8) == 1 and u8(byte_8114AE8 + 1) == 0
+      and s8(byte_8114AE8 + 2) == -1 and u8(byte_8114AE8 + 3) == 0
     round: 2
   - when: '1'
-    then: calls(GetAllianceDependentPanelParamArgs) == 1 and arg(GetAllianceDependentPanelParamArgs, 3)
-      == byte_8114C60
+    then: calls(GetAllianceDependentPanelParamArgs) == 1 and arg(GetAllianceDependentPanelParamArgs, 3) == byte_8114C60
     round: 2
   - when: '1'
     then: out(r0) == result(panelFlagCheck_8015D80, 0)
@@ -83,10 +78,10 @@ open_questions:
 - which panel flag filter byte_8114AE8 encodes for panelFlagCheck_8015D80
 - how the return value is consumed by snakearmAI_81149E0
 - The offsets in byte_8114AE8 are (1,0), (-1,0), 0x7F — i.e., right then left, not random or facing-transformed
-  in any obvious way; panelFlagCheck_8015D80 applies facing via object_getEnemyDirection per the callee
-  description, so naming it 'pickAdjacentPanel' is fine, but the alliance-dependent param args are passed
-  but not really used by this function (r0-r2 may end up unused by the second bl). Suggest a tighter name
-  reflecting just the panel pick. Only caller is snakearmAI_81149E0, matching 'snakearm' prefix.
+  in any obvious way; panelFlagCheck_8015D80 applies facing via object_getEnemyDirection per the callee description,
+  so naming it 'pickAdjacentPanel' is fine, but the alliance-dependent param args are passed but not really used
+  by this function (r0-r2 may end up unused by the second bl). Suggest a tighter name reflecting just the panel
+  pick. Only caller is snakearmAI_81149E0, matching 'snakearm' prefix.
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -99,11 +94,14 @@ changes:
   where: bn6f 0086088f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: SnakeArm AI helper that picks one of the actor''s horizontally adjacent panels (right,
-    left) via panelFlagCheck_8015D80, supplying an alliance-dependent param table that the callee does
-    not consume.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: SnakeArm AI helper that picks one of the actor''s horizontally adjacent panels (right, left) via panelFlagCheck_8015D80,
+    supplying an alliance-dependent param table that the callee does not consume.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8114AC4

@@ -2,60 +2,58 @@ name: battle_stepCrossFieldMovement
 address: '0x080CA834'
 kind: function
 status: confirmed
-summary: 'Per-tick step of a battle object moving across the field: it adds XVelocity to X, re-derives
-  the panel position and collision panels from the new position, and counts Timer down, staying in the
-  current action while time remains.'
+summary: 'Per-tick step of a battle object moving across the field: it adds XVelocity to X, re-derives the panel
+  position and collision panels from the new position, and counts Timer down, staying in the current action while
+  time remains.'
 interface: (r5 = battle object pointer, no args) -> void; no meaningful return value or flags
-details: 'Adds oBattleObject_XVelocity to oBattleObject_X and re-derives the object''s PanelX/PanelY and
-  collision panel position from the new pixel coordinates. On the first call where PanelX equals (Alliance^1)*5+1
-  (column 1 for player-side objects, column 6 for enemy-side objects — the far edge), sets ExtraVars+4
-  = 1 as a one-shot flag and calls object_updateCollisionData(1, 6, 5, 1), likely registering it as a
-  full-field collision state. Each call also decrements oBattleObject_Timer; when it reaches 0 it snaps
-  pixel coordinates back from the panel position, reloads Timer with 8, or 16 if Param3 is nonzero, and
-  sets CurAction = 4 with CurPhaseAndPhaseInitialized = 0 to move to the next scripted phase. The 8/16
-  timer split suggests the object moves at different speeds depending on Param3.
+details: 'Adds oBattleObject_XVelocity to oBattleObject_X and re-derives the object''s PanelX/PanelY and collision
+  panel position from the new pixel coordinates. On the first call where PanelX equals (Alliance^1)*5+1 (column
+  1 for player-side objects, column 6 for enemy-side objects — the far edge), sets ExtraVars+4 = 1 as a one-shot
+  flag and calls object_updateCollisionData(1, 6, 5, 1), likely registering it as a full-field collision state.
+  Each call also decrements oBattleObject_Timer; when it reaches 0 it snaps pixel coordinates back from the panel
+  position, reloads Timer with 8, or 16 if Param3 is nonzero, and sets CurAction = 4 with CurPhaseAndPhaseInitialized
+  = 0 to move to the next scripted phase. The 8/16 timer split suggests the object moves at different speeds depending
+  on Param3.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-tick movement step that adds XVelocity
-  to X, re-derives PanelX/PanelY and collision panels, optionally registers a new collision state when
-  reaching the far column, and on Timer expiry snaps coordinates to panels then advances CurAction to
-  4.
+  The summary before the check on recorded calls (2026-12-25): Per-tick movement step that adds XVelocity to X,
+  re-derives PanelX/PanelY and collision panels, optionally registers a new collision state when reaching the far
+  column, and on Timer expiry snaps coordinates to panels then advances CurAction to 4.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'ldr r1,[r5,#oBattleObject_XVelocity]; add/str to oBattleObject_X then bl object_setPanelsFromCoordinates
-    + object_updateCollisionPanels — one-panel movement step; mov r1,#1; eor; mov r1,#5; mul; add #1;
-    cmp with PanelX — checks arrival at column 1 or 6 depending on Alliance; str r0,[r5,#oBattleObject_ExtraVars+4]
-    guards the one-shot object_updateCollisionData(1,6,5,1) call at loc_80CA86C entry; Timer decrement,
-    bne skip, then bl object_setCoordinatesFromPanels and Timer reload 8/0x10 based on Param3 — periodic
-    step pacing; CurAction = 4 and phase cleared only when Timer expires — end-of-move state transition'
+    + object_updateCollisionPanels — one-panel movement step; mov r1,#1; eor; mov r1,#5; mul; add #1; cmp with PanelX
+    — checks arrival at column 1 or 6 depending on Alliance; str r0,[r5,#oBattleObject_ExtraVars+4] guards the one-shot
+    object_updateCollisionData(1,6,5,1) call at loc_80CA86C entry; Timer decrement, bne skip, then bl object_setCoordinatesFromPanels
+    and Timer reload 8/0x10 based on Param3 — periodic step pacing; CurAction = 4 and phase cleared only when Timer
+    expires — end-of-move state transition'
   refs:
   - bn6f/asm/asm31.s:40366
   - 0x0800E29C object_setCoordinatesFromPanels
   - 0x0800E2AC object_setPanelsFromCoordinates
   - 0x0801A082 object_updateCollisionData
   reproduce: python3 tools/asmcat.py 0x080CA834
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary and name are reasonable—the code does integrate XVelocity into X, recompute panels/collision,
-    and on Timer==0 snap to panel coordinates and set CurAction=4. However, the call sequence is object_setPanelsFromCoordinates
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    and name are reasonable—the code does integrate XVelocity into X, recompute panels/collision, and on Timer==0
+    snap to panel coordinates and set CurAction=4. However, the call sequence is object_setPanelsFromCoordinates
     then object_updateCollisionPanels, not the other way around, and it calls object_updateCollisionData(1,6,5,1)
-    only when PanelX first equals (Alliance^1)*5+1, registering a wider/different collision state, not
-    a ''full-field'' one. Also, there are no known callers, so the ''toward opponent''s back edge'' interpretation
-    is plausible but unverified by the code; the cleaner name matches code behavior more directly.; run
-    wf investigate investigate-20261018-230610; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+    only when PanelX first equals (Alliance^1)*5+1, registering a wider/different collision state, not a ''full-field''
+    one. Also, there are no known callers, so the ''toward opponent''s back edge'' interpretation is plausible but
+    unverified by the code; the cleaner name matches code behavior more directly.; run wf investigate investigate-20261018-230610;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_stepCrossFieldMovement
-  result: 5 predictions held on every call that met their condition (10 different calls from 3 routes
-    or scenarios); the set passes for 3 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 3 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: scn_c11_4 1 2; scn_c11_7 1 2; scn_w4b_r9_c114 1 2 10 11 12 14
   predictions:
   - when: '1'
@@ -77,15 +75,15 @@ evidence:
     round: 2
 open_questions:
 - No known caller, so the object using this handler (and thus what it represents in-game) is unidentified
-- The exact meaning of object_updateCollisionData's arguments (1, 6, 5, 1) and of CurAction = 4 in this
-  object's action table are unknown
+- The exact meaning of object_updateCollisionData's arguments (1, 6, 5, 1) and of CurAction = 4 in this object's
+  action table are unknown
 - Whether XVelocity direction is fixed per Alliance or set externally before this runs is not shown
-- The summary and name are reasonable—the code does integrate XVelocity into X, recompute panels/collision,
-  and on Timer==0 snap to panel coordinates and set CurAction=4. However, the call sequence is object_setPanelsFromCoordinates
+- The summary and name are reasonable—the code does integrate XVelocity into X, recompute panels/collision, and
+  on Timer==0 snap to panel coordinates and set CurAction=4. However, the call sequence is object_setPanelsFromCoordinates
   then object_updateCollisionPanels, not the other way around, and it calls object_updateCollisionData(1,6,5,1)
-  only when PanelX first equals (Alliance^1)*5+1, registering a wider/different collision state, not a
-  'full-field' one. Also, there are no known callers, so the 'toward opponent's back edge' interpretation
-  is plausible but unverified by the code; the cleaner name matches code behavior more directly.
+  only when PanelX first equals (Alliance^1)*5+1, registering a wider/different collision state, not a 'full-field'
+  one. Also, there are no known callers, so the 'toward opponent's back edge' interpretation is plausible but unverified
+  by the code; the cleaner name matches code behavior more directly.
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -98,11 +96,15 @@ changes:
   where: bn6f 73926dff
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-tick movement step that adds XVelocity to X, re-derives PanelX/PanelY and collision
-    panels, optionally registers a new collision state when reaching the far column, and on Timer expiry
-    snaps coordinates to panels then advances CurAction to 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-tick movement step that adds XVelocity to X, re-derives PanelX/PanelY and collision panels, optionally
+    registers a new collision state when reaching the far column, and on Timer expiry snaps coordinates to panels
+    then advances CurAction to 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CA834

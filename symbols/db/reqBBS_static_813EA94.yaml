@@ -2,16 +2,16 @@ name: reqBBS_static_813EA94
 address: '0x0813EA94'
 kind: function
 status: confirmed
-summary: 'Draws the animated markers of the request BBS screen: for each of the 8 listed requests, a row
-  whose event flag is set gets a marker at column 2 (the first at row 3), and otherwise that spot is blanked.
-  It also draws an animated block at column 19, row 0, with the animation frame chosen by the frame counter.'
-details: 'The summary before the check on recorded calls (2026-12-25): Redraws the 8 request-list rows
-  on the BBS screen. Each row is drawn with one of two tile sets depending on whether its event flag is
-  set, and a fixed background block is drawn at the end.
+summary: 'Draws the animated markers of the request BBS screen: for each of the 8 listed requests, a row whose event
+  flag is set gets a marker at column 2 (the first at row 3), and otherwise that spot is blanked. It also draws
+  an animated block at column 19, row 0, with the animation frame chosen by the frame counter.'
+details: 'The summary before the check on recorded calls (2026-12-25): Redraws the 8 request-list rows on the BBS
+  screen. Each row is drawn with one of two tile sets depending on whether its event flag is set, and a fixed background
+  block is drawn at the end.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: rows 3+2*i beyond the first
-  request''s row; 2x2 size of the markers; 2x2 size of the block at column 19, row 0.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: rows 3+2*i beyond the first request''s
+  row; 2x2 size of the markers; 2x2 size of the block at column 19, row 0.
 
   '
 evidence:
@@ -22,24 +22,22 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The loop runs 8 times from the page position stored at oReqBBSGui_PagePos. Each step tests an
-    event flag from reqBBS_eRequestEntriesIDs. If the flag is set, it calls CopyBackgroundTiles with a
-    tile table selected by the frame counter. If not, it calls call_sub_3005EBA, which is a pass-through
-    to another drawing routine.
+  detail: The loop runs 8 times from the page position stored at oReqBBSGui_PagePos. Each step tests an event flag
+    from reqBBS_eRequestEntriesIDs. If the flag is set, it calls CopyBackgroundTiles with a tile table selected
+    by the frame counter. If not, it calls call_sub_3005EBA, which is a pass-through to another drawing routine.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the loop, one more CopyBackgroundTiles call draws a fixed block at row 0x13, column 0.
-    The tile positions move by 2 for each row, which matches a list of rows.
+  detail: After the loop, one more CopyBackgroundTiles call draws a fixed block at row 0x13, column 0. The tile
+    positions move by 2 for each row, which matches a list of rows.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check reqBBS_static_813EA94
-  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 160 161
   predictions:
   - when: '1'
@@ -49,16 +47,15 @@ evidence:
     then: calls(TestEventFlag) == 8
     round: 2
   - when: event_flag(arg(TestEventFlag, 0))
-    then: arg(CopyBackgroundTiles, 0) == 2 and arg(CopyBackgroundTiles, 1) == 3 and arg(CopyBackgroundTiles,
-      2) == 2
+    then: arg(CopyBackgroundTiles, 0) == 2 and arg(CopyBackgroundTiles, 1) == 3 and arg(CopyBackgroundTiles, 2)
+      == 2
     round: 2
   - when: not event_flag(arg(TestEventFlag, 0))
-    then: arg(call_sub_3005EBA, 0) == 2 and arg(call_sub_3005EBA, 1) == 3 and arg(call_sub_3005EBA, 3)
-      == 0
+    then: arg(call_sub_3005EBA, 0) == 2 and arg(call_sub_3005EBA, 1) == 3 and arg(call_sub_3005EBA, 3) == 0
     round: 2
   - when: calls(call_sub_3005EBA) >= 1
-    then: arg(call_sub_3005EBA, 0) == 2 and arg(call_sub_3005EBA, 1) in [3, 5, 7, 9, 11, 13, 15, 17] and
-      arg(call_sub_3005EBA, 3) == 0
+    then: arg(call_sub_3005EBA, 0) == 2 and arg(call_sub_3005EBA, 1) in [3, 5, 7, 9, 11, 13, 15, 17] and arg(call_sub_3005EBA,
+      3) == 0
     round: 2
   - when: '1'
     then: any_arg(CopyBackgroundTiles, 0, 0x13) and any_arg(CopyBackgroundTiles, 1, 0)
@@ -67,8 +64,8 @@ evidence:
     then: arg(CopyBackgroundTiles, 3) == u32(u32(0x813EB0C) + (u16(u32(r10 + 0x24)) & 31) * 4)
     round: 2
 open_questions:
-- What the event flags mean for each request (completed, available or unlocked), and what call_sub_3005EBA
-  draws when the flag is clear.
+- What the event flags mean for each request (completed, available or unlocked), and what call_sub_3005EBA draws
+  when the flag is clear.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -77,9 +74,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Redraws the 8 request-list rows on the BBS screen. Each row is drawn with one of two
-    tile sets depending on whether its event flag is set, and a fixed background block is drawn at the
-    end.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Redraws the 8 request-list rows on the BBS screen. Each row is drawn with one of two tile sets depending
+    on whether its event flag is set, and a fixed background block is drawn at the end.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

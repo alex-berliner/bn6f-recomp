@@ -1,0 +1,82 @@
+name: link_handleAbPress_812BD60
+address: '0x0812BD60'
+kind: function
+status: probable
+summary: 'Proposed name: link_handleAbPress_812BD60. On a new A or B press: if byte r5+0x10 is 0xF or
+  0x11, a nonzero first byte at 0x200BC30 sets r5+2 to 0x18, clears r5+3, starts fade 0xC and stops the
+  wireless adapter (waiting for the request), while zero calls sub_8132614. For other values it sets r5+2
+  to 0x14, clears r5+3, starts the same fade, and stops the adapter only if that byte is nonzero.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It first tests JOYPAD_B or JOYPAD_A with IsButtonPressed and returns if neither was pressed.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On a press it either sets a state (0x14 or 0x18) and calls SetScreenFade, then calls rfu_REQ_stopMode
+    and rfu_waitREQComplete, or calls sub_8132614 when the state is not 0x11 or 0x0F.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is the 0x0C-indexed entry for this table reached through sub_812BC14, so it is one state
+    of the same link screen.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812BD60|link_handleAbPressFadeAndStopRfu_812BD60'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: IsButtonPressed is called with JOYPAD_B | JOYPAD_A, and beq locret_812BDBC returns when neither
+    was newly pressed. ldrb r0, [r5,#0x10] is compared with 0x11 and 0xF. The two paths store 0x18 or
+    0x14 to [r5,#2], store 0 to [r5,#3], and call SetScreenFade(0xC, 0x10). eStruct200BC30_getJumpOffset00
+    gates rfu_REQ_stopMode followed by rfu_waitREQComplete on both paths. On the 0xF/0x11 path a zero
+    result branches to bl sub_8132614 instead.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: IsButtonPressed is called with JOYPAD_B | JOYPAD_A, and beq returns when neither is newly pressed.
+    r5+0x10 is then compared with 0x11 and 0xF.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812BD60' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On the 0xF/0x11 path, a nonzero byte leads to r5+2=0x18, r5+3=0, SetScreenFade(0xC, 0x10), rfu_REQ_stopMode
+    and rfu_waitREQComplete. Zero branches to sub_8132614.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: On the other path, r5+2=0x14 and the fade happen before the byte is tested. Only the two wireless
+    calls depend on it.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+open_questions:
+- What the byte at r5+0x10 and the first byte of the record at 0x200BC30 stand for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812BD60 -> link_handleAbPress_812BD60
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: When the A or B button is newly pressed,
+  it starts a screen fade, stops the wireless mode and waits for the request to finish, or else calls
+  a menu handler.'
+previous_names:
+- sub_812BD60

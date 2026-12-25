@@ -2,49 +2,46 @@ name: getRecordFlagBit3
 address: '0x0800A07C'
 kind: function
 status: confirmed
-summary: Returns 1 if bit 3 of the flag halfword at offset 4 of record r0, in the table of 8-byte records
-  at 0x2036820, is set, else 0.
-interface: (r0 = record index into dword_2036820) -> r0 = 1 if bit 3 of halfword at record+4 is set, else
-  0
-details: 'The function computes record base = dword_2036820 + r0*8, so the table holds 8-byte entries.
-  It loads the halfword at entry+4 and tests it against 0x8, returning 1 when the bit is set and 0 otherwise;
-  no other fields are touched and no calls are made. The bit tested is presumably one flag bit of a 16-bit
-  status/flags word shared by all entries. Because all four callers are themselves unnamed functions in
-  the same 0x08008xxx region, the table''s identity (entities, tasks, save flags, etc.) cannot be confirmed
-  from this view.
+summary: Returns 1 if bit 3 of the flag halfword at offset 4 of record r0, in the table of 8-byte records at 0x2036820,
+  is set, else 0.
+interface: (r0 = record index into dword_2036820) -> r0 = 1 if bit 3 of halfword at record+4 is set, else 0
+details: 'The function computes record base = dword_2036820 + r0*8, so the table holds 8-byte entries. It loads
+  the halfword at entry+4 and tests it against 0x8, returning 1 when the bit is set and 0 otherwise; no other fields
+  are touched and no calls are made. The bit tested is presumably one flag bit of a 16-bit status/flags word shared
+  by all entries. Because all four callers are themselves unnamed functions in the same 0x08008xxx region, the table''s
+  identity (entities, tasks, save flags, etc.) cannot be confirmed from this view.
 
 
-  The summary before the check on recorded calls (2026-12-25): Returns 1 if bit 3 of the flag halfword
-  is set in record r0 of the 8-byte-record table at 0x2036820, else 0.
+  The summary before the check on recorded calls (2026-12-25): Returns 1 if bit 3 of the flag halfword is set in
+  record r0 of the 8-byte-record table at 0x2036820, else 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'mul r0, r2 (#8) + add to dword_2036820: r0 indexes an array of 8-byte records (asm lines 1-4);
-    ldrh r1, [r3,#4]; tst r1, #8; beq/mov r0,#1: boolean read of bit 3 of the +4 halfword (asm lines 5-10);
-    No callee calls and only mov/ldr/tst: a pure accessor, no side effects; All recorded callers (0x080083E4,
-    0x08008900, 0x08008D18, 0x08009118) are themselves undocumented, so no corroborating context'
+  detail: 'mul r0, r2 (#8) + add to dword_2036820: r0 indexes an array of 8-byte records (asm lines 1-4); ldrh r1,
+    [r3,#4]; tst r1, #8; beq/mov r0,#1: boolean read of bit 3 of the +4 halfword (asm lines 5-10); No callee calls
+    and only mov/ldr/tst: a pure accessor, no side effects; All recorded callers (0x080083E4, 0x08008900, 0x08008D18,
+    0x08009118) are themselves undocumented, so no corroborating context'
   refs:
   - bn6f/asm/asm00_1.s:15628
   - 0x080083E4 sub_80083E4
   - 0x08008900 sub_8008900
   - 0x08008D18 sub_8008D18
   reproduce: python3 tools/asmcat.py 0x0800A07C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check getRecordFlagBit3
-  result: 4 predictions held on every call that met their condition (12 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 10; beastsp_r11 1 28; beastsp_r2a 1 23; beastsp_r2b 1 71; beastsp_r4 31; beastsp_r6
-    1 994; scn_vm_pc 1
+  result: 4 predictions held on every call that met their condition (12 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 10; beastsp_r11 1 28; beastsp_r2a 1 23; beastsp_r2b 1 71; beastsp_r4 31; beastsp_r6 1 994;
+    scn_vm_pc 1
   predictions:
   - when: '1'
     then: out(r0) == ((u16(0x2036820 + r0 * 8 + 4) >> 3) & 1)
@@ -78,10 +75,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns 1 if bit 3 of the flag halfword is set in record r0 of the 8-byte-record table
-    at 0x2036820, else 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns 1 if bit 3 of the flag halfword is set in record r0 of the 8-byte-record table at 0x2036820, else
+    0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_800A07C

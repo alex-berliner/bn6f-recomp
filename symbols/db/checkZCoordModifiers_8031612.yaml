@@ -2,50 +2,44 @@ name: checkZCoordModifiers_8031612
 address: '0x08031612'
 kind: function
 status: confirmed
-summary: Looks up the Z-coordinate modifier records for an overworld object's grid cell, runs the handler
-  named by the applicable record and returns the handler's result. It returns zero in r0 and r1 when no
-  handler is run.
-details: 'The summary before the check on recorded calls (2026-12-25): Finds the Z-coordinate modifier
-  record for an overworld object''s grid cell and runs the handler it names, returning that handler''s
-  result.
+summary: Looks up the Z-coordinate modifier records for an overworld object's grid cell, runs the handler named
+  by the applicable record and returns the handler's result. It returns zero in r0 and r1 when no handler is run.
+details: 'The summary before the check on recorded calls (2026-12-25): Finds the Z-coordinate modifier record for
+  an overworld object''s grid cell and runs the handler it names, returning that handler''s result.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: picks the one that applies
-  at the object''s height.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: picks the one that applies at the object''s
+  height.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Several callers are sprite setup and priority routines, and camera_stepTowardsTarget also calls
-    it. The callers are all working on object or sprite draw state, which fits a Z-coordinate modifier
-    lookup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'checkZCoordModifiers_8031612' bn6f | grep -v
-    '// symdb:'
-  result: '23 lines in 6 files: bn6f/asm/asm03_0.s, bn6f/asm/asm29.s, bn6f/asm/asm38.s, bn6f/asm/npc.s,
-    and 2 more'
+  detail: Several callers are sprite setup and priority routines, and camera_stepTowardsTarget also calls it. The
+    callers are all working on object or sprite draw state, which fits a Z-coordinate modifier lookup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'checkZCoordModifiers_8031612' bn6f | grep -v '// symdb:'
+  result: '23 lines in 6 files: bn6f/asm/asm03_0.s, bn6f/asm/asm29.s, bn6f/asm/asm38.s, bn6f/asm/npc.s, and 2 more'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It converts the object position to a grid cell with getOWObjectGridCellIndex_80316F8, finds
-    the entries for that cell with findFirstEntryWithId_8030B1E, and picks the record whose start value
-    at offset 0xA is the closest match to the object's Z value.
+  detail: It converts the object position to a grid cell with getOWObjectGridCellIndex_80316F8, finds the entries
+    for that cell with findFirstEntryWithId_8030B1E, and picks the record whose start value at offset 0xA is the
+    closest match to the object's Z value.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The chosen record is stored at [r5+0x14] and its byte at +3 selects a handler from dword_8031690.
-    A value of 0xFF means no handler. The handler's r0 and r1 are returned.
+  detail: The chosen record is stored at [r5+0x14] and its byte at +3 selects a handler from dword_8031690. A value
+    of 0xFF means no handler. The handler's r0 and r1 are returned.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check checkZCoordModifiers_8031612
-  result: 9 predictions held on every call that met their condition (23 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (23 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 37296 38837 38910 44339 219153 219158; beastsp_r6 4612 11974 18854 19365 22024; scn_n_r11_ai3
-    1; scn_st2_r11_sw 4762; scn_w4b_bxa_dustf3 281 282 1683; scn_w4m_bc 778; scn_w4m_cs_ug 1; scn_w4m_unl
-    1; story8 63 1280 1318 2693
+    1; scn_st2_r11_sw 4762; scn_w4b_bxa_dustf3 281 282 1683; scn_w4m_bc 778; scn_w4m_cs_ug 1; scn_w4m_unl 1; story8
+    63 1280 1318 2693
   predictions:
   - when: calls(table_GetCurrentEntryColumnCount_80317FA) == 1
     then: out(r0) == result(table_GetCurrentEntryColumnCount_80317FA, 0) and out(r1) == result(table_GetCurrentEntryColumnCount_80317FA,
@@ -67,16 +61,14 @@ evidence:
     then: calls(getOWObjectGridCellIndex_80316F8) == 1 and calls(findFirstEntryWithId_8030B1E) == 1
     round: 2
   - when: calls(sub_803178A) + calls(sub_80317A6) + calls(textbox_sumCursorEntryHeader_80317C2) + calls(battle_edgeTestGetCurrentTableEntry)
-      + calls(table_GetCurrentEntryColumnCount_80317FA) + calls(ow_computeZModifierShiftedHalf_8031808)
-      + calls(battle_calcPanelDistance_803182A) + calls(battle_calcDistPanelBetween_8031852) + calls(sub_8031874)
-      == 0
+      + calls(table_GetCurrentEntryColumnCount_80317FA) + calls(ow_computeZModifierShiftedHalf_8031808) + calls(battle_calcPanelDistance_803182A)
+      + calls(battle_calcDistPanelBetween_8031852) + calls(sub_8031874) == 0
     then: out(r0) == 0 and out(r1) == 0
     round: 2
   - when: '1'
     then: calls(sub_803178A) + calls(sub_80317A6) + calls(textbox_sumCursorEntryHeader_80317C2) + calls(battle_edgeTestGetCurrentTableEntry)
-      + calls(table_GetCurrentEntryColumnCount_80317FA) + calls(ow_computeZModifierShiftedHalf_8031808)
-      + calls(battle_calcPanelDistance_803182A) + calls(battle_calcDistPanelBetween_8031852) + calls(sub_8031874)
-      <= 1
+      + calls(table_GetCurrentEntryColumnCount_80317FA) + calls(ow_computeZModifierShiftedHalf_8031808) + calls(battle_calcPanelDistance_803182A)
+      + calls(battle_calcDistPanelBetween_8031852) + calls(sub_8031874) <= 1
     round: 2
   - when: '1'
     then: after(u32(dword_200F3D0)) == r0
@@ -86,8 +78,8 @@ evidence:
       1), arg(findFirstEntryWithId_8030B1E, 2), arg(findFirstEntryWithId_8030B1E, 3)]
     round: 2
 open_questions:
-- Some handlers in the table are battle panel distance functions, and one callee has a proposed name that
-  refers to a textbox cursor. The exact meaning of the returned values for the callers is not established.
+- Some handlers in the table are battle panel distance functions, and one callee has a proposed name that refers
+  to a textbox cursor. The exact meaning of the returned values for the callers is not established.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -96,8 +88,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Finds the Z-coordinate modifier record for an overworld object''s grid cell and runs
-    the handler it names, returning that handler''s result.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Finds the Z-coordinate modifier record for an overworld object''s grid cell and runs the handler it names,
+    returning that handler''s result.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

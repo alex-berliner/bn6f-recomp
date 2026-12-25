@@ -2,23 +2,21 @@ name: ow_explosionSpawnerTick_80A4ACC
 address: '0x080A4ACC'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_explosionSpawnerTick_80A4ACC. Update of an overworld spawner: it counts its
-  Timer down and, on expiry, reloads it from Param2 and spawns one map object of type 2, using two random
-  draws. When its sound counter (ExtraWord28) runs out, it reloads the counter from Param3 and plays a
-  sound if Param3 is not zero.'
-details: 'Per-frame update for an explosion map object: counts down the object''s timer at +0x24 and draws
-  from the primary RNG as each puff spawns, 1-2 draws per puff. About 47 cutscenes in bn6f/data/dat21-27.s
-  spawn these objects, so cutscene-heavy story routes advance the primary stream irregularly.
+summary: 'Proposed name: ow_explosionSpawnerTick_80A4ACC. Update of an overworld spawner: it counts its Timer down
+  and, on expiry, reloads it from Param2 and spawns one map object of type 2, using two random draws. When its sound
+  counter (ExtraWord28) runs out, it reloads the counter from Param3 and plays a sound if Param3 is not zero.'
+details: 'Per-frame update for an explosion map object: counts down the object''s timer at +0x24 and draws from
+  the primary RNG as each puff spawns, 1-2 draws per puff. About 47 cutscenes in bn6f/data/dat21-27.s spawn these
+  objects, so cutscene-heavy story routes advance the primary stream irregularly.
 
 
-  The summary before the check on recorded calls (2026-12-25): Proposed name: ow_explosionSpawnerTick_80A4ACC.
-  Story-explosion map object update (map object types 1 / 0x1E / 0x1F family): burns 1-2 primary RNG draws
-  per explosion puff.
+  The summary before the check on recorded calls (2026-12-25): Proposed name: ow_explosionSpawnerTick_80A4ACC. Story-explosion
+  map object update (map object types 1 / 0x1E / 0x1F family): burns 1-2 primary RNG draws per explosion puff.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: story-explosion / explosion
-  puff / bomb sound identities; at a randomly jittered position around an anchor object chosen by Param4;
-  Every Param3 puffs (the count-down between sounds).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: story-explosion / explosion puff / bomb
+  sound identities; at a randomly jittered position around an anchor object chosen by Param4; Every Param3 puffs
+  (the count-down between sounds).
 
   '
 evidence:
@@ -29,44 +27,41 @@ evidence:
   - bn6f/asm/asm29.s
   - bn6f/data/dat21.s
   - docs/vidsync/BN6F_SYMBOLS.md
-  reproduce: awk 'index($0,"sub_80A4ACC:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm29.s
-    | grep -c GetPositiveSignedRNG
-  result: 2 GetPositiveSignedRNG calls in the body (asm29.s:213 and 220; the timer at +0x24 is reloaded
-    from byte [r5,#5] before the draws)
+  reproduce: awk 'index($0,"sub_80A4ACC:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm29.s | grep -c
+    GetPositiveSignedRNG
+  result: 2 GetPositiveSignedRNG calls in the body (asm29.s:213 and 220; the timer at +0x24 is reloaded from byte
+    [r5,#5] before the draws)
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function counts down the timer at +0x24 and reloads it from +0x05 when it runs out. On reload
-    it picks a coordinate table from the byte at +0x07, adds random offsets from GetPositiveSignedRNG,
-    and calls SpawnOverworldMapObject with object ID 0x140000.
+  detail: The function counts down the timer at +0x24 and reloads it from +0x05 when it runs out. On reload it picks
+    a coordinate table from the byte at +0x07, adds random offsets from GetPositiveSignedRNG, and calls SpawnOverworldMapObject
+    with object ID 0x140000.
   refs:
   - cport/src/game/asm29.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: A second countdown at +0x28 reloads from +0x06, and when that reload is non-zero the function
-    calls PlaySoundEffect with the bomb hit sound ID. This matches the existing summary of puffs and explosion
-    sound.
+  detail: A second countdown at +0x28 reloads from +0x06, and when that reload is non-zero the function calls PlaySoundEffect
+    with the bomb hit sound ID. This matches the existing summary of puffs and explosion sound.
   refs:
   - cport/src/game/asm29.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is reached through battle_dispatchState4Handler_80A4A98, which dispatches the per-frame handler
-    for state 4, and battle_objectEnterState4LatchTilePos_80A4AB8 sets that state, so it runs as an object
-    state handler.
+  detail: It is reached through battle_dispatchState4Handler_80A4A98, which dispatches the per-frame handler for
+    state 4, and battle_objectEnterState4LatchTilePos_80A4AB8 sets that state, so it runs as an object state handler.
   refs:
   - cport/src/game/asm29.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A4ACC|ow_explosionSpawnerTick_80A4ACC'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80A4ACC|ow_explosionSpawnerTick_80A4ACC' bn6f | grep
+    -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm29.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_explosionSpawnerTick_80A4ACC
-  result: 6 predictions held on every call that met their condition (12 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 8; beastsp_r11 1 8 378 395; beastsp_r2a 1 8; beastsp_r2b 1 13 602 619
   predictions:
   - when: signed(OverworldMapObject(r5).Timer, 32) > 1
@@ -85,8 +80,7 @@ evidence:
   - when: calls(SpawnOverworldMapObject) == 1
     then: arg(SpawnOverworldMapObject, 0) == 2 and arg(SpawnOverworldMapObject, 4) == 0x140000
     round: 2
-  - when: signed(OverworldMapObject(r5).Timer, 32) <= 1 and signed(OverworldMapObject(r5).ExtraWord28,
-      32) <= 1
+  - when: signed(OverworldMapObject(r5).Timer, 32) <= 1 and signed(OverworldMapObject(r5).ExtraWord28, 32) <= 1
     then: after(OverworldMapObject(r5).ExtraWord28) == OverworldMapObject(r5).Param3 and calls(PlaySoundEffect)
       == (OverworldMapObject(r5).Param3 != 0)
     round: 2
@@ -104,10 +98,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ow_explosionSpawnerTick_80A4ACC. Story-explosion map object update (map
-    object types 1 / 0x1E / 0x1F family): burns 1-2 primary RNG draws per explosion puff.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ow_explosionSpawnerTick_80A4ACC. Story-explosion map object update (map object types 1 /
+    0x1E / 0x1F family): burns 1-2 primary RNG draws per explosion puff.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A4ACC

@@ -2,50 +2,48 @@ name: ai_colonelPanelAttackSetTimers
 address: '0x081014AC'
 kind: function
 status: confirmed
-summary: Has sub_800FE28 pick a byte from a four-entry table in which every entry is 30, and returns that
-  value (30) in r0. It writes no memory.
+summary: Has sub_800FE28 pick a byte from a four-entry table in which every entry is 30, and returns that value
+  (30) in r0. It writes no memory.
 interface: () -> r0 = undefined (return of sub_800FE28); no flags guaranteed
-details: 'The function is a tiny wrapper: it loads r0 with the address of dword_81014BC, whose four bytes
-  are each 0x1E (30 frames), and tail-calls sub_800FE28 with that pointer, so sub_800FE28 evidently copies
-  or applies a small parameter/timer block pointed to by r0 into some AI state. It is only called from
-  ai_colonelInitPanelAttack right after the oAIAttackVars block is reset, target/attack id are stored,
-  and the object enters attack state 0xA, which fits four phase delays of 30 frames for the panel attack.
-  The values are hardcoded, so this variant is difficulty-independent. The actual destination of the copy
-  is inside sub_800FE28, which is not shown here.
+details: 'The function is a tiny wrapper: it loads r0 with the address of dword_81014BC, whose four bytes are each
+  0x1E (30 frames), and tail-calls sub_800FE28 with that pointer, so sub_800FE28 evidently copies or applies a small
+  parameter/timer block pointed to by r0 into some AI state. It is only called from ai_colonelInitPanelAttack right
+  after the oAIAttackVars block is reset, target/attack id are stored, and the object enters attack state 0xA, which
+  fits four phase delays of 30 frames for the panel attack. The values are hardcoded, so this variant is difficulty-independent.
+  The actual destination of the copy is inside sub_800FE28, which is not shown here.
 
 
-  The summary before the check on recorded calls (2026-12-25): Installs the default timing constants (30,
-  30, 30, 30) used by Colonel''s panel-targeting attack.
+  The summary before the check on recorded calls (2026-12-25): Installs the default timing constants (30, 30, 30,
+  30) used by Colonel''s panel-targeting attack.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: timing value; for Colonel''s
-  panel-targeting attack; by AI difficulty tier.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: timing value; for Colonel''s panel-targeting
+  attack; by AI difficulty tier.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'body is just ''ldr r0, =dword_81014BC; bl sub_800FE28'' — a data-pointer thunk; dword_81014BC
-    = 0x1E1E1E1E: four byte fields of 30, a typical frame-delay count; sole caller ai_colonelInitPanelAttack
-    resets oAIAttackVars and enters attack state 0xA before calling this; passing a pointer to a constant
-    table suggests sub_800FE28 is a generic ''apply AI attack parameter block'' helper'
+  detail: 'body is just ''ldr r0, =dword_81014BC; bl sub_800FE28'' — a data-pointer thunk; dword_81014BC = 0x1E1E1E1E:
+    four byte fields of 30, a typical frame-delay count; sole caller ai_colonelInitPanelAttack resets oAIAttackVars
+    and enters attack state 0xA before calling this; passing a pointer to a constant table suggests sub_800FE28
+    is a generic ''apply AI attack parameter block'' helper'
   refs:
   - bn6f/asm/asm31.s:155857
   - 0x0810161A ai_colonelInitPanelAttack
   - 0x0800FE28 sub_800FE28
   reproduce: python3 tools/asmcat.py 0x081014AC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_colonelPanelAttackSetTimers
-  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1
   predictions:
   - when: '1'
@@ -55,8 +53,8 @@ evidence:
     then: calls(sub_800FE28) == 1 and out(r0) == result(sub_800FE28, 0)
     round: 2
   - when: '1'
-    then: u8(arg(sub_800FE28, 0)) == 30 and u8(arg(sub_800FE28, 0) + 1) == 30 and u8(arg(sub_800FE28,
-      0) + 2) == 30 and u8(arg(sub_800FE28, 0) + 3) == 30
+    then: u8(arg(sub_800FE28, 0)) == 30 and u8(arg(sub_800FE28, 0) + 1) == 30 and u8(arg(sub_800FE28, 0) + 2) ==
+      30 and u8(arg(sub_800FE28, 0) + 3) == 30
     round: 2
   - when: '1'
     then: stores() == 0
@@ -64,8 +62,7 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- 'sub_800FE28''s body is unknown: which structure/fields receive the 0x1E values (likely oAIAttackVars
-  timer fields)'
+- 'sub_800FE28''s body is unknown: which structure/fields receive the 0x1E values (likely oAIAttackVars timer fields)'
 - whether other Colonel attack inits pass different constant tables to the same sub_800FE28
 sources:
 - wf investigate investigate-20261018-203615
@@ -83,10 +80,13 @@ changes:
   where: bn6f c2b402b7
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Installs the default timing constants (30, 30, 30, 30) used by Colonel''s panel-targeting
-    attack.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Installs the default timing constants (30, 30, 30, 30) used by Colonel''s panel-targeting attack.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_81014AC

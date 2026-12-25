@@ -630,7 +630,7 @@ static inline u32 call_eStruct200BC30_getJumpOffset00_battleObject_checkTerminat
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool v; } call_sub_813D66C_result;
-/* register form: generated wrapper: sub_813D66C has no typed C interface yet */
+/* register form: generated wrapper: callSub8147B3C_813D66C has no typed C interface yet */
 static inline call_sub_813D66C_result call_sub_813D66C(u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R4 = r4;
     R5 = r5;
@@ -640,7 +640,7 @@ static inline call_sub_813D66C_result call_sub_813D66C(u32 r4, u32 r5, u32 r6, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_813D66C);
+    GUEST_CALL(callSub8147B3C_813D66C);
     return (call_sub_813D66C_result){ R2, R4, R5, R6, R7, R8, R9, R10, R11, R12, OVERFLOW_FLAG() };
 }
 
@@ -662,13 +662,13 @@ static inline call_dispatch_803C620_result call_dispatch_803C620(u32 r2, u32 r4,
 /* Value eStruct200BC30_getJumpOffset00 reports while the battle is in its terminate state. */
 #define BATTLE_JUMP_OFFSET_TERMINATE 0xC
 
-/* Opaque battle-context registers that sub_813D66C / dispatch_803C620 pass between them. */
+/* Opaque battle-context registers that callSub8147B3C_813D66C / dispatch_803C620 pass between them. */
 typedef struct {
     u32 r4, r5, r6, r8, r9, r11, r12;
 } BattleContextRegs;
 
 /* If the battle-terminate flag is set and the battle state is the terminate state,
- * run sub_813D66C, then dispatch_803C620. Store the dispatcher's result in the
+ * run callSub8147B3C_813D66C, then dispatch_803C620. Store the dispatcher's result in the
  * BattleTerminate01 byte of eStruct2038160.
  * Every other register result is whatever those callees leave behind. */
 static void check_terminate_flag_and_dispatch(BattleContextRegs ctx) {
@@ -677,7 +677,7 @@ static void check_terminate_flag_and_dispatch(BattleContextRegs ctx) {
     if (call_eStruct200BC30_getJumpOffset00_battleObject_checkTerminateFlagAndDispatch_8020140() != BATTLE_JUMP_OFFSET_TERMINATE)
         return;
 
-    /* sub_813D66C receives r7 = eStruct2038160 */
+    /* callSub8147B3C_813D66C receives r7 = eStruct2038160 */
     call_sub_813D66C_result prep = call_sub_813D66C(ctx.r4, ctx.r5, ctx.r6, A_eStruct2038160,
                                                     ctx.r8, ctx.r9, ctx.r11, ctx.r12);
     call_dispatch_803C620_result result = call_dispatch_803C620(prep.r2, prep.r4, prep.r5, prep.r6,
@@ -687,7 +687,7 @@ static void check_terminate_flag_and_dispatch(BattleContextRegs ctx) {
 
 /* battleObject_checkTerminateFlagAndDispatch_8020140(battle context in r4-r6, r8-r12) */
 Next battleObject_checkTerminateFlagAndDispatch_8020140(void) {
-    /* register form: the original pushes and pops r7. The sub_813D66C wrapper loads
+    /* register form: the original pushes and pops r7. The callSub8147B3C_813D66C wrapper loads
      * r7 with eStruct2038160, so the caller's r7 must be put back afterwards. */
     u32 saved_r7 = R7;
     check_terminate_flag_and_dispatch((BattleContextRegs){ R4, R5, R6, R8, R9, R11, R12 });

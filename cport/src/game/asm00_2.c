@@ -8618,7 +8618,7 @@ Next dispatchHandlerById_8010D58(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8010D98 ── */
+/* ── battle_getChipUseParamsForChip47_8010D98 ── */
 ActorChipInfo get_actor_chip_info(u32 chipId, BattleObject *object);
 
 enum {
@@ -8630,7 +8630,7 @@ static ActorChipInfo get_fixed_chip_use_info(BattleObject *object) {
     return get_actor_chip_info(QUERIED_CHIP_ID, object);
 }
 
-Next sub_8010D98(void) {
+Next battle_getChipUseParamsForChip47_8010D98(void) {
     ActorChipInfo info = get_fixed_chip_use_info(G(BattleObject, R5));
     R0 = info.r0;
     R1 = info.r1;
@@ -8638,7 +8638,7 @@ Next sub_8010D98(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8010DA2 ── */
+/* ── battle_callSub800EF02With1E_8010DA2 ── */
 enum {
     QUERIED_CHIP_ID_sub_8010DA2 = 0x1E   /* the fixed chip id this function asks about */
 };
@@ -8650,8 +8650,8 @@ static ActorChipInfo get_queried_chip_use_params(BattleObject *object) {
     return get_actor_chip_info(QUERIED_CHIP_ID_sub_8010DA2, object);
 }
 
-/* sub_8010DA2(r5 = battle object) -> r0, r1, r2 = chip use parameters */
-Next sub_8010DA2(void) {
+/* battle_callSub800EF02With1E_8010DA2(r5 = battle object) -> r0, r1, r2 = chip use parameters */
+Next battle_callSub800EF02With1E_8010DA2(void) {
     u32 return_addr = LR;
     ActorChipInfo info = get_queried_chip_use_params(G(BattleObject, R5));
     R0 = info.r0;
@@ -8661,7 +8661,7 @@ Next sub_8010DA2(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8010DAC ── */
+/* ── battle_call800EF02With9A_8010DAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool z, n, c, v; } call_sub_800EF02_result_sub_8010DAC;
 /* register form: generated wrapper: battle_getChipUseParams_800EF02 has no typed C interface yet */
@@ -8678,8 +8678,8 @@ static void call_sub_800EF02_with_9A(u32 r5) {
     call_sub_800EF02_sub_8010DAC(0x9A, r5);
 }
 
-/* sub_8010DAC: push {lr}; mov r0, #0x9A; bl battle_getChipUseParams_800EF02; pop {pc} */
-Next sub_8010DAC(void) {
+/* battle_call800EF02With9A_8010DAC: push {lr}; mov r0, #0x9A; bl battle_getChipUseParams_800EF02; pop {pc} */
+Next battle_call800EF02With9A_8010DAC(void) {
     /* Saved return address: the original's pop {pc} returns to it. */
     u32 return_addr = LR;
     call_sub_800EF02_with_9A(R5);
@@ -10184,7 +10184,7 @@ Next battle_releaseRelatedObject2_801140E(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8011420 ── */
+/* ── battle_dispatchModeOrCategory2Spawn_8011420 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 work_a, work_b, work_c, work_d, work_e, work_f, work_g, work_h, work_i; } call_dispatchMode_8011268_result;
 /* register form: generated wrapper: dispatchMode_8011268 has no typed C interface yet */
@@ -10224,8 +10224,8 @@ void sub_8011420_dispatch(u32 selector, u32 mode_value, u32 helper_arg, u32 hand
     }
 }
 
-/* sub_8011420(r0 = selector, r1, r2, r3, r5) */
-Next sub_8011420(void) {
+/* battle_dispatchModeOrCategory2Spawn_8011420(r0 = selector, r1, r2, r3, r5) */
+Next battle_dispatchModeOrCategory2Spawn_8011420(void) {
     sub_8011420_dispatch(R0, R1, R2, R3, R5);
     RETURN_TO_CALLER();
 }
@@ -19068,11 +19068,11 @@ static inline call_battleObject_markUsedAction_80143A6_result call_battleObject_
 }
 
 typedef struct { u32 r0, r3; } call_sub_8012C34_result;
-/* register form: generated wrapper: sub_8012C34 has no typed C interface yet */
+/* register form: generated wrapper: battle_orFlags4000And2000BySelector_8012C34 has no typed C interface yet */
 static inline call_sub_8012C34_result call_sub_8012C34(u32 r0, u32 r1) {
     R0 = r0;
     R1 = r1;
-    GUEST_CALL(sub_8012C34);
+    GUEST_CALL(battle_orFlags4000And2000BySelector_8012C34);
     return (call_sub_8012C34_result){ R0, R3 };
 }
 
@@ -19126,7 +19126,7 @@ static inline call_tableAddSaturatedByte_800AB46_result call_tableAddSaturatedBy
 }
 
 typedef struct { u32 r1, r2, r3; Rec_sub_800B79A_result_r4 *r4; u32 r5, r8, r9, r10, r11, r12; } call_sub_800B79A_result;
-/* register form: generated wrapper: sub_800B79A has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchNaviStatsByte18ById_800B79A has no typed C interface yet */
 static inline call_sub_800B79A_result call_sub_800B79A(u32 r0, u32 r2, u32 r3, u32 r4, u32 r5, u32 r6, u32 r7, u32 r8, u32 r9, u32 r11, u32 r12) {
     R0 = r0;
     R2 = r2;
@@ -19139,7 +19139,7 @@ static inline call_sub_800B79A_result call_sub_800B79A(u32 r0, u32 r2, u32 r3, u
     R9 = r9;
     R11 = r11;
     R12 = r12;
-    GUEST_CALL(sub_800B79A);
+    GUEST_CALL(battle_dispatchNaviStatsByte18ById_800B79A);
     return (call_sub_800B79A_result){ R1, R2, R3, G(Rec_sub_800B79A_result_r4, R4), R5, R8, R9, R10, R11, R12 };
 }
 

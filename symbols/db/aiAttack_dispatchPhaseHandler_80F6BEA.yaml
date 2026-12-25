@@ -2,12 +2,11 @@ name: aiAttack_dispatchPhaseHandler_80F6BEA
 address: '0x080F6BEA'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchPhaseHandler_80F6BEA. Runs the current step of an AI attack:
-  the byte at offset 0 of the AI attack variables (named HitElement) picks the handler, among them 4 ai_attackStepToTarget,
+summary: 'Proposed name: aiAttack_dispatchPhaseHandler_80F6BEA. Runs the current step of an AI attack: the byte
+  at offset 0 of the AI attack variables (named HitElement) picks the handler, among them 4 ai_attackStepToTarget,
   0xC sub_80F6C96 and 0x10 sub_80F6DA0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchPhaseHandler_80F6BEA.
-  Dispatches an AI attack to the phase handler that matches the current hit element stored in the AI attack
-  variables.
+  Dispatches an AI attack to the phase handler that matches the current hit element stored in the AI attack variables.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 aiAttack_initSubStepAndElement_80F6C10;
@@ -17,37 +16,35 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement and uses it as a byte offset into a five-entry table
-    of handler pointers, then calls the selected handler with lr set for a return. It is a plain state-machine
-    dispatcher.
+  detail: The function loads oAIAttackVars_HitElement and uses it as a byte offset into a five-entry table of handler
+    pointers, then calls the selected handler with lr set for a return. It is a plain state-machine dispatcher.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is ai_attackSpawnPanelLine, which places attack effects on a row of panels.
-    The dispatcher drives the per-frame attack steps for that row.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6BEA|aiAttack_dispatchPhaseHandler_80F6BEA'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller is ai_attackSpawnPanelLine, which places attack effects on a row of panels. The dispatcher
+    drives the per-frame attack steps for that row.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6BEA|aiAttack_dispatchPhaseHandler_80F6BEA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The routine reads oAIAttackVars_HitElement, indexes the word table at off_80F6BFC with it, and
-    calls the selected handler through bx r1. This is the same table dispatch pattern as sub_80F68C4.
+  detail: The routine reads oAIAttackVars_HitElement, indexes the word table at off_80F6BFC with it, and calls the
+    selected handler through bx r1. This is the same table dispatch pattern as sub_80F68C4.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6BEA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table has five handlers. Its entry at offset 16 is sub_80F6DA0, which matches the neighbour
-    sub_80F6DA0 that counts down a timer and ends the attack. The other entries are attack-step routines
-    such as ai_attackStepToTarget and ai_attackTeleportToTargetPanel.
+  detail: The table has five handlers. Its entry at offset 16 is sub_80F6DA0, which matches the neighbour sub_80F6DA0
+    that counts down a timer and ends the attack. The other entries are attack-step routines such as ai_attackStepToTarget
+    and ai_attackTeleportToTargetPanel.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchPhaseHandler_80F6BEA
-  result: 4 predictions held on every call that met their condition (10 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (10 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai5 1 2 3 6 7 8 56 61 355 356
   predictions:
   - when: '1'
@@ -85,10 +82,14 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchPhaseHandler_80F6BEA. Dispatches an AI attack to the
-    phase handler that matches the current hit element stored in the AI attack variables.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchPhaseHandler_80F6BEA. Dispatches an AI attack to the phase handler that
+    matches the current hit element stored in the AI attack variables.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F6BEA

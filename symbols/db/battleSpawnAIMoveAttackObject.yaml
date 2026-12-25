@@ -3,46 +3,44 @@ address: '0x08101204'
 kind: function
 status: confirmed
 summary: 'Spawns the battle object that carries out an AI''s panel attack: it calls spawnObjectWithPanelElement
-  with the target panel (r0, r1) and the AI attack variables'' HitElementFlags, AttackVariant combined
-  with TimerOrCycles, and damage word, and returns the new object.'
+  with the target panel (r0, r1) and the AI attack variables'' HitElementFlags, AttackVariant combined with TimerOrCycles,
+  and damage word, and returns the new object.'
 interface: (r0 = target panel X, r1 = target panel Y) -> r0 = spawned object pointer; flags clobbered
-details: 'Reads the attack object''s AI state from the global object pointer in r7. Builds an attack parameter
-  from InitFlag, AiDifficultyTier, and TimerOrCycles, then loads Damage and calls the battle-object spawn
-  thunk with panel coordinates. The thunk customizes the spawned type-0x8F object with its panel position,
-  element, source link, and flags; this function itself does not explicitly propagate that pointer.
+details: 'Reads the attack object''s AI state from the global object pointer in r7. Builds an attack parameter from
+  InitFlag, AiDifficultyTier, and TimerOrCycles, then loads Damage and calls the battle-object spawn thunk with
+  panel coordinates. The thunk customizes the spawned type-0x8F object with its panel position, element, source
+  link, and flags; this function itself does not explicitly propagate that pointer.
 
 
-  The summary before the check on recorded calls (2026-12-25): Spawns the battle object implementing an
-  AI-selected panel attack at the chosen coordinates.
+  The summary before the check on recorded calls (2026-12-25): Spawns the battle object implementing an AI-selected
+  panel attack at the chosen coordinates.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
   detail: Both callers load TargetPanelX and TargetPanelY into r0/r1 immediately before the call (0x08100D52-0x08100D5A
-    and 0x08100D8E-0x08100D98).; The routine calls spawnObjectWithPanelElement (0x08101218), documented
-    to spawn battle object type 0x8F and customize its panel placement and source data.; AI attack fields
-    are gathered as arguments, including Damage and packed InitFlag/AiDifficultyTier/TimerOrCycles (0x0810120C-0x08101216).;
-    ai_stepTargetedPanelAttack invokes it once per timed cycle for five cycles, matching repeated execution
-    of a panel attack.
+    and 0x08100D8E-0x08100D98).; The routine calls spawnObjectWithPanelElement (0x08101218), documented to spawn
+    battle object type 0x8F and customize its panel placement and source data.; AI attack fields are gathered as
+    arguments, including Damage and packed InitFlag/AiDifficultyTier/TimerOrCycles (0x0810120C-0x08101216).; ai_stepTargetedPanelAttack
+    invokes it once per timed cycle for five cycles, matching repeated execution of a panel attack.
   refs:
   - bn6f/asm/asm31.s:163456
   - 0x08100D2C ai_battlesweepTargetPanelStep
   - 0x08100D6A ai_stepTargetedPanelAttack
   - 0x080D703A spawnObjectWithPanelElement
   reproduce: python3 tools/asmcat.py 0x08101204
-  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-005336'
+  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-005336'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleSpawnAIMoveAttackObject
-  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -60,14 +58,14 @@ evidence:
     then: arg(spawnObjectWithPanelElement, 6) == u32(r7 + 8)
     round: 2
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == r0 and after(BattleObject(out(r0)).PanelY) == r1 and
-      after(BattleObject(out(r0)).Damage) == AIAttackVars(r7).Damage
+    then: after(BattleObject(out(r0)).PanelX) == r0 and after(BattleObject(out(r0)).PanelY) == r1 and after(BattleObject(out(r0)).Damage)
+      == AIAttackVars(r7).Damage
     round: 2
 coverage:
 - battlesweep
 open_questions:
-- The precise object type-specific meaning of InitFlag, AiDifficultyTier, and TimerOrCycles after packing
-  is not evident from this wrapper.
+- The precise object type-specific meaning of InitFlag, AiDifficultyTier, and TimerOrCycles after packing is not
+  evident from this wrapper.
 sources:
 - wf investigate investigate-20261021-005336
 changes:
@@ -80,9 +78,13 @@ changes:
   where: bn6f 918ff5ca
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns the battle object implementing an AI-selected panel attack at the chosen coordinates.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns the battle object implementing an AI-selected panel attack at the chosen coordinates.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8101204

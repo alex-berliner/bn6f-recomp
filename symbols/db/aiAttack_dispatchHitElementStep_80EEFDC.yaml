@@ -2,57 +2,55 @@ name: aiAttack_dispatchHitElementStep_80EEFDC
 address: '0x080EEFDC'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchHitElementStep_80EEFDC. Runs the current step of a multi-step
-  AI attack: the byte at AIAttackVars HitElement (0, 4, 8, 12 or 16) indexes a table of five handlers,
-  in order the slide to the opposing panel, the windup launch, the windup and fire, sub_80EF14A and sub_80EF1AE.'
+summary: 'Proposed name: aiAttack_dispatchHitElementStep_80EEFDC. Runs the current step of a multi-step AI attack:
+  the byte at AIAttackVars HitElement (0, 4, 8, 12 or 16) indexes a table of five handlers, in order the slide to
+  the opposing panel, the windup launch, the windup and fire, sub_80EF14A and sub_80EF1AE.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHitElementStep_80EEFDC.
-  Dispatches to one of five attack state handlers, chosen by the byte at AIAttackVars HitElement, which
-  is used as a byte offset into a table of handler pointers.
+  Dispatches to one of five attack state handlers, chosen by the byte at AIAttackVars HitElement, which is used
+  as a byte offset into a table of handler pointers.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads HitElement from AIAttackVars, indexes a table of five handler pointers with it, and
-    calls the chosen handler with a branch through lr. This is a standard state dispatch.
+  detail: It loads HitElement from AIAttackVars, indexes a table of five handler pointers with it, and calls the
+    chosen handler with a branch through lr. This is a standard state dispatch.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: nullsub_105 sits at the start of the AI attack jumptable region and is listed as referring to
-    this function, which places it in the AI attack state system.
+  detail: nullsub_105 sits at the start of the AI attack jumptable region and is listed as referring to this function,
+    which places it in the AI attack state system.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEFDC|aiAttack_dispatchHitElementStep_80EEFDC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The handlers it dispatches to include ai_attackWindupStepLaunch10 and ai_windupAndFireAttack,
-    which are attack phases, and the code sets HitElement values such as 0xC and 0x10 in the steps above,
-    which matches this dispatch.
+  detail: The handlers it dispatches to include ai_attackWindupStepLaunch10 and ai_windupAndFireAttack, which are
+    attack phases, and the code sets HitElement values such as 0xC and 0x10 in the steps above, which matches this
+    dispatch.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function loads HitElement with ldrb and then reads ldr r1,[r1,r0]. Because r0 is used directly
-    as a byte offset, HitElement values 0, 4, 8, 0xC and 0x10 select the five table entries in order.
+  detail: The function loads HitElement with ldrb and then reads ldr r1,[r1,r0]. Because r0 is used directly as
+    a byte offset, HitElement values 0, 4, 8, 0xC and 0x10 select the five table entries in order.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80EEFDC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80EF004 writes HitElement = 4 and sub_80EF14A writes HitElement = 0x10 at the end of their
-    steps. Those values match the table offsets of ai_attackWindupStepLaunch10 and sub_80EF1AE, so the
-    chain of handoffs is consistent with this dispatch.
+  detail: sub_80EF004 writes HitElement = 4 and sub_80EF14A writes HitElement = 0x10 at the end of their steps.
+    Those values match the table offsets of ai_attackWindupStepLaunch10 and sub_80EF1AE, so the chain of handoffs
+    is consistent with this dispatch.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The call uses mov lr,pc and bx r1, so it is a plain indirect call through a handler pointer,
-    once per frame. The table is a handler-pointer table rather than a true jump table, but the name still
-    fits.
+  detail: The call uses mov lr,pc and bx r1, so it is a plain indirect call through a handler pointer, once per
+    frame. The table is a handler-pointer table rather than a true jump table, but the name still fits.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementStep_80EEFDC
-  result: 5 predictions held on every call that met their condition (14 different calls from 5 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (14 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 74; beastsp_r4 1 41 84; beastsp_r5 1 31 41 74 84; beastsp_r6 1; scn_dc_5 1 31 74
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -93,11 +91,14 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchHitElementStep_80EEFDC. Dispatches to one of five attack
-    state handlers, chosen by the byte at AIAttackVars HitElement, which is used as a byte offset into
-    a table of handler pointers.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchHitElementStep_80EEFDC. Dispatches to one of five attack state handlers,
+    chosen by the byte at AIAttackVars HitElement, which is used as a byte offset into a table of handler pointers.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EEFDC

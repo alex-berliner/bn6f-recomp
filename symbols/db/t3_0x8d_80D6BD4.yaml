@@ -2,37 +2,35 @@ name: t3_0x8d_80D6BD4
 address: '0x080D6BD4'
 kind: function
 status: confirmed
-summary: 'Per-frame update for a type 3 battle object (index 0x8D). It runs the handler for CurState (0:
-  set up the sprite, 4: tick its action, 8: destroy), then updates its sprite with object_updateSpritePaused
-  when Param1 is zero and with object_updateSpriteTimestop otherwise.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object.
-  It runs the handler for the current state, then advances its sprite, skipping time stop when Param1
-  is zero.
+summary: 'Per-frame update for a type 3 battle object (index 0x8D). It runs the handler for CurState (0: set up
+  the sprite, 4: tick its action, 8: destroy), then updates its sprite with object_updateSpritePaused when Param1
+  is zero and with object_updateSpriteTimestop otherwise.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object. It
+  runs the handler for the current state, then advances its sprite, skipping time stop when Param1 is zero.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The state dispatch table holds battle_initBehindFacingSprite, battle_objectTickSingleAction
-    and sub_80D6D10. After the handler returns, Param1 chooses between object_updateSpritePaused (Param1
-    equal to 0) and object_updateSpriteTimestop (any other value).
+  detail: The state dispatch table holds battle_initBehindFacingSprite, battle_objectTickSingleAction and sub_80D6D10.
+    After the handler returns, Param1 chooses between object_updateSpritePaused (Param1 equal to 0) and object_updateSpriteTimestop
+    (any other value).
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees show an init state, a normal action tick and a third state. The sprite update split
-    matches the pattern of time-stop immune objects versus objects frozen by time stop. The caller scene_perFrame_paletteGroupRecordInit_8003E98
+  detail: The callees show an init state, a normal action tick and a third state. The sprite update split matches
+    the pattern of time-stop immune objects versus objects frozen by time stop. The caller scene_perFrame_paletteGroupRecordInit_8003E98
     is a per-frame function, but its described purpose does not directly explain this call.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x8d_80D6BD4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x8d_80D6BD4
-  result: 5 predictions held on every call that met their condition (20 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (20 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 13 28 48; beastsp_r6 1 2 3 13 28 48; scn_c11_2 1 2 3 20; scn_c12_1 1 2 3 20
   predictions:
   - when: '1'
@@ -60,8 +58,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle object. It runs the handler for the current state, then
-    advances its sprite, skipping time stop when Param1 is zero.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle object. It runs the handler for the current state, then advances its sprite,
+    skipping time stop when Param1 is zero.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

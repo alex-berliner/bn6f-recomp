@@ -4,39 +4,37 @@ kind: function
 previous_names:
 - sub_80313FC
 status: confirmed
-summary: 'Per-frame scroll step that moves the overworld player: it accumulates the scroll step, tests
-  it against the wedge-shaped boundary, then applies the movement through camera_moveByDelta. It returns
-  with bit 0x2 set in r12, preserving r0-r2 and r5.'
+summary: 'Per-frame scroll step that moves the overworld player: it accumulates the scroll step, tests it against
+  the wedge-shaped boundary, then applies the movement through camera_moveByDelta. It returns with bit 0x2 set in
+  r12, preserving r0-r2 and r5.'
 interface: (r0 = BattleObject*, r5 = ?, r12 = BattleObject*'s header/state word, lr = ret) -> r0 = BattleObject*
   (unchanged), r12 = header/state word with bit 0x2 OR'd in ; flags clobbered
-details: "- Pushes r0, r1, r2, r5, lr (the prologue) and forwards the saved BattleObject* (r0) plus r5\
-  \ into\n    battle_scrollAccumulateStep_8031176, which appears to advance a per-frame scroll counter\
-  \ and\n    return the target offset / cross value.\n  - Sets up a wedge test for sub_8030F7C (segment-vs-wedge\
-  \ intersection): r2=0, r3=r4=r5=0x20\n    (typical \"32/32\" step pair), r6=1. The line segment to test\
-  \ is derived from r5 plus the BattleObject's\n    X/Y (r0 + 0x34..0x3a from `BattleObject.Coompetds`\
-  \ per the struct).\n  - If the line is outside the wedge, sub_8030F7C returns (0,0) and camera_moveByDelta_80310B0\
-  \ is called\n    with r0=0 (no delta), so the camera is not nudged this frame.\n  - In every case, the\
-  \ function finishes by reading r12, OR'ing 0x2 into it, and storing it back into\n    r12. The bit 0x2\
-  \ of the BattleObject header/flags word therefore signals \"scroll step done / at\n    scroll target\"\
-  \ to the caller (BattleObject.Flags bit 1 of the lower byte, near OBJECT_FLAG_* in the\n    header).\n\
-  \  - It is invoked from r0/r5/r12 in the contract and from the caller frame (lr=0x08030bfc), strongly\n\
-  \    suggesting it runs as the per-frame update entry for a \"scrolling background\" object.\n\nThe\
-  \ summary before the check on recorded calls (2026-12-25): Per-frame step for the scrolling battlefield:\
-  \ collects a scroll delta, tests the wedge clamp, and either nudges the camera or sets the \"arrived\
-  \ at target\" bit.\n"
+details: "- Pushes r0, r1, r2, r5, lr (the prologue) and forwards the saved BattleObject* (r0) plus r5 into\n  \
+  \  battle_scrollAccumulateStep_8031176, which appears to advance a per-frame scroll counter and\n    return the\
+  \ target offset / cross value.\n  - Sets up a wedge test for sub_8030F7C (segment-vs-wedge intersection): r2=0,\
+  \ r3=r4=r5=0x20\n    (typical \"32/32\" step pair), r6=1. The line segment to test is derived from r5 plus the\
+  \ BattleObject's\n    X/Y (r0 + 0x34..0x3a from `BattleObject.Coompetds` per the struct).\n  - If the line is\
+  \ outside the wedge, sub_8030F7C returns (0,0) and camera_moveByDelta_80310B0 is called\n    with r0=0 (no delta),\
+  \ so the camera is not nudged this frame.\n  - In every case, the function finishes by reading r12, OR'ing 0x2\
+  \ into it, and storing it back into\n    r12. The bit 0x2 of the BattleObject header/flags word therefore signals\
+  \ \"scroll step done / at\n    scroll target\" to the caller (BattleObject.Flags bit 1 of the lower byte, near\
+  \ OBJECT_FLAG_* in the\n    header).\n  - It is invoked from r0/r5/r12 in the contract and from the caller frame\
+  \ (lr=0x08030bfc), strongly\n    suggesting it runs as the per-frame update entry for a \"scrolling background\"\
+  \ object.\n\nThe summary before the check on recorded calls (2026-12-25): Per-frame step for the scrolling battlefield:\
+  \ collects a scroll delta, tests the wedge clamp, and either nudges the camera or sets the \"arrived at target\"\
+  \ bit.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `push {r0-r2,r5,lr}` saves the caller-supplied BattleObject* and the caller''s BattleObject
-    header word held in r12 across the call. - `bl battle_scrollAccumulateStep_8031176` consumes r0/r5
-    and is the only consumer of those scratch inputs; it matches the "accumulate a scroll step" behaviour
-    (sub_8031176 has the same callee contract in r0/r5 and writes r0 as the new step). - The wedge clamp
-    (r3=r4=r5=0x20) is a fixed-size box around the panel grid; sub_8030F7C''s contract "tests whether
-    a line segment crosses a two-edge wedge... and returns (0,0) on no-cross" matches "no movement this
-    frame". - `mov r0, #0 ; bl camera_moveByDelta_80310B0` is the "don''t actually scroll" branch taken
-    when the wedge test says we''re already at/near the target. - The trailing `mov r0, r12 ; orr r0,
-    r1(=#2) ; mov r12, r0 ; pop ... pc` unconditionally sets bit 0x2 of the BattleObject header word before
-    returning; this is the "finished a scroll step" flag.'
+  detail: '- `push {r0-r2,r5,lr}` saves the caller-supplied BattleObject* and the caller''s BattleObject header
+    word held in r12 across the call. - `bl battle_scrollAccumulateStep_8031176` consumes r0/r5 and is the only
+    consumer of those scratch inputs; it matches the "accumulate a scroll step" behaviour (sub_8031176 has the same
+    callee contract in r0/r5 and writes r0 as the new step). - The wedge clamp (r3=r4=r5=0x20) is a fixed-size box
+    around the panel grid; sub_8030F7C''s contract "tests whether a line segment crosses a two-edge wedge... and
+    returns (0,0) on no-cross" matches "no movement this frame". - `mov r0, #0 ; bl camera_moveByDelta_80310B0`
+    is the "don''t actually scroll" branch taken when the wedge test says we''re already at/near the target. - The
+    trailing `mov r0, r12 ; orr r0, r1(=#2) ; mov r12, r0 ; pop ... pc` unconditionally sets bit 0x2 of the BattleObject
+    header word before returning; this is the "finished a scroll step" flag.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080313FC
@@ -45,23 +43,22 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, beastsp, chips, fuzz, maps, story1, story2, story3,
-    story4, story5, story6, story7, story8, story9, wander'
+  detail: 'Executed by: battle, battles1, battles2, beastsp, chips, fuzz, maps, story1, story2, story3, story4,
+    story5, story6, story7, story8, story9, wander'
   reproduce: 'grep -l ''^080313fc '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, beastsp, chips, fuzz, maps, story1, story2, story3, story4, story5,
-    story6, story7, story8, story9, wander
+  result: battle, battles1, battles2, beastsp, chips, fuzz, maps, story1, story2, story3, story4, story5, story6,
+    story7, story8, story9, wander
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_scrollTickStepOrStop_80313FC
-  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r6 1; scn_r4_boss4 1; scn_w4b_bxa_dustf3 1; scn_w4m_unl 1; story8 1
   predictions:
   - when: '1'
@@ -71,8 +68,8 @@ evidence:
     then: calls(battle_scrollAccumulateStep_8031176) == 1
     round: 2
   - when: '1'
-    then: calls(battle_scrollHitTestLineVsWedge_8030F7C) == 1 and arg(battle_scrollHitTestLineVsWedge_8030F7C,
-      2) == 0 and arg(battle_scrollHitTestLineVsWedge_8030F7C, 3) == 0x20 and arg(battle_scrollHitTestLineVsWedge_8030F7C,
+    then: calls(battle_scrollHitTestLineVsWedge_8030F7C) == 1 and arg(battle_scrollHitTestLineVsWedge_8030F7C, 2)
+      == 0 and arg(battle_scrollHitTestLineVsWedge_8030F7C, 3) == 0x20 and arg(battle_scrollHitTestLineVsWedge_8030F7C,
       6) == 1
     round: 2
   - when: '1'
@@ -101,11 +98,15 @@ changes:
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame step for the scrolling battlefield: collects a scroll delta, tests the wedge
-    clamp, and either nudges the camera or sets the "arrived at target" bit.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame step for the scrolling battlefield: collects a scroll delta, tests the wedge clamp, and either
+    nudges the camera or sets the "arrived at target" bit.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 stamp:
   rom: rom:18260b78ad71cbb8
   range: 0x080313FC-0x08031420

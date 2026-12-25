@@ -2,59 +2,56 @@ name: battle_updatePanelEffectList
 address: '0x080CB898'
 kind: function
 status: confirmed
-summary: 'Battle-object update that plays effects (type 0) over a list of panels, one entry every fifth
-  call: Timer counts down, and when it is found at 0 it reloads to 4, reads the list byte at r5+Timer2+4
-  (row in the high nibble, column in the low 3 bits), spawns the effect there if the row is 1 to 3, and
-  decrements Timer2. When Timer2 underflows, the object is set to the destroy state.'
+summary: 'Battle-object update that plays effects (type 0) over a list of panels, one entry every fifth call: Timer
+  counts down, and when it is found at 0 it reloads to 4, reads the list byte at r5+Timer2+4 (row in the high nibble,
+  column in the low 3 bits), spawns the effect there if the row is 1 to 3, and decrements Timer2. When Timer2 underflows,
+  the object is set to the destroy state.'
 interface: (r0 = battle object pointer in r5) -> r0 = clobbered; sets oBattleObject_CurStateActionPhaseAndPhaseInitialized
   to CUR_STATE_DESTROY when done
-details: 'Runs on a battle object (r5). A 4-frame Timer gate makes it act every 4th frame; on that frame
-  it reads the byte at [r5 + oBattleObject_Timer2] (Timer2 doubles as a byte-list cursor): the low 3 bits
-  are a panel column and the high 4 bits a panel row. It converts that panel to 16.16 fixed-point screen
-  coords via object_getCoordinatesForPanels and spawns a type-4 effect object (effect type 0) at that
-  position with parameter r3 = 0x60000. Timer2 is then decremented each tick, walking backwards through
-  the byte list; when it goes below zero the object is marked CUR_STATE_DESTROY.
+details: 'Runs on a battle object (r5). A 4-frame Timer gate makes it act every 4th frame; on that frame it reads
+  the byte at [r5 + oBattleObject_Timer2] (Timer2 doubles as a byte-list cursor): the low 3 bits are a panel column
+  and the high 4 bits a panel row. It converts that panel to 16.16 fixed-point screen coords via object_getCoordinatesForPanels
+  and spawns a type-4 effect object (effect type 0) at that position with parameter r3 = 0x60000. Timer2 is then
+  decremented each tick, walking backwards through the byte list; when it goes below zero the object is marked CUR_STATE_DESTROY.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object update that every 4 frames
-  spawns a type-4 effect (effect type 0) at a panel decoded from a byte list indexed by (Timer2+4); Timer2
-  decrements each tick and the object is destroyed when it underflows.
+  The summary before the check on recorded calls (2026-12-25): Battle-object update that every 4 frames spawns a
+  type-4 effect (effect type 0) at a panel decoded from a byte list indexed by (Timer2+4); Timer2 decrements each
+  tick and the object is destroyed when it underflows.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'Timer==0 gate sets Timer=4: ''cmp r0,#0 / bne ... / mov r0,#4 / strh r0,[r5,#oBattleObject_Timer]'';
-    Byte at [r5+Timer2] split into nibbles: ''ldrb r0,[r5,r0] / lsr r1,r0,#4 / lsl r0,r0,#0x1d'' then
-    fed to object_getCoordinatesForPanels; Spawn with param 6<<16: ''mov r3,#6 / lsl r3,#0x10 / bl spawn_t1_0x0_EffectObject'';
-    Cursor decrement and destroy: ''sub r0,#1 / strh ... / bge locret ... mov r0,#CUR_STATE_DESTROY'';
-    Timer!=0 path just decrements Timer, confirming a periodic every-4-frames action'
+    Byte at [r5+Timer2] split into nibbles: ''ldrb r0,[r5,r0] / lsr r1,r0,#4 / lsl r0,r0,#0x1d'' then fed to object_getCoordinatesForPanels;
+    Spawn with param 6<<16: ''mov r3,#6 / lsl r3,#0x10 / bl spawn_t1_0x0_EffectObject''; Cursor decrement and destroy:
+    ''sub r0,#1 / strh ... / bge locret ... mov r0,#CUR_STATE_DESTROY''; Timer!=0 path just decrements Timer, confirming
+    a periodic every-4-frames action'
   refs:
   - bn6f/asm/asm31.s:42375
   - 0x0800E276 object_getCoordinatesForPanels
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   reproduce: python3 tools/asmcat.py 0x080CB898
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise
-    — The 4-frame gate and Timer2 walk match (Timer reset to 4, then decremented at loc_80CB8D8; Timer2
-    read, decremented at loc_80CB8CA). The byte-list read at `add r0, #4 ; ldrb r0, [r5,r0]` uses Timer2+4
-    as index, not Timer2 itself, contradicting ''Timer2 doubles as a byte-list cursor''. Panel decode
-    (r1=row high nibble, r0=col low 3 bits) is right; the row validity check `cmp r1,#0 / cmp r1,#3 bgt`
-    is valid 1..3, not ''exhausted''. spawn call passes r3=0x60000, matching. Name ''battle_updatePanelEffectList''
-    is fine; summary is slightly off on cursor and exhaustion.; run wf investigate investigate-20261018-200615;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: revise — The 4-frame
+    gate and Timer2 walk match (Timer reset to 4, then decremented at loc_80CB8D8; Timer2 read, decremented at loc_80CB8CA).
+    The byte-list read at `add r0, #4 ; ldrb r0, [r5,r0]` uses Timer2+4 as index, not Timer2 itself, contradicting
+    ''Timer2 doubles as a byte-list cursor''. Panel decode (r1=row high nibble, r0=col low 3 bits) is right; the
+    row validity check `cmp r1,#0 / cmp r1,#3 bgt` is valid 1..3, not ''exhausted''. spawn call passes r3=0x60000,
+    matching. Name ''battle_updatePanelEffectList'' is fine; summary is slightly off on cursor and exhaustion.;
+    run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_updatePanelEffectList
-  result: 8 predictions held on every call that met their condition (17 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r6 1 15 30; scn_c11_3 1 15 30; scn_c11_7 15 30 55 80; scn_dc_5 15; scn_l_r11_f13_2 1
-    15 30; scn_w4b_r9_c113 1 15 20
+  result: 8 predictions held on every call that met their condition (17 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1 15 30; scn_c11_3 1 15 30; scn_c11_7 15 30 55 80; scn_dc_5 15; scn_l_r11_f13_2 1 15 30; scn_w4b_r9_c113
+    1 15 20
   predictions:
   - when: '1'
     then: calls(spawn_t1_0x0_EffectObject) == (BattleObject(r5).Timer == 0 and (u8(r5 + BattleObject(r5).Timer2
@@ -72,12 +69,12 @@ evidence:
     round: 2
   - when: calls(spawn_t1_0x0_EffectObject) > 0
     then: arg(spawn_t1_0x0_EffectObject, 1) == result(object_getCoordinatesForPanels, 0) and arg(spawn_t1_0x0_EffectObject,
-      2) == result(object_getCoordinatesForPanels, 1) and arg(spawn_t1_0x0_EffectObject, 3) == 0x60000
-      and arg(spawn_t1_0x0_EffectObject, 4) == 0
+      2) == result(object_getCoordinatesForPanels, 1) and arg(spawn_t1_0x0_EffectObject, 3) == 0x60000 and arg(spawn_t1_0x0_EffectObject,
+      4) == 0
     round: 2
   - when: '1'
-    then: after(BattleObject(r5).Timer2) == ((BattleObject(r5).Timer2 - 1) & 0xFFFF if BattleObject(r5).Timer
-      == 0 else BattleObject(r5).Timer2)
+    then: after(BattleObject(r5).Timer2) == ((BattleObject(r5).Timer2 - 1) & 0xFFFF if BattleObject(r5).Timer ==
+      0 else BattleObject(r5).Timer2)
     round: 2
   - when: BattleObject(r5).Timer == 0 and BattleObject(r5).Timer2 == 0
     then: after(u32(r5 + 8)) == 8
@@ -91,12 +88,11 @@ open_questions:
 - Which battle object/effect attaches this handler (callers unknown), so the gameplay meaning of the panel-byte
   list (e.g. which attack's ground effect) is unconfirmed
 - Meaning of the r3 = 0x60000 argument to spawn_t1_0x0_EffectObject
-- 'The 4-frame gate and Timer2 walk match (Timer reset to 4, then decremented at loc_80CB8D8; Timer2 read,
-  decremented at loc_80CB8CA). The byte-list read at `add r0, #4 ; ldrb r0, [r5,r0]` uses Timer2+4 as
-  index, not Timer2 itself, contradicting ''Timer2 doubles as a byte-list cursor''. Panel decode (r1=row
-  high nibble, r0=col low 3 bits) is right; the row validity check `cmp r1,#0 / cmp r1,#3 bgt` is valid
-  1..3, not ''exhausted''. spawn call passes r3=0x60000, matching. Name ''battle_updatePanelEffectList''
-  is fine; summary is slightly off on cursor and exhaustion.'
+- 'The 4-frame gate and Timer2 walk match (Timer reset to 4, then decremented at loc_80CB8D8; Timer2 read, decremented
+  at loc_80CB8CA). The byte-list read at `add r0, #4 ; ldrb r0, [r5,r0]` uses Timer2+4 as index, not Timer2 itself,
+  contradicting ''Timer2 doubles as a byte-list cursor''. Panel decode (r1=row high nibble, r0=col low 3 bits) is
+  right; the row validity check `cmp r1,#0 / cmp r1,#3 bgt` is valid 1..3, not ''exhausted''. spawn call passes
+  r3=0x60000, matching. Name ''battle_updatePanelEffectList'' is fine; summary is slightly off on cursor and exhaustion.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -109,11 +105,14 @@ changes:
   where: bn6f f9d9fc39
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object update that every 4 frames spawns a type-4 effect (effect type 0) at a
-    panel decoded from a byte list indexed by (Timer2+4); Timer2 decrements each tick and the object is
-    destroyed when it underflows.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object update that every 4 frames spawns a type-4 effect (effect type 0) at a panel decoded from
+    a byte list indexed by (Timer2+4); Timer2 decrements each tick and the object is destroyed when it underflows.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CB898

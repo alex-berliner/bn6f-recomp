@@ -2,65 +2,60 @@ name: battle_aiWoodChargeAttack
 address: '0x080F1FC0'
 kind: function
 status: confirmed
-summary: 'Battle AI attack step for a wood charge: when AttackElement is 0 it sets it to wood (4), adds
-  AttackBoost to Damage, sets animation 0x12, spawns a charge effect, plays sound 0xAD and starts a 30-frame
-  wait; later calls count StepTimer down and, when it runs out, set HitElement to 4 and AttackElement
-  to 0. Every call runs battle_spawnRowCollisionsByAlliance, which lays down the attack''s hit collisions,
-  and returns its result.'
-interface: (uses r5 = battle object, r7 = oAIAttackVars struct; no args) -> r0 = return of sub_80F20A0;
-  no flags relied on by caller seen
-details: 'Runs per-frame as part of an enemy AI attack state (tail-call sub_80F20A0 continues it). On
-  first entry (AttackElement == 0) it initializes the attack: sets AttackElement = 4 (wood), adds AttackBoost
-  onto Damage, switches the object''s animation to 0x12, calls sub_80E887C and stores its result into
-  ScratchVar (likely target/randomness), plays sound effect 0xAD, and sets StepTimer = 30. While the timer
-  runs it decrements StepTimer each frame; on expiry it writes HitElement = 4 so the pending hit resolves
-  as wood element. Fields touched: oAIAttackVars_AttackElement, _Damage, _AttackBoost, _StepTimer, _HitElement,
-  _ScratchVar, and oBattleObject_CurAnim.
+summary: 'Battle AI attack step for a wood charge: when AttackElement is 0 it sets it to wood (4), adds AttackBoost
+  to Damage, sets animation 0x12, spawns a charge effect, plays sound 0xAD and starts a 30-frame wait; later calls
+  count StepTimer down and, when it runs out, set HitElement to 4 and AttackElement to 0. Every call runs battle_spawnRowCollisionsByAlliance,
+  which lays down the attack''s hit collisions, and returns its result.'
+interface: (uses r5 = battle object, r7 = oAIAttackVars struct; no args) -> r0 = return of sub_80F20A0; no flags
+  relied on by caller seen
+details: 'Runs per-frame as part of an enemy AI attack state (tail-call sub_80F20A0 continues it). On first entry
+  (AttackElement == 0) it initializes the attack: sets AttackElement = 4 (wood), adds AttackBoost onto Damage, switches
+  the object''s animation to 0x12, calls sub_80E887C and stores its result into ScratchVar (likely target/randomness),
+  plays sound effect 0xAD, and sets StepTimer = 30. While the timer runs it decrements StepTimer each frame; on
+  expiry it writes HitElement = 4 so the pending hit resolves as wood element. Fields touched: oAIAttackVars_AttackElement,
+  _Damage, _AttackBoost, _StepTimer, _HitElement, _ScratchVar, and oBattleObject_CurAnim.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle attack step: charges an enemy attack
-  to wood element, boosting its damage and playing a charge sound, then after a 30-frame delay lands the
-  hit.
+  The summary before the check on recorded calls (2026-12-25): Battle attack step: charges an enemy attack to wood
+  element, boosting its damage and playing a charge sound, then after a 30-frame delay lands the hit.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne — only initializes on first pass; strb #4
-    AttackElement + add AttackBoost to Damage then strh Damage — charge-up damage/element setup; strb
-    #0x12 [r5,#oBattleObject_CurAnim] and PlaySoundEffect(0xad) — charge animation and SFX; StepTimer=30,
-    decrement loop, then strh #4 HitElement — 30-frame windup before the wood hit applies; tail bl sub_80F20A0
-    before pop — hands off to the next attack-state routine every frame'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne — only initializes on first pass; strb #4 AttackElement
+    + add AttackBoost to Damage then strh Damage — charge-up damage/element setup; strb #0x12 [r5,#oBattleObject_CurAnim]
+    and PlaySoundEffect(0xad) — charge animation and SFX; StepTimer=30, decrement loop, then strh #4 HitElement
+    — 30-frame windup before the wood hit applies; tail bl sub_80F20A0 before pop — hands off to the next attack-state
+    routine every frame'
   refs:
   - bn6f/asm/asm31.s:126939
   - 0x080005CC PlaySoundEffect
   - 0x080E887C sub_80E887C
   - 0x080F20A0 sub_80F20A0
   reproduce: python3 tools/asmcat.py 0x080F1FC0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiWoodChargeAttack
-  result: 8 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_nv_r2_dust2 1 2 3 31 32 62
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).AttackElement) == 4
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(AIAttackVars(r7).Damage) == (AIAttackVars(r7).Damage + AIAttackVars(r7).AttackBoost) &
-      0xFFFF
+    then: after(AIAttackVars(r7).Damage) == (AIAttackVars(r7).Damage + AIAttackVars(r7).AttackBoost) & 0xFFFF
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(BattleObject(r5).CurAnim) == 0x12 and calls(battleObject_spawnAllianceLinkedEffect_80E887C)
-      == 1 and arg(battleObject_spawnAllianceLinkedEffect_80E887C, 4) == 0xA00
+    then: after(BattleObject(r5).CurAnim) == 0x12 and calls(battleObject_spawnAllianceLinkedEffect_80E887C) == 1
+      and arg(battleObject_spawnAllianceLinkedEffect_80E887C, 4) == 0xA00
     round: 2
   - when: '1'
     then: any_arg(PlaySoundEffect, 0, 0xAD) == (AIAttackVars(r7).AttackElement == 0)
@@ -98,10 +93,14 @@ changes:
   where: bn6f dbbeeae4
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle attack step: charges an enemy attack to wood element, boosting its damage and
-    playing a charge sound, then after a 30-frame delay lands the hit.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle attack step: charges an enemy attack to wood element, boosting its damage and playing a charge sound,
+    then after a 30-frame delay lands the hit.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F1FC0

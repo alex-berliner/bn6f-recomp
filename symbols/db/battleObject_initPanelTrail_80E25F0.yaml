@@ -2,62 +2,59 @@ name: battleObject_initPanelTrail_80E25F0
 address: '0x080E25F0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_initPanelTrail_80E25F0. Sets up a panel trail effect: it stores
-  a pointer to the 0x18-byte variant entry chosen by Param1 and, when that entry''s byte 1 is 0, gathers
-  shuffled matching panels as targets. It then sets Timer to 8, switches to the update state and runs
-  the first trail step.'
+summary: 'Proposed name: battleObject_initPanelTrail_80E25F0. Sets up a panel trail effect: it stores a pointer
+  to the 0x18-byte variant entry chosen by Param1 and, when that entry''s byte 1 is 0, gathers shuffled matching
+  panels as targets. It then sets Timer to 8, switches to the update state and runs the first trail step.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_initPanelTrail_80E25F0.
-  Sets up a panel trail effect on a battle object: picks a trail variant from its Param1, gathers target
-  panels, switches the object to its update state and runs the first trail step.
+  Sets up a panel trail effect on a battle object: picks a trail variant from its Param1, gathers target panels,
+  switches the object to its update state and runs the first trail step.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: or a random panel X in a row
-  (the other choice made by byte 1).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: or a random panel X in a row (the other
+  choice made by byte 1).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp 0ce4f9353; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp 0ce4f9353; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: git log -1 --format=%h -S'Next sub_80E25F0(' -- cport/src/game
   result: 0ce4f9353
 - method: caller-analysis
   date: '2026-12-15'
-  detail: t4_0x1e_80E25D0 is a three-state dispatcher whose middle state updates a panel trail, so this
-    function is the setup step that prepares that state before the per-frame updates begin.
+  detail: t4_0x1e_80E25D0 is a three-state dispatcher whose middle state updates a panel trail, so this function
+    is the setup step that prepares that state before the per-frame updates begin.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E25F0|battleObject_initPanelTrail_80E25F0'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E25F0|battleObject_initPanelTrail_80E25F0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function reads the variant index from Param1, scales it by 0x18 into byte_80E2588, stores
-    that pointer in ExtraVars, calls one of two panel collectors through a jump table, sets an 8-frame
-    timer and the update state, then calls battle_panelTrailStepUpdate.
+  detail: The function reads the variant index from Param1, scales it by 0x18 into byte_80E2588, stores that pointer
+    in ExtraVars, calls one of two panel collectors through a jump table, sets an 8-frame timer and the update state,
+    then calls battle_panelTrailStepUpdate.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_initPanelTrail_80E25F0
-  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1; scn_c12_2 1; scn_n_r4_ai18 1; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
     then: after(BattleObject(r5).ExtraWord60) == byte_80E2588 + BattleObject(r5).Param1 * 0x18
     round: 2
   - when: u8(byte_80E2588 + BattleObject(r5).Param1 * 0x18 + 1) == 0
-    then: calls(battle_collectShuffledMatchingPanels) == 1 and calls(battle_pickRandomPanelXInRow) ==
-      0
+    then: calls(battle_collectShuffledMatchingPanels) == 1 and calls(battle_pickRandomPanelXInRow) == 0
     round: 2
   - when: '1'
     then: after(BattleObject(r5).Timer) in [7, 8]
@@ -71,9 +68,9 @@ evidence:
 readable_c: cport/src/game/asm31_80E0F02.c
 open_questions:
 - The exact visual effect of each trail variant is not in the context.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''gathers
-  shuffled matching target panels'': this is not unconditional. Byte 1 of the Param1-selected table entry
-  dispatches to either battle_collectShuffledMatchingPanels or battle_pickRandomPanelXInRow.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''gathers shuffled
+  matching target panels'': this is not unconditional. Byte 1 of the Param1-selected table entry dispatches to either
+  battle_collectShuffledMatchingPanels or battle_pickRandomPanelXInRow.'
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:
@@ -86,11 +83,15 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_initPanelTrail_80E25F0. Sets up a panel trail effect on a
-    battle object: picks a trail variant from its Param1, gathers target panels, switches the object to
-    its update state and runs the first trail step.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_initPanelTrail_80E25F0. Sets up a panel trail effect on a battle object: picks
+    a trail variant from its Param1, gathers target panels, switches the object to its update state and runs the
+    first trail step.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E25F0

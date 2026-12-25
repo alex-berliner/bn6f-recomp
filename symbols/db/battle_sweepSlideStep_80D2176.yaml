@@ -2,45 +2,44 @@ name: battle_sweepSlideStep_80D2176
 address: '0x080D2176'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_sweepSlideStep_80D2176. Per-frame step of a sliding, sweeping battle object:
-  it moves by its X/Y velocity and runs battle_sweepPanelStep when this move reaches or crosses the centre
-  of its current panel (on X if the word at +0x68 is nonzero, else on Y). It then updates its panel and
-  collision, and destroys itself once its panel lacks flag 0x10.'
-details: 'Earlier reading by a model, judged not quite right: Slides a battle object by its velocity while
-  sweeping it across panels, and destroys it when it lands on a panel without the blocking flag.
+summary: 'Proposed name: battle_sweepSlideStep_80D2176. Per-frame step of a sliding, sweeping battle object: it
+  moves by its X/Y velocity and runs battle_sweepPanelStep when this move reaches or crosses the centre of its current
+  panel (on X if the word at +0x68 is nonzero, else on Y). It then updates its panel and collision, and destroys
+  itself once its panel lacks flag 0x10.'
+details: 'Earlier reading by a model, judged not quite right: Slides a battle object by its velocity while sweeping
+  it across panels, and destroys it when it lands on a panel without the blocking flag.
 
 
-  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_sweepSlideStep_80D2176.
-  Battle object step: on first run sets animation 0xB and starts a sweep step, then moves by X/Y velocity,
-  calls battle_sweepPanelStep when it reaches or crosses its panel''s coordinate (X if ExtraVars+8 is
-  nonzero, else Y), updates panel and collision, and destroys itself if the panel lacks flag 0x10.
+  The summary before the check on recorded calls (2026-12-25): Proposed name: battle_sweepSlideStep_80D2176. Battle
+  object step: on first run sets animation 0xB and starts a sweep step, then moves by X/Y velocity, calls battle_sweepPanelStep
+  when it reaches or crosses its panel''s coordinate (X if ExtraVars+8 is nonzero, else Y), updates panel and collision,
+  and destroys itself if the panel lacks flag 0x10.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call it sets the animation to 0xB and calls battle_sweepPanelStep. Each frame it
-    adds velocity to X and Y, calls battle_sweepPanelStep when the target column is crossed, then updates
-    the panel and collision records.
+  detail: On the first call it sets the animation to 0xB and calls battle_sweepPanelStep. Each frame it adds velocity
+    to X and Y, calls battle_sweepPanelStep when the target column is crossed, then updates the panel and collision
+    records.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the panel flags at the object's position lack the 0x10 bit, it clears the collision region
-    and sets CurState to DESTROY.
+  detail: If the panel flags at the object's position lack the 0x10 bit, it clears the collision region and sets
+    CurState to DESTROY.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from battle_objectHitCollisionUpdate, and it shares the battle_sweepPanelStep callee,
-    which is a horizontal panel sweep.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2176|battle_sweepSlideStep_80D2176'
-    bn6f | grep -v '// symdb:'
+  detail: It is called from battle_objectHitCollisionUpdate, and it shares the battle_sweepPanelStep callee, which
+    is a horizontal panel sweep.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2176|battle_sweepSlideStep_80D2176' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'When CurPhase is 0 it stores 4 to CurPhase, 0xB to CurAnim and 0 to ExtraVars+8, then calls
-    battle_sweepPanelStep. ExtraVars+8 is reloaded after that call to pick the axis. r4 is the target
-    coordinate from object_getCoordinatesForPanels. If the old coordinate differs from it and e_isValueInRangeInclusive(new,
-    old, target) is nonzero, battle_sweepPanelStep is called. After object_setPanelsFromCoordinates and
-    object_updateCollisionPanels, `tst r0, #0x10` on the panel parameters gates object_clearCollisionRegion
-    and CurState = CUR_STATE_DESTROY.'
+  detail: 'When CurPhase is 0 it stores 4 to CurPhase, 0xB to CurAnim and 0 to ExtraVars+8, then calls battle_sweepPanelStep.
+    ExtraVars+8 is reloaded after that call to pick the axis. r4 is the target coordinate from object_getCoordinatesForPanels.
+    If the old coordinate differs from it and e_isValueInRangeInclusive(new, old, target) is nonzero, battle_sweepPanelStep
+    is called. After object_setPanelsFromCoordinates and object_updateCollisionPanels, `tst r0, #0x10` on the panel
+    parameters gates object_clearCollisionRegion and CurState = CUR_STATE_DESTROY.'
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
@@ -53,26 +52,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It adds the velocities to X and Y. If the old coordinate differs from the panel coordinate and
-    that coordinate lies between the old and new values, it calls battle_sweepPanelStep again.
+  detail: It adds the velocities to X and Y. If the old coordinate differs from the panel coordinate and that coordinate
+    lies between the old and new values, it calls battle_sweepPanelStep again.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: If the panel parameters lack bit 0x10, it calls object_clearCollisionRegion and sets CurState
-    to CUR_STATE_DESTROY.
+  detail: If the panel parameters lack bit 0x10, it calls object_clearCollisionRegion and sets CurState to CUR_STATE_DESTROY.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_sweepSlideStep_80D2176
-  result: 6 predictions held on every call that met their condition (22 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (22 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 3 4 53 54 55 56 189 190 232 234 236 242 302 324 325; beastsp_r4 1 3 21 31 32 33
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and calls(battle_sweepPanelStep) == 0
@@ -128,12 +125,16 @@ changes:
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_sweepSlideStep_80D2176. Battle object step: on first run sets animation
-    0xB and starts a sweep step, then moves by X/Y velocity, calls battle_sweepPanelStep when it reaches
-    or crosses its panel''s coordinate (X if ExtraVars+8 is nonzero, else Y), updates panel and collision,
-    and destroys itself if the panel lacks flag 0x10.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_sweepSlideStep_80D2176. Battle object step: on first run sets animation 0xB and starts
+    a sweep step, then moves by X/Y velocity, calls battle_sweepPanelStep when it reaches or crosses its panel''s
+    coordinate (X if ExtraVars+8 is nonzero, else Y), updates panel and collision, and destroys itself if the panel
+    lacks flag 0x10.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D2176

@@ -2,42 +2,41 @@ name: battleObject_spawnPanelRectCornerEffects_80BB23E
 address: '0x080BB23E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnPanelRectCornerEffects_80BB23E. Spawns four short effects at
-  the corners of a rectangle to mark out an area: the first corner is the object''s target panel (column
-  and row in the words at object+0x74 and +0x78), and the others are offset from it in X toward the object''s
-  front direction and in Y.'
+summary: 'Proposed name: battleObject_spawnPanelRectCornerEffects_80BB23E. Spawns four short effects at the corners
+  of a rectangle to mark out an area: the first corner is the object''s target panel (column and row in the words
+  at object+0x74 and +0x78), and the others are offset from it in X toward the object''s front direction and in
+  Y.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_spawnPanelRectCornerEffects_80BB23E.
-  Spawns four short effects at the corners of a rectangle that starts on the object''s target panel and
-  extends in its facing direction.
+  Spawns four short effects at the corners of a rectangle that starts on the object''s target panel and extends
+  in its facing direction.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BB23E(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function reads the facing direction, then the panel X and Y stored in the object's extra
-    vars, converts them to screen coordinates, and calls the effect spawner four times. The steps go forward
-    by a fixed X spread times the direction, sideways by a fixed Y spread, then back, which traces the
-    corners of a rectangle.
+  detail: The function reads the facing direction, then the panel X and Y stored in the object's extra vars, converts
+    them to screen coordinates, and calls the effect spawner four times. The steps go forward by a fixed X spread
+    times the direction, sideways by a fixed Y spread, then back, which traces the corners of a rectangle.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The spawner is called with effect type 0x48, and the spread constants are 0x280000 in X and
-    0x180000 in Y, both in 16.16 fixed point.
+  detail: The spawner is called with effect type 0x48, and the spread constants are 0x280000 in X and 0x180000 in
+    Y, both in 16.16 fixed point.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its callers sub_80BB048 and ho_80BB170 are both battle object handlers that call it with the
-    object in r5, so it is a small visual helper used during an object's action.
+  detail: Its callers sub_80BB048 and ho_80BB170 are both battle object handlers that call it with the object in
+    r5, so it is a small visual helper used during an object's action.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BB23E|battleObject_spawnPanelRectCornerEffects_80BB23E'
@@ -45,22 +44,21 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnPanelRectCornerEffects_80BB23E
-  result: 6 predictions held on every call that met their condition (5 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1; scn_c11_5 1 2; scn_w4b_r9_c114 1 2
   predictions:
   - when: '1'
     then: calls(battle_spawnShortEffectTimer6) == 4
     round: 2
   - when: '1'
-    then: arg(object_getCoordinatesForPanels, 0) == u32(r5 + 0x74) and arg(object_getCoordinatesForPanels,
-      1) == u32(r5 + 0x78)
+    then: arg(object_getCoordinatesForPanels, 0) == u32(r5 + 0x74) and arg(object_getCoordinatesForPanels, 1) ==
+      u32(r5 + 0x78)
     round: 2
   - when: '1'
     then: arg(battle_spawnShortEffectTimer6, 1) == result(object_getCoordinatesForPanels, 0) and arg(battle_spawnShortEffectTimer6,
@@ -93,11 +91,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnPanelRectCornerEffects_80BB23E. Spawns four short effects
-    at the corners of a rectangle that starts on the object''s target panel and extends in its facing
-    direction.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnPanelRectCornerEffects_80BB23E. Spawns four short effects at the corners
+    of a rectangle that starts on the object''s target panel and extends in its facing direction.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BB23E

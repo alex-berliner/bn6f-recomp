@@ -2,47 +2,46 @@ name: ow_animVariantToAnimId
 address: '0x080A8038'
 kind: function
 status: confirmed
-summary: 'Translates an overworld animation variant selector into an animation id through a small lookup
-  table: the odd selectors 1, 3, 5 and 7 give ids 0 to 3.'
-interface: (r0 = variant selector index) -> r0 = animation id (0xFF if the selector is an even/half-invalid
-  entry); flags not meaningful
-details: 'The whole routine is a table lookup: it loads a byte from byte_80A8044 at offset r0 and returns
-  it. The table is pairs FF,00,FF,01,FF,02,FF,03 — every even index yields 0xFF (a likely ''none/invalid''
-  sentinel used elsewhere in the engine) while indices 1,3,5,7 map to 0-3. This matches the caller ow_animWaitStep,
-  which plays an animation variant before waiting ~30 frames, so the selector likely encodes an NPC facing/variant
-  half that must be resolved to a concrete animation id before playback. The rest of the section (byte_80A804C
-  onward) holds OAM-entry-style data and sprite/frame id lists, consistent with this being animation-support
-  data for overworld NPCs.
+summary: 'Translates an overworld animation variant selector into an animation id through a small lookup table:
+  the odd selectors 1, 3, 5 and 7 give ids 0 to 3.'
+interface: (r0 = variant selector index) -> r0 = animation id (0xFF if the selector is an even/half-invalid entry);
+  flags not meaningful
+details: 'The whole routine is a table lookup: it loads a byte from byte_80A8044 at offset r0 and returns it. The
+  table is pairs FF,00,FF,01,FF,02,FF,03 — every even index yields 0xFF (a likely ''none/invalid'' sentinel used
+  elsewhere in the engine) while indices 1,3,5,7 map to 0-3. This matches the caller ow_animWaitStep, which plays
+  an animation variant before waiting ~30 frames, so the selector likely encodes an NPC facing/variant half that
+  must be resolved to a concrete animation id before playback. The rest of the section (byte_80A804C onward) holds
+  OAM-entry-style data and sprite/frame id lists, consistent with this being animation-support data for overworld
+  NPCs.
 
 
-  The summary before the check on recorded calls (2026-12-25): Translates an overworld animation variant
-  selector into an animation id via an 8-entry lookup table, returning 0xFF for invalid/none.
+  The summary before the check on recorded calls (2026-12-25): Translates an overworld animation variant selector
+  into an animation id via an 8-entry lookup table, returning 0xFF for invalid/none.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'Body is only ''ldrb r0, [r1,r0]'' with r1 = byte_80A8044 — a pure indexed lookup; byte_80A8044
-    = FF,00,FF,01,FF,02,FF,03: even slots 0xFF, odd slots 0..3; Caller ow_animWaitStep ''plays an animation
-    variant'' then waits, matching a variant-to-id resolution; 0xFF sentinel is a common ''no animation/invalid''
-    value in this codebase''s overworld animation fields'
+  detail: 'Body is only ''ldrb r0, [r1,r0]'' with r1 = byte_80A8044 — a pure indexed lookup; byte_80A8044 = FF,00,FF,01,FF,02,FF,03:
+    even slots 0xFF, odd slots 0..3; Caller ow_animWaitStep ''plays an animation variant'' then waits, matching
+    a variant-to-id resolution; 0xFF sentinel is a common ''no animation/invalid'' value in this codebase''s overworld
+    animation fields'
   refs:
   - bn6f/asm/asm29.s:6038
   - 0x080A7E6C ow_animWaitStep
   - 0x080A7F78 sub_80A7F78
   reproduce: python3 tools/asmcat.py 0x080A8038
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_animVariantToAnimId
-  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 2 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: r0 < 8 and r0 % 2 == 1
@@ -54,10 +53,10 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- Exact meaning of the selector's even/odd split (e.g. a halfword where the high byte marks validity)
-  would confirm the 0xFF semantics
-- Which structure field the caller stores the result into (animation id vs. frame index) is not visible
-  from the caller summary alone
+- Exact meaning of the selector's even/odd split (e.g. a halfword where the high byte marks validity) would confirm
+  the 0xFF semantics
+- Which structure field the caller stores the result into (animation id vs. frame index) is not visible from the
+  caller summary alone
 sources:
 - wf investigate investigate-20261018-212108
 changes:
@@ -70,10 +69,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Translates an overworld animation variant selector into an animation id via an 8-entry
-    lookup table, returning 0xFF for invalid/none.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Translates an overworld animation variant selector into an animation id via an 8-entry lookup table, returning
+    0xFF for invalid/none.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A8038

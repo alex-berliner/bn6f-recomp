@@ -2,41 +2,39 @@ name: object_breakPanel_dup2
 address: '0x0800CA8C'
 kind: function
 status: confirmed
-summary: 'Breaks the panel at column r0, row r1: if it exists and has flag 0x10, it becomes broken (type
-  1), or only cracked (type 3) when any of its flag bits 0xF880080 are set, then sound 0x97 plays and
-  1 is returned. Otherwise it returns 0 and changes nothing.'
-details: 'The summary before the check on recorded calls (2026-12-25): Advances the panel under a battle
-  object one damage stage (state 1 or state 3), plays sound 0x97, and returns 1 when the change is applied.
+summary: 'Breaks the panel at column r0, row r1: if it exists and has flag 0x10, it becomes broken (type 1), or
+  only cracked (type 3) when any of its flag bits 0xF880080 are set, then sound 0x97 plays and 1 is returned. Otherwise
+  it returns 0 and changes nothing.'
+details: 'The summary before the check on recorded calls (2026-12-25): Advances the panel under a battle object
+  one damage stage (state 1 or state 3), plays sound 0x97, and returns 1 when the change is applied.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
   detail: 'Seven callers use it: a Navi AI panel-change behavior, a group panel-break attack, a collision-phase
-    handler, a thrown-object landing routine, a break-panel expiry handler, and an enemy lunge attack.
-    Together they cover area breaks, thrown or landing hits, and direct panel attacks.'
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_breakPanel_dup2' bn6f | grep -v '//
-    symdb:'
+    handler, a thrown-object landing routine, a break-panel expiry handler, and an enemy lunge attack. Together
+    they cover area breaks, thrown or landing hits, and direct panel attacks.'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_breakPanel_dup2' bn6f | grep -v '// symdb:'
   result: '10 lines in 3 files: bn6f/asm/asm00_2.s, bn6f/asm/asm31.s, bn6f/asm/object.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads the flags at the panel data, requires bit 0x10, and then chooses between state 1 (flags
-    plus 1, Type and Animation set to 1) and state 3 (bit 0x40 set, flags plus 3, Type and Animation set
-    to 3). Both paths play sound 0x97 and return 1.
+  detail: It reads the flags at the panel data, requires bit 0x10, and then chooses between state 1 (flags plus
+    1, Type and Animation set to 1) and state 3 (bit 0x40 set, flags plus 3, Type and Animation set to 3). Both
+    paths play sound 0x97 and return 1.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The mask 0xF880080 differs from dup1's 0xF080080, which suggests the two copies test different
-    state bits for the same panel-stage progression.
+  detail: The mask 0xF880080 differs from dup1's 0xF080080, which suggests the two copies test different state bits
+    for the same panel-stage progression.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_breakPanel_dup2
-  result: 6 predictions held on every call that met their condition (12 different calls from 5 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 5 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r2b 1 2 7 9; scn_battles1_virus 1; scn_c11_5 1 2; scn_dc_5 1 2; scn_w4b_r9_c121 1 2 3
   predictions:
   - when: '1'
@@ -61,8 +59,8 @@ evidence:
     then: stores() == 0 and calls(PlaySoundEffect) == 0
     round: 2
 open_questions:
-- The meaning of states 1 and 3 and of flag bit 0x10 is not stated in the context. Whether the state-3
-  result is a full break or a second crack is also unknown.
+- The meaning of states 1 and 3 and of flag bit 0x10 is not stated in the context. Whether the state-3 result is
+  a full break or a second crack is also unknown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -71,8 +69,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Advances the panel under a battle object one damage stage (state 1 or state 3), plays
-    sound 0x97, and returns 1 when the change is applied.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Advances the panel under a battle object one damage stage (state 1 or state 3), plays sound 0x97, and returns
+    1 when the change is applied.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

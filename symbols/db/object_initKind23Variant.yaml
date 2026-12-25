@@ -2,53 +2,49 @@ name: object_initKind23Variant
 address: '0x0811E914'
 kind: function
 status: confirmed
-summary: 'State dispatcher for ''kind 23'' objects, used in the Groundman minigame: with r6 pointing to
-  eStruct2001010, it calls the handler selected by the state byte at offset 8 of the object in r5 (0:
-  object_initKind23Entity, 4: groundmanMinigame_placeCountdownMarker_811E980) and then returns.'
-interface: (r5 = entity*, uses r6 = eStruct2001010) -> never returns normally (bx+pop {pc}); dispatches
-  via jump table
-details: 'Loads a 3-entry Thumb-mode jump table (object_initKind23Entity, sub_811E980, sub_811E998), indexes
-  it by the subtype byte at r5+8, and tail-calls the selected initializer. r6 is preloaded with the global
-  eStruct2001010 pointer that the three callees expect. The pop-into-PC pattern means the chosen callee
-  is expected to return on behalf of this dispatcher; in practice the callees likely tail-return to the
-  real caller.
+summary: 'State dispatcher for ''kind 23'' objects, used in the Groundman minigame: with r6 pointing to eStruct2001010,
+  it calls the handler selected by the state byte at offset 8 of the object in r5 (0: object_initKind23Entity, 4:
+  groundmanMinigame_placeCountdownMarker_811E980) and then returns.'
+interface: (r5 = entity*, uses r6 = eStruct2001010) -> never returns normally (bx+pop {pc}); dispatches via jump
+  table
+details: 'Loads a 3-entry Thumb-mode jump table (object_initKind23Entity, sub_811E980, sub_811E998), indexes it
+  by the subtype byte at r5+8, and tail-calls the selected initializer. r6 is preloaded with the global eStruct2001010
+  pointer that the three callees expect. The pop-into-PC pattern means the chosen callee is expected to return on
+  behalf of this dispatcher; in practice the callees likely tail-return to the real caller.
 
 
-  The summary before the check on recorded calls (2026-12-25): Dispatches to one of three subtype initializers
-  for ''kind 23'' objects based on a subtype byte at entity+8.
+  The summary before the check on recorded calls (2026-12-25): Dispatches to one of three subtype initializers for
+  ''kind 23'' objects based on a subtype byte at entity+8.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-21'
-  detail: ldrb r1, [r5,#8] reads the subtype byte from the entity struct at offset 8; off_811E928 holds
-    three Thumb-mode function pointers (+1) for the three variants; mov lr, pc; bx r0 performs a tail-call
-    through the selected table entry; pop {pc} in place of pop {lr}; bx makes this a one-shot dispatcher,
-    not a real callee; r6 is set to eStruct2001010 before the bx, matching the ARM calling convention
-    used by sibling eStruct-aware init routines
+  detail: ldrb r1, [r5,#8] reads the subtype byte from the entity struct at offset 8; off_811E928 holds three Thumb-mode
+    function pointers (+1) for the three variants; mov lr, pc; bx r0 performs a tail-call through the selected table
+    entry; pop {pc} in place of pop {lr}; bx makes this a one-shot dispatcher, not a real callee; r6 is set to eStruct2001010
+    before the bx, matching the ARM calling convention used by sibling eStruct-aware init routines
   refs:
   - bn6f/asm/asm32.s:35035
   reproduce: python3 tools/asmcat.py 0x0811E914
-  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-023329'
+  result: 'proposed by minimax/MiniMax-M3, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-023329'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_initKind23Variant
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 5800
   predictions:
   - when: u8(r5 + 8) == 0
     then: calls(object_initKind23Entity) == 1
     round: 2
   - when: u8(r5 + 8) == 4
-    then: calls(groundmanMinigame_placeCountdownMarker_811E980) == 1 and calls(object_initKind23Entity)
-      == 0
+    then: calls(groundmanMinigame_placeCountdownMarker_811E980) == 1 and calls(object_initKind23Entity) == 0
     round: 2
   - when: u8(r5 + 8) == 0
     then: arg(object_initKind23Entity, 6) == eStruct2001010 and arg(object_initKind23Entity, 5) == r5
@@ -72,10 +68,13 @@ changes:
   where: bn6f 19aae262
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches to one of three subtype initializers for ''kind 23'' objects based on a subtype
-    byte at entity+8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches to one of three subtype initializers for ''kind 23'' objects based on a subtype byte at entity+8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_811E914

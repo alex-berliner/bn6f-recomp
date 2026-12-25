@@ -2,36 +2,35 @@ name: encryption_applyPackAndSetEventFlag_802963C
 address: '0x0802963C'
 kind: function
 status: confirmed
-summary: 'Proposed name: encryption_applyPackAndSetEventFlag_802963C. Applies the encryption pack for
-  the index in r0 and then sets an event flag. The caller''s r0-r3 are preserved.'
+summary: 'Proposed name: encryption_applyPackAndSetEventFlag_802963C. Applies the encryption pack for the index
+  in r0 and then sets an event flag. The caller''s r0-r3 are preserved.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: encryption_applyPackAndSetEventFlag_802963C.
   Re-encrypts the pack entry for an index and sets the matching story event flag
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the event flag number is derived
-  from the value the pack routine returns.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the event flag number is derived from
+  the value the pack routine returns.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0.c
   reproduce: git log -1 --format=%h -S'Next sub_802963C(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls encryption_applyPack_8006e70 with the index, then subtracts 0x140, adds 0x1F60
-    and calls SetEventFlag. It returns r0 to r3 unchanged, so it is a thin wrapper around those two calls.
+  detail: The function calls encryption_applyPack_8006e70 with the index, then subtracts 0x140, adds 0x1F60 and
+    calls SetEventFlag. It returns r0 to r3 unchanged, so it is a thin wrapper around those two calls.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller custMenu_matchChipComboPattern runs when a chip combination is matched. That suggests
-    the pack and flag update is tied to unlocking content from a combo, but the caller only shows the
-    trigger.
+  detail: Its caller custMenu_matchChipComboPattern runs when a chip combination is matched. That suggests the pack
+    and flag update is tied to unlocking content from a combo, but the caller only shows the trigger.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_802963C|encryption_applyPackAndSetEventFlag_802963C'
@@ -39,14 +38,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check encryption_applyPackAndSetEventFlag_802963C
-  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_c11_1 1; scn_co_r11_own 1; scn_w4b_r9_c121 1
   predictions:
   - when: '1'
@@ -60,8 +58,7 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm03_0.c
 open_questions:
-- Which pack indexes are passed in by the caller, and what content the set flag unlocks, is not shown
-  in the context.
+- Which pack indexes are passed in by the caller, and what content the set flag unlocks, is not shown in the context.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -74,10 +71,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: encryption_applyPackAndSetEventFlag_802963C. Re-encrypts the pack entry
-    for an index and sets the matching story event flag'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: encryption_applyPackAndSetEventFlag_802963C. Re-encrypts the pack entry for an index and
+    sets the matching story event flag'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_802963C

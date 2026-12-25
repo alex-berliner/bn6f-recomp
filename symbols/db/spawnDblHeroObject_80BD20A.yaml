@@ -2,12 +2,12 @@ name: spawnDblHeroObject_80BD20A
 address: '0x080BD20A'
 kind: function
 status: confirmed
-summary: Spawns a type 0x1F battle object with panel X, panel Y and element taken from the caller's r0,
-  r1 and r2, gives it the spawner's (r5) alliance, direction flip and name, links it back to the spawner,
-  and returns it. It also stores r6 as its damage word and r7 as its ExtraWord60, sets flag 0x10 in its
-  header and, if r7 is not zero, writes 1 to the byte at r7.
-details: 'The summary before the check on recorded calls (2026-12-25): Spawns a type 0x1f battle object
-  at a panel, then copies its panel, element, flip, name and parent link from the parent object.
+summary: Spawns a type 0x1F battle object with panel X, panel Y and element taken from the caller's r0, r1 and r2,
+  gives it the spawner's (r5) alliance, direction flip and name, links it back to the spawner, and returns it. It
+  also stores r6 as its damage word and r7 as its ExtraWord60, sets flag 0x10 in its header and, if r7 is not zero,
+  writes 1 to the byte at r7.
+details: 'The summary before the check on recorded calls (2026-12-25): Spawns a type 0x1f battle object at a panel,
+  then copies its panel, element, flip, name and parent link from the parent object.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: the DblHero object.
@@ -16,31 +16,29 @@ details: 'The summary before the check on recorded calls (2026-12-25): Spawns a 
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls object_spawnType1 with object type 0x1f. If the spawn succeeds, it stores
-    the panel X, panel Y and element from r1 to r3 into the new object. It also stores the parent in RelatedObject1Ptr
-    and the extra vars pointer from r7 into ExtraVars.
+  detail: The function calls object_spawnType1 with object type 0x1f. If the spawn succeeds, it stores the panel
+    X, panel Y and element from r1 to r3 into the new object. It also stores the parent in RelatedObject1Ptr and
+    the extra vars pointer from r7 into ExtraVars.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function copies AllianceAndDirectionFlip and NameID from the parent object to the new object,
-    then sets flag 0x10 in the new object header. A small branch at loc_80BD22E handles the case where
-    r7 is set, marking it with 1.
+  detail: The function copies AllianceAndDirectionFlip and NameID from the parent object to the new object, then
+    sets flag 0x10 in the new object header. A small branch at loc_80BD22E handles the case where r7 is set, marking
+    it with 1.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_dblHeroSpawnPhase calls this function to spawn the double-hero child at the owner's panel.
-    battle_initDblHeroSprite also calls it, which fits a spawn step during sprite setup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnDblHeroObject_80BD20A' bn6f | grep -v
-    '// symdb:'
+  detail: battle_dblHeroSpawnPhase calls this function to spawn the double-hero child at the owner's panel. battle_initDblHeroSprite
+    also calls it, which fits a spawn step during sprite setup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'spawnDblHeroObject_80BD20A' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check spawnDblHeroObject_80BD20A
-  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2; scn_w4b_r9_c111 1 2
   predictions:
   - when: '1'
@@ -48,13 +46,12 @@ evidence:
     round: 2
   - when: result(object_spawnType1, 5) != 0
     then: after(BattleObject(result(object_spawnType1, 5)).PanelX) == (r0 & 0xFF) and after(BattleObject(result(object_spawnType1,
-      5)).PanelY) == (r1 & 0xFF) and after(BattleObject(result(object_spawnType1, 5)).Element) == (r2
-      & 0xFF)
+      5)).PanelY) == (r1 & 0xFF) and after(BattleObject(result(object_spawnType1, 5)).Element) == (r2 & 0xFF)
     round: 2
   - when: result(object_spawnType1, 5) != 0
-    then: after(BattleObject(result(object_spawnType1, 5)).Alliance) == BattleObject(r5).Alliance and
-      after(BattleObject(result(object_spawnType1, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
-      and after(BattleObject(result(object_spawnType1, 5)).NameID) == BattleObject(r5).NameID
+    then: after(BattleObject(result(object_spawnType1, 5)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(result(object_spawnType1,
+      5)).DirectionFlip) == BattleObject(r5).DirectionFlip and after(BattleObject(result(object_spawnType1, 5)).NameID)
+      == BattleObject(r5).NameID
     round: 2
   - when: result(object_spawnType1, 5) != 0
     then: after(BattleObject(result(object_spawnType1, 5)).RelatedObject1Ptr) == r5
@@ -73,12 +70,11 @@ evidence:
     then: after(u8(r7)) == 1
     round: 2
 open_questions:
-- What the values in r6 and r7 mean. The code stores them into the child object, but their meaning is
-  not given in the context.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Panel
-  and element are not copied from the parent object: they are the caller''s arguments (the incoming r0,
-  r1, r2 become PanelX, PanelY, Element). Only flip and name are read from the parent (r5), and r5 is
-  stored as the parent link.'
+- What the values in r6 and r7 mean. The code stores them into the child object, but their meaning is not given
+  in the context.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Panel and element
+  are not copied from the parent object: they are the caller''s arguments (the incoming r0, r1, r2 become PanelX,
+  PanelY, Element). Only flip and name are read from the parent (r5), and r5 is stored as the parent link.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -87,8 +83,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Spawns a type 0x1f battle object at a panel, then copies its panel, element, flip, name
-    and parent link from the parent object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Spawns a type 0x1f battle object at a panel, then copies its panel, element, flip, name and parent link
+    from the parent object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

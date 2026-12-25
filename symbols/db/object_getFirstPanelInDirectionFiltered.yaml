@@ -2,46 +2,44 @@ name: object_getFirstPanelInDirectionFiltered
 address: '0x0800D0BC'
 kind: function
 status: confirmed
-summary: 'Searches along one row for a panel: starting at column r0 of row r1 and adding the step in r4
-  each time, it returns in r0 the first column whose panel passes the flag filter (r2, r3), or 0 if the
-  walk leaves the board first. It only reads the game state.'
-details: 'The summary before the check on recorded calls (2026-12-25): Walks along one row from a start
-  column, stepping by a set amount, and returns the first column whose panel passes the flag filter, or
-  0 if the walk leaves the board first.
+summary: 'Searches along one row for a panel: starting at column r0 of row r1 and adding the step in r4 each time,
+  it returns in r0 the first column whose panel passes the flag filter (r2, r3), or 0 if the walk leaves the board
+  first. It only reads the game state.'
+details: 'The summary before the check on recorded calls (2026-12-25): Walks along one row from a start column,
+  stepping by a set amount, and returns the first column whose panel passes the flag filter, or 0 if the walk leaves
+  the board first.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls object_checkPanelParameters on the current panel, and if that returns nonzero it stops
-    and returns the current X. Otherwise it adds the X step in r4, checks the new column with object_isValidPanel,
-    and repeats while the panel is valid. It returns 0 when the walk leaves the board. The starting panel
-    is checked too.
+  detail: It calls object_checkPanelParameters on the current panel, and if that returns nonzero it stops and returns
+    the current X. Otherwise it adds the X step in r4, checks the new column with object_isValidPanel, and repeats
+    while the panel is valid. It returns 0 when the walk leaves the board. The starting panel is checked too.
   refs:
   - cport/src/game/object.c
 - method: caller-analysis
   date: '2026-12-09'
   detail: Its fifteen callers include object_findNearestPanelAheadFiltered, battle_spawnObjectBBOnFilteredFrontPanel,
-    and object_pickFilteredPanelFacingOrRandom. These all look for a panel in front of an object that
-    matches a filter, which is the search this function performs.
+    and object_pickFilteredPanelFacingOrRandom. These all look for a panel in front of an object that matches a
+    filter, which is the search this function performs.
   refs:
   - cport/src/game/object.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getFirstPanelInDirectionFiltered' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'object_getFirstPanelInDirectionFiltered' bn6f | grep
+    -v '// symdb:'
   result: '18 lines in 3 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s, bn6f/asm/object.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_getFirstPanelInDirectionFiltered
-  result: 5 predictions held on every call that met their condition (15 different calls from 14 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1; beastsp_r6 1; scn_c11_4 1; scn_c11_5 1; scn_c12_2 1; scn_l_r11_f13_2 1; scn_n_r11_ai4
-    1; scn_pa_r9_2 1; scn_pg_r9_1 7; scn_r4_boss1 1; scn_st2_r11_gn 1; scn_st_r11_gs 1; scn_w4b_r11_erase
-    1 2; scn_w4b_r9_c122 1
+  result: 5 predictions held on every call that met their condition (15 different calls from 14 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1; beastsp_r6 1; scn_c11_4 1; scn_c11_5 1; scn_c12_2 1; scn_l_r11_f13_2 1; scn_n_r11_ai4 1;
+    scn_pa_r9_2 1; scn_pg_r9_1 7; scn_r4_boss1 1; scn_st2_r11_gn 1; scn_st_r11_gs 1; scn_w4b_r11_erase 1 2; scn_w4b_r9_c122
+    1
   predictions:
   - when: out(r0) != 0
     then: out(r0) == (r0 + (calls(object_checkPanelParameters) - 1) * r4) & 0xFFFFFFFF
@@ -50,8 +48,8 @@ evidence:
     then: calls(object_isValidPanel) == calls(object_checkPanelParameters) - 1
     round: 2
   - when: '1'
-    then: arg(object_checkPanelParameters, 0) == r0 and arg(object_checkPanelParameters, 1) == r1 and
-      arg(object_checkPanelParameters, 2) == r2 and arg(object_checkPanelParameters, 3) == r3
+    then: arg(object_checkPanelParameters, 0) == r0 and arg(object_checkPanelParameters, 1) == r1 and arg(object_checkPanelParameters,
+      2) == r2 and arg(object_checkPanelParameters, 3) == r3
     round: 2
   - when: out(r0) == 0
     then: calls(object_isValidPanel) == calls(object_checkPanelParameters)
@@ -70,8 +68,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Walks along one row from a start column, stepping by a set amount, and returns the first
-    column whose panel passes the flag filter, or 0 if the walk leaves the board first.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Walks along one row from a start column, stepping by a set amount, and returns the first column whose panel
+    passes the flag filter, or 0 if the walk leaves the board first.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

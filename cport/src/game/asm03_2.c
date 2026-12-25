@@ -8356,7 +8356,7 @@ static inline void call_rfu_setStateEnded_rfu_stepLinkStateAndCheckDone_804964C(
 }
 
 void init_link_hardware(void);
-/* generated wrapper: sub_8147F98 calls its typed function init_link_hardware directly (C values, no guest registers) */
+/* generated wrapper: rfu_initLinkSession_8147F98 calls its typed function init_link_hardware directly (C values, no guest registers) */
 static inline void call_sub_8147F98_rfu_stepLinkStateAndCheckDone_804964C(void) {
     init_link_hardware();
 }
@@ -9896,13 +9896,13 @@ static inline call_QueueEightWordAlignedGFXTransfer_result_submenu_queueSlotIcon
 }
 
 typedef struct { u32 r0, r1, r2, r3, r4; } call_sub_8132A50_result;
-/* register form: generated wrapper: sub_8132A50 has no typed C interface yet */
+/* register form: generated wrapper: sprite_queueOamPair32x16_8132A50 has no typed C interface yet */
 static inline call_sub_8132A50_result call_sub_8132A50(u32 r0, u32 r1, u32 r2, u32 r3) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
-    GUEST_CALL(sub_8132A50);
+    GUEST_CALL(sprite_queueOamPair32x16_8132A50);
     return (call_sub_8132A50_result){ R0, R1, R2, R3, R4 };
 }
 

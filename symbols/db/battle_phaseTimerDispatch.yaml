@@ -2,51 +2,49 @@ name: battle_phaseTimerDispatch
 address: '0x080BAC50'
 kind: function
 status: confirmed
-summary: 'Timed phase handler of a battle object: on its first call it sets animation 5 and a 35-frame
-  timer and, when ExtraWord60 is 3, also starts the effect on all solid panels (battle_changeAllSolidPanelsEffect_80BAF06)
-  and plays sound 0x11B. Later calls count the timer down, switch to animation 7 when it reaches 16, and
-  at zero set CurAction to 0x10 with CurPhase = ExtraWord60*4 and PhaseInitialized 0.'
-interface: (r5 = battle object pointer, r0 unused) -> void; sets oBattleObject_PhaseInitialized=4 on first
-  run, decrements Timer each frame
-details: 'On first invocation (PhaseInitialized==0) it marks the phase handled (4), selects animation
-  5 and sets a 0x23-frame timer. If the object''s ExtraVars equals 3 it calls sub_80BAF06 and plays sound
-  effect 0x1B (0x1C + 0xFF wraps the low byte), otherwise it stays silent. While the timer runs it counts
-  down; when it hits 0x10 it switches to animation 7, and at 0 it sets CurAction=0x10 and writes ExtraVars<<2
-  into CurPhaseAndPhaseInitialized, handing control to a per-variant phase. ExtraVars thus acts as a variant
-  selector choosing both the optional sound/call and the next phase.
+summary: 'Timed phase handler of a battle object: on its first call it sets animation 5 and a 35-frame timer and,
+  when ExtraWord60 is 3, also starts the effect on all solid panels (battle_changeAllSolidPanelsEffect_80BAF06)
+  and plays sound 0x11B. Later calls count the timer down, switch to animation 7 when it reaches 16, and at zero
+  set CurAction to 0x10 with CurPhase = ExtraWord60*4 and PhaseInitialized 0.'
+interface: (r5 = battle object pointer, r0 unused) -> void; sets oBattleObject_PhaseInitialized=4 on first run,
+  decrements Timer each frame
+details: 'On first invocation (PhaseInitialized==0) it marks the phase handled (4), selects animation 5 and sets
+  a 0x23-frame timer. If the object''s ExtraVars equals 3 it calls sub_80BAF06 and plays sound effect 0x1B (0x1C
+  + 0xFF wraps the low byte), otherwise it stays silent. While the timer runs it counts down; when it hits 0x10
+  it switches to animation 7, and at 0 it sets CurAction=0x10 and writes ExtraVars<<2 into CurPhaseAndPhaseInitialized,
+  handing control to a per-variant phase. ExtraVars thus acts as a variant selector choosing both the optional sound/call
+  and the next phase.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler: starts anim
-  5 with a 35-frame timer (playing a sound when ExtraVars==3), swaps to anim 7 at frame 16, then exits
-  to phase ExtraVars*4 with CurAction 0x10.
+  The summary before the check on recorded calls (2026-12-25): Battle-object phase handler: starts anim 5 with a
+  35-frame timer (playing a sound when ExtraVars==3), swaps to anim 7 at frame 16, then exits to phase ExtraVars*4
+  with CurAction 0x10.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: First-run block sets PhaseInitialized=4, CurAnim=5, Timer=0x23 (asm lines 3-9); ExtraVars==3
-    branch calls sub_80BAF06 and PlaySoundEffect with r0=0x1C+0xFF (->0x1B); Timer==0x10 branch sets CurAnim=7
-    (loc_80BAC92); Timer<=0 branch sets CurAction=0x10 and CurPhaseAndPhaseInitialized=ExtraVars<<2; Field
-    offsets named oBattleObject_* show this operates on a battle object in r5
+  detail: First-run block sets PhaseInitialized=4, CurAnim=5, Timer=0x23 (asm lines 3-9); ExtraVars==3 branch calls
+    sub_80BAF06 and PlaySoundEffect with r0=0x1C+0xFF (->0x1B); Timer==0x10 branch sets CurAnim=7 (loc_80BAC92);
+    Timer<=0 branch sets CurAction=0x10 and CurPhaseAndPhaseInitialized=ExtraVars<<2; Field offsets named oBattleObject_*
+    show this operates on a battle object in r5
   refs:
   - bn6f/asm/asm31.s:5869
   - 0x080005CC PlaySoundEffect
   - 0x080BAF06 sub_80BAF06
   reproduce: python3 tools/asmcat.py 0x080BAC50
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_phaseTimerDispatch
-  result: 8 predictions held on every call that met their condition (13 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c11_2 1 36; scn_c11_5 1 2 36; scn_c12_1 20; scn_dc_5 1 36; scn_w4b_r9_c121 1 2 20 36; scn_x_r11_2
-    1
+  result: 8 predictions held on every call that met their condition (13 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c11_2 1 36; scn_c11_5 1 2 36; scn_c12_1 20; scn_dc_5 1 36; scn_w4b_r9_c121 1 2 20 36; scn_x_r11_2 1
   predictions:
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).PhaseInitialized) == 4 and after(BattleObject(r5).CurAnim) == 5 and after(BattleObject(r5).Timer)
@@ -90,10 +88,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object phase handler: starts anim 5 with a 35-frame timer (playing a sound when
-    ExtraVars==3), swaps to anim 7 at frame 16, then exits to phase ExtraVars*4 with CurAction 0x10.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object phase handler: starts anim 5 with a 35-frame timer (playing a sound when ExtraVars==3), swaps
+    to anim 7 at frame 16, then exits to phase ExtraVars*4 with CurAction 0x10.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BAC50

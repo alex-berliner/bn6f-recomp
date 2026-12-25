@@ -2,69 +2,62 @@ name: aiAttack_dispatchHitElementTick_8115CD8
 address: '0x08115CD8'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchHitElementTick_8115CD8. Per-frame tick of an AI attack that
-  runs the handler for its current phase, held in the HitElement byte of the attack variables: 0 runs
-  the charged attack update, 4 the attack on a flagged animation frame, and 8 the delayed-exit handler,
-  which counts StepTimer down.'
+summary: 'Proposed name: aiAttack_dispatchHitElementTick_8115CD8. Per-frame tick of an AI attack that runs the handler
+  for its current phase, held in the HitElement byte of the attack variables: 0 runs the charged attack update,
+  4 the attack on a flagged animation frame, and 8 the delayed-exit handler, which counts StepTimer down.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchHitElementTick_8115CD8.
-  Per-frame tick that runs the handler for the current hit element phase from a three-entry table: offset
-  0 is the charged attack update, offset 4 is the flagged-frame attack, and offset 8 is the exit after
-  delay.
+  Per-frame tick that runs the handler for the current hit element phase from a three-entry table: offset 0 is the
+  charged attack update, offset 4 is the flagged-frame attack, and offset 8 is the exit after delay.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: before leaving the attack
-  state (the delay running out was not tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: before leaving the attack state (the
+  delay running out was not tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function indexes a three-entry pointer table by the byte oAIAttackVars_HitElement from the
-    attack vars (r7) and calls the selected handler, so it is a per-element dispatcher.
+  detail: The function indexes a three-entry pointer table by the byte oAIAttackVars_HitElement from the attack
+    vars (r7) and calls the selected handler, so it is a per-element dispatcher.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The three targets are ai_chargedAttackUpdate (telegraph and fire), ai_attackOnFlagFrame (animation
-    flag frame), and genericAI_exitAttackStateAffterDelay_81097B4 (exit after delay). All three are attack-state
-    steps.
+  detail: The three targets are ai_chargedAttackUpdate (telegraph and fire), ai_attackOnFlagFrame (animation flag
+    frame), and genericAI_exitAttackStateAffterDelay_81097B4 (exit after delay). All three are attack-state steps.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: spawn_effectOnFacingPanel refers to this function, which fits an attack effect being driven
-    through it.
+  detail: spawn_effectOnFacingPanel refers to this function, which fits an attack effect being driven through it.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115CD8|aiAttack_dispatchHitElementTick_8115CD8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
   detail: The assembly loads HitElement (a byte) from the AI attack vars in r7, indexes the table at off_8115CEC
-    with it, and calls the handler with bx. Then it restores r4-r7 and returns. The readable C matches
-    this.
+    with it, and calls the handler with bx. Then it restores r4-r7 and returns. The readable C matches this.
   refs:
   - cport/src/game/asm32.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8115CD8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The table entries are ai_chargedAttackUpdate at offset 0, ai_attackOnFlagFrame at offset 4,
-    and genericAI_exitAttackStateAffterDelay_81097B4 at offset 8. The table offsets 0, 4 and 8 match the
-    C comment about the phase byte.
+  detail: The table entries are ai_chargedAttackUpdate at offset 0, ai_attackOnFlagFrame at offset 4, and genericAI_exitAttackStateAffterDelay_81097B4
+    at offset 8. The table offsets 0, 4 and 8 match the C comment about the phase byte.
   refs:
   - cport/src/game/asm32.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackOnFlagFrame sets HitElement to 8 after the flagged frame, which hands control to the
-    exit handler on the next tick. This supports the phase progression in the summary.
+  detail: ai_attackOnFlagFrame sets HitElement to 8 after the flagged frame, which hands control to the exit handler
+    on the next tick. This supports the phase progression in the summary.
   refs:
   - cport/src/game/asm32.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchHitElementTick_8115CD8
-  result: 5 predictions held on every call that met their condition (15 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (15 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 46 72 73; beastsp_r4 1 2 47 72 73; beastsp_r6 1 2 46 72 73
   predictions:
   - when: '1'
@@ -79,8 +72,8 @@ evidence:
       >= 1
     round: 2
   - when: AIAttackVars(r7).HitElement == 8
-    then: calls(genericAI_exitAttackStateAffterDelay_81097B4) == 1 and calls(ai_chargedAttackUpdate) ==
-      0 and calls(ai_attackOnFlagFrame) == 0
+    then: calls(genericAI_exitAttackStateAffterDelay_81097B4) == 1 and calls(ai_chargedAttackUpdate) == 0 and calls(ai_attackOnFlagFrame)
+      == 0
     round: 2
   - when: AIAttackVars(r7).HitElement == 8 and AIAttackVars(r7).StepTimer > 1
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).StepTimer - 1 and calls(object_exitAttackState)
@@ -109,11 +102,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchHitElementTick_8115CD8. Per-frame tick that runs the
-    handler for the current hit element phase from a three-entry table: offset 0 is the charged attack
-    update, offset 4 is the flagged-frame attack, and offset 8 is the exit after delay.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchHitElementTick_8115CD8. Per-frame tick that runs the handler for the current
+    hit element phase from a three-entry table: offset 0 is the charged attack update, offset 4 is the flagged-frame
+    attack, and offset 8 is the exit after delay.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8115CD8

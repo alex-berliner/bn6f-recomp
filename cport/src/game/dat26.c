@@ -11,7 +11,7 @@
 /* ── cutscene_passExcessOver0x96ToFieldC_8092E44 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 get_minigame_flag_word(void);
-/* generated wrapper: sub_8143F72 calls its typed function get_minigame_flag_word directly (C values, no guest registers) */
+/* generated wrapper: groundmanMinigame_getWordC_8143F72 calls its typed function get_minigame_flag_word directly (C values, no guest registers) */
 static inline u32 call_sub_8143F72(void) {
     return get_minigame_flag_word();
 }
@@ -36,7 +36,7 @@ enum {
     DRAIN_PASSES = 3
 };
 
-/* While in the draining phase, pass whatever sub_8143F72 reports above the
+/* While in the draining phase, pass whatever groundmanMinigame_getWordC_8143F72 reports above the
  * threshold to e_setFieldC, for up to three passes. If nothing is above the
  * threshold, pass 0 and finish at once.
  * Returns 0 on the call that finishes the phase, otherwise 1. */
@@ -451,9 +451,9 @@ static inline void call_sub_80931FA_sub_8092FD2(u32 r0, u32 r5) {
 }
 
 typedef struct { u32 r1, r2, r3; Rec_sub_8144010_result_r5 *r5; } call_sub_8144010_result;
-/* register form: generated wrapper: sub_8144010 has no typed C interface yet */
+/* register form: generated wrapper: groundmanMinigame_getGaugeLevel_8144010 has no typed C interface yet */
 static inline call_sub_8144010_result call_sub_8144010(void) {
-    GUEST_CALL(sub_8144010);
+    GUEST_CALL(groundmanMinigame_getGaugeLevel_8144010);
     return (call_sub_8144010_result){ R1, R2, R3, G(Rec_sub_8144010_result_r5, R5) };
 }
 
@@ -743,10 +743,10 @@ static inline call_sub_8093258_result_sub_80930A4 call_sub_8093258_sub_80930A4(u
 }
 
 typedef struct { u32 r3, r5, r7; bool z, n; } call_sub_8143BB0_result;
-/* register form: generated wrapper: sub_8143BB0 has no typed C interface yet */
+/* register form: generated wrapper: ow_isGroundmanMinigameEntryFlagClear_8143BB0 has no typed C interface yet */
 static inline call_sub_8143BB0_result call_sub_8143BB0(u32 r0) {
     R0 = r0;
-    GUEST_CALL(sub_8143BB0);
+    GUEST_CALL(ow_isGroundmanMinigameEntryFlagClear_8143BB0);
     return (call_sub_8143BB0_result){ R3, R5, R7, ZERO_FLAG(), NEGATIVE_FLAG() };
 }
 

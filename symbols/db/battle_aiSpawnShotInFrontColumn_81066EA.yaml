@@ -2,74 +2,72 @@ name: battle_aiSpawnShotInFrontColumn_81066EA
 address: '0x081066EA'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_aiSpawnShotInFrontColumn_81066EA. Spawns the linked attack object one
-  column in front of the r5 object, on the attack target''s row when the panel is valid. It passes on
-  the attack''s HitElementFlags byte, AttackVariant byte and damage word.'
-details: 'Earlier reading by a model, judged not quite right: Fires one shot of a charged attack at the
-  panel in front of the attacker, falling back to a fixed row when the target panel is not valid.
+summary: 'Proposed name: battle_aiSpawnShotInFrontColumn_81066EA. Spawns the linked attack object one column in
+  front of the r5 object, on the attack target''s row when the panel is valid. It passes on the attack''s HitElementFlags
+  byte, AttackVariant byte and damage word.'
+details: 'Earlier reading by a model, judged not quite right: Fires one shot of a charged attack at the panel in
+  front of the attacker, falling back to a fixed row when the target panel is not valid.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battle_aiSpawnShotInFrontColumn_81066EA.
-  Spawns the linked attack object one column in front of the r5 object, on the attack target''s row (row
-  2 if that panel is invalid), passing the InitFlag byte, AI difficulty tier and damage word.
+  Spawns the linked attack object one column in front of the r5 object, on the attack target''s row (row 2 if that
+  panel is invalid), passing the InitFlag byte, AI difficulty tier and damage word.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: or on row 2 if that panel
-  is invalid; (a shot).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: or on row 2 if that panel is invalid;
+  (a shot).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackChargeShot charges a shot and then fires it repeatedly on a timer until the burst count
-    runs out, so this function is the per-shot firing step.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81066EA|ai_chargeShotFireAtFrontPanel_81066EA'
-    bn6f | grep -v '// symdb:'
+  detail: ai_attackChargeShot charges a shot and then fires it repeatedly on a timer until the burst count runs
+    out, so this function is the per-shot firing step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81066EA|ai_chargeShotFireAtFrontPanel_81066EA' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It computes the front panel column from object_getFrontDirection, checks the target panel with
-    object_isValidPanel, uses a fallback row value of 2 when the check fails, and then calls sub_80DD03A
-    with the difficulty tier and damage.
+  detail: It computes the front panel column from object_getFrontDirection, checks the target panel with object_isValidPanel,
+    uses a fallback row value of 2 when the check fails, and then calls sub_80DD03A with the difficulty tier and
+    damage.
 - method: assembly-reading
   date: '2026-12-22'
   detail: r0 = object_getFrontDirection() * 1 + PanelX. r1 = byte +0x13 (PanelY) of the object at oAIAttackVars_TargetObjectPtr.
-    object_isValidPanel is called on (r0, r1). If it returns 0, mov r1,#2 replaces the row. Before the
-    spawn call, r2 = InitFlag byte, r3 = 0, r4 = AiDifficultyTier byte and r6 = word at oAIAttackVars_Damage.
-    r4 and r6 are restored on return. The only caller listed is ai_attackChargeShot, which fires repeatedly
-    on a timer.
+    object_isValidPanel is called on (r0, r1). If it returns 0, mov r1,#2 replaces the row. Before the spawn call,
+    r2 = InitFlag byte, r3 = 0, r4 = AiDifficultyTier byte and r6 = word at oAIAttackVars_Damage. r4 and r6 are
+    restored on return. The only caller listed is ai_attackChargeShot, which fires repeatedly on a timer.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The column is the front direction plus PanelX. The row is the byte at +0x13 of TargetObjectPtr,
-    replaced by 2 when object_isValidPanel returns 0.
+  detail: The column is the front direction plus PanelX. The row is the byte at +0x13 of TargetObjectPtr, replaced
+    by 2 when object_isValidPanel returns 0.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_81066EA' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It passes r2 = InitFlag, r3 = 0, r4 = difficulty tier and r6 = damage to the linked spawn. The
-    caller ai_attackChargeShot fires it repeatedly as a shot.
+  detail: It passes r2 = InitFlag, r3 = 0, r4 = difficulty tier and r6 = damage to the linked spawn. The caller
+    ai_attackChargeShot fires it repeatedly as a shot.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The readable C calls the target's PanelY a column and says the column comes from the target.
-    The assembly shows that value is the row.
+  detail: The readable C calls the target's PanelY a column and says the column comes from the target. The assembly
+    shows that value is the row.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiSpawnShotInFrontColumn_81066EA
-  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs2 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
@@ -93,8 +91,8 @@ evidence:
     then: arg(battleObject_spawnAtPanelLinked_80DD03A, 6) == u32(r7 + 8)
     round: 2
 open_questions:
-- What the callee does with the value taken from InitFlag is not fully shown, so that field name may not
-  fit its use here.
+- What the callee does with the value taken from InitFlag is not fully shown, so that field name may not fit its
+  use here.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -119,11 +117,15 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_aiSpawnShotInFrontColumn_81066EA. Spawns the linked attack object
-    one column in front of the r5 object, on the attack target''s row (row 2 if that panel is invalid),
-    passing the InitFlag byte, AI difficulty tier and damage word.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_aiSpawnShotInFrontColumn_81066EA. Spawns the linked attack object one column in front
+    of the r5 object, on the attack target''s row (row 2 if that panel is invalid), passing the InitFlag byte, AI
+    difficulty tier and damage word.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_81066EA

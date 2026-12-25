@@ -2,44 +2,43 @@ name: battleObject_waitThenSpawnTempAttack_80C3100
 address: '0x080C3100'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_waitThenSpawnTempAttack_80C3100. Battle object action that counts
-  down a Timer, then switches to animation 0xE, moves to action 4 and can spawn a temporary attack object
-  at that moment.'
+summary: 'Proposed name: battleObject_waitThenSpawnTempAttack_80C3100. Battle object action that counts down a Timer,
+  then switches to animation 0xE, moves to action 4 and can spawn a temporary attack object at that moment.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_waitThenSpawnTempAttack_80C3100.
-  Waits 20 frames, switches the object to animation 0xE, optionally spawns a temporary attack object,
-  then moves the object to its next action.
+  Waits 20 frames, switches the object to animation 0xE, optionally spawns a temporary attack object, then moves
+  the object to its next action.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: waits on a 20-frame Timer
-  (the 20-frame setup was never tested); spawns only if ExtraWord6c is 2 and ExtraWord70 is 0 or at least
-  0x19 (one call, where it spawned).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: waits on a 20-frame Timer (the 20-frame
+  setup was never tested); spawns only if ExtraWord6c is 2 and ExtraWord70 is 0 or at least 0x19 (one call, where
+  it spawned).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5b46f4fa0; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C3100(' -- cport/src/game
   result: 5b46f4fa0
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The code loads a 0x14 frame timer on first entry, counts it down, and only proceeds when it
-    runs out. It then writes animation 0xE and the next action value 4.
+  detail: The code loads a 0x14 frame timer on first entry, counts it down, and only proceeds when it runs out.
+    It then writes animation 0xE and the next action value 4.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When attack kind equals 2, it checks a variant value (0 or 0x19 and up spawn, 1 to 0x18 do not)
-    and calls spawn_t1_0x5_tempAttackObject_80B8E30 with packed parameters.
+  detail: When attack kind equals 2, it checks a variant value (0 or 0x19 and up spawn, 1 to 0x18 do not) and calls
+    spawn_t1_0x5_tempAttackObject_80B8E30 with packed parameters.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_80C30C2, which is an action handler that passes the battle object
-    in r5, so this is one step of a battle object action sequence.
+  detail: Its only listed caller is sub_80C30C2, which is an action handler that passes the battle object in r5,
+    so this is one step of a battle object action sequence.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C3100|battleObject_waitThenSpawnTempAttack_80C3100'
@@ -47,18 +46,16 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_waitThenSpawnTempAttack_80C3100
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 3 21
   predictions:
-  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0 and BattleObject(r5).Timer
-      < 0x8000
+  - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0 and BattleObject(r5).Timer < 0x8000
     then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurAction,
       BattleObject(r5).CurAnim) and calls(spawn_t1_0x5_tempAttackObject_80B8E30) == 0
     round: 2
@@ -76,10 +73,9 @@ evidence:
 readable_c: cport/src/game/asm31.c
 open_questions:
 - The meaning of the attack kind and variant values, and which attacks use them, is not shown in the context.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''spawns
-  a temporary attack object'' is stated as unconditional. The spawn happens only if ExtraVars+0xC == 2
-  and ExtraVars+0x10 is 0 or >= 0x19 (signed); otherwise it is skipped, though the animation and action
-  still change.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''spawns a temporary
+  attack object'' is stated as unconditional. The spawn happens only if ExtraVars+0xC == 2 and ExtraVars+0x10 is
+  0 or >= 0x19 (signed); otherwise it is skipped, though the animation and action still change.'
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -92,11 +88,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_waitThenSpawnTempAttack_80C3100. Waits 20 frames, switches
-    the object to animation 0xE, optionally spawns a temporary attack object, then moves the object to
-    its next action.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_waitThenSpawnTempAttack_80C3100. Waits 20 frames, switches the object to animation
+    0xE, optionally spawns a temporary attack object, then moves the object to its next action.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C3100

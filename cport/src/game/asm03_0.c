@@ -1171,7 +1171,7 @@ static inline call_battleObject_runCustomScreenChipPickerEffect_8028476_result_b
 }
 
 void update_player_object_slot(void);
-/* generated wrapper: sub_8015940 calls its typed function update_player_object_slot directly (C values, no guest registers) */
+/* generated wrapper: battle_resetRecord203CED0AndStorePlayerObject_8015940 calls its typed function update_player_object_slot directly (C values, no guest registers) */
 static inline void call_sub_8015940(void) {
     update_player_object_slot();
 }
@@ -1843,9 +1843,9 @@ static inline void call_dispatch_801DACC(u32 flags) {
     run_update_handlers_dispatch_801DACC(flags, false);
 }
 
-/* register form: calls sub_8029D80 outside this file, which has no typed C interface yet */
+/* register form: calls bg_call3005EbaFixedArgs_8029D80 outside this file, which has no typed C interface yet */
 static void call_sub_8029D80(void) {
-    GUEST_CALL(sub_8029D80);
+    GUEST_CALL(bg_call3005EbaFixedArgs_8029D80);
 }
 
 /* register form: calls clearBattleStateUnk11Flag_800A9D6 outside this file, which has no typed C interface yet */
@@ -2083,9 +2083,9 @@ static inline void call_dispatch_801DACC_battleObject_chipSelectOverlayTick(u32 
 }
 
 typedef struct { u32 r6, r7; } call_sub_8029D80_result;
-/* register form: generated wrapper: sub_8029D80 has no typed C interface yet */
+/* register form: generated wrapper: bg_call3005EbaFixedArgs_8029D80 has no typed C interface yet */
 static inline call_sub_8029D80_result call_sub_8029D80_battleObject_chipSelectOverlayTick(void) {
-    GUEST_CALL(sub_8029D80);
+    GUEST_CALL(bg_call3005EbaFixedArgs_8029D80);
     return (call_sub_8029D80_result){ R6, R7 };
 }
 

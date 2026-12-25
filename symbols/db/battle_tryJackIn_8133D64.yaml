@@ -1,0 +1,86 @@
+name: battle_tryJackIn_8133D64
+address: '0x08133D64'
+kind: function
+status: probable
+summary: 'Proposed name: battle_tryJackIn_8133D64. Tries a jack-in: takes a slot from the first of struct
+  entries 5 and 6 with a zero first byte. On refusal it plays the can''t-jack-in sound and returns 4,
+  0x10, 0xC or 8. Otherwise it adds the cost, spawns the slot''s records if its flag is clear, records
+  the slot''s value, runs the turn handler, sets the flag, plays the select sound and returns 0.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: chatbox_handleJackInResult calls it and shows a denial message or runs the successful jack-in
+    script, which matches a jack-in attempt returning a result code.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133D64|battle_attemptJackInSpawn_8133D64'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It finds a free slot, checks the spawn cell cost with battle_checkSpawnCellCost, and plays SOUND_CANT_JACK_IN
+    on failure (returning 0x10 or 4). On success it spawns eStruct records, runs battle_aiRunTurnHandler_81353F0,
+    plays SOUND_MENU_SELECT and returns 0.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r4 loops from 5 to 6 calling getStructFrom2008450 until it returns zero, then 5 is subtracted.
+    battle_checkSpawnCellCost bit 1 set returns 0x10 if its r1 is 0, else 4. It returns 0xC if the halfword
+    at r5+0x1C equals the sum of those at +0x20 and +0x24. It returns 8 if that sum equals the word at
+    r5+0x5C or +0x60 belonging to the other slot (index eor 1). On success r1 from the cost check is added
+    to r5+0x64, and the sum is stored at r5+0x5C or +0x60. battle_aiRunTurnHandler_81353F0 gets 5 or 6
+    and the index, and bit 0x20 or 0x40 is set in r5+0x4C. The caller chatbox_handleJackInResult shows
+    a denial message or runs the jack-in text script from this result.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The loop calls getStructFrom2008450 for entries 5 and 6 and stops at the first zero byte, then
+    subtracts 5 to get the slot index. If neither is zero the index is 2, and the loop itself does not
+    refuse that case.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8133D64' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Bit 2 of the cost check result gives 0x10 or 4, depending on whether r1 is zero. r5+0x1C equal
+    to the sum of r5+0x20 and r5+0x24 gives 0xC, and that sum matching the other slot's recorded word
+    gives 8.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Success adds the cost to r5+0x64, stores the sum at r5+0x5C or r5+0x60, sets the slot bit in
+    r5+0x4C and plays SOUND_MENU_SELECT. The refusal sound SOUND_CANT_JACK_IN and the caller chatbox_handleJackInResult
+    support the jack-in reading.
+  refs:
+  - cport/src/game/asm36.c
+open_questions:
+- What the halfwords at r5+0x1C, +0x20 and +0x24 count is not shown. If both entries 5 and 6 are in use
+  the index becomes 2, past the two-entry tables, and the context does not show whether that can happen.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8133D64 -> battle_tryJackIn_8133D64
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Tries to jack a navi into a panel: checks
+  the spawn cell cost and budget, plays a refusal sound on failure, or spawns the records, runs the turn
+  handler and plays the select sound on success.'
+previous_names:
+- sub_8133D64

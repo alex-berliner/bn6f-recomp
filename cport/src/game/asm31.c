@@ -38472,14 +38472,14 @@ static inline call_sprite_setPalette_result call_sprite_setPalette_battleObject_
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011420_result;
-/* register form: generated wrapper: sub_8011420 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchModeOrCategory2Spawn_8011420 has no typed C interface yet */
 static inline call_sub_8011420_result call_sub_8011420(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R5 = r5;
-    GUEST_CALL(sub_8011420);
+    GUEST_CALL(battle_dispatchModeOrCategory2Spawn_8011420);
     return (call_sub_8011420_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -38541,7 +38541,7 @@ static void spawn_from_related(BattleObject *self) {
         self->ZCoord = z;
 
         u32 palette = call_battle_pickPaletteIndexForNavi_801002C((uintptr_t)parent).r0;
-        u32 paletteR3 = call_sprite_setPalette_battleObject_spawnOrUpdateFromRelated_80C0E24(palette, (u32)(uintptr_t)self).r3;   /* passed on to sub_8011420 */
+        u32 paletteR3 = call_sprite_setPalette_battleObject_spawnOrUpdateFromRelated_80C0E24(palette, (u32)(uintptr_t)self).r3;   /* passed on to battle_dispatchModeOrCategory2Spawn_8011420 */
 
         if (self->ExtraWord60 == ACTOR_TYPE_NAVI) {
             statsOwner = G(BattleObject, G(BattleObject, self)->RelatedObject1Ptr);

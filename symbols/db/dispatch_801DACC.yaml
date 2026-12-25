@@ -2,54 +2,52 @@ name: dispatch_801DACC
 address: '0x0801DACC'
 kind: function
 status: confirmed
-summary: 'Runs the battle screen update handlers: for bits set both in r0 (the requested updates) and
-  in the flags word at eStruct2035280+0x44 it calls that bit''s handler. The handlers do HUD, window and
-  related event work.'
-details: 'The summary before the check on recorded calls (2026-12-25): Runs the battle screen update handlers
-  for each requested bit that is also enabled in the battle flags word. The handlers redraw parts of the
-  battle HUD, command menu, custom screen and chat windows, and do some object and event work.
+summary: 'Runs the battle screen update handlers: for bits set both in r0 (the requested updates) and in the flags
+  word at eStruct2035280+0x44 it calls that bit''s handler. The handlers do HUD, window and related event work.'
+details: 'The summary before the check on recorded calls (2026-12-25): Runs the battle screen update handlers for
+  each requested bit that is also enabled in the battle flags word. The handlers redraw parts of the battle HUD,
+  command menu, custom screen and chat windows, and do some object and event work.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: lowest bit first; the handlers
-  come from a table; the rule for bits other than 0, 1, 6 and 10.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: lowest bit first; the handlers come
+  from a table; the rule for bits other than 0, 1, 6 and 10.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its callers are the battle end sequences (victory, loss, comm error, end countdown, winner announce)
-    and object timers. These are the points where the battle screen is changed or redrawn.
+  detail: Its callers are the battle end sequences (victory, loss, comm error, end countdown, winner announce) and
+    object timers. These are the points where the battle screen is changed or redrawn.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'dispatch_801DACC' bn6f | grep -v '// symdb:'
-  result: '74 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s,
-    and 1 more'
+  result: '74 lines in 5 files: bn6f/asm/asm00_1.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm31.s, and
+    1 more'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The request mask is ANDed with the flags word at eStruct2035280+0x44. Only enabled bits run,
-    from bit 0 upward, through a 24-entry table at off_801DAF0.
+  detail: The request mask is ANDed with the flags word at eStruct2035280+0x44. Only enabled bits run, from bit
+    0 upward, through a 24-entry table at off_801DAF0.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The C comment says these handlers redraw parts of the battle and custom-screen graphics. The
-    callees include the command menu window redraw, chat window open and an object spawn from a record,
-    which fits the HUD and window updates.
+  detail: The C comment says these handlers redraw parts of the battle and custom-screen graphics. The callees include
+    the command menu window redraw, chat window open and an object spawn from a record, which fits the HUD and window
+    updates.
   refs:
   - cport/src/game/asm00_2_801B9E6.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check dispatch_801DACC
-  result: 8 predictions held on every call that met their condition (24 different calls from 11 routes
-    or scenarios); the set passes for 2 of 24 other functions
-  calls: beastsp_r2b 8035; beastsp_r6 414 944 956; scn_bo_r9_1 71; scn_n_r11_ai3 1 2 4 7 8 22; scn_nv_r2_dust2
-    13; scn_st_r11_gs 91 92; scn_vm_1 2 3 40; scn_w4b_bxa_dustf3 66 108 125; scn_w4b_r2_m7_idle 2; scn_w4m_cs_ug
-    1 80; story8 908
+  result: 8 predictions held on every call that met their condition (24 different calls from 11 routes or scenarios);
+    the set passes for 2 of 24 other functions
+  calls: beastsp_r2b 8035; beastsp_r6 414 944 956; scn_bo_r9_1 71; scn_n_r11_ai3 1 2 4 7 8 22; scn_nv_r2_dust2 13;
+    scn_st_r11_gs 91 92; scn_vm_1 2 3 40; scn_w4b_bxa_dustf3 66 108 125; scn_w4b_r2_m7_idle 2; scn_w4m_cs_ug 1 80;
+    story8 908
   predictions:
   - when: (r0 & u32(0x2035280 + 0x44) & 1) != 0
     then: calls(flags_clearBitMaskOne_801DB54) >= 1
@@ -77,8 +75,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm00_2_801B9E6.c
 open_questions:
-- The code comment mentions a navi icon and chip icon problem, but it is not clear which handler does
-  which redraw. The object spawn and event handlers in the table are not fully explained by the context.
+- The code comment mentions a navi icon and chip icon problem, but it is not clear which handler does which redraw.
+  The object spawn and event handlers in the table are not fully explained by the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -87,9 +85,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Runs the battle screen update handlers for each requested bit that is also enabled in
-    the battle flags word. The handlers redraw parts of the battle HUD, command menu, custom screen and
-    chat windows, and do some object and event work.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Runs the battle screen update handlers for each requested bit that is also enabled in the battle flags
+    word. The handlers redraw parts of the battle HUD, command menu, custom screen and chat windows, and do some
+    object and event work.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

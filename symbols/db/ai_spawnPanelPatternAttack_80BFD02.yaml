@@ -2,55 +2,53 @@ name: ai_spawnPanelPatternAttack_80BFD02
 address: '0x080BFD02'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_spawnPanelPatternAttack_80BFD02. Spawns panel attack hits for pattern r0,
-  measured from the user''s panel and mirrored to the user''s facing, each carrying the user''s damage:
-  pattern 0 is one hit on the panel 1 ahead; a higher pattern (up to 2) is three hits in a column r0+1
-  panels ahead, including the rows above and below the user''s.'
+summary: 'Proposed name: ai_spawnPanelPatternAttack_80BFD02. Spawns panel attack hits for pattern r0, measured from
+  the user''s panel and mirrored to the user''s facing, each carrying the user''s damage: pattern 0 is one hit on
+  the panel 1 ahead; a higher pattern (up to 2) is three hits in a column r0+1 panels ahead, including the rows
+  above and below the user''s.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_spawnPanelPatternAttack_80BFD02.
-  Spawns a panel attack hit on each panel of a chosen pattern, measured from the user''s panel and mirrored
-  to the user''s facing.
+  Spawns a panel attack hit on each panel of a chosen pattern, measured from the user''s panel and mirrored to the
+  user''s facing.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: patterns 1 and 2 are both
-  the column 2 or 3 panels ahead (only one of the two was exercised); the middle row of the three-row
-  column.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: patterns 1 and 2 are both the column
+  2 or 3 panels ahead (only one of the two was exercised); the middle row of the three-row column.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BFD02(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The loop reads a zero-terminated list of (column, row) byte pairs for the pattern, multiplies
-    the column by the facing direction, adds the user's PanelX and PanelY, and calls ai_spawnPanelAttackHit_80D07A0
-    for each entry. It also sets a header flag on each spawned object.
+  detail: The loop reads a zero-terminated list of (column, row) byte pairs for the pattern, multiplies the column
+    by the facing direction, adds the user's PanelX and PanelY, and calls ai_spawnPanelAttackHit_80D07A0 for each
+    entry. It also sets a header flag on each spawned object.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only listed caller is battle_objectGroundShakeUpdate, which calls it as a helper during
-    a timed phase. The callee ai_spawnPanelAttackHit_80D07A0 spawns the hit objects, which fits the name.
+  detail: The only listed caller is battle_objectGroundShakeUpdate, which calls it as a helper during a timed phase.
+    The callee ai_spawnPanelAttackHit_80D07A0 spawns the hit objects, which fits the name.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BFD02|ai_spawnPanelPatternAttack_80BFD02'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BFD02|ai_spawnPanelPatternAttack_80BFD02' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_spawnPanelPatternAttack_80BFD02
-  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2; scn_w4b_r9_c111 1 2
   predictions:
   - when: r0 <= 2
@@ -67,8 +65,7 @@ evidence:
     then: any_arg(ai_spawnPanelAttackHit_80D07A0, 1, BattleObject(r5).PanelY + 1)
     round: 2
   - when: r0 <= 2
-    then: arg(ai_spawnPanelAttackHit_80D07A0, 4) == (5 | (((16 - 8 * r0 + r1) & 0xff) << 8) | 0x80000
-      | (r0 << 24))
+    then: arg(ai_spawnPanelAttackHit_80D07A0, 4) == (5 | (((16 - 8 * r0 + r1) & 0xff) << 8) | 0x80000 | (r0 << 24))
     round: 2
   - when: r0 <= 2
     then: arg(ai_spawnPanelAttackHit_80D07A0, 6) == BattleObject(r5).Damage + (BattleObject(r5).StaminaDamageCounterDisabler
@@ -76,8 +73,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The caller is a camera shake and rumble routine, so it is unclear which attack this pattern belongs
-  to. The meaning of the pattern index and variant values is not known.
+- The caller is a camera shake and rumble routine, so it is unclear which attack this pattern belongs to. The meaning
+  of the pattern index and variant values is not known.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:
@@ -90,10 +87,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_spawnPanelPatternAttack_80BFD02. Spawns a panel attack hit on each
-    panel of a chosen pattern, measured from the user''s panel and mirrored to the user''s facing.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_spawnPanelPatternAttack_80BFD02. Spawns a panel attack hit on each panel of a chosen
+    pattern, measured from the user''s panel and mirrored to the user''s facing.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BFD02

@@ -2,23 +2,20 @@ name: ai_attackDispatchByHitElement6
 address: '0x081157F0'
 kind: function
 status: confirmed
-summary: 'Runs the current step of an AI attack: the HitElement byte of the AI attack variables selects
-  the handler to call: 0 aiAttack_chargeTargetPanelTick_811581C, 4 ai_sweepAttackTick, 8 sub_81158A4,
-  16 sub_81158DC, 20 genericAI_exitAttackStateAfterDelay_81097BA.'
+summary: 'Runs the current step of an AI attack: the HitElement byte of the AI attack variables selects the handler
+  to call: 0 aiAttack_chargeTargetPanelTick_811581C, 4 ai_sweepAttackTick, 8 sub_81158A4, 16 sub_81158DC, 20 genericAI_exitAttackStateAfterDelay_81097BA.'
 interface: (r7 = AI attack vars struct base, r0 unused on entry) -> tail-calls handler chosen by oAIAttackVars_HitElement;
   r0/r1 clobbered, flags not meaningful
-details: 'Loads oAIAttackVars_HitElement ([r7,#oAIAttackVars_HitElement]) as an index, fetches a Thumb
-  pointer from a 6-entry table at off_8115804, and tail-jumps to it via ''mov lr,pc; bx r1''. Entries
-  include ai_attackWaitActionFrame and genericAI_exitAttackStateAfterDelay_81097BA, so the table holds
-  AI attack-state handlers; the other four are unnamed element-specific attack routines. It is pure dispatch,
-  with no state of its own; the HitElement field doubles as the handler selector. Only reached from recorded
-  battlesweep routes, i.e. enemy AI attack execution. The 0x0811xxxx address and r7 struct base match
-  the AI/attack object convention used by the other known AI handlers.
+details: 'Loads oAIAttackVars_HitElement ([r7,#oAIAttackVars_HitElement]) as an index, fetches a Thumb pointer from
+  a 6-entry table at off_8115804, and tail-jumps to it via ''mov lr,pc; bx r1''. Entries include ai_attackWaitActionFrame
+  and genericAI_exitAttackStateAfterDelay_81097BA, so the table holds AI attack-state handlers; the other four are
+  unnamed element-specific attack routines. It is pure dispatch, with no state of its own; the HitElement field
+  doubles as the handler selector. Only reached from recorded battlesweep routes, i.e. enemy AI attack execution.
+  The 0x0811xxxx address and r7 struct base match the AI/attack object convention used by the other known AI handlers.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack trampoline: reads the AI attack
-  var ''HitElement'' from the current object and calls one of six per-element attack handlers from a jump
-  table.
+  The summary before the check on recorded calls (2026-12-25): AI attack trampoline: reads the AI attack var ''HitElement''
+  from the current object and calls one of six per-element attack handlers from a jump table.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: value 12 calls ai_attackWaitActionFrame.
@@ -27,29 +24,26 @@ details: 'Loads oAIAttackVars_HitElement ([r7,#oAIAttackVars_HitElement]) as an 
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; bx r1 — index-driven tail call into
-    off_8115804 table; table entries ai_attackWaitActionFrame and genericAI_exitAttackStateAfterDelay_81097BA
-    are known AI attack routines; callees' known summaries place this inside the enemy AI attack execution
-    flow (battlesweep routes)
+  detail: ldrb r0,[r7,#oAIAttackVars_HitElement]; ldr r1,[r1,r0]; bx r1 — index-driven tail call into off_8115804
+    table; table entries ai_attackWaitActionFrame and genericAI_exitAttackStateAfterDelay_81097BA are known AI attack
+    routines; callees' known summaries place this inside the enemy AI attack execution flow (battlesweep routes)
   refs:
   - bn6f/asm/asm32.s:15273
   reproduce: python3 tools/asmcat.py 0x081157F0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121; the run''s proposed name ai_attackDispatchByHitElement
-    was contested; tools/investigate_land.py dedupe gave this distinct name (hyper/glm-5.3-flash proposed,
-    minimax/MiniMax-M3 agreed)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121; the run''s proposed name ai_attackDispatchByHitElement was contested; tools/investigate_land.py
+    dedupe gave this distinct name (hyper/glm-5.3-flash proposed, minimax/MiniMax-M3 agreed)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackDispatchByHitElement6
-  result: 5 predictions held on every call that met their condition (22 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2a 1 121 133; beastsp_r4 1 61 67 130 143 144 146 147; beastsp_r6 1 2 61 62 67 68 130
-    143 144 146 147
+  result: 5 predictions held on every call that met their condition (22 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2a 1 121 133; beastsp_r4 1 61 67 130 143 144 146 147; beastsp_r6 1 2 61 62 67 68 130 143 144 146
+    147
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
     then: calls(aiAttack_chargeTargetPanelTick_811581C) == 1
@@ -70,8 +64,8 @@ coverage:
 - battlesweep
 open_questions:
 - exact meaning of each of the four unnamed table entries (element-specific attack behaviors?)
-- whether oAIAttackVars_HitElement is genuinely an element id or a repurposed state index chosen by earlier
-  attack logic
+- whether oAIAttackVars_HitElement is genuinely an element id or a repurposed state index chosen by earlier attack
+  logic
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -84,10 +78,14 @@ changes:
   where: bn6f 9b02e011
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack trampoline: reads the AI attack var ''HitElement'' from the current object
-    and calls one of six per-element attack handlers from a jump table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack trampoline: reads the AI attack var ''HitElement'' from the current object and calls one of six
+    per-element attack handlers from a jump table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_81157F0

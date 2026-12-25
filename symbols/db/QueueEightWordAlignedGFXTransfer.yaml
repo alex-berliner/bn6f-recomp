@@ -2,41 +2,40 @@ name: QueueEightWordAlignedGFXTransfer
 address: '0x08000AC8'
 kind: function
 status: confirmed
-summary: 'Appends a GFX copy request (the arguments r0, r1, r2: source, destination, size), tagged as
-  copy type 4 (8-word-aligned), to the global GFX transfer queue.'
-details: 'The summary before the check on recorded calls (2026-12-25): Queues a GFX copy tagged as copy
-  type 4 (8-word-aligned) into the global GFX transfer queue, used by many sprite and tile upload helpers.
+summary: 'Appends a GFX copy request (the arguments r0, r1, r2: source, destination, size), tagged as copy type
+  4 (8-word-aligned), to the global GFX transfer queue.'
+details: 'The summary before the check on recorded calls (2026-12-25): Queues a GFX copy tagged as copy type 4 (8-word-aligned)
+  into the global GFX transfer queue, used by many sprite and tile upload helpers.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: while it holds fewer than
-  96 entries (the refusal when full); Many sprite and tile upload helpers use it.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: while it holds fewer than 96 entries
+  (the refusal when full); Many sprite and tile upload helpers use it.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The entry sets r3 to 4 and falls through into loc_8000ACA. That routine checks that fewer than
-    0x60 entries are queued, stores source, destination, and size in a 0x14-byte entry, and writes the
-    copy type at offset 0x10 and a fixed word (0xFFFFFFFF for types 1 to 4) at offset 0xC.
+  detail: The entry sets r3 to 4 and falls through into loc_8000ACA. That routine checks that fewer than 0x60 entries
+    are queued, stores source, destination, and size in a 0x14-byte entry, and writes the copy type at offset 0x10
+    and a fixed word (0xFFFFFFFF for types 1 to 4) at offset 0xC.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The 109 callers include sprite_QueueAnimFrameGfxUpload_8001C44, which is described as queuing
-    an 8-word-aligned VRAM upload, and several tile, chatbox, number, and chip-preview GFX routines. This
-    fits a common queue for sprite and tile graphics uploads.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'QueueEightWordAlignedGFXTransfer' bn6f | grep
-    -v '// symdb:'
+  detail: The 109 callers include sprite_QueueAnimFrameGfxUpload_8001C44, which is described as queuing an 8-word-aligned
+    VRAM upload, and several tile, chatbox, number, and chip-preview GFX routines. This fits a common queue for
+    sprite and tile graphics uploads.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'QueueEightWordAlignedGFXTransfer' bn6f | grep -v '//
+    symdb:'
   result: '173 lines in 15 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s, bn6f/asm/asm03_1_0.s,
     and 11 more'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check QueueEightWordAlignedGFXTransfer
-  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
   predictions:
   - when: u32(eGfxTransferQueueCount) < 96
@@ -58,9 +57,9 @@ evidence:
     then: after(u32(fiveWordArr200B4B0 + 20 * (u32(eGfxTransferQueueCount) - 1) + 12)) == 0xFFFFFFFF
     round: 2
 open_questions:
-- Whether the queue drops requests silently when full (the branch to loc_8000AF4 skips the store) is clear
-  from the code, but the context does not show the consumer that drains the queue. The exact DMA behaviour
-  per copy type is not shown.
+- Whether the queue drops requests silently when full (the branch to loc_8000AF4 skips the store) is clear from
+  the code, but the context does not show the consumer that drains the queue. The exact DMA behaviour per copy type
+  is not shown.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -69,8 +68,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Queues a GFX copy tagged as copy type 4 (8-word-aligned) into the global GFX transfer
-    queue, used by many sprite and tile upload helpers.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Queues a GFX copy tagged as copy type 4 (8-word-aligned) into the global GFX transfer queue, used by many
+    sprite and tile upload helpers.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

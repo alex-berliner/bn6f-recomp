@@ -8866,7 +8866,7 @@ Next battle_state4WaitCountdownTick_8009D98(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8009DC8 ── */
+/* ── battle_stateDispatchKind0ThenWaitCrossNet_8009DC8 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12; bool c, v; } call_battle_dispatchKindEffect_801E792_result_sub_8009DC8;
 /* register form: generated wrapper: battle_dispatchKindEffect_801E792 has no typed C interface yet */
@@ -8910,8 +8910,8 @@ void battle_sub_phase_step_sub_8009DC8(BattleState *battleState, u32 r2, u32 r3,
     battleState->StatePhaseAndInitFlag = 8;
 }
 
-/* sub_8009DC8: r5 = battle state, r2 r3 r4 r6 r7 forwarded to the dispatch call. */
-Next sub_8009DC8(void) {
+/* battle_stateDispatchKind0ThenWaitCrossNet_8009DC8: r5 = battle state, r2 r3 r4 r6 r7 forwarded to the dispatch call. */
+Next battle_stateDispatchKind0ThenWaitCrossNet_8009DC8(void) {
     battle_sub_phase_step_sub_8009DC8(G(BattleState, R5), R2, R3, R4, R6, R7);
     RETURN_TO_CALLER();
 }
@@ -12314,7 +12314,7 @@ Next clearBattleStateCounter_800A908(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800A954 ── */
+/* ── battle_initIdListStructs_800A954 ── */
 void init_id_list_struct(u32 structAddr);
 
 /* Empties the two battle ID list structs. */
@@ -12323,8 +12323,8 @@ static void init_both_id_lists(void) {
     init_id_list_struct(A_byte_2034A10);
 }
 
-/* sub_800A954: initialize both ID lists; anything else it leaves behind comes from the callee. */
-Next sub_800A954(void) {
+/* battle_initIdListStructs_800A954: initialize both ID lists; anything else it leaves behind comes from the callee. */
+Next battle_initIdListStructs_800A954(void) {
     init_both_id_lists();
     RETURN_TO_CALLER();
 }
@@ -15630,25 +15630,25 @@ Next getTimeTierFromSum(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_800B75A ── */
+/* ── battle_setByte203C960ToFF_800B75A ── */
 /* The "none" value for the cancel-request byte. */
 enum {
     CANCEL_REQUEST_NONE = 0xFF
 };
 
 /* Clears the cancel-request byte to the "none" value.
- * Called from sub_800B75A; the original clobbers r0 and r1 only. */
+ * Called from battle_setByte203C960ToFF_800B75A; the original clobbers r0 and r1 only. */
 static void clear_cancel_request_byte(void) {
     /* Byte_203C960 is not a declared global in the header */
     byte_203C960 = CANCEL_REQUEST_NONE;
 }
 
-/* sub_800B75A: 0800B75A-0800B762 THUMB, bn6f asm00_1.s:19817
+/* battle_setByte203C960ToFF_800B75A: 0800B75A-0800B762 THUMB, bn6f asm00_1.s:19817
  * inputs:  lr
  * outputs: -
  * clobbers (unused by callers): nz r0 r1
  * preserved: - */
-Next sub_800B75A(void) {
+Next battle_setByte203C960ToFF_800B75A(void) {
     clear_cancel_request_byte();
     RETURN_TO_CALLER();
 }
@@ -15756,8 +15756,8 @@ Next battle_removeHandCardEntry(void) {
     return DONE;
 }
 
-/* ── sub_800B79A ── */
-/* sub_800B79A: for ids 0x11E..0x122, runs one of five handlers on the battle object's
+/* ── battle_dispatchNaviStatsByte18ById_800B79A ── */
+/* battle_dispatchNaviStatsByte18ById_800B79A: for ids 0x11E..0x122, runs one of five handlers on the battle object's
  * NaviStats byte 0x18 (add 2, add 1, set 7, nothing, add 4). Any other id does nothing. */
 
 enum {
@@ -15813,8 +15813,8 @@ static void dispatch_navi_stat(BattleObject *battle_object, s32 id, u32 *left_va
     }
 }
 
-/* sub_800B79A(r0 = id, r5 = battle object) -> r1 = range bound on early exits, else the table or handler value */
-Next sub_800B79A(void) {
+/* battle_dispatchNaviStatsByte18ById_800B79A(r0 = id, r5 = battle object) -> r1 = range bound on early exits, else the table or handler value */
+Next battle_dispatchNaviStatsByte18ById_800B79A(void) {
     dispatch_navi_stat(G(BattleObject, R5), (s32)R0, &R1);
     RETURN_TO_CALLER();
 }

@@ -2,32 +2,31 @@ name: customScreen_resetChipSelectState_8027434
 address: '0x08027434'
 kind: function
 status: confirmed
-summary: 'Proposed name: customScreen_resetChipSelectState_8027434. Resets the chip-select work state:
-  sets the step timer (offset 0x40) to 0x18, clears the second timer and the discard count, fills the
-  8 halfword entries of the selection list at offset 0x60 with the empty marker, and sets the halfword
-  at offset 2 to 4.'
+summary: 'Proposed name: customScreen_resetChipSelectState_8027434. Resets the chip-select work state: sets the
+  step timer (offset 0x40) to 0x18, clears the second timer and the discard count, fills the 8 halfword entries
+  of the selection list at offset 0x60 with the empty marker, and sets the halfword at offset 2 to 4.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: customScreen_resetChipSelectState_8027434.
-  Resets the chip-select work state of the custom screen: clears its counters, empties the 8-entry selection
-  list and sets the state byte to 4.
+  Resets the chip-select work state of the custom screen: clears its counters, empties the 8-entry selection list
+  and sets the state byte to 4.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: custom screen''s (no evidence
-  names this menu).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: custom screen''s (no evidence names
+  this menu).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0.c
   reproduce: git log -1 --format=%h -S'Next sub_8027434(' -- cport/src/game
   result: 0cfcd2565
 - method: caller-analysis
   date: '2026-12-15'
-  detail: customScreen_chipSelectTick_8027406 runs the per-frame chip selection on the custom screen,
-    so a reset helper called from it fits a setup step for that screen.
+  detail: customScreen_chipSelectTick_8027406 runs the per-frame chip selection on the custom screen, so a reset
+    helper called from it fits a setup step for that screen.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8027434|customScreen_resetChipSelectState_8027434'
@@ -35,23 +34,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function writes 0x18 and 0 to two words, clears a byte at +0x5F, fills 8 halfwords at +0x60
-    with 0xFFFF (empty marker) through loc_8027444, and stores 4 at +2, which is the state field used
-    by the custom screen.
+  detail: The function writes 0x18 and 0 to two words, clears a byte at +0x5F, fills 8 halfwords at +0x60 with 0xFFFF
+    (empty marker) through loc_8027444, and stores 4 at +2, which is the state field used by the custom screen.
   refs:
   - cport/src/game/asm03_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check customScreen_resetChipSelectState_8027434
-  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r10 1; beastsp_r11 1; beastsp_r2b 1; beastsp_r6 1; scn_bx_dust 1; scn_w4b_bxa_dustf3
-    1
+  result: 6 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r10 1; beastsp_r11 1; beastsp_r2b 1; beastsp_r6 1; scn_bx_dust 1; scn_w4b_bxa_dustf3 1
   predictions:
   - when: '1'
     then: after(u16(r5 + 0x60)) == u16(0x08027508) and after(u16(r5 + 0x62)) == u16(0x08027508) and after(u16(r5
@@ -88,11 +84,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: customScreen_resetChipSelectState_8027434. Resets the chip-select work
-    state of the custom screen: clears its counters, empties the 8-entry selection list and sets the state
-    byte to 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: customScreen_resetChipSelectState_8027434. Resets the chip-select work state of the custom
+    screen: clears its counters, empties the 8-entry selection list and sets the state byte to 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8027434

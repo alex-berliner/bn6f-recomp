@@ -2,72 +2,70 @@ name: aiAttack_windDownAndExitPhase_80F6DA0
 address: '0x080F6DA0'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_windDownAndExitPhase_80F6DA0. Closing phase of an AI attack: the first
-  call (AttackElement 0) sets AttackElement to 4, animation 4 and a 3-frame StepTimer; when the timer
-  has run out, a later call deletes the ScratchVar object, deactivates the battle object, clears flags
-  0x40 and 0x400000, sets an object flag and exits the attack state.'
-details: 'Earlier reading by a model, judged not quite right: Counts down a short timer on an AI attack
-  object, then removes its scratch object, hides it and ends the attack.
+summary: 'Proposed name: aiAttack_windDownAndExitPhase_80F6DA0. Closing phase of an AI attack: the first call (AttackElement
+  0) sets AttackElement to 4, animation 4 and a 3-frame StepTimer; when the timer has run out, a later call deletes
+  the ScratchVar object, deactivates the battle object, clears flags 0x40 and 0x400000, sets an object flag and
+  exits the attack state.'
+details: 'Earlier reading by a model, judged not quite right: Counts down a short timer on an AI attack object,
+  then removes its scratch object, hides it and ends the attack.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_windDownAndExitPhase_80F6DA0.
-  Closing attack phase: the first call sets animation 4 and a 3-frame timer. Later calls count it down,
-  and at 0 delete the ScratchVar object if not null, deactivate the battle object, clear flag 0x40, set
-  the currently-moving flag, clear flag 0x400000 and exit the attack state.
+  Closing attack phase: the first call sets animation 4 and a 3-frame timer. Later calls count it down, and at 0
+  delete the ScratchVar object if not null, deactivate the battle object, clear flag 0x40, set the currently-moving
+  flag, clear flag 0x400000 and exit the attack state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: later calls count StepTimer
-  down; delete the ScratchVar object if not null (the null case); set the currently-moving flag (which
-  flag is set).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: later calls count StepTimer down; delete
+  the ScratchVar object if not null (the null case); set the currently-moving flag (which flag is set).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry with AttackElement zero, it sets the element to 4, the animation to 4 and StepTimer
-    to 3. Later calls decrement StepTimer and return until it reaches zero.
+  detail: On first entry with AttackElement zero, it sets the element to 4, the animation to 4 and StepTimer to
+    3. Later calls decrement StepTimer and return until it reaches zero.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the timer expires it frees the scratch object, calls battle_deactivateObject, changes the
-    object flags and calls object_exitAttackState. This is a teardown sequence.
+  detail: When the timer expires it frees the scratch object, calls battle_deactivateObject, changes the object
+    flags and calls object_exitAttackState. This is a teardown sequence.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, sub_80F6BEA, is in the same attack-state family, and the callees are the standard
-    hide and exit-attack helpers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6DA0|aiAttack_despawnAfterTimer_80F6DA0'
-    bn6f | grep -v '// symdb:'
+  detail: Its only caller, sub_80F6BEA, is in the same attack-state family, and the callees are the standard hide
+    and exit-attack helpers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6DA0|aiAttack_despawnAfterTimer_80F6DA0' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When the AttackElement byte is 0 it is set to 4, CurAnim = 4 and StepTimer = 3, then the function
-    returns. Otherwise StepTimer is decremented and bgt returns while it is above 0. Then it calls object_deleteIfNotNull(ScratchVar),
+  detail: When the AttackElement byte is 0 it is set to 4, CurAnim = 4 and StepTimer = 3, then the function returns.
+    Otherwise StepTimer is decremented and bgt returns while it is above 0. Then it calls object_deleteIfNotNull(ScratchVar),
     battle_deactivateObject, object_clearFlag, object_setFlag1, object_clearFlag and object_exitAttackState.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: 'A zero AttackElement byte acts as the first-entry marker: it is set to 4, CurAnim to 4 and
-    StepTimer to 3.'
+  detail: 'A zero AttackElement byte acts as the first-entry marker: it is set to 4, CurAnim to 4 and StepTimer
+    to 3.'
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6DA0' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: Otherwise StepTimer is decremented and the function returns while it is above 0. After that
-    it makes the delete, deactivate, flag and exit calls in the order given.
+  detail: Otherwise StepTimer is decremented and the function returns while it is above 0. After that it makes the
+    delete, deactivate, flag and exit calls in the order given.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_windDownAndExitPhase_80F6DA0
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai5 1 2 3 4
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -77,8 +75,8 @@ evidence:
     then: after(AIAttackVars(r7).StepTimer) == 3 and calls(object_exitAttackState) == 0
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
-    then: arg(object_deleteIfNotNull, 0) == AIAttackVars(r7).ScratchVarWord and calls(battle_deactivateObject)
-      == 1
+    then: arg(object_deleteIfNotNull, 0) == AIAttackVars(r7).ScratchVarWord and calls(battle_deactivateObject) ==
+      1
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
     then: any_arg(object_clearFlag, 0, 0x40) and any_arg(object_clearFlag, 0, 0x400000) and calls(object_setFlag1)
@@ -113,12 +111,15 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_windDownAndExitPhase_80F6DA0. Closing attack phase: the first
-    call sets animation 4 and a 3-frame timer. Later calls count it down, and at 0 delete the ScratchVar
-    object if not null, deactivate the battle object, clear flag 0x40, set the currently-moving flag,
-    clear flag 0x400000 and exit the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_windDownAndExitPhase_80F6DA0. Closing attack phase: the first call sets animation
+    4 and a 3-frame timer. Later calls count it down, and at 0 delete the ScratchVar object if not null, deactivate
+    the battle object, clear flag 0x40, set the currently-moving flag, clear flag 0x400000 and exit the attack state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F6DA0

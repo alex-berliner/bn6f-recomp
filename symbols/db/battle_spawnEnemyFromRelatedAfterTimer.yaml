@@ -2,52 +2,49 @@ name: battle_spawnEnemyFromRelatedAfterTimer
 address: '0x080BB10C'
 kind: function
 status: confirmed
-summary: 'Delayed-removal countdown object: once its timer has run past zero, it runs the NameID-specific
-  teardown for its related object, hides itself and goes to the destroy state, kills the related object
-  with its dependents, and clears the byte that its ExtraWord60 points to.'
-interface: (r5 = battle object, self) -> r0 = clobbered; self and RelatedObject1 marked for deletion,
-  oObjectHeader_Flags bit 1 cleared, ExtraVars byte 0
-details: 'This runs per-frame for a battle object: it decrements oBattleObject_Timer and returns while
-  the value is still positive. When the timer expires, it reads oBattleObject_NameID of its RelatedObject1
-  and unpacks it via unpackVerActorTyAndAIIdx_800F29C, then calls sub_8011044 (with r2=1) to spawn/queue
-  that {version, actor type, AI index} enemy. It then clears flag bit 1 in its own oObjectHeader_Flags,
-  sets its state to CUR_STATE_DESTROY, and calls battle_killObjectWithDependents on the related object
-  so the source object (and anything linked to it) is torn down; finally it zeroes the first byte of its
-  ExtraVars.
+summary: 'Delayed-removal countdown object: once its timer has run past zero, it runs the NameID-specific teardown
+  for its related object, hides itself and goes to the destroy state, kills the related object with its dependents,
+  and clears the byte that its ExtraWord60 points to.'
+interface: (r5 = battle object, self) -> r0 = clobbered; self and RelatedObject1 marked for deletion, oObjectHeader_Flags
+  bit 1 cleared, ExtraVars byte 0
+details: 'This runs per-frame for a battle object: it decrements oBattleObject_Timer and returns while the value
+  is still positive. When the timer expires, it reads oBattleObject_NameID of its RelatedObject1 and unpacks it
+  via unpackVerActorTyAndAIIdx_800F29C, then calls sub_8011044 (with r2=1) to spawn/queue that {version, actor type,
+  AI index} enemy. It then clears flag bit 1 in its own oObjectHeader_Flags, sets its state to CUR_STATE_DESTROY,
+  and calls battle_killObjectWithDependents on the related object so the source object (and anything linked to it)
+  is torn down; finally it zeroes the first byte of its ExtraVars.
 
 
-  The summary before the check on recorded calls (2026-12-25): Countdown object: when its timer hits zero,
-  spawns an enemy described by its related object''s record, then deletes both itself and that related
-  object.
+  The summary before the check on recorded calls (2026-12-25): Countdown object: when its timer hits zero, spawns
+  an enemy described by its related object''s record, then deletes both itself and that related object.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; bge locret — pure countdown gate; ldrh r0,[r4,#oBattleObject_NameID];
-    bl unpackVerActorTyAndAIIdx_800F29C then bl sub_8011044 with r2=1 — spawns the enemy from the related
-    object's record; mov r0,#CUR_STATE_DESTROY; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized]
-    — self-destructs after firing; ldr r0,[r5,#oBattleObject_RelatedObject1Ptr]; bl battle_killObjectWithDependents
-    — deletes the related object and its dependents; ldr r1,[r5,#oBattleObject_ExtraVars]; strb r0(=0),[r1]
-    — clears an ExtraVars byte as a final side effect
+    bl unpackVerActorTyAndAIIdx_800F29C then bl sub_8011044 with r2=1 — spawns the enemy from the related object's
+    record; mov r0,#CUR_STATE_DESTROY; str r0,[r5,#oBattleObject_CurStateActionPhaseAndPhaseInitialized] — self-destructs
+    after firing; ldr r0,[r5,#oBattleObject_RelatedObject1Ptr]; bl battle_killObjectWithDependents — deletes the
+    related object and its dependents; ldr r1,[r5,#oBattleObject_ExtraVars]; strb r0(=0),[r1] — clears an ExtraVars
+    byte as a final side effect
   refs:
   - bn6f/asm/asm31.s:6479
   - 0x080E13DC battle_killObjectWithDependents
   - 0x0800F29C unpackVerActorTyAndAIIdx_800F29C
   - 0x08011044 sub_8011044
   reproduce: python3 tools/asmcat.py 0x080BB10C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-003606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-003606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnEnemyFromRelatedAfterTimer
-  result: 8 predictions held on every call that met their condition (8 different calls from 3 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 8 predictions held on every call that met their condition (8 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_4 1 61 122; scn_c11_5 2 61; scn_w4b_r9_c114 1 2 61
   predictions:
   - when: '1'
@@ -58,9 +55,9 @@ evidence:
       == (BattleObject(r5).Timer == 0)
     round: 2
   - when: BattleObject(r5).Timer == 0
-    then: arg(unpackVerActorTyAndAIIdx_800F29C, 0) == BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID
-      and arg(battle_runObjectTeardownByNameID, 0) == result(unpackVerActorTyAndAIIdx_800F29C, 0) and
-      arg(battle_runObjectTeardownByNameID, 2) == 1
+    then: arg(unpackVerActorTyAndAIIdx_800F29C, 0) == BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID and
+      arg(battle_runObjectTeardownByNameID, 0) == result(unpackVerActorTyAndAIIdx_800F29C, 0) and arg(battle_runObjectTeardownByNameID,
+      2) == 1
     round: 2
   - when: BattleObject(r5).Timer == 0
     then: after(BattleObject(r5).Flags) == BattleObject(r5).Flags & ~2
@@ -78,10 +75,10 @@ evidence:
     then: stores() <= 2 and unchanged(BattleObject(r5).Flags)
     round: 2
 open_questions:
-- What sub_8011044 does exactly (spawn vs. queue vs. swap-in) and why the related object's NameID encodes
-  an enemy record — a known summary for it would raise confidence
-- Which in-game object uses this (e.g. a delayed enemy-replacement or appearance gimmick) and the meaning
-  of ExtraVars byte 0
+- What sub_8011044 does exactly (spawn vs. queue vs. swap-in) and why the related object's NameID encodes an enemy
+  record — a known summary for it would raise confidence
+- Which in-game object uses this (e.g. a delayed enemy-replacement or appearance gimmick) and the meaning of ExtraVars
+  byte 0
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -94,10 +91,14 @@ changes:
   where: bn6f 52d37947
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Countdown object: when its timer hits zero, spawns an enemy described by its related
-    object''s record, then deletes both itself and that related object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Countdown object: when its timer hits zero, spawns an enemy described by its related object''s record,
+    then deletes both itself and that related object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BB10C

@@ -2,44 +2,43 @@ name: e_dispatchByState
 address: '0x0811E6C0'
 kind: function
 status: confirmed
-summary: 'Runs the update handler of the eStruct2001010 sprite chosen by the state byte at [r5,#8] (0:
-  initObjectSpriteType35, 4: sprite_resetToCenter), with r6 pointing at eStruct2001010 for the handler.'
+summary: 'Runs the update handler of the eStruct2001010 sprite chosen by the state byte at [r5,#8] (0: initObjectSpriteType35,
+  4: sprite_resetToCenter), with r6 pointing at eStruct2001010 for the handler.'
 interface: (r5 = object/work struct; r1 = state = [r5,#8]) -> tail-call via 'mov lr, pc; bx r0' into off_811E6D4[r1];
   sets r6 = eStruct2001010 for the handler
-details: 'Loads the global eStruct2001010 pointer into r6, then reads a state index from [r5,#8] and looks
-  it up in a 3-entry jump table (sub_811E6E4, sprite_resetToCenter, sub_811E73C). The ''mov lr, pc; bx
-  r0'' trick makes the call return straight to this function''s own caller, so it acts as a transparent
-  state-machine dispatcher. One handler is the known sprite_resetToCenter, suggesting the states drive
-  sprite/entity behavior of the object owning r5. With no callers or handler summaries available, the
-  actual game role of the object and struct cannot be determined.
+details: 'Loads the global eStruct2001010 pointer into r6, then reads a state index from [r5,#8] and looks it up
+  in a 3-entry jump table (sub_811E6E4, sprite_resetToCenter, sub_811E73C). The ''mov lr, pc; bx r0'' trick makes
+  the call return straight to this function''s own caller, so it acts as a transparent state-machine dispatcher.
+  One handler is the known sprite_resetToCenter, suggesting the states drive sprite/entity behavior of the object
+  owning r5. With no callers or handler summaries available, the actual game role of the object and struct cannot
+  be determined.
 
 
-  The summary before the check on recorded calls (2026-12-25): Dispatches one of three update handlers
-  for eStruct2001010 based on the state byte at [r5,#8].
+  The summary before the check on recorded calls (2026-12-25): Dispatches one of three update handlers for eStruct2001010
+  based on the state byte at [r5,#8].
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldr r6, off_811E6E0 loads eStruct2001010 before dispatching, a shared-context setup for handlers;
-    ldrb r1,[r5,#8]; ldr r0,[off_811E6D4 + r1] indexes a 3-entry state jump table; mov lr, pc; bx r0;
-    pop {pc} tail-calls the chosen handler so it returns to the original caller; table entry 1 is sprite_resetToCenter,
-    tying at least one state to sprite behavior
+  detail: ldr r6, off_811E6E0 loads eStruct2001010 before dispatching, a shared-context setup for handlers; ldrb
+    r1,[r5,#8]; ldr r0,[off_811E6D4 + r1] indexes a 3-entry state jump table; mov lr, pc; bx r0; pop {pc} tail-calls
+    the chosen handler so it returns to the original caller; table entry 1 is sprite_resetToCenter, tying at least
+    one state to sprite behavior
   refs:
   - bn6f/asm/asm32.s:33915
   reproduce: python3 tools/asmcat.py 0x0811E6C0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check e_dispatchByState
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 70
   predictions:
   - when: u8(r5 + 8) in [0, 4]
@@ -73,10 +72,13 @@ changes:
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches one of three update handlers for eStruct2001010 based on the state byte at
-    [r5,#8].'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches one of three update handlers for eStruct2001010 based on the state byte at [r5,#8].'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_811E6C0

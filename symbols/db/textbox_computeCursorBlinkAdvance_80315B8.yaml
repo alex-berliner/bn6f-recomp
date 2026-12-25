@@ -4,35 +4,33 @@ kind: function
 previous_names:
 - sub_80315B8
 status: confirmed
-summary: Tests which side of the 2D line from (r2, r4) to (r3, r5) a point lies on, the point's x and
-  y being the two words at r0. Returns 1 if x*(r5-r4) + y*(r2-r3) + r3*r4 - r2*r5 is greater than zero
-  as a signed 32-bit value, else 0, and writes no memory.
-interface: '(r0 = textbox-like struct ptr, r2 = step? delta, r3 = step? delta, r4 = step? delta, r5 =
-  step? delta) -> r0 = 0 or 1 ; side effects: none observed'
-details: "Loads two u32s from [r0] and [r0+4] (offset 0 and 4 of the passed EWRAM struct, both observed\n\
-  \  as ~0x00080000..0x00800000 style packed s16.8.6 or similar fixed-point values in the captures).\n\
-  \  Computes r6 = r5 - r4, r7 = r2 - r3, then `mul r3,r4` / `mul r2,r5`, builds\n  `r5 = r2*r3 - r3*r4\
-  \ + r4*(r5-r4) + r6*(r2-r3)` style cross-term (a 2D delta cross product,\n  classic inside-rect test).\
-  \ Returns r0=1 when the resulting accumulator is > 0, else 0.\n\n  The captured calls show the same\
-  \ struct at 0x0200f3e0 with two pairs of fixed-point\n  fields (offsets 0x00 and 0x0C, each a packed\
-  \ pair). The function returns 1 when the\n  cursor-blink cursor crosses the blink threshold and 0 otherwise\
-  \ — i.e. a blink-advance\n  predicate that callers (e.g. `textbox_StepAndRefreshWindow_8031BCA`, textbox\
-  \ setup helpers\n  `sub_80317A6` / `sub_80317C2` / `sub_80319B6` / `sub_80319CE` / `sub_8031A2E` / `sub_8031C2A`\n\
-  \  / `sub_8031C7C` / `sub_8031C94` / `text_setupTextboxAndStartPrint_8031BB2`) use to decide\n  whether\
-  \ to flip the textbox cursor tile this step.\n\nThe summary before the check on recorded calls (2026-12-25):\
-  \ Computes whether the textbox cursor blink should advance this step, returning 1 if so and 0 otherwise.\n"
+summary: Tests which side of the 2D line from (r2, r4) to (r3, r5) a point lies on, the point's x and y being the
+  two words at r0. Returns 1 if x*(r5-r4) + y*(r2-r3) + r3*r4 - r2*r5 is greater than zero as a signed 32-bit value,
+  else 0, and writes no memory.
+interface: '(r0 = textbox-like struct ptr, r2 = step? delta, r3 = step? delta, r4 = step? delta, r5 = step? delta)
+  -> r0 = 0 or 1 ; side effects: none observed'
+details: "Loads two u32s from [r0] and [r0+4] (offset 0 and 4 of the passed EWRAM struct, both observed\n  as ~0x00080000..0x00800000\
+  \ style packed s16.8.6 or similar fixed-point values in the captures).\n  Computes r6 = r5 - r4, r7 = r2 - r3,\
+  \ then `mul r3,r4` / `mul r2,r5`, builds\n  `r5 = r2*r3 - r3*r4 + r4*(r5-r4) + r6*(r2-r3)` style cross-term (a\
+  \ 2D delta cross product,\n  classic inside-rect test). Returns r0=1 when the resulting accumulator is > 0, else\
+  \ 0.\n\n  The captured calls show the same struct at 0x0200f3e0 with two pairs of fixed-point\n  fields (offsets\
+  \ 0x00 and 0x0C, each a packed pair). The function returns 1 when the\n  cursor-blink cursor crosses the blink\
+  \ threshold and 0 otherwise — i.e. a blink-advance\n  predicate that callers (e.g. `textbox_StepAndRefreshWindow_8031BCA`,\
+  \ textbox setup helpers\n  `sub_80317A6` / `sub_80317C2` / `sub_80319B6` / `sub_80319CE` / `sub_8031A2E` / `sub_8031C2A`\n\
+  \  / `sub_8031C7C` / `sub_8031C94` / `text_setupTextboxAndStartPrint_8031BB2`) use to decide\n  whether to flip\
+  \ the textbox cursor tile this step.\n\nThe summary before the check on recorded calls (2026-12-25): Computes\
+  \ whether the textbox cursor blink should advance this step, returning 1 if so and 0 otherwise.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `sub r6, r5, r4` / `sub r7, r2, r3` are a classic 2D delta decomposition at offset 80315B8.
-    - `mul r3, r4` then `mul r2, r5` followed by `sub r2, r3, r2` builds `r2*r5 - r3*r4` (cross product).
-    - `ldr r3,[r0]` and `ldr r4,[r0,#4]` pull two u32s from the first 8 bytes of the struct at @0200f3e0
-    (captures consistently show two pairs of values at offset 0x0 and 0x0C, e.g. `0x00000003,0x00000008`
-    and `0x0000000B,0x00000008`). - Return is exactly `r0 = (accumulator > 0) ? 1 : 0` via `ble`/`mov
-    r0,#0` vs `mov r0,#1`. - Captured call sites all pass r0 = the chatbox/textbox-related EWRAM struct
-    0x0200f3e0 (the `ChatboxPtr` from the toolkit, judging by pointer identity). - Callers (10+ sites
-    in the `textbox_/text_setupTextboxAndStartPrint_/textbox_StepAndRefreshWindow` family) strongly suggest
-    a per-tick textbox predicate.'
+  detail: '- `sub r6, r5, r4` / `sub r7, r2, r3` are a classic 2D delta decomposition at offset 80315B8. - `mul
+    r3, r4` then `mul r2, r5` followed by `sub r2, r3, r2` builds `r2*r5 - r3*r4` (cross product). - `ldr r3,[r0]`
+    and `ldr r4,[r0,#4]` pull two u32s from the first 8 bytes of the struct at @0200f3e0 (captures consistently
+    show two pairs of values at offset 0x0 and 0x0C, e.g. `0x00000003,0x00000008` and `0x0000000B,0x00000008`).
+    - Return is exactly `r0 = (accumulator > 0) ? 1 : 0` via `ble`/`mov r0,#0` vs `mov r0,#1`. - Captured call sites
+    all pass r0 = the chatbox/textbox-related EWRAM struct 0x0200f3e0 (the `ChatboxPtr` from the toolkit, judging
+    by pointer identity). - Callers (10+ sites in the `textbox_/text_setupTextboxAndStartPrint_/textbox_StepAndRefreshWindow`
+    family) strongly suggest a per-tick textbox predicate.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080315B8
@@ -41,25 +39,23 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battles2, beastsp, chips, fuzz, maps, story1, story2, story3, story4, story5,
-    story6, story7, story8, story9'
+  detail: 'Executed by: battles2, beastsp, chips, fuzz, maps, story1, story2, story3, story4, story5, story6, story7,
+    story8, story9'
   reproduce: 'grep -l ''^080315b8 '' tools/traces/coverage/*.prof
 
     '
-  result: battles2, beastsp, chips, fuzz, maps, story1, story2, story3, story4, story5, story6, story7,
-    story8, story9
+  result: battles2, beastsp, chips, fuzz, maps, story1, story2, story3, story4, story5, story6, story7, story8,
+    story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check textbox_computeCursorBlinkAdvance_80315B8
-  result: 3 predictions held on every call that met their condition (12 different calls from 6 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r2b 1 13; beastsp_r6 1 13; beastsp_r8 1 21; scn_w4m_bc 1 9; scn_w4m_mail 1 33; story8
-    1 21
+  result: 3 predictions held on every call that met their condition (12 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 13; beastsp_r6 1 13; beastsp_r8 1 21; scn_w4m_bc 1 9; scn_w4m_mail 1 33; story8 1 21
   predictions:
   - when: signed(u32(r0) * (r5 - r4) + u32(r0 + 4) * (r2 - r3) + r3 * r4 - r2 * r5, 32) > 0
     then: out(r0) == 1
@@ -88,8 +84,11 @@ changes:
   where: bn6f dd2771d5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Computes whether the textbox cursor blink should advance this step, returning 1 if so
-    and 0 otherwise.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Computes whether the textbox cursor blink should advance this step, returning 1 if so and 0 otherwise.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

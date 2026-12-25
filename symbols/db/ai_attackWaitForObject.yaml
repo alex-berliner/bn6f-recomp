@@ -2,51 +2,47 @@ name: ai_attackWaitForObject
 address: '0x080EBBE2'
 kind: function
 status: confirmed
-summary: 'AI attack step that waits for a spawned attack object: its first run clears object flag 0x40
-  and starts a 5-count timer, which is counted down once per run including the first. When the count drops
-  below zero it detaches the object (RelatedObject1Ptr and TempAttackObjectPtr) and leaves the attack
-  state.'
-interface: () -> void; uses the dispatcher's current-object registers (r5 = battle object, r7 = its AI
-  attack vars)
-details: 'On the first call (AttackElement == 0) it clears ObjectFlags1 bit 0x40 on the object, sets StepTimer
-  = 5 and AttackElement = 4 so the init branch never runs again. Every call then decrements StepTimer;
-  while it is still >= 0 the function just returns, keeping the attack state alive. Once the timer goes
-  negative it nulls oBattleObject_RelatedObject1Ptr and the AIData TempAttackObjectPtr, dropping the reference
-  to the spawned attack object, and calls object_exitAttackState to return the AI to normal. Element value
-  4 acts purely as an ''already initialized'' marker for this waiting phase.
+summary: 'AI attack step that waits for a spawned attack object: its first run clears object flag 0x40 and starts
+  a 5-count timer, which is counted down once per run including the first. When the count drops below zero it detaches
+  the object (RelatedObject1Ptr and TempAttackObjectPtr) and leaves the attack state.'
+interface: () -> void; uses the dispatcher's current-object registers (r5 = battle object, r7 = its AI attack vars)
+details: 'On the first call (AttackElement == 0) it clears ObjectFlags1 bit 0x40 on the object, sets StepTimer =
+  5 and AttackElement = 4 so the init branch never runs again. Every call then decrements StepTimer; while it is
+  still >= 0 the function just returns, keeping the attack state alive. Once the timer goes negative it nulls oBattleObject_RelatedObject1Ptr
+  and the AIData TempAttackObjectPtr, dropping the reference to the spawned attack object, and calls object_exitAttackState
+  to return the AI to normal. Element value 4 acts purely as an ''already initialized'' marker for this waiting
+  phase.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack step that waits a few frames
-  for a spawned attack object, then detaches it and leaves the attack state.
+  The summary before the check on recorded calls (2026-12-25): AI attack step that waits a few frames for a spawned
+  attack object, then detaches it and leaves the attack state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'init branch: tst r0,r0 / bne guards a one-time setup storing StepTimer=5 and AttackElement=4;
-    loop: ldrh/sub/strh on oAIAttackVars_StepTimer with bge keep the object in this state for ~6 frames;
-    teardown: str #0 into oBattleObject_RelatedObject1Ptr and oAIData_TempAttackObjectPtr before bl object_exitAttackState;
-    callee summaries (object_clearFlag on ObjectFlags1, object_exitAttackState) match an attack-state
-    step handler'
+  detail: 'init branch: tst r0,r0 / bne guards a one-time setup storing StepTimer=5 and AttackElement=4; loop: ldrh/sub/strh
+    on oAIAttackVars_StepTimer with bge keep the object in this state for ~6 frames; teardown: str #0 into oBattleObject_RelatedObject1Ptr
+    and oAIData_TempAttackObjectPtr before bl object_exitAttackState; callee summaries (object_clearFlag on ObjectFlags1,
+    object_exitAttackState) match an attack-state step handler'
   refs:
   - bn6f/asm/asm31.s:111184
   - 0x0801A15C object_clearFlag
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080EBBE2
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackWaitForObject
-  result: 5 predictions held on every call that met their condition (18 different calls from 6 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r1 1 2 6; beastsp_r2b 1 2 6; scn_st_r11_ed 1 2 6; scn_st_r11_gs 1 2 6; story5 1 2 6;
-    story8 1 2 6
+  result: 5 predictions held on every call that met their condition (18 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1 2 6; beastsp_r2b 1 2 6; scn_st_r11_ed 1 2 6; scn_st_r11_gs 1 2 6; story5 1 2 6; story8 1 2
+    6
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: any_arg(object_clearFlag, 0, 0x40) and after(AIAttackVars(r7).StepTimer) == 4 and after(AIAttackVars(r7).AttackElement)
@@ -80,10 +76,10 @@ coverage:
 - story8
 - story9
 open_questions:
-- No caller is known, so it is unclear which AI attack routine registers this as a step handler and what
-  ObjectFlags1 bit 0x40 means
-- What RelatedObject1Ptr/TempAttackObjectPtr pointed at (the spawned attack object from the preceding
-  step) is inferred, not shown here
+- No caller is known, so it is unclear which AI attack routine registers this as a step handler and what ObjectFlags1
+  bit 0x40 means
+- What RelatedObject1Ptr/TempAttackObjectPtr pointed at (the spawned attack object from the preceding step) is inferred,
+  not shown here
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -96,10 +92,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step that waits a few frames for a spawned attack object, then detaches it
-    and leaves the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step that waits a few frames for a spawned attack object, then detaches it and leaves the attack
+    state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EBBE2

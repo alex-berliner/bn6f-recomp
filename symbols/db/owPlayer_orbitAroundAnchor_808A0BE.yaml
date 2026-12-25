@@ -2,63 +2,62 @@ name: owPlayer_orbitAroundAnchor_808A0BE
 address: '0x0808A0BE'
 kind: function
 status: confirmed
-summary: 'Proposed name: owPlayer_orbitAroundAnchor_808A0BE. Moves the overworld player one frame around
-  a circle centred on an anchor point: an angle byte steps back by 4 and the player is placed from sine
-  and cosine tables scaled by a radius. The player is turned to face along the orbit.'
+summary: 'Proposed name: owPlayer_orbitAroundAnchor_808A0BE. Moves the overworld player one frame around a circle
+  centred on an anchor point: an angle byte steps back by 4 and the player is placed from sine and cosine tables
+  scaled by a radius. The player is turned to face along the orbit.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: owPlayer_orbitAroundAnchor_808A0BE.
-  Moves the overworld player around a circle centred on an anchor point for one frame, sinks the player
-  when above the anchor height, and turns the player to face along the orbit.
+  Moves the overworld player around a circle centred on an anchor point for one frame, sinks the player when above
+  the anchor height, and turns the player to face along the orbit.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: A player above the anchor
-  height sinks by half a unit.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: A player above the anchor height sinks
+  by half a unit.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat23.c
   reproduce: git log -1 --format=%h -S'Next sub_808A0BE(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_808A084 calls this routine with the orbit object and the anchor struct, and it returns the
-    new Z value. That fits a per-frame orbit step driven by a timer.
+  detail: sub_808A084 calls this routine with the orbit object and the anchor struct, and it returns the new Z value.
+    That fits a per-frame orbit step driven by a timer.
   refs:
   - cport/src/game/dat23.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A0BE|owPlayer_orbitAroundAnchor_808A0BE'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_808A0BE|owPlayer_orbitAroundAnchor_808A0BE' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/data/dat23.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine steps an angle byte in the object by 4 each call, reads sine and cosine tables,
-    scales a radius from the object, and adds the anchor's X and Y. It then compares the anchor height
-    with the player's Z and subtracts 0x8000 when the player is above it. Finally it sets a facing direction
-    derived from the angle. ReadOWPlayerObjectCoords is called first to get the player's current Z.
+  detail: The routine steps an angle byte in the object by 4 each call, reads sine and cosine tables, scales a radius
+    from the object, and adds the anchor's X and Y. It then compares the anchor height with the player's Z and subtracts
+    0x8000 when the player is above it. Finally it sets a facing direction derived from the angle. ReadOWPlayerObjectCoords
+    is called first to get the player's current Z.
   refs:
   - cport/src/game/dat23.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owPlayer_orbitAroundAnchor_808A0BE
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 1 2 257 258
   predictions:
   - when: '1'
-    then: arg(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4, 0) == ((s16(u32(off_808A120) + 2 * u8(r5
-      + 1)) * (u16(r5 + 0x18) >> 3) * 256 + u32(r7 + 0xc)) & 0xffffffff)
+    then: arg(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4, 0) == ((s16(u32(off_808A120) + 2 * u8(r5 + 1)) *
+      (u16(r5 + 0x18) >> 3) * 256 + u32(r7 + 0xc)) & 0xffffffff)
     round: 2
   - when: '1'
-    then: arg(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4, 1) == ((s16(u32(off_808A124) + 2 * u8(r5
-      + 1)) * (u16(r5 + 0x18) >> 3) * 256 + u32(r7 + 0x10)) & 0xffffffff)
+    then: arg(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4, 1) == ((s16(u32(off_808A124) + 2 * u8(r5 + 1)) *
+      (u16(r5 + 0x18) >> 3) * 256 + u32(r7 + 0x10)) & 0xffffffff)
     round: 2
   - when: '1'
     then: abs(s16(u32(off_808A120) + 2 * u8(r5 + 1)) * s16(u32(off_808A120) + 2 * u8(r5 + 1)) + s16(u32(off_808A124)
@@ -71,13 +70,13 @@ evidence:
     then: arg(owPlayer_indirectlySetPlayerCoordsMaybe_809e1a4, 2) == OWPlayerObject.Z
     round: 2
   - when: '1'
-    then: calls(SetOWPlayerFacingDirection) == 1 and arg(SetOWPlayerFacingDirection, 0) == ((5 - (((u8(r5
-      + 1) - 4) & 0xff) >> 5)) & 7)
+    then: calls(SetOWPlayerFacingDirection) == 1 and arg(SetOWPlayerFacingDirection, 0) == ((5 - (((u8(r5 + 1) -
+      4) & 0xff) >> 5)) & 7)
     round: 2
 readable_c: cport/src/game/dat23.c
 open_questions:
-- The exact game event that uses the orbit is not shown in the context. The callee names for the coordinate
-  setter and facing setter are only visible in the readable C, not in the callee list.
+- The exact game event that uses the orbit is not shown in the context. The callee names for the coordinate setter
+  and facing setter are only visible in the readable C, not in the callee list.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -90,11 +89,15 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: owPlayer_orbitAroundAnchor_808A0BE. Moves the overworld player around
-    a circle centred on an anchor point for one frame, sinks the player when above the anchor height,
-    and turns the player to face along the orbit.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: owPlayer_orbitAroundAnchor_808A0BE. Moves the overworld player around a circle centred on
+    an anchor point for one frame, sinks the player when above the anchor height, and turns the player to face along
+    the orbit.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_808A0BE

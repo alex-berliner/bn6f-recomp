@@ -1,0 +1,72 @@
+name: submenu_initChipPackScreen_812D298
+address: '0x0812D298'
+kind: function
+status: probable
+summary: 'Proposed name: submenu_initChipPackScreen_812D298. Sets up the chip pack submenu screen: clears
+  video buffers, resets battle scene records and hides the chatbox, sets the render info, zeroes 0x80
+  bytes of submenu work, builds the chip list, loads and draws the screen, stores an animation table result
+  at r5+0x17 and +0x18, and starts a screen fade (8, 0x10).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812D298 sits at 0x0812D298 in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812D298::?' bn6f/data/dat33.s
+  result: 'definition and lines around it: thumb_func_end sub_812D204 /  / thumb_local_start / sub_812D298::
+    / push {r7,lr} / bl submenu_getWork'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from loc_812C370, off_812D30C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D298' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: Calls submenu_getWork, zeroFillVRAM, ZeroFill_byte_3001960, ZeroFillGFX30025c0, toolkit_applyOverlayPalette_80015FC
+    with 0x10, battle_resetEStructRecords_8046664 and chatbox_8040818. Stores 0x1F40 at RenderInfo+0 and
+    zero in the halfwords at +0x10 through +0x1A, then ZeroFillByEightWords(work, 0x80). Calls battle_initChipSearchList,
+    sub_812D310, sub_812D378, battle_renderChipPackScreenTilemap, submenu_drawScreenElement and sub_812D528.
+    battleObject_advanceAnimTableBy0xFF_8120CC8 gets r0=0 and r1=dword_8129180. Its r0 and r1 go to [r5+0x17]
+    and [r5+0x18], and SetScreenFade(8, 0x10) follows.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: It writes 0x1F40 to render info offset 0 and zeroes the six halfwords at 0x10 to 0x1A. It then
+    zeroes 0x80 bytes at the pointer returned by submenu_getWork.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D298' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The chip pack reading rests on the calls to battle_initChipSearchList and battle_renderChipPackScreenTilemap,
+    both only probable.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The two return values of the animation table call are stored at r5+0x17 and r5+0x18. r5 is not
+    set in this function's own instructions. SetScreenFade(8, 0x10) is the last call.
+open_questions:
+- What sub_812D528 does, what the r5 struct is, and what the player calls this screen are not shown.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812D298 -> submenu_initChipPackScreen_812D298
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_812D298

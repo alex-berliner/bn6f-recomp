@@ -1,0 +1,78 @@
+name: battle_stepCursorPulseTable_811F184
+address: '0x0811F184'
+kind: function
+status: probable
+summary: 'Proposed name: battle_stepCursorPulseTable_811F184. If count r3 is above 1, returns count-1
+  and index r2. Otherwise it picks a table from r1 using byte +6 of the toolkit''s S2001c04 struct, stores
+  the first halfword of 4-byte entry r2 at r0 (entry 0 if that halfword is zero), and returns the entry''s
+  second halfword and the next index.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_updateCursorPulsate_811F0C8 calls this function to advance a sub-frame animation timer
+    for the PET or Navi-select cursor pulse.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811F184|battle_stepCursorPulseFrameTable_811F184'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The function loads a table pointer through oToolkit_S2001c04_Ptr, reads a halfword at the current
+    index, wraps to the start when that value is zero, stores the value through the output pointer, and
+    returns the next index.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'sub r3, #1 then ble: on the other path r0 = r3 (count-1) and r1 = r2 (index unchanged). ldrb
+    r3, [r1,#6] indexes the pointer table passed in r1. ldrh r0, [r6,r2] with r2 = index*4 reads the entry,
+    and a zero value resets r2 and r4 to 0. strh r0, [r7] stores the first halfword. r0 then gets the
+    halfword at +2 and r1 = r4 + 1. The only listed caller is battle_updateCursorPulsate_811F0C8.'
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 'sub r3, #1 then ble splits the countdown case, which returns r3-1 and r2, from the table step.'
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811F184' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: In the table step, a zero halfword resets the index to 0. The value is stored at r7, then r0
+    gets the halfword at +2 and r1 gets the index plus 1.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only caller, battle_updateCursorPulsate_811F0C8, is described as a cursor pulse update that
+    uses it to advance an animation timer.
+  refs:
+  - cport/src/game/asm32_811CAEC.c
+open_questions:
+- The function alone does not show what the stored halfword is used for, or what the selector byte at
+  +6 stands for.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_811F184 -> battle_stepCursorPulseTable_811F184
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Reads the next value from a cursor pulse
+  frame table, stores it, and advances the table index.'
+previous_names:
+- sub_811F184

@@ -3,52 +3,50 @@ address: '0x08102EE2'
 kind: function
 status: confirmed
 summary: Condition check on the middle-row panel in the back column of the object's own side (column Alliance*5+1,
-  row 2), against the required and forbidden panel flags for that side. Returns the column number if the
-  panel passes and 0 if it fails, with Z set on failure.
-interface: (no register args; reads caller's r5 = object struct, field +0x16 = sub-id) -> r0 = 0 if panel
-  state check fails, nonzero (sub-id*5+1) if it passes; flags set by the tst before the final pop
-details: 'Reads a byte id from the object at r5+0x16 and uses it to index byte_8102F0C with an 8-byte
-  stride, yielding a pair of 32-bit mask words per id (0x10/0x0F8800A0 and 0x30/0x0F8800A0 for the two
-  entries present). It then calls object_checkPanelParameters with r0 = id*5+1, r1 = 2, and the two table
-  words in r2/r3, matching that callee''s documented ''required mask set / forbidden mask set'' panel
-  test. If the callee returns 0, this function forces r0 = 0 and returns; otherwise it returns with r0
-  still holding id*5+1, which is nonzero and thus truthy. The id*5+1 argument is an odd encoding — possibly
-  a packed panel coordinate or grid index rather than a plain id. The neighboring pointer table (off_8102F1C–off_8102F2C
-  pointing at byte_8102C90/CE8/E4C) suggests this is one of a family of small per-id helper routines sharing
-  a dispatch structure. No callers are known, so the owning object type and the exact meaning of the id
-  byte remain unconfirmed.
+  row 2), against the required and forbidden panel flags for that side. Returns the column number if the panel passes
+  and 0 if it fails, with Z set on failure.
+interface: (no register args; reads caller's r5 = object struct, field +0x16 = sub-id) -> r0 = 0 if panel state
+  check fails, nonzero (sub-id*5+1) if it passes; flags set by the tst before the final pop
+details: 'Reads a byte id from the object at r5+0x16 and uses it to index byte_8102F0C with an 8-byte stride, yielding
+  a pair of 32-bit mask words per id (0x10/0x0F8800A0 and 0x30/0x0F8800A0 for the two entries present). It then
+  calls object_checkPanelParameters with r0 = id*5+1, r1 = 2, and the two table words in r2/r3, matching that callee''s
+  documented ''required mask set / forbidden mask set'' panel test. If the callee returns 0, this function forces
+  r0 = 0 and returns; otherwise it returns with r0 still holding id*5+1, which is nonzero and thus truthy. The id*5+1
+  argument is an odd encoding — possibly a packed panel coordinate or grid index rather than a plain id. The neighboring
+  pointer table (off_8102F1C–off_8102F2C pointing at byte_8102C90/CE8/E4C) suggests this is one of a family of small
+  per-id helper routines sharing a dispatch structure. No callers are known, so the owning object type and the exact
+  meaning of the id byte remain unconfirmed.
 
 
-  The summary before the check on recorded calls (2026-12-25): Condition helper that checks whether the
-  battle panel tied to an object''s sub-id (field r5+0x16) has the required panel flag state, returning
-  nonzero only if the check passes.
+  The summary before the check on recorded calls (2026-12-25): Condition helper that checks whether the battle panel
+  tied to an object''s sub-id (field r5+0x16) has the required panel flag state, returning nonzero only if the check
+  passes.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r5,#0x16]; lsl r0,#3 + off_8102F34 = byte_8102F0C: per-id 8-byte table of two mask
-    words; r2/r3 loaded from the table entry, r1 = 2, r0 = id*5+1 pushed right before bl object_checkPanelParameters
-    (argument setup); tst r0,r0 after the call, then beq loc_8102F08 → mov r0,#0: returns 0 only when
-    the panel check fails; callee summary (''panel at given coordinates matches required flag state, all
-    of one mask, none of another'') matches the two-mask table layout; recorded route is battlesweep,
-    consistent with a battle-side panel/terrain condition check'
+  detail: 'ldrb r0,[r5,#0x16]; lsl r0,#3 + off_8102F34 = byte_8102F0C: per-id 8-byte table of two mask words; r2/r3
+    loaded from the table entry, r1 = 2, r0 = id*5+1 pushed right before bl object_checkPanelParameters (argument
+    setup); tst r0,r0 after the call, then beq loc_8102F08 → mov r0,#0: returns 0 only when the panel check fails;
+    callee summary (''panel at given coordinates matches required flag state, all of one mask, none of another'')
+    matches the two-mask table layout; recorded route is battlesweep, consistent with a battle-side panel/terrain
+    condition check'
   refs:
   - bn6f/asm/asm31.s:159579
   - 0x0800CC86 object_checkPanelParameters
   reproduce: python3 tools/asmcat.py 0x08102EE2
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_checkObjectPanelFlags
-  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r11 1; scn_hp_r11_bass 1; scn_l_r11_f13_2 1; scn_r4_boss1 1
   predictions:
   - when: '1'
@@ -60,8 +58,7 @@ evidence:
       == u32(0x8102F10 + 8*BattleObject(r5).Alliance)
     round: 2
   - when: '1'
-    then: out(r0) == (BattleObject(r5).Alliance * 5 + 1 if result(object_checkPanelParameters,0) != 0
-      else 0)
+    then: out(r0) == (BattleObject(r5).Alliance * 5 + 1 if result(object_checkPanelParameters,0) != 0 else 0)
     round: 2
   - when: '1'
     then: out(Z) == (result(object_checkPanelParameters,0) == 0)
@@ -72,11 +69,10 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- meaning of the r0 = id*5+1 argument to object_checkPanelParameters (packed coordinate? grid index?)
-  and of the constant r1 = 2
+- meaning of the r0 = id*5+1 argument to object_checkPanelParameters (packed coordinate? grid index?) and of the
+  constant r1 = 2
 - which object/script structure r5 belongs to and what field +0x16 enumerates (only 2 table entries seen)
-- actual callers — needed to tell whether this is an AI/script condition, a trap or mystery-data spawn
-  gate, etc.
+- actual callers — needed to tell whether this is an AI/script condition, a trap or mystery-data spawn gate, etc.
 sources:
 - wf investigate investigate-20261018-212108
 changes:
@@ -89,10 +85,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Condition helper that checks whether the battle panel tied to an object''s sub-id (field
-    r5+0x16) has the required panel flag state, returning nonzero only if the check passes.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Condition helper that checks whether the battle panel tied to an object''s sub-id (field r5+0x16) has the
+    required panel flag state, returning nonzero only if the check passes.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8102EE2

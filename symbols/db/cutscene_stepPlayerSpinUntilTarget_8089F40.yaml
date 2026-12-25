@@ -2,27 +2,27 @@ name: cutscene_stepPlayerSpinUntilTarget_8089F40
 address: '0x08089F40'
 kind: function
 status: confirmed
-summary: 'Proposed name: cutscene_stepPlayerSpinUntilTarget_8089F40. Spins the player around a center
-  by one step and counts the step at r5+0x18; when the spin step''s result equals the target byte from
-  the enemy table, it sets the state byte at r5 to 2. It returns 1.'
+summary: 'Proposed name: cutscene_stepPlayerSpinUntilTarget_8089F40. Spins the player around a center by one step
+  and counts the step at r5+0x18; when the spin step''s result equals the target byte from the enemy table, it sets
+  the state byte at r5 to 2. It returns 1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: cutscene_stepPlayerSpinUntilTarget_8089F40.
-  Advances the player spin sequence by one frame, counts the step, and moves the cutscene state on once
-  the spin reaches the target value from the enemy table.
+  Advances the player spin sequence by one frame, counts the step, and moves the cutscene state on once the spin
+  reaches the target value from the enemy table.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/dat23.c, installed by recomp f8202096; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/dat23.c
   reproduce: git log -1 --format=%h -S'Next sub_8089F40(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is one of the three state handlers in the jump table of cutsceneControllerStateHandlers_8089EB0,
-    so it runs as a step of the cutscene controller.
+  detail: It is one of the three state handlers in the jump table of cutsceneControllerStateHandlers_8089EB0, so
+    it runs as a step of the cutscene controller.
   refs:
   - cport/src/game/dat23.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8089F40|cutscene_stepPlayerSpinUntilTarget_8089F40'
@@ -30,21 +30,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/data/dat23.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls sub_8089F70, which spins the overworld player around a center point, then increments
-    a 16-bit step counter at state+0x18. When the returned value equals the target byte from the shifted
-    enemy table, it writes 2 to the state byte, which advances the sequence.
+  detail: It calls sub_8089F70, which spins the overworld player around a center point, then increments a 16-bit
+    step counter at state+0x18. When the returned value equals the target byte from the shifted enemy table, it
+    writes 2 to the state byte, which advances the sequence.
   refs:
   - cport/src/game/dat23.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check cutscene_stepPlayerSpinUntilTarget_8089F40
-  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 128 256
   predictions:
   - when: '1'
@@ -69,8 +68,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/dat23.c
 open_questions:
-- The meaning of the target value from the enemy table is not clear from the context, so the exact cutscene
-  it belongs to is unknown.
+- The meaning of the target value from the enemy table is not clear from the context, so the exact cutscene it belongs
+  to is unknown.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -83,11 +82,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: cutscene_stepPlayerSpinUntilTarget_8089F40. Advances the player spin sequence
-    by one frame, counts the step, and moves the cutscene state on once the spin reaches the target value
-    from the enemy table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: cutscene_stepPlayerSpinUntilTarget_8089F40. Advances the player spin sequence by one frame,
+    counts the step, and moves the cutscene state on once the spin reaches the target value from the enemy table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8089F40

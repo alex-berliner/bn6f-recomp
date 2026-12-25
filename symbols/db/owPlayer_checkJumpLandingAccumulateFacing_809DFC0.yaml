@@ -4,42 +4,41 @@ kind: function
 previous_names:
 - sub_809DFC0
 status: confirmed
-summary: 'Detects the overworld player turning through all directions while standing still: in ActionState
-  4 or 8 and not moving, it ORs the facing direction''s bits into the byte at r5+0x56, and when all four
-  bits are set (0x0F) it sets ActionTimer to 10 and clears the byte. While moving in those states, it
-  clears the halfword at r5+0x56.'
-interface: '(r5 = OWPlayerObjectPtr) -> void ; side effects: writes [r5+0x56] (byte), [r5+0x18] (halfword)
-  on full landing'
-details: "Reads r5->oOWPlayerObject_ActionState (offset 0x9). Only proceeds with the accumulation path\n\
-  \  when that index equals 4 (CUR_STATE_UPDATE per oBattleObject) or 8 (CUR_STATE_DESTROY per oBattleObject\n\
-  \  comment; in OWPlayerObject context this matches the \"landed\" half of the jump arc). Otherwise jumps\n\
-  \  to the short-circuit branch that clears the accumulator.\n  In the matching path, calls owPlayer_isMoving_809DFA0\
-  \ to gate on the player having finished its\n  current step; only after that returns false does it OR\
-  \ in the new facing bit.\n  The accumulator at r5+0x56 is a byte, ORed with `byte_809DFFC[ FacingDirection\
-  \ ]`. That table maps\n  0..7 directions to single-bit values 0x1, 0x2, 0x4, 0x6, 0x8, 0xC, 0x4, 0x8\
-  \ (note two pairs share a\n  value, so reaching 0xF is the real \"all distinct bits collected\" condition,\
-  \ not a simple 8-step\n  counter). When the ORed byte equals 0xF the function writes 0xA to oOWPlayerObject_ActionTimer\
-  \ (halfword\n  at offset 0x18) and zeros the accumulator -- this is the \"landed\" trigger state.\n\
-  \  Otherwise the function returns with the accumulator holding the running bitmask of facing directions\n\
-  \  observed during the jump. Sub_809D348, the only caller, is the OW player main step routine and reads\n\
-  \  r5+0x56 / r5+0x18 in nearby code, which is consistent with this being a per-step sub-state.\n\nThe\
-  \ summary before the check on recorded calls (2026-12-25): OW player jumptable step that, while not\
-  \ yet fully landed, ORs the player's current facing direction bits into a per-step landing accumulator\
-  \ at r5+0x56, and finalizes the landing (sets oOWPlayerObject_ActionTimer=0xa) once all 8 facing bits\
-  \ are seen.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: In any other\
-  \ state it clears the halfword at r5+0x56.\n"
+summary: 'Detects the overworld player turning through all directions while standing still: in ActionState 4 or
+  8 and not moving, it ORs the facing direction''s bits into the byte at r5+0x56, and when all four bits are set
+  (0x0F) it sets ActionTimer to 10 and clears the byte. While moving in those states, it clears the halfword at
+  r5+0x56.'
+interface: '(r5 = OWPlayerObjectPtr) -> void ; side effects: writes [r5+0x56] (byte), [r5+0x18] (halfword) on full
+  landing'
+details: "Reads r5->oOWPlayerObject_ActionState (offset 0x9). Only proceeds with the accumulation path\n  when that\
+  \ index equals 4 (CUR_STATE_UPDATE per oBattleObject) or 8 (CUR_STATE_DESTROY per oBattleObject\n  comment; in\
+  \ OWPlayerObject context this matches the \"landed\" half of the jump arc). Otherwise jumps\n  to the short-circuit\
+  \ branch that clears the accumulator.\n  In the matching path, calls owPlayer_isMoving_809DFA0 to gate on the\
+  \ player having finished its\n  current step; only after that returns false does it OR in the new facing bit.\n\
+  \  The accumulator at r5+0x56 is a byte, ORed with `byte_809DFFC[ FacingDirection ]`. That table maps\n  0..7\
+  \ directions to single-bit values 0x1, 0x2, 0x4, 0x6, 0x8, 0xC, 0x4, 0x8 (note two pairs share a\n  value, so\
+  \ reaching 0xF is the real \"all distinct bits collected\" condition, not a simple 8-step\n  counter). When the\
+  \ ORed byte equals 0xF the function writes 0xA to oOWPlayerObject_ActionTimer (halfword\n  at offset 0x18) and\
+  \ zeros the accumulator -- this is the \"landed\" trigger state.\n  Otherwise the function returns with the accumulator\
+  \ holding the running bitmask of facing directions\n  observed during the jump. Sub_809D348, the only caller,\
+  \ is the OW player main step routine and reads\n  r5+0x56 / r5+0x18 in nearby code, which is consistent with this\
+  \ being a per-step sub-state.\n\nThe summary before the check on recorded calls (2026-12-25): OW player jumptable\
+  \ step that, while not yet fully landed, ORs the player's current facing direction bits into a per-step landing\
+  \ accumulator at r5+0x56, and finalizes the landing (sets oOWPlayerObject_ActionTimer=0xa) once all 8 facing bits\
+  \ are seen.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: In any other state it\
+  \ clears the halfword at r5+0x56.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrb r0, [r5,#oOWPlayerObject_ActionState]` followed by `cmp r0, #4` / `cmp r0, #8` selects
-    only the two steady-state jumptable values (assembly lines 3-6). - `bl owPlayer_isMoving_809DFA0`
-    then `tst r0, r0` / `beq loc_809DFDC` shows the "still moving" case falls through to clear the accumulator
-    (line 9-11), matching a "wait until step done before sampling facing". - `ldrb r2, [r5,#oOWPlayerObject_FacingDirection]`
-    and `ldrb r1, [r7,r2]` index `byte_809DFFC` which is 8 bytes -- exactly one entry per FacingDirection
-    value (lines 14-16, 27-34). - `orr r0, r1` / `strb r0, [r5,r3]` ORs the new bit into r5+0x56 (a byte,
-    r3=0x56); `cmp r0, #0xf` then `beq` the finalize branch shows 0xF is the completion sentinel (lines
-    17-19). - On completion: `mov r0, #0xa; strh r0, [r5,#oOWPlayerObject_ActionTimer]` sets the post-landing
-    state code to 0xA, and `strb r0, [r5,r3]` (with r0=0) clears the accumulator (lines 20-22).'
+  detail: '- `ldrb r0, [r5,#oOWPlayerObject_ActionState]` followed by `cmp r0, #4` / `cmp r0, #8` selects only the
+    two steady-state jumptable values (assembly lines 3-6). - `bl owPlayer_isMoving_809DFA0` then `tst r0, r0` /
+    `beq loc_809DFDC` shows the "still moving" case falls through to clear the accumulator (line 9-11), matching
+    a "wait until step done before sampling facing". - `ldrb r2, [r5,#oOWPlayerObject_FacingDirection]` and `ldrb
+    r1, [r7,r2]` index `byte_809DFFC` which is 8 bytes -- exactly one entry per FacingDirection value (lines 14-16,
+    27-34). - `orr r0, r1` / `strb r0, [r5,r3]` ORs the new bit into r5+0x56 (a byte, r3=0x56); `cmp r0, #0xf` then
+    `beq` the finalize branch shows 0xF is the completion sentinel (lines 17-19). - On completion: `mov r0, #0xa;
+    strh r0, [r5,#oOWPlayerObject_ActionTimer]` sets the post-landing state code to 0xA, and `strb r0, [r5,r3]`
+    (with r0=0) clears the accumulator (lines 20-22).'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0809DFC0
@@ -48,30 +47,28 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story1, story2, story3, story4, story5, story6, story7, story8, story9, wander'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander'
   reproduce: 'grep -l ''^0809dfc0 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9, wander
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9, wander
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owPlayer_checkJumpLandingAccumulateFacing_809DFC0
-  result: 4 predictions held on every call that met their condition (17 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r6 1960 1962; beastsp_r8 14027; scn_n_r11_ai3 1 2; scn_st_r11_gs 4; scn_w4b_bxa_dustf3
-    1 459 461; scn_w4b_r9_c111 490 492; scn_w4m_bc 843 844; scn_w4m_unl 1 19; story8 5299 5301
+  result: 4 predictions held on every call that met their condition (17 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r6 1960 1962; beastsp_r8 14027; scn_n_r11_ai3 1 2; scn_st_r11_gs 4; scn_w4b_bxa_dustf3 1 459 461;
+    scn_w4b_r9_c111 490 492; scn_w4m_bc 843 844; scn_w4m_unl 1 19; story8 5299 5301
   predictions:
   - when: OWPlayerObject(r5).ActionState in [4, 8] and calls(owPlayer_isMoving_809DFA0) >= 1 and result(owPlayer_isMoving_809DFA0,
       0) == 0 and (u8(r5 + 0x56) | u8(0x809dffc + OWPlayerObject(r5).FacingDirection)) != 0xf
-    then: after(u8(r5 + 0x56)) == (u8(r5 + 0x56) | u8(0x809dffc + OWPlayerObject(r5).FacingDirection))
-      and unchanged(OWPlayerObject(r5).ActionTimer)
+    then: after(u8(r5 + 0x56)) == (u8(r5 + 0x56) | u8(0x809dffc + OWPlayerObject(r5).FacingDirection)) and unchanged(OWPlayerObject(r5).ActionTimer)
     round: 2
   - when: OWPlayerObject(r5).ActionState in [4, 8] and calls(owPlayer_isMoving_809DFA0) >= 1 and result(owPlayer_isMoving_809DFA0,
       0) == 0 and (u8(r5 + 0x56) | u8(0x809dffc + OWPlayerObject(r5).FacingDirection)) == 0xf
@@ -105,9 +102,13 @@ changes:
   where: bn6f e008e389
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: OW player jumptable step that, while not yet fully landed, ORs the player''s current
-    facing direction bits into a per-step landing accumulator at r5+0x56, and finalizes the landing (sets
-    oOWPlayerObject_ActionTimer=0xa) once all 8 facing bits are seen.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: OW player jumptable step that, while not yet fully landed, ORs the player''s current facing direction bits
+    into a per-step landing accumulator at r5+0x56, and finalizes the landing (sets oOWPlayerObject_ActionTimer=0xa)
+    once all 8 facing bits are seen.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

@@ -2,59 +2,56 @@ name: battle_spinJumpUpdate
 address: '0x080DEF3C'
 kind: function
 status: confirmed
-summary: 'Per-frame update of a battle object''s spinning jump: adds XVelocity to X, sets height Z according
-  to a 16-bit angle (upper half of ExtraWord68, advanced by its lower half), picks the mid-air animation
-  from the elapsed quarter of the jump (base 9 or 5, chosen by byte 2 of ExtraWord6c), and counts elapsed
-  frames (lower half of ExtraWord64) toward the duration (upper half); at the duration it lands with CurAnim
-  0, Z 0, CurAction 8, CurPhase 0. It always resyncs panel coordinates and collision panels.'
-interface: (r5 = battle object) -> r0 = undefined; writes oBattleObject_X, Z, CurAnim, CurAction, CurPhase,
-  plus local fields 0x63, 0x64, 0x66, 0x68, 0x6a, 0x6e
-details: 'The routine adds XVelocity (field at oBattleObject_XVelocity) to X, then sets Z = sin(field_0x6a
-  >> 9) * 0x160 using math_sinTable, so the object rises and falls along an arc while field_0x6a accumulates
-  by field_0x68 each frame (a spin/rotation counter). It computes an animation index by dividing frame
-  counter field_0x64 by duration field_0x66 (via the 0x8114F52 helper), adds a per-direction offset from
-  byte_80DEFC4 indexed by byte 0x6e, and stores it into CurAnim and field_0x63 only if it differs. Field_0x64
-  counts up each frame; when it reaches field_0x66 the jump ends: CurAnim = 0, Z = 0, CurAction = 8, CurPhase
-  = 0. It finishes by refreshing the object''s panel coordinates and collision record. The two-entry table
-  {0x9, 0x5} suggests only two facing variants are supported.
+summary: 'Per-frame update of a battle object''s spinning jump: adds XVelocity to X, sets height Z according to
+  a 16-bit angle (upper half of ExtraWord68, advanced by its lower half), picks the mid-air animation from the elapsed
+  quarter of the jump (base 9 or 5, chosen by byte 2 of ExtraWord6c), and counts elapsed frames (lower half of ExtraWord64)
+  toward the duration (upper half); at the duration it lands with CurAnim 0, Z 0, CurAction 8, CurPhase 0. It always
+  resyncs panel coordinates and collision panels.'
+interface: (r5 = battle object) -> r0 = undefined; writes oBattleObject_X, Z, CurAnim, CurAction, CurPhase, plus
+  local fields 0x63, 0x64, 0x66, 0x68, 0x6a, 0x6e
+details: 'The routine adds XVelocity (field at oBattleObject_XVelocity) to X, then sets Z = sin(field_0x6a >> 9)
+  * 0x160 using math_sinTable, so the object rises and falls along an arc while field_0x6a accumulates by field_0x68
+  each frame (a spin/rotation counter). It computes an animation index by dividing frame counter field_0x64 by duration
+  field_0x66 (via the 0x8114F52 helper), adds a per-direction offset from byte_80DEFC4 indexed by byte 0x6e, and
+  stores it into CurAnim and field_0x63 only if it differs. Field_0x64 counts up each frame; when it reaches field_0x66
+  the jump ends: CurAnim = 0, Z = 0, CurAction = 8, CurPhase = 0. It finishes by refreshing the object''s panel
+  coordinates and collision record. The two-entry table {0x9, 0x5} suggests only two facing variants are supported.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object performing
-  a spinning jump: advances X, computes jump height Z from a sine table, picks the mid-air animation,
-  and ends the action when the timer expires.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object performing a
+  spinning jump: advances X, computes jump height Z from a sine table, picks the mid-air animation, and ends the
+  action when the timer expires.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: from a sine table (only that
-  Z is positive and a multiple of 256 for angles in the first half was tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: from a sine table (only that Z is positive
+  and a multiple of 256 for angles in the first half was tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'sub_80DEF3C start: X += XVelocity, then Z = sinTable[(field_0x6a>>8)<<1] * 0x160 — sine-driven
-    jump height; field_0x68 is added into field_0x6a each frame, feeding the sine lookup — rotation/spin
-    accumulator; frame counter field_0x64 incremented and compared to field_0x66 via the divide helper
-    before offsetting the animation id; on counter == duration: CurAnim=0, Z=0, CurAction=8, CurPhase=0
-    — end-of-jump cleanup; tail calls object_setPanelsFromCoordinates and object_updateCollisionPanels,
-    confirming it is a battle object movement state handler'
+  detail: 'sub_80DEF3C start: X += XVelocity, then Z = sinTable[(field_0x6a>>8)<<1] * 0x160 — sine-driven jump height;
+    field_0x68 is added into field_0x6a each frame, feeding the sine lookup — rotation/spin accumulator; frame counter
+    field_0x64 incremented and compared to field_0x66 via the divide helper before offsetting the animation id;
+    on counter == duration: CurAnim=0, Z=0, CurAction=8, CurPhase=0 — end-of-jump cleanup; tail calls object_setPanelsFromCoordinates
+    and object_updateCollisionPanels, confirming it is a battle object movement state handler'
   refs:
   - bn6f/asm/asm31.s:84459
   - 0x0800E2AC object_setPanelsFromCoordinates
   - 0x0801A04C object_updateCollisionPanels
   - 0x08114F52 snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52
   reproduce: python3 tools/asmcat.py 0x080DEF3C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-235109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-235109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spinJumpUpdate
-  result: 9 predictions held on every call that met their condition (12 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 9 predictions held on every call that met their condition (12 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_4 1 5 34 50; scn_c11_5 2 13; scn_c11_6 1 2 5 13 34 50
   predictions:
   - when: '1'
@@ -69,8 +66,8 @@ evidence:
       & 0xffff)) & 0xffff
     round: 2
   - when: '1'
-    then: after(BattleObject(r5).ExtraWord64) & 0xffff == ((BattleObject(r5).ExtraWord64 & 0xffff) + 1)
-      & 0xffff and after(BattleObject(r5).ExtraWord64) >> 16 == BattleObject(r5).ExtraWord64 >> 16
+    then: after(BattleObject(r5).ExtraWord64) & 0xffff == ((BattleObject(r5).ExtraWord64 & 0xffff) + 1) & 0xffff
+      and after(BattleObject(r5).ExtraWord64) >> 16 == BattleObject(r5).ExtraWord64 >> 16
     round: 2
   - when: (BattleObject(r5).ExtraWord64 & 0xffff) + 1 == BattleObject(r5).ExtraWord64 >> 16
     then: after(BattleObject(r5).CurAnim) == 0 and after(BattleObject(r5).ZCoord) == 0 and after(BattleObject(r5).CurAction)
@@ -84,8 +81,8 @@ evidence:
       0) + (9 if ((BattleObject(r5).ExtraWord6c >> 16) & 0xff) == 0 else 5)
     round: 2
   - when: '1'
-    then: arg(snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52, 0) == BattleObject(r5).ExtraWord64
-      & 0xffff and arg(snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52, 1) == BattleObject(r5).ExtraWord64
+    then: arg(snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52, 0) == BattleObject(r5).ExtraWord64 &
+      0xffff and arg(snakearmRelated_divideR0By4_StoreIntoR1_SetR0To3If4_8114F52, 1) == BattleObject(r5).ExtraWord64
       >> 16
     round: 2
   - when: '1'
@@ -93,8 +90,8 @@ evidence:
     round: 2
 open_questions:
 - No callers known, so which enemy/object uses this state and how CurAction=8 is interpreted is unconfirmed
-- Exact meaning of fields 0x63/0x64/0x66/0x68/0x6a/0x6e in the battle object struct (names for the spin
-  accumulator, frame counter, duration, per-frame angle step, facing byte)
+- Exact meaning of fields 0x63/0x64/0x66/0x68/0x6a/0x6e in the battle object struct (names for the spin accumulator,
+  frame counter, duration, per-frame angle step, facing byte)
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -107,10 +104,14 @@ changes:
   where: bn6f dae34366
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle object performing a spinning jump: advances X, computes
-    jump height Z from a sine table, picks the mid-air animation, and ends the action when the timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle object performing a spinning jump: advances X, computes jump height Z from
+    a sine table, picks the mid-air animation, and ends the action when the timer expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DEF3C

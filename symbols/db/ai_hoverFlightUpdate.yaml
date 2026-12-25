@@ -2,62 +2,56 @@ name: ai_hoverFlightUpdate
 address: '0x08110C26'
 kind: function
 status: confirmed
-summary: 'AI update for a hovering object''s flight: it counts down the timer at object offset 0x7C and,
-  while object_hasNextXPanelProperty returns 0, drifts the object along X by its X velocity. When the
-  timer has run out it lands the object on the panel stored at +0x7A/+0x7B, releases that panel''s reservation,
-  sets collision region 1 and writes 0x28 to the first halfword of the attack variables.'
-interface: (r5 = battle object, r7 = AI attack vars) -> r0 = undefined; updates object X/panels/collision
-  and AIAttackVars
-details: 'Decrements the object''s timer at +0x7C; while non-negative and sub_8110D34 returns 0, applies
-  oBattleObject_XVelocity to X (flight drift). On timer expiry or sub_8110D34 != 0 it clears object-header
-  flag bit 1 (airborne?), loads the landing panel from +0x7A/+0x7B (path 1) or from +0x78/+0x79 after
-  calling sub_81110C8 and sub_811109C (path 2), stores it into both oAIAttackVars_TargetPanelX/Y and oBattleObject_PanelX/Y,
-  then calls object_setCoordinatesFromPanels, object_updateCollisionPanels, object_removePanelReserve,
-  object_setCollisionRegion(1), and sets oAIAttackVars_HitElement=0x28 and oAIAttackVars_AttackElement=0.
-  Both paths end with object_setPanelsFromCoordinates + object_updateCollisionPanels to re-sync position
-  from the new panel.
+summary: 'AI update for a hovering object''s flight: it counts down the timer at object offset 0x7C and, while object_hasNextXPanelProperty
+  returns 0, drifts the object along X by its X velocity. When the timer has run out it lands the object on the
+  panel stored at +0x7A/+0x7B, releases that panel''s reservation, sets collision region 1 and writes 0x28 to the
+  first halfword of the attack variables.'
+interface: (r5 = battle object, r7 = AI attack vars) -> r0 = undefined; updates object X/panels/collision and AIAttackVars
+details: 'Decrements the object''s timer at +0x7C; while non-negative and sub_8110D34 returns 0, applies oBattleObject_XVelocity
+  to X (flight drift). On timer expiry or sub_8110D34 != 0 it clears object-header flag bit 1 (airborne?), loads
+  the landing panel from +0x7A/+0x7B (path 1) or from +0x78/+0x79 after calling sub_81110C8 and sub_811109C (path
+  2), stores it into both oAIAttackVars_TargetPanelX/Y and oBattleObject_PanelX/Y, then calls object_setCoordinatesFromPanels,
+  object_updateCollisionPanels, object_removePanelReserve, object_setCollisionRegion(1), and sets oAIAttackVars_HitElement=0x28
+  and oAIAttackVars_AttackElement=0. Both paths end with object_setPanelsFromCoordinates + object_updateCollisionPanels
+  to re-sync position from the new panel.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI update for a hovering object: drifts
-  X while timer>0 and sub_8110D34==0; on timer expiry lands from panel stored at +0x7A/+0x7B, on sub_8110D34!=0
-  clears airborne flag and lands from +0x78/+0x79, then releases panel reserve, sets collision region
-  1, and ends the attack element.
+  The summary before the check on recorded calls (2026-12-25): AI update for a hovering object: drifts X while timer>0
+  and sub_8110D34==0; on timer expiry lands from panel stored at +0x7A/+0x7B, on sub_8110D34!=0 clears airborne
+  flag and lands from +0x78/+0x79, then releases panel reserve, sets collision region 1, and ends the attack element.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: timer at +0x7C decremented, branch loc_8110C46 taken when negative = end of move phase; X +=
-    oBattleObject_XVelocity in the counting branch = linear flight drift; landing path stores saved panel
-    bytes 0x7A/0x7B (or 0x78/0x79 after sub_81110C8/sub_811109C) into PanelX/PanelY and TargetPanelX/Y;
-    object_removePanelReserve and object_setCollisionRegion(1) with HitElement=0x28/AttackElement=0 =
-    landing and attack teardown; no callers known; only used in battlesweep route, so exact enemy/state
-    identity unconfirmed
+  detail: timer at +0x7C decremented, branch loc_8110C46 taken when negative = end of move phase; X += oBattleObject_XVelocity
+    in the counting branch = linear flight drift; landing path stores saved panel bytes 0x7A/0x7B (or 0x78/0x79
+    after sub_81110C8/sub_811109C) into PanelX/PanelY and TargetPanelX/Y; object_removePanelReserve and object_setCollisionRegion(1)
+    with HitElement=0x28/AttackElement=0 = landing and attack teardown; no callers known; only used in battlesweep
+    route, so exact enemy/state identity unconfirmed
   refs:
   - bn6f/asm/asm32.s:5939
   - 0x0801BB46 object_removePanelReserve
   - 0x0801A07C object_setCollisionRegion
   - 0x0800E29C object_setCoordinatesFromPanels
   reproduce: python3 tools/asmcat.py 0x08110C26
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The overall structure matches: timer at +0x7C decremented, XVelocity drift when sub_8110D34 returns
-    0, two landing paths using panels from +0x7A/+0x7B (path 1) vs +0x78/+0x79 (path 2), releasing panel
-    reserve, setting HitElement=0x28/AttackElement=0. However, the proposal incorrectly states path 1
-    clears object-header flag bit 1; only path 2 (loc_8110C7E) has the bic r0,#2 instruction. The proposal
-    also claims both paths end with object_setPanelsFromCoordinates+object_updateCollisionPanels, but
-    path 2 branches directly to locret_8110CC4, skipping loc_8110C74 entirely.; run wf investigate investigate-20261018-155607;
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The overall
+    structure matches: timer at +0x7C decremented, XVelocity drift when sub_8110D34 returns 0, two landing paths
+    using panels from +0x7A/+0x7B (path 1) vs +0x78/+0x79 (path 2), releasing panel reserve, setting HitElement=0x28/AttackElement=0.
+    However, the proposal incorrectly states path 1 clears object-header flag bit 1; only path 2 (loc_8110C7E) has
+    the bic r0,#2 instruction. The proposal also claims both paths end with object_setPanelsFromCoordinates+object_updateCollisionPanels,
+    but path 2 branches directly to locret_8110CC4, skipping loc_8110C74 entirely.; run wf investigate investigate-20261018-155607;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_hoverFlightUpdate
-  result: 7 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 5; beastsp_r6 1 2 13
   predictions:
   - when: u16(r5 + 0x7c) != 0 and calls(object_hasNextXPanelProperty) >= 1 and result(object_hasNextXPanelProperty,
@@ -69,13 +63,12 @@ evidence:
     then: after(u16(r5 + 0x7c)) == (u16(r5 + 0x7c) - 1) & 0xffff
     round: 2
   - when: u16(r5 + 0x7c) == 0
-    then: after(BattleObject(r5).PanelX) == u8(r5 + 0x7a) and after(BattleObject(r5).PanelY) == u8(r5
-      + 0x7b) and after(AIAttackVars(r7).TargetPanelX) == u8(r5 + 0x7a) and calls(object_setCoordinatesFromPanels)
-      == 1
+    then: after(BattleObject(r5).PanelX) == u8(r5 + 0x7a) and after(BattleObject(r5).PanelY) == u8(r5 + 0x7b) and
+      after(AIAttackVars(r7).TargetPanelX) == u8(r5 + 0x7a) and calls(object_setCoordinatesFromPanels) == 1
     round: 2
   - when: u16(r5 + 0x7c) == 0
-    then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == u8(r5 + 0x7a)
-      and arg(object_removePanelReserve, 1) == u8(r5 + 0x7b)
+    then: calls(object_removePanelReserve) == 1 and arg(object_removePanelReserve, 0) == u8(r5 + 0x7a) and arg(object_removePanelReserve,
+      1) == u8(r5 + 0x7b)
     round: 2
   - when: u16(r5 + 0x7c) == 0
     then: any_arg(object_setCollisionRegion, 0, 1)
@@ -93,12 +86,11 @@ open_questions:
 - which enemy/attack state runs this (no callers found)
 - what sub_8110D34, sub_81110C8 and sub_811109C test or compute
 - meaning of fields +0x78..0x7C and element code 0x28
-- 'The overall structure matches: timer at +0x7C decremented, XVelocity drift when sub_8110D34 returns
-  0, two landing paths using panels from +0x7A/+0x7B (path 1) vs +0x78/+0x79 (path 2), releasing panel
-  reserve, setting HitElement=0x28/AttackElement=0. However, the proposal incorrectly states path 1 clears
-  object-header flag bit 1; only path 2 (loc_8110C7E) has the bic r0,#2 instruction. The proposal also
-  claims both paths end with object_setPanelsFromCoordinates+object_updateCollisionPanels, but path 2
-  branches directly to locret_8110CC4, skipping loc_8110C74 entirely.'
+- 'The overall structure matches: timer at +0x7C decremented, XVelocity drift when sub_8110D34 returns 0, two landing
+  paths using panels from +0x7A/+0x7B (path 1) vs +0x78/+0x79 (path 2), releasing panel reserve, setting HitElement=0x28/AttackElement=0.
+  However, the proposal incorrectly states path 1 clears object-header flag bit 1; only path 2 (loc_8110C7E) has
+  the bic r0,#2 instruction. The proposal also claims both paths end with object_setPanelsFromCoordinates+object_updateCollisionPanels,
+  but path 2 branches directly to locret_8110CC4, skipping loc_8110C74 entirely.'
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -115,11 +107,15 @@ changes:
   where: bn6f 9c652f19
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI update for a hovering object: drifts X while timer>0 and sub_8110D34==0; on timer
-    expiry lands from panel stored at +0x7A/+0x7B, on sub_8110D34!=0 clears airborne flag and lands from
-    +0x78/+0x79, then releases panel reserve, sets collision region 1, and ends the attack element.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI update for a hovering object: drifts X while timer>0 and sub_8110D34==0; on timer expiry lands from
+    panel stored at +0x7A/+0x7B, on sub_8110D34!=0 clears airborne flag and lands from +0x78/+0x79, then releases
+    panel reserve, sets collision region 1, and ends the attack element.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8110C26

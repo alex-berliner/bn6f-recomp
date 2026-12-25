@@ -2,58 +2,56 @@ name: battleObject_updateTimedCollision_80DDA08
 address: '0x080DDA08'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_updateTimedCollision_80DDA08. Per-frame update of a timed collision
-  object: it removes its collision data, spawns any hit effect, then counts Timer down and presents its
-  collision again. When Timer runs out it switches to the destroy state (CurState 8) and clears its collision
-  region instead of presenting.'
-details: 'Earlier reading by a model, judged not quite right: Per-frame update that ticks a collision-bearing
-  battle object down toward destruction, keeping its collision presented until the timer runs out or the
-  battle ends.
+summary: 'Proposed name: battleObject_updateTimedCollision_80DDA08. Per-frame update of a timed collision object:
+  it removes its collision data, spawns any hit effect, then counts Timer down and presents its collision again.
+  When Timer runs out it switches to the destroy state (CurState 8) and clears its collision region instead of presenting.'
+details: 'Earlier reading by a model, judged not quite right: Per-frame update that ticks a collision-bearing battle
+  object down toward destruction, keeping its collision presented until the timer runs out or the battle ends.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_updateTimedCollision_80DDA08.
-  Timed collision object update: removes collision data, spawns any hit effect and clears the region on
-  a hit. It is destroyed if battle_isBattleOver returns nonzero, if Param3 is set and the related object''s
-  action is not 0xA, or when Timer runs out. Otherwise it presents its collision. Param3 objects skip
-  the timer and presentation during time stop.
+  Timed collision object update: removes collision data, spawns any hit effect and clears the region on a hit. It
+  is destroyed if battle_isBattleOver returns nonzero, if Param3 is set and the related object''s action is not
+  0xA, or when Timer runs out. Otherwise it presents its collision. Param3 objects skip the timer and presentation
+  during time stop.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: clears its collision region
-  if it was hit; switches to the destroy state when battle_isBattleOver returns nonzero; switches to the
-  destroy state when Param3 is set and the related object''s action is not 0xA; objects with Param3 set
-  pause the countdown and presentation during time stop.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: clears its collision region if it was
+  hit; switches to the destroy state when battle_isBattleOver returns nonzero; switches to the destroy state when
+  Param3 is set and the related object''s action is not 0xA; objects with Param3 set pause the countdown and presentation
+  during time stop.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The routine removes and respawns collision data each frame, then decrements the Timer field
-    (oBattleObject_Timer) and, when it reaches zero or below, clears the collision region and sets the
-    state to CUR_STATE_DESTROY. Otherwise it calls object_presentCollisionData.
+  detail: The routine removes and respawns collision data each frame, then decrements the Timer field (oBattleObject_Timer)
+    and, when it reaches zero or below, clears the collision region and sets the state to CUR_STATE_DESTROY. Otherwise
+    it calls object_presentCollisionData.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When Param3 is nonzero, the routine skips the timer while time is stopped (battle_isTimeStop)
-    and checks RelatedObject1's CurAction against 0x0A before continuing.
+  detail: When Param3 is nonzero, the routine skips the timer while time is stopped (battle_isTimeStop) and checks
+    RelatedObject1's CurAction against 0x0A before continuing.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller is t3_0xc3_80DD940, the per-frame state handler, which runs the routine for
-    the current state and chooses a sprite update based on Param3.
+  detail: Its only caller is t3_0xc3_80DD940, the per-frame state handler, which runs the routine for the current
+    state and chooses a sprite update based on Param3.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDA08|battleObject_tickCollisionLifetime_80DDA08'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: Calls object_removeCollisionData and object_spawnCollisionEffect. If battle_isBattleOver returns
-    nonzero it branches to loc_80DDA50. If FlagsFromCollision is nonzero it clears the collision region
-    and carries on. With Param3 nonzero, RelatedObject1Ptr's CurAction must equal 0xA, else destroy. A
-    nonzero result from battle_isTimeStop returns before the Timer decrement. Timer is decremented and
-    ble goes to the destroy path (clear region, state word = CUR_STATE_DESTROY). Otherwise it calls object_presentCollisionData.
+  detail: Calls object_removeCollisionData and object_spawnCollisionEffect. If battle_isBattleOver returns nonzero
+    it branches to loc_80DDA50. If FlagsFromCollision is nonzero it clears the collision region and carries on.
+    With Param3 nonzero, RelatedObject1Ptr's CurAction must equal 0xA, else destroy. A nonzero result from battle_isTimeStop
+    returns before the Timer decrement. Timer is decremented and ble goes to the destroy path (clear region, state
+    word = CUR_STATE_DESTROY). Otherwise it calls object_presentCollisionData.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: A nonzero result from battle_isBattleOver, a related action other than 0xA with Param3 set,
-    or Timer reaching 0 or less all lead to loc_80DDA50. That clears the region and stores CUR_STATE_DESTROY.
+  detail: A nonzero result from battle_isBattleOver, a related action other than 0xA with Param3 set, or Timer reaching
+    0 or less all lead to loc_80DDA50. That clears the region and stores CUR_STATE_DESTROY.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DDA08' bn6f | grep -v '// symdb:'
@@ -65,26 +63,24 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The battle_isBattleOver description says 0 means the battle should end, but this code destroys
-    on nonzero. That callee description may be inverted and is worth checking.
+  detail: The battle_isBattleOver description says 0 means the battle should end, but this code destroys on nonzero.
+    That callee description may be inverted and is worth checking.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_updateTimedCollision_80DDA08
-  result: 4 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_5 1 2 60; scn_c11_6 1 2 60
   predictions:
-  - when: result(battle_isBattleOver, 0) == 0 and BattleObject(r5).Param3 == 0 and BattleObject(r5).Timer
-      > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_presentCollisionData)
-      == 1 and after(BattleObject(r5).CurState) == BattleObject(r5).CurState
+  - when: result(battle_isBattleOver, 0) == 0 and BattleObject(r5).Param3 == 0 and BattleObject(r5).Timer > 1
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_presentCollisionData) ==
+      1 and after(BattleObject(r5).CurState) == BattleObject(r5).CurState
     round: 2
   - when: '1'
     then: calls(object_removeCollisionData) == 1 and calls(object_spawnCollisionEffect) == 1
@@ -124,13 +120,16 @@ changes:
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_updateTimedCollision_80DDA08. Timed collision object update:
-    removes collision data, spawns any hit effect and clears the region on a hit. It is destroyed if battle_isBattleOver
-    returns nonzero, if Param3 is set and the related object''s action is not 0xA, or when Timer runs
-    out. Otherwise it presents its collision. Param3 objects skip the timer and presentation during time
-    stop.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_updateTimedCollision_80DDA08. Timed collision object update: removes collision
+    data, spawns any hit effect and clears the region on a hit. It is destroyed if battle_isBattleOver returns nonzero,
+    if Param3 is set and the related object''s action is not 0xA, or when Timer runs out. Otherwise it presents
+    its collision. Param3 objects skip the timer and presentation during time stop.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DDA08

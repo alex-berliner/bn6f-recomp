@@ -2,48 +2,47 @@ name: aiAttack_stepTimerEndStep_80F7D1C
 address: '0x080F7D1C'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_stepTimerEndStep_80F7D1C. Counts down the AI attack''s step timer and,
-  when it runs out, moves the attack to its next step: it resets the animation and sub-step index, sets
-  the attack''s step state byte (named HitElement) to 0xC and clears the phase byte after it (named AttackElement).'
+summary: 'Proposed name: aiAttack_stepTimerEndStep_80F7D1C. Counts down the AI attack''s step timer and, when it
+  runs out, moves the attack to its next step: it resets the animation and sub-step index, sets the attack''s step
+  state byte (named HitElement) to 0xC and clears the phase byte after it (named AttackElement).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_stepTimerEndStep_80F7D1C.
-  Counts the attack step timer down and, when it expires, ends the current step by resetting the animation,
-  the sub-step index and the hit element.
+  Counts the attack step timer down and, when it expires, ends the current step by resetting the animation, the
+  sub-step index and the hit element.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp f78f8d01; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_80F7D1C(' -- cport/src/game
   result: f78f8d01
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its caller ai_dispatchAttackElement dispatches the enemy attack routine chosen by the current
-    attack element, so this function is part of that attack routine.
+  detail: Its caller ai_dispatchAttackElement dispatches the enemy attack routine chosen by the current attack element,
+    so this function is part of that attack routine.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7D1C|aiAttack_stepTimerEndStep_80F7D1C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F7D1C|aiAttack_stepTimerEndStep_80F7D1C' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: On timer expiry it sets CurAnim to 0, resets SubStepIndex to 0 so the sub-step sequence restarts,
-    and sets HitElement to 0xC.
+  detail: On timer expiry it sets CurAnim to 0, resets SubStepIndex to 0 so the sub-step sequence restarts, and
+    sets HitElement to 0xC.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_stepTimerEndStep_80F7D1C
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 8 16; beastsp_r6 1 2 8 16
   predictions:
   - when: AIAttackVars(r7).StepTimer >= 1
@@ -77,11 +76,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_stepTimerEndStep_80F7D1C. Counts the attack step timer down and,
-    when it expires, ends the current step by resetting the animation, the sub-step index and the hit
-    element.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_stepTimerEndStep_80F7D1C. Counts the attack step timer down and, when it expires,
+    ends the current step by resetting the animation, the sub-step index and the hit element.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F7D1C

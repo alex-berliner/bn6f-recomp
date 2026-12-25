@@ -2,34 +2,32 @@ name: t4_0x7f_80E9310
 address: '0x080E9310'
 kind: function
 status: confirmed
-summary: 'Update handler of a time-freeze battle object, dispatching on CurState: state 0 begins the time
-  freeze, state 4 runs the screen-dimming phase, and state 8 ends the time freeze.'
-details: 'The summary before the check on recorded calls (2026-12-25): Same time-freeze state dispatcher,
-  with an unknown handler in the middle state: begin on state 0, sub_80E9330 on state 1, end on state
-  2.
+summary: 'Update handler of a time-freeze battle object, dispatching on CurState: state 0 begins the time freeze,
+  state 4 runs the screen-dimming phase, and state 8 ends the time freeze.'
+details: 'The summary before the check on recorded calls (2026-12-25): Same time-freeze state dispatcher, with an
+  unknown handler in the middle state: begin on state 0, sub_80E9330 on state 1, end on state 2.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Same CurState-indexed word table and indirect call as the other two routines. The state 0 and
-    state 2 entries are object_timefreezeBegin and object_timefreezeEnd, and state 1 is sub_80E9330.
+  detail: Same CurState-indexed word table and indirect call as the other two routines. The state 0 and state 2
+    entries are object_timefreezeBegin and object_timefreezeEnd, and state 1 is sub_80E9330.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sub_80042A6 refers to this routine, which places it in the per-object update path with the other
-    two state tables.
+  detail: sub_80042A6 refers to this routine, which places it in the per-object update path with the other two state
+    tables.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x7f_80E9310' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x7f_80E9310
-  result: 4 predictions held on every call that met their condition (5 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (5 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 2 448; scn_w4b_r9_c121 1 3 448
   predictions:
   - when: '1'
@@ -47,9 +45,9 @@ evidence:
     round: 2
 open_questions:
 - What sub_80E9330 does in the middle state, and which kind of battle object uses this table.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Gives
-  the states as 0, 1 and 2; CurState is used unscaled as a byte offset into a word table, so begin is
-  state 0, the 80E9330 handler is state 4 and end is state 8.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Gives the states
+  as 0, 1 and 2; CurState is used unscaled as a byte offset into a word table, so begin is state 0, the 80E9330
+  handler is state 4 and end is state 8.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -62,8 +60,12 @@ changes:
   where: bn6f 1fdbe51d
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Same time-freeze state dispatcher, with an unknown handler in the middle state: begin
-    on state 0, sub_80E9330 on state 1, end on state 2.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Same time-freeze state dispatcher, with an unknown handler in the middle state: begin on state 0, sub_80E9330
+    on state 1, end on state 2.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

@@ -3,56 +3,56 @@ address: '0x080D3342'
 kind: function
 status: confirmed
 summary: 'Picks a target panel (column r0, row r1) for the Risky Honey object: battle_findNearestPanelInColumns_80D3374
-  searches from the related object''s column plus the front direction, then, if that returns 0, from the
-  related object''s column in the opposite direction.'
-details: 'Earlier reading by a model, judged not quite right: Picks a sideways target for the honey object.
-  It tries the square one step in the facing direction and, if that is blocked, the square one step the
-  other way, returning a column and a row value.
+  searches from the related object''s column plus the front direction, then, if that returns 0, from the related
+  object''s column in the opposite direction.'
+details: 'Earlier reading by a model, judged not quite right: Picks a sideways target for the honey object. It tries
+  the square one step in the facing direction and, if that is blocked, the square one step the other way, returning
+  a column and a row value.
 
 
-  The summary before the check on recorded calls (2026-12-25): Returns a column and row for the Risky
-  Honey object: it searches from the related object''s column plus the front direction, then from the
-  related object''s column itself in the opposite direction, and if both return 0 it gives column 7 (alliance
-  0) or 0 (alliance 1) and row 2.
+  The summary before the check on recorded calls (2026-12-25): Returns a column and row for the Risky Honey object:
+  it searches from the related object''s column plus the front direction, then from the related object''s column
+  itself in the opposite direction, and if both return 0 it gives column 7 (alliance 0) or 0 (alliance 1) and row
+  2.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if both searches return 0
-  the result is row 2 of column 7 (alliance 0) or column 0 (alliance 1).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if both searches return 0 the result
+  is row 2 of column 7 (alliance 0) or column 0 (alliance 1).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function gets a +1 or -1 facing multiplier from object_getFrontDirection and adds it to
-    the PanelX of RelatedObject1. It passes that column to sub_80D3374, and if the result is nonzero it
-    returns that result directly.
+  detail: The function gets a +1 or -1 facing multiplier from object_getFrontDirection and adds it to the PanelX
+    of RelatedObject1. It passes that column to sub_80D3374, and if the result is nonzero it returns that result
+    directly.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: If the first column fails, the code negates the direction and checks the other side. If both
-    checks return zero, it falls through and returns a value built from the alliance (flipped and multiplied
-    by 7) and a constant 2.
+  detail: If the first column fails, the code negates the direction and checks the other side. If both checks return
+    zero, it falls through and returns a value built from the alliance (flipped and multiplied by 7) and a constant
+    2.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller is riskyHoneyObject_update_0x0_sub_80D3326, and the context does not show how
-    it uses the returned column and row.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x0_sub_80D3342' bn6f
-    | grep -v '// symdb:'
+  detail: The only caller is riskyHoneyObject_update_0x0_sub_80D3326, and the context does not show how it uses
+    the returned column and row.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x0_sub_80D3342' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
   detail: r4 = object_getFrontDirection, r0 = RelatedObject1Ptr PanelX + r4, then bl battle_findNearestPanelInColumns_80D3374.
-    A nonzero r0 returns at once. The second call loads PanelX again without adding the step and negates
-    r4. If it also returns 0, r0 = (Alliance eor 1) * 7 and r1 = 2.
+    A nonzero r0 returns at once. The second call loads PanelX again without adding the step and negates r4. If
+    it also returns 0, r0 = (Alliance eor 1) * 7 and r1 = 2.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The first search starts at RelatedObject1Ptr PanelX plus the front direction in r4. The second
-    starts at that same object's PanelX with r4 negated.
+  detail: The first search starts at RelatedObject1Ptr PanelX plus the front direction in r4. The second starts
+    at that same object's PanelX with r4 negated.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x0_sub_80D3342' bn6f
-    | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'riskyHoneyObject_update_0x0_sub_80D3342' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
@@ -61,14 +61,13 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check riskyHoneyObject_update_0x0_sub_80D3342
-  result: 5 predictions held on every call that met their condition (7 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (7 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_3 2 7 8; scn_c11_4 1; scn_w4b_r9_c113 1 4; scn_w4b_r9_c122 1
   predictions:
   - when: '1'
@@ -90,8 +89,7 @@ evidence:
     then: any_arg(battle_findNearestPanelInColumns_80D3374, 4, (-result(object_getFrontDirection)) & 0xFFFFFFFF)
     round: 2
 open_questions:
-- The panel filter used by the search is inside battle_findNearestPanelInColumns_80D3374 and is not shown
-  here.
+- The panel filter used by the search is inside battle_findNearestPanelInColumns_80D3374 and is not shown here.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -112,9 +110,13 @@ changes:
   where: bn6f 4233118c
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns a column and row for the Risky Honey object: it searches from the related object''s
-    column plus the front direction, then from the related object''s column itself in the opposite direction,
-    and if both return 0 it gives column 7 (alliance 0) or 0 (alliance 1) and row 2.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns a column and row for the Risky Honey object: it searches from the related object''s column plus
+    the front direction, then from the related object''s column itself in the opposite direction, and if both return
+    0 it gives column 7 (alliance 0) or 0 (alliance 1) and row 2.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

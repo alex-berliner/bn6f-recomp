@@ -2,50 +2,47 @@ name: aiAttack_tickWindupTimer_80F602E
 address: '0x080F602E'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_tickWindupTimer_80F602E. Runs one frame of an attack wind-up: the first
-  frame (AttackElement 0) sets AttackElement to 4, animation 4 and StepTimer 3; later frames count StepTimer
-  down, and when it reaches zero HitElement is set to 0x2C and AttackElement cleared, moving the attack
-  to its next step.'
+summary: 'Proposed name: aiAttack_tickWindupTimer_80F602E. Runs one frame of an attack wind-up: the first frame
+  (AttackElement 0) sets AttackElement to 4, animation 4 and StepTimer 3; later frames count StepTimer down, and
+  when it reaches zero HitElement is set to 0x2C and AttackElement cleared, moving the attack to its next step.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_tickWindupTimer_80F602E.
-  Runs one frame of an attack wind-up, starting the wind-up animation and timer on the first frame and
-  then counting down to completion.
+  Runs one frame of an attack wind-up, starting the wind-up animation and timer on the first frame and then counting
+  down to completion.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp b8accc902; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80EBE00.c, installed by recomp b8accc902; that batch's commit says
+    123 of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: git log -1 --format=%h -S'Next sub_80F602E(' -- cport/src/game
   result: b8accc902
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80F5DD2 dispatches the attack element steps and refers to this function, so it is one of
-    the per-frame attack states.
+  detail: sub_80F5DD2 dispatches the attack element steps and refers to this function, so it is one of the per-frame
+    attack states.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F602E|aiAttack_tickWindupTimer_80F602E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F602E|aiAttack_tickWindupTimer_80F602E' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When AttackElement is 0 it sets AttackElement to 4, sets CurAnim to 4, and loads StepTimer with
-    3. Otherwise it decrements StepTimer, and when the timer reaches zero it stores 0x2C into HitElement
-    and clears AttackElement.
+  detail: When AttackElement is 0 it sets AttackElement to 4, sets CurAnim to 4, and loads StepTimer with 3. Otherwise
+    it decrements StepTimer, and when the timer reaches zero it stores 0x2C into HitElement and clears AttackElement.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_tickWindupTimer_80F602E
-  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2 3 4 5 8; scn_w4b_r11_erase 1 2 3 4 5 8
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -76,10 +73,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_tickWindupTimer_80F602E. Runs one frame of an attack wind-up,
-    starting the wind-up animation and timer on the first frame and then counting down to completion.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_tickWindupTimer_80F602E. Runs one frame of an attack wind-up, starting the wind-up
+    animation and timer on the first frame and then counting down to completion.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F602E

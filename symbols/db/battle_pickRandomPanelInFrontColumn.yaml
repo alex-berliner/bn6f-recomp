@@ -2,56 +2,52 @@ name: battle_pickRandomPanelInFrontColumn
 address: '0x080F8DA8'
 kind: function
 status: confirmed
-summary: Scans battle columns from the far edge (column 6 for alliance 0, else 1) back toward the object
-  until one has panels passing the r2/r3 filters, then picks one of them at random, returning its column
-  in r0 and its row in r1.
+summary: Scans battle columns from the far edge (column 6 for alliance 0, else 1) back toward the object until one
+  has panels passing the r2/r3 filters, then picks one of them at random, returning its column in r0 and its row
+  in r1.
 interface: (r0 = object handle for getFrontDirection, r1 = unused, r2/r3 = args forwarded to object_getPanelsInColumnFiltered;
-  r5 = battle object whose [0x16] side flag selects start column 1 or 6) -> r0 = 0 if no panels found,
-  else encoded panel ID (low 3 bits = column, bits 4-7 = row); clobbers r4/r6/r7
-details: 'Reads the object''s side/flip flag at [r5+0x16] to pick a starting column (1 if set, else 6),
-  and negates object_getFrontDirection to get a ±1 column step. It repeatedly calls object_getPanelsInColumnFiltered,
-  keeping only the step bounds 1..6, until a column yields at least one panel whose object_checkPanelParameters
-  passes; the panel IDs go into a 0xC-byte stack buffer. If found, GetPositiveSignedRNG is fed to BIOS
-  SWI 6 (Div) with the panel count, and the remainder in r1 indexes the buffer. The selected byte''s low
-  3 bits and high nibble are kept as the returned panel coordinates. If the walk exhausts columns 1-6
-  without a hit, it returns 0.
+  r5 = battle object whose [0x16] side flag selects start column 1 or 6) -> r0 = 0 if no panels found, else encoded
+  panel ID (low 3 bits = column, bits 4-7 = row); clobbers r4/r6/r7
+details: 'Reads the object''s side/flip flag at [r5+0x16] to pick a starting column (1 if set, else 6), and negates
+  object_getFrontDirection to get a ±1 column step. It repeatedly calls object_getPanelsInColumnFiltered, keeping
+  only the step bounds 1..6, until a column yields at least one panel whose object_checkPanelParameters passes;
+  the panel IDs go into a 0xC-byte stack buffer. If found, GetPositiveSignedRNG is fed to BIOS SWI 6 (Div) with
+  the panel count, and the remainder in r1 indexes the buffer. The selected byte''s low 3 bits and high nibble are
+  kept as the returned panel coordinates. If the walk exhausts columns 1-6 without a hit, it returns 0.
 
 
-  The summary before the check on recorded calls (2026-12-25): Scans battle columns outward from the far
-  edge toward the object until one contains qualifying panels, then returns one of those panels chosen
-  at random.
+  The summary before the check on recorded calls (2026-12-25): Scans battle columns outward from the far edge toward
+  the object until one contains qualifying panels, then returns one of those panels chosen at random.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Returns r0 = 0 if no column
-  qualifies.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Returns r0 = 0 if no column qualifies.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'neg r0,r0 after object_getFrontDirection gives the column step direction (asm line 4-6); mov
-    r4,#6 / mov r4,#1 from tst [r5,#0x16] selects which edge column the walk starts from; loop calls object_getPanelsInColumnFiltered
-    and re-steps while r4 stays within 1..6 (loc_80F8DC4..loc_80F8DF8); svc 6 (GBA Div) with r1=count
-    leaves the remainder in r1, used as buffer index: ldrb r0,[sp+0xC,r1]; lsr 4 / lsl 0x1d+lsr 0x1d split
-    the panel byte into row and column nibble for the return value'
+  detail: 'neg r0,r0 after object_getFrontDirection gives the column step direction (asm line 4-6); mov r4,#6 /
+    mov r4,#1 from tst [r5,#0x16] selects which edge column the walk starts from; loop calls object_getPanelsInColumnFiltered
+    and re-steps while r4 stays within 1..6 (loc_80F8DC4..loc_80F8DF8); svc 6 (GBA Div) with r1=count leaves the
+    remainder in r1, used as buffer index: ldrb r0,[sp+0xC,r1]; lsr 4 / lsl 0x1d+lsr 0x1d split the panel byte into
+    row and column nibble for the return value'
   refs:
   - bn6f/asm/asm31.s:138184
   - 0x08001532 GetPositiveSignedRNG
   - 0x0800E2CA object_getFrontDirection
   - 0x0800CFDC object_getPanelsInColumnFiltered
   reproduce: python3 tools/asmcat.py 0x080F8DA8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_pickRandomPanelInFrontColumn
-  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2; beastsp_r2b 1 2
   predictions:
   - when: out(r0) != 0
@@ -61,29 +57,27 @@ evidence:
     then: arg(object_getPanelsInColumnFiltered, 0) == (6 if BattleObject(r5).Alliance == 0 else 1)
     round: 2
   - when: out(r0) != 0 and BattleObject(r5).DirectionFlip == 0
-    then: out(r0) == (7 - calls(object_getPanelsInColumnFiltered) if BattleObject(r5).Alliance == 0 else
-      calls(object_getPanelsInColumnFiltered))
+    then: out(r0) == (7 - calls(object_getPanelsInColumnFiltered) if BattleObject(r5).Alliance == 0 else calls(object_getPanelsInColumnFiltered))
     round: 2
   - when: '1'
-    then: arg(object_getPanelsInColumnFiltered, 2) == r2 and arg(object_getPanelsInColumnFiltered, 3)
-      == r3
+    then: arg(object_getPanelsInColumnFiltered, 2) == r2 and arg(object_getPanelsInColumnFiltered, 3) == r3
     round: 2
   - when: '1'
     then: calls(GetPositiveSignedRNG) == (1 if out(r0) != 0 else 0)
     round: 2
   - when: '1'
-    then: calls(object_getPanelsInColumnFiltered) <= abs((6 if BattleObject(r5).Alliance == 0 else 1)
-      - BattleObject(r5).PanelX) + 1
+    then: calls(object_getPanelsInColumnFiltered) <= abs((6 if BattleObject(r5).Alliance == 0 else 1) - BattleObject(r5).PanelX)
+      + 1
     round: 2
 coverage:
 - battlesweep
 - beastsp
 - chips
 open_questions:
-- Exact caller/game effect unknown (recorded routes battlesweep, beastsp, chips suggest a chip or boss
-  script) — caller would confirm what the returned encoded panel is used for
-- Meaning of the [r5+0x16] flag bit and what object_checkPanelParameters filters for (empty? own-side?
-  broken?) needs the callee's details to name precisely
+- Exact caller/game effect unknown (recorded routes battlesweep, beastsp, chips suggest a chip or boss script) —
+  caller would confirm what the returned encoded panel is used for
+- Meaning of the [r5+0x16] flag bit and what object_checkPanelParameters filters for (empty? own-side? broken?)
+  needs the callee's details to name precisely
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -96,10 +90,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Scans battle columns outward from the far edge toward the object until one contains qualifying
-    panels, then returns one of those panels chosen at random.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Scans battle columns outward from the far edge toward the object until one contains qualifying panels,
+    then returns one of those panels chosen at random.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F8DA8

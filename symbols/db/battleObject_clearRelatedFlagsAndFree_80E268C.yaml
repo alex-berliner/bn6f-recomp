@@ -2,12 +2,11 @@ name: battleObject_clearRelatedFlagsAndFree_80E268C
 address: '0x080E268C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_clearRelatedFlagsAndFree_80E268C. Ends a battle object: zeroes the
-  byte its RelatedObject1Ptr points to (a flag held for it in another object), then frees its own slot
-  with object_freeMemory.'
+summary: 'Proposed name: battleObject_clearRelatedFlagsAndFree_80E268C. Ends a battle object: zeroes the byte its
+  RelatedObject1Ptr points to (a flag held for it in another object), then frees its own slot with object_freeMemory.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_clearRelatedFlagsAndFree_80E268C.
-  Clears the flags byte of the object''s first related object, then frees the calling battle object''s
-  slot via object_freeMemory.
+  Clears the flags byte of the object''s first related object, then frees the calling battle object''s slot via
+  object_freeMemory.
 
   '
 evidence:
@@ -17,47 +16,46 @@ evidence:
     which releases the battle object's slot.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only caller, t4_0x1e_80E25D0, is a three-state dispatcher whose middle state drives a panel
-    trail effect, so this is the teardown step for that effect.
+  detail: Its only caller, t4_0x1e_80E25D0, is a three-state dispatcher whose middle state drives a panel trail
+    effect, so this is the teardown step for that effect.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E268C|battleObject_clearRelatedFlagsAndFree_80E268C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly loads the related pointer from [r5 + RelatedObject1Ptr], stores a zero byte (strb)
-    to [r1 + Flags], then calls object_freeMemory on r5. The C does the same steps in the same order.
+  detail: The assembly loads the related pointer from [r5 + RelatedObject1Ptr], stores a zero byte (strb) to [r1
+    + Flags], then calls object_freeMemory on r5. The C does the same steps in the same order.
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E268C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: object_freeMemory is confirmed and releases the object's slot, so the free half of the name
-    is backed by the callee's own description.
+  detail: object_freeMemory is confirmed and releases the object's slot, so the free half of the name is backed
+    by the callee's own description.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The C writes the whole Flags field while the assembly stores a single byte. This is a small
-    detail and does not change the meaning.
+  detail: The C writes the whole Flags field while the assembly stores a single byte. This is a small detail and
+    does not change the meaning.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The reference to a panel trail effect comes only from the caller's hypothesis entry. This function's
-    code does not show what the related object is.
+  detail: The reference to a panel trail effect comes only from the caller's hypothesis entry. This function's code
+    does not show what the related object is.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_clearRelatedFlagsAndFree_80E268C
-  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_6 1; scn_c12_2 1; scn_n_r4_ai18 1; scn_w4b_r9_c122 1
   predictions:
   - when: u8(BattleObject(r5).RelatedObject1Ptr) != 0
@@ -73,8 +71,8 @@ evidence:
     then: arg(object_freeMemory, 0) == 0 and arg(object_freeMemory, 1) == BattleObject(r5).RelatedObject1Ptr
     round: 2
 open_questions:
-- The exact state in t4_0x1e_80E25D0 that reaches this teardown is not shown, so the effect's precise
-  lifetime is unconfirmed.
+- The exact state in t4_0x1e_80E25D0 that reaches this teardown is not shown, so the effect's precise lifetime is
+  unconfirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -96,10 +94,14 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_clearRelatedFlagsAndFree_80E268C. Clears the flags byte of
-    the object''s first related object, then frees the calling battle object''s slot via object_freeMemory.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_clearRelatedFlagsAndFree_80E268C. Clears the flags byte of the object''s first
+    related object, then frees the calling battle object''s slot via object_freeMemory.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E268C

@@ -4,33 +4,33 @@ kind: function
 status: confirmed
 summary: Runs the action-specific routine for a battle object, then ticks its sprite animation.
 interface: (r5 = battle object pointer) -> r0 = object_updateSprite result; no meaningful flags
-details: Reads the object's oBattleObject_CurAction byte from r5 and uses it to index a two-entry table
-  of thumb handlers (actions 0 and 1 at sub_80DC180 and sub_80DC1A2), calling the selected one via blx-style
-  bx with lr set. After the handler returns it unconditionally calls object_updateSprite to advance the
-  object's animation frame. The use of r5 as the object base matches the battle object loop convention,
-  and only two actions are handled, so it is a narrow dispatcher rather than a general update.
+details: Reads the object's oBattleObject_CurAction byte from r5 and uses it to index a two-entry table of thumb
+  handlers (actions 0 and 1 at sub_80DC180 and sub_80DC1A2), calling the selected one via blx-style bx with lr set.
+  After the handler returns it unconditionally calls object_updateSprite to advance the object's animation frame.
+  The use of r5 as the object base matches the battle object loop convention, and only two actions are handled,
+  so it is a narrow dispatcher rather than a general update.
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r5,#oBattleObject_CurAction] then ldr r1,[r1,r0] indexes the table off_80DC178; table
-    holds exactly two handlers, sub_80DC180+1 and sub_80DC1A2+1; tail calls object_updateSprite, the known
-    per-object sprite ticker; caller sub_80DC108 invokes it in the object update path
+  detail: ldrb r0,[r5,#oBattleObject_CurAction] then ldr r1,[r1,r0] indexes the table off_80DC178; table holds exactly
+    two handlers, sub_80DC180+1 and sub_80DC1A2+1; tail calls object_updateSprite, the known per-object sprite ticker;
+    caller sub_80DC108 invokes it in the object update path
   refs:
   - bn6f/asm/asm31.s:78954
   - 0x080DC108 sub_80DC108
   - 0x0801BBAC object_updateSprite
   reproduce: python3 tools/asmcat.py 0x080DC160
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
-    other half only. They were run on recorded calls of the original game; a second reader checked that
-    they cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the prediction, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_updateObjectByAction
-  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_1 1 2 4 5; scn_w4b_r9_c111 1 2 4 5
   predictions:
   - when: BattleObject(r5).CurAction in [0, 4]
@@ -72,5 +72,9 @@ changes:
   what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DC160

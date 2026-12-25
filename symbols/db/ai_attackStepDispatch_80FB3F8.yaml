@@ -2,16 +2,16 @@ name: ai_attackStepDispatch_80FB3F8
 address: '0x080FB3F8'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_attackStepDispatch_80FB3F8. Step dispatcher of an AI attack: runs the handler
-  for the step offset held in AIAttackVars.HitElement (r7): 0 sub_80FB424, 4 commit the move, 0xC charge
-  the target panel, 0x10 initial wait, 0x14 wait state. r7 is preserved.'
-details: 'Earlier reading by a model, judged not quite right: Dispatches the AI attack to the state handler
-  selected by its current hit element value, running one attack phase per frame.
+summary: 'Proposed name: ai_attackStepDispatch_80FB3F8. Step dispatcher of an AI attack: runs the handler for the
+  step offset held in AIAttackVars.HitElement (r7): 0 sub_80FB424, 4 commit the move, 0xC charge the target panel,
+  0x10 initial wait, 0x14 wait state. r7 is preserved.'
+details: 'Earlier reading by a model, judged not quite right: Dispatches the AI attack to the state handler selected
+  by its current hit element value, running one attack phase per frame.
 
 
-  The summary before the check on recorded calls (2026-12-25): Proposed name: ai_attackStepDispatch_80FB3F8.
-  AI attack step dispatcher: calls the handler in off_80FB40C at the byte offset held in HitElement (six
-  entries, offsets 0 to 0x14), and preserves r7 across the call.
+  The summary before the check on recorded calls (2026-12-25): Proposed name: ai_attackStepDispatch_80FB3F8. AI
+  attack step dispatcher: calls the handler in off_80FB40C at the byte offset held in HitElement (six entries, offsets
+  0 to 0x14), and preserves r7 across the call.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: 8 play the wind-up animation.
@@ -20,28 +20,27 @@ details: 'Earlier reading by a model, judged not quite right: Dispatches the AI 
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a table of six handler
-    pointers, and calls the selected handler with a bx through lr. The body is only this table dispatch.
+  detail: The function loads oAIAttackVars_HitElement, uses it as an index into a table of six handler pointers,
+    and calls the selected handler with a bx through lr. The body is only this table dispatch.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_spawnAttackFromVars packages the attack variables that this dispatcher later reads, and the
-    callees are the phase handlers (commit move, charge, init wait, wait state) that the table selects
-    between.
+  detail: ai_spawnAttackFromVars packages the attack variables that this dispatcher later reads, and the callees
+    are the phase handlers (commit move, charge, init wait, wait state) that the table selects between.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB3F8|aiAttack_dispatchHitElementState_80FB3F8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r7,#HitElement]; ldr r1, [r1,r0]; bx r1, with r1 = off_80FB40C. The value is used
-    unscaled as a byte offset. The table holds sub_80FB424, ai_attackStepCommitMove, aiAttack_playWindupAnimThenAdvance_80FB4DA,
-    ai_chargeTargetPanelAttack, ai_attackInitWait and ai_attackWaitState. push {r7,lr} and pop {r7,pc}
-    restore r7 after the handler.
+  detail: ldrb r0, [r7,#HitElement]; ldr r1, [r1,r0]; bx r1, with r1 = off_80FB40C. The value is used unscaled as
+    a byte offset. The table holds sub_80FB424, ai_attackStepCommitMove, aiAttack_playWindupAnimThenAdvance_80FB4DA,
+    ai_chargeTargetPanelAttack, ai_attackInitWait and ai_attackWaitState. push {r7,lr} and pop {r7,pc} restore r7
+    after the handler.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It loads HitElement as a byte, reads a word from off_80FB40C at that unscaled offset and branches
-    to it. It returns with pop {r7,pc}.
+  detail: It loads HitElement as a byte, reads a word from off_80FB40C at that unscaled offset and branches to it.
+    It returns with pop {r7,pc}.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FB3F8' bn6f | grep -v '// symdb:'
@@ -53,14 +52,13 @@ evidence:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackStepDispatch_80FB3F8
-  result: 7 predictions held on every call that met their condition (12 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (12 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 6 7 17 18 43 44 62 63 98 99
   predictions:
   - when: AIAttackVars(r7).HitElement == 0
@@ -110,11 +108,14 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_attackStepDispatch_80FB3F8. AI attack step dispatcher: calls the handler
-    in off_80FB40C at the byte offset held in HitElement (six entries, offsets 0 to 0x14), and preserves
-    r7 across the call.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_attackStepDispatch_80FB3F8. AI attack step dispatcher: calls the handler in off_80FB40C
+    at the byte offset held in HitElement (six entries, offsets 0 to 0x14), and preserves r7 across the call.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FB3F8

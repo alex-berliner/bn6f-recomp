@@ -2,69 +2,66 @@ name: ai_swoopAttackUpdate
 address: '0x0810F898'
 kind: function
 status: confirmed
-summary: 'AI attack state handler for an enemy swoop: while the flight counter at object+0x6E runs, it
-  counts it down, moves the enemy along its Y velocity and highlights a panel. Afterwards it hides the
-  enemy (spawning an effect once) and, when the byte at object+0x7C is set, returns it visibly to its
-  home panel (object+0x64/0x65) and moves the attack to state 0x18 with the attack duration as step timer.'
+summary: 'AI attack state handler for an enemy swoop: while the flight counter at object+0x6E runs, it counts it
+  down, moves the enemy along its Y velocity and highlights a panel. Afterwards it hides the enemy (spawning an
+  effect once) and, when the byte at object+0x7C is set, returns it visibly to its home panel (object+0x64/0x65)
+  and moves the attack to state 0x18 with the attack duration as step timer.'
 interface: (no args; r5 = battle object, r7 = oAIAttackVars) -> void; r0 clobbered
-details: 'While the timer byte at r5+0x6E is nonzero it is decremented, oBattleObject_YFraction is advanced
-  by oBattleObject_YVelocity, panels/collision are refreshed, and the panel at (PanelX, PanelY^DirectionFlip)
-  is highlighted, plus calls to sub_810FBD8(0) and sub_810FC30. On the first tick after expiry it sets
-  AttackElement=1 and calls sub_810FC0C with byte r5+0x74, then clears the collision region and ObjectFlags1
-  bit 1 (object inactive). The landing path restores PanelX/PanelY from saved home-panel bytes r5+0x64/0x65
-  (also written to TargetPanelX/Y), recomputes pixel coordinates, zeroes Z, sets collision region 1, restores
-  ObjectFlags1 bit 1, clears flag 0x40, and calls sub_811013C(homeX, homeY, dword_810FCCC=0x200000) —
-  likely spawning a landing effect at the home panel — then object_removePanelReserve on that panel. Finally
-  it resets CurAnim=0, copies oAIAttackVars_AttackDuration into StepTimer, sets HitElement=0x18, AttackElement=0,
-  and clears flag 0x40 again.
+details: 'While the timer byte at r5+0x6E is nonzero it is decremented, oBattleObject_YFraction is advanced by oBattleObject_YVelocity,
+  panels/collision are refreshed, and the panel at (PanelX, PanelY^DirectionFlip) is highlighted, plus calls to
+  sub_810FBD8(0) and sub_810FC30. On the first tick after expiry it sets AttackElement=1 and calls sub_810FC0C with
+  byte r5+0x74, then clears the collision region and ObjectFlags1 bit 1 (object inactive). The landing path restores
+  PanelX/PanelY from saved home-panel bytes r5+0x64/0x65 (also written to TargetPanelX/Y), recomputes pixel coordinates,
+  zeroes Z, sets collision region 1, restores ObjectFlags1 bit 1, clears flag 0x40, and calls sub_811013C(homeX,
+  homeY, dword_810FCCC=0x200000) — likely spawning a landing effect at the home panel — then object_removePanelReserve
+  on that panel. Finally it resets CurAnim=0, copies oAIAttackVars_AttackDuration into StepTimer, sets HitElement=0x18,
+  AttackElement=0, and clears flag 0x40 again.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack state handler: flies the enemy
-  along its Y velocity while highlighting the panel beneath it, then on expiry returns it to its home
-  panel and resets the attack state.
+  The summary before the check on recorded calls (2026-12-25): AI attack state handler: flies the enemy along its
+  Y velocity while highlighting the panel beneath it, then on expiry returns it to its home panel and resets the
+  attack state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: highlights the panel beneath
-  it (which panel is not checked).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: highlights the panel beneath it (which
+  panel is not checked).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: '810F89A: byte r5+0x6E is a countdown; nonzero path applies [r5+oBattleObject_YVelocity] to
-    oBattleObject_YFraction each frame; 810F8BC: highlightPanelIfSomeCondition_8109660 called with PanelX/PanelY^DirectionFlip
-    marks the panel under the airborne object; 810F8F4-810F938: landing path reads saved bytes 0x64/0x65
-    into PanelX/PanelY and TargetPanelX/Y, then object_setCoordinatesFromPanels and object_setCollisionRegion(1);
-    810F948: sub_811013C(homeX, homeY, dword_810FCCC=0x200000) followed by object_removePanelReserve —
-    frees the panel and spawns an effect there; 810F95A: StepTimer = AttackDuration, HitElement=0x18,
-    AttackElement=0 — standard AI attack-state teardown'
+  detail: '810F89A: byte r5+0x6E is a countdown; nonzero path applies [r5+oBattleObject_YVelocity] to oBattleObject_YFraction
+    each frame; 810F8BC: highlightPanelIfSomeCondition_8109660 called with PanelX/PanelY^DirectionFlip marks the
+    panel under the airborne object; 810F8F4-810F938: landing path reads saved bytes 0x64/0x65 into PanelX/PanelY
+    and TargetPanelX/Y, then object_setCoordinatesFromPanels and object_setCollisionRegion(1); 810F948: sub_811013C(homeX,
+    homeY, dword_810FCCC=0x200000) followed by object_removePanelReserve — frees the panel and spawns an effect
+    there; 810F95A: StepTimer = AttackDuration, HitElement=0x18, AttackElement=0 — standard AI attack-state teardown'
   refs:
   - bn6f/asm/asm32.s:3610
   - 0x08109660 highlightPanelIfSomeCondition_8109660
   - 0x0801A074 object_clearCollisionRegion
   - 0x0801A15C object_clearFlag
   reproduce: python3 tools/asmcat.py 0x0810F898
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_swoopAttackUpdate
-  result: 7 predictions held on every call that met their condition (21 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (21 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2 5 6 37 42 74; scn_st2_r11_ed 1 2 5 7 37 42 74; scn_st_r11_ed 1 2 5 6 37 42 74
   predictions:
   - when: u8(r5+0x6e) > 0
-    then: after(u8(r5+0x6e)) == u8(r5+0x6e) - 1 and after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord
-      + BattleObject(r5).YVelocity) & 0xffffffff
+    then: after(u8(r5+0x6e)) == u8(r5+0x6e) - 1 and after(BattleObject(r5).YCoord) == (BattleObject(r5).YCoord +
+      BattleObject(r5).YVelocity) & 0xffffffff
     round: 2
   - when: u8(r5+0x6e) > 0
-    then: calls(highlightPanelIfSomeCondition_8109660) == 1 and calls(ai_syncPanelHighlight) == 1 and
-      calls(object_setCoordinatesFromPanels) == 0
+    then: calls(highlightPanelIfSomeCondition_8109660) == 1 and calls(ai_syncPanelHighlight) == 1 and calls(object_setCoordinatesFromPanels)
+      == 0
     round: 2
   - when: u8(r5+0x6e) == 0
     then: calls(ai_spawnAttackEffect) == (AIAttackVars(r7).AttackElement == 0)
@@ -74,24 +71,24 @@ evidence:
       == 0
     round: 2
   - when: u8(r5+0x6e) == 0 and u8(r5+0x7c) != 0
-    then: after(BattleObject(r5).PanelX) == u8(r5+0x64) and after(BattleObject(r5).PanelY) == u8(r5+0x65)
-      and calls(object_setCoordinatesFromPanels) == 1
+    then: after(BattleObject(r5).PanelX) == u8(r5+0x64) and after(BattleObject(r5).PanelY) == u8(r5+0x65) and calls(object_setCoordinatesFromPanels)
+      == 1
     round: 2
   - when: u8(r5+0x6e) == 0 and u8(r5+0x7c) != 0
     then: after(BattleObject(r5).Flags) & 2 == 2 and after(BattleObject(r5).ZCoord) == 0 and after(u8(r5+0x7c))
       == 0
     round: 2
   - when: u8(r5+0x6e) == 0 and u8(r5+0x7c) != 0
-    then: after(AIAttackVars(r7).HitElement) == 0x18 and after(AIAttackVars(r7).AttackElement) == 0 and
-      after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackDuration
+    then: after(AIAttackVars(r7).HitElement) == 0x18 and after(AIAttackVars(r7).AttackElement) == 0 and after(AIAttackVars(r7).StepTimer)
+      == AIAttackVars(r7).AttackDuration
     round: 2
 coverage:
 - battlesweep
 open_questions:
-- Which enemy/attack this belongs to (HitElement 0x18, AttackElement 1) — no caller is known, only that
-  it runs in the 'battlesweep' route
-- What sub_810FBD8, sub_810FC30, sub_810FC0C and sub_811013C (arg 0x200000) do, to confirm the effect
-  spawned on landing
+- Which enemy/attack this belongs to (HitElement 0x18, AttackElement 1) — no caller is known, only that it runs
+  in the 'battlesweep' route
+- What sub_810FBD8, sub_810FC30, sub_810FC0C and sub_811013C (arg 0x200000) do, to confirm the effect spawned on
+  landing
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -104,10 +101,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack state handler: flies the enemy along its Y velocity while highlighting the
-    panel beneath it, then on expiry returns it to its home panel and resets the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack state handler: flies the enemy along its Y velocity while highlighting the panel beneath it,
+    then on expiry returns it to its home panel and resets the attack state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_810F898

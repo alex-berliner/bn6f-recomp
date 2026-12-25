@@ -1,0 +1,76 @@
+name: sprite_initGuiVariantFromTables_811D6F4
+address: '0x0811D6F4'
+kind: function
+status: probable
+summary: 'Proposed name: sprite_initGuiVariantFromTables_811D6F4. Sets up the GUI sprite for the variant
+  in byte +5 of the r5 object: if the table sprite id is 0 it only sets bytes +0 and +7 to 1; otherwise
+  it sets byte +0 to 0x23, loads animation 0 with no shadow, applies table-picked palette and sub-record
+  value, priority 2, position (0x78, 0x80) plus table offsets and the sub_811DC00 Y adjustment, byte +0xC
+  = 0x10 and color shader 0x7FFF.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battle_emotionUpdate is listed as a caller and records emotion changes, and object_initVariant
+    dispatches to this routine as one per-variant setup. Both point to an emotion-related display object.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D6F4|battle_emotionIconSpriteInit_811D6F4'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine sets the object state to 1, looks up a type byte in byte_811D7B0, and marks the
+    object inactive when the entry is zero. Otherwise it sets state 0x23, loads a GUI sprite, and sets
+    animation, no-shadow, palette bank, palette, priority 2, a sub-record field, coordinates from the
+    x and y tables, and shader 0x7FFF.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrb r0,[r5,#5] indexes byte_811D7B0. A zero entry stores 1 at [r5,#7] and returns. A nonzero
+    entry is passed to initGuiSprite_8002770, then [r5] is set to 0x23. byte_811D7C4 gives the sprite_setPalette
+    argument and byte_811D7BA the sprite_setSubRecordFieldA_8003060 argument. The position pairs in byte_811D788
+    are added to 0x78 and 0x80, and sub_811DC00 then adjusts r1 before sprite_setCoordinates. It also
+    sets palette bank 4, passes 0x1A0 to slotList_storeHalfwordAndClearField_800306C and sets priority
+    2. It is referred to by object_initVariant and called by battle_emotionUpdate.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Byte +5 indexes byte_811D7B0 for the sprite id. A zero id stores 1 to byte +7 and returns, after
+    byte +0 was already set to 1.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811D6F4' bn6f | grep -v '// symdb:'
+  result: '4 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: byte_811D7C4 gives the palette and byte_811D7BA gives the sub-record field. The position is
+    0x78 and 0x80 plus signed pairs from byte_811D788, which are all zero in the data shown, then sub_811DC00
+    adjusts r1.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly also sets palette bank 4 and slot halfword 0x1A0, then byte +0xC = 0x10 and color
+    shader 0x7FFF.
+open_questions:
+- The code does not show what the sprites depict. battle_emotionUpdate calls it, but that alone does not
+  show these are emotion icons.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_811D6F4 -> sprite_initGuiVariantFromTables_811D6F4
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Sets up the sprite for a battle emotion
+  icon, using per-type tables for animation, palette, priority and position'
+previous_names:
+- sub_811D6F4

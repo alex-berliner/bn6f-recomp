@@ -2,48 +2,45 @@ name: ai_attackWaitTempObject
 address: '0x080ED61C'
 kind: function
 status: confirmed
-summary: 'AI attack state that waits on a spawned temporary attack object: on its first frame it lowers
-  that object''s animation number by one and starts a 20-frame countdown. When the countdown runs out
-  it detaches the object (clears RelatedObject1Ptr and TempAttackObjectPtr) and ends the attack through
-  object_exitAttackState.'
+summary: 'AI attack state that waits on a spawned temporary attack object: on its first frame it lowers that object''s
+  animation number by one and starts a 20-frame countdown. When the countdown runs out it detaches the object (clears
+  RelatedObject1Ptr and TempAttackObjectPtr) and ends the attack through object_exitAttackState.'
 interface: (r5 = battle object, r7 = oAIAttackVars) -> void; sets oAIAttackVars state fields
-details: 'First invocation (AttackElement == 0) loads the temp attack object from AIData+TempAttackObjectPtr,
-  decrements its byte 0x10, sets StepTimer to 0x14 and marks AttackElement = 4 as a ''waiting'' state.
-  On subsequent frames it counts StepTimer down; when it goes negative it clears BattleObject.RelatedObject1Ptr
-  and AIData.TempAttackObjectPtr to 0 and calls object_exitAttackState to finish the attack. The 0x14-frame
-  delay after the object''s 0x10 counter hits zero looks like a short grace period before the AI returns
-  to its normal state.
+details: 'First invocation (AttackElement == 0) loads the temp attack object from AIData+TempAttackObjectPtr, decrements
+  its byte 0x10, sets StepTimer to 0x14 and marks AttackElement = 4 as a ''waiting'' state. On subsequent frames
+  it counts StepTimer down; when it goes negative it clears BattleObject.RelatedObject1Ptr and AIData.TempAttackObjectPtr
+  to 0 and calls object_exitAttackState to finish the attack. The 0x14-frame delay after the object''s 0x10 counter
+  hits zero looks like a short grace period before the AI returns to its normal state.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack-state handler that waits while
-  a spawned temporary attack object runs, then detaches it and ends the attack.
+  The summary before the check on recorded calls (2026-12-25): AI attack-state handler that waits while a spawned
+  temporary attack object runs, then detaches it and ends the attack.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne: only initializes on first entry, then sets
-    state 4 and timer 0x14; ldr r0,[r0,#oAIData_TempAttackObjectPtr]; ldrb/sub/strb on +0x10: touches
-    the spawned temp object''s counter once; str r0,[r5,#oBattleObject_RelatedObject1Ptr] and str to oAIData_TempAttackObjectPtr
-    with 0: detaches the object when the timer expires; bl object_exitAttackState: only callee, confirming
-    this is one state of the AI attack state machine; no callers known; r5/r7 register convention matches
-    AI attack state dispatch functions'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne: only initializes on first entry, then sets state
+    4 and timer 0x14; ldr r0,[r0,#oAIData_TempAttackObjectPtr]; ldrb/sub/strb on +0x10: touches the spawned temp
+    object''s counter once; str r0,[r5,#oBattleObject_RelatedObject1Ptr] and str to oAIData_TempAttackObjectPtr
+    with 0: detaches the object when the timer expires; bl object_exitAttackState: only callee, confirming this
+    is one state of the AI attack state machine; no callers known; r5/r7 register convention matches AI attack state
+    dispatch functions'
   refs:
   - bn6f/asm/asm31.s:116869
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080ED61C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackWaitTempObject
-  result: 5 predictions held on every call that met their condition (13 different calls from 5 routes
-    or scenarios); the set passes for 2 of 24 other functions
+  result: 5 predictions held on every call that met their condition (13 different calls from 5 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: scn_c11_2 1 2 21; scn_c11_6 1 2 21; scn_c12_2 1 2 21; scn_w4b_r9_c122 1 3 21; scn_x_r11_2 21
   predictions:
   - when: '1'
@@ -65,8 +62,8 @@ evidence:
       == 0
     round: 2
 open_questions:
-- which AI attacks route into this state (no callers known), and what byte 0x10 of the temp attack object
-  counts (lifetime vs animation)
+- which AI attacks route into this state (no callers known), and what byte 0x10 of the temp attack object counts
+  (lifetime vs animation)
 - whether AttackElement value 4 is a distinct phase read by sibling state handlers
 sources:
 - wf investigate investigate-20261019-030611
@@ -80,10 +77,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack-state handler that waits while a spawned temporary attack object runs, then
-    detaches it and ends the attack.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack-state handler that waits while a spawned temporary attack object runs, then detaches it and ends
+    the attack.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80ED61C

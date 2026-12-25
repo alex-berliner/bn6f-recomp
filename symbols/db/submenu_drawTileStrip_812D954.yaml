@@ -1,0 +1,127 @@
+name: submenu_drawTileStrip_812D954
+address: '0x0812D954'
+kind: function
+status: confirmed
+summary: 'Proposed name: submenu_drawTileStrip_812D954. Calls sub_3005EBA with value 0 on an 8 by 2 rectangle
+  in tile block 2 (likely a clear), then copies 8 by 2 tile IDs there with CopyBackgroundTiles; when r0
+  is not 0, the copy''s x is moved by 8 minus the halfword at r5+0x30.'
+details: 'Earlier reading by a model, judged not quite right: Draws a pair of 8 by 2 background tile rows
+  for a table index, shifting the second block by a sprite offset field.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: the tile IDs copied are those
+  of the strip selected by r0; the rectangle is a fixed home position; x is left unmoved when the index
+  is 0.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The routine loads two tile-data pointers from tables indexed by r0, computes a column offset
+    from the halfword at r5 plus 0x30 when the index is nonzero, then calls call_sub_3005EBA and CopyBackgroundTiles
+    with 2 by 8 size arguments for both blocks.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: t4_restoreBgTilemapAfterBattle, which redraws the full screen from a snapshot, is a caller,
+    so this routine is probably a piece of the background redraw path.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D954|battle_drawBgTilePairRows_812D954'
+    bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: r0 is shifted left by 2 and indexes off_812D9D4 for the tile ID pointer (r3). It also indexes
+    byte_812D9E0 for x (r4), and byte_812D9E0 at offset+8 for y (r6). If the offset is not 0, r7 = x +
+    8 - ldrh [r5,#0x30]. Otherwise r7 = x. call_sub_3005EBA gets (x, y, 2, 0, 8, 2). CopyBackgroundTiles
+    then gets (r7, y, 2, r3, 8, 2). The readable C types r5 as SubMenu and calls the +0x30 field PageScroll.
+    It describes the first call as filling the home rectangle with tile 0.
+  refs:
+  - cport/src/game/asm34.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The index times 4 picks the tile ID pointer from off_812D9D4, x from byte_812D9E0, and y from
+    byte_812D9E0 plus 8. Both calls use block 2 and size 8 by 2.
+  refs:
+  - cport/src/game/asm34.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812D954' bn6f | grep -v '// symdb:'
+  result: '7 lines in 2 files: bn6f/asm/asm34.s, bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_3005EBA gets r3 = 0 at the unshifted x. CopyBackgroundTiles gets the table pointer at x,
+    or at x + 8 - [r5+0x30] for a nonzero index.
+  refs:
+  - cport/src/game/asm34.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The context does not describe what sub_3005EBA itself does, so reading it as a clear is only
+    likely.
+  refs:
+  - cport/src/game/asm34.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    saw where they failed on half of the calls, corrected the prediction, and the new set counts on the
+    other half only. They were run on recorded calls of the original game; a second reader checked that
+    they cover the summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_812D954
+  result: 5 predictions held on every call that met their condition (8 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: link_trade.a 0 1 2 3 4 5 6 7
+  predictions:
+  - when: '1'
+    then: calls(sub_3005EBA) == 1 and arg(sub_3005EBA, 3) == 0
+    round: 2
+  - when: '1'
+    then: arg(sub_3005EBA, 2) == 2 and arg(sub_3005EBA, 4) == 8 and arg(sub_3005EBA, 5) == 2
+    round: 2
+  - when: '1'
+    then: calls(CopyBackgroundTiles) == 1 and arg(CopyBackgroundTiles, 2) == 2 and arg(CopyBackgroundTiles,
+      4) == 8 and arg(CopyBackgroundTiles, 5) == 2
+    round: 2
+  - when: r0 != 0
+    then: signed(arg(CopyBackgroundTiles, 0), 32) == signed(arg(sub_3005EBA, 0), 32) + 8 - u16(r5 + 0x30)
+    round: 2
+  - when: r0 != 0
+    then: arg(CopyBackgroundTiles, 1) == arg(sub_3005EBA, 1)
+    round: 2
+open_questions:
+- The context does not show what the strips depict. The body of sub_3005EBA is not shown.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: submenu_drawTileStrip_812D954. For the strip index in r0, calls sub_3005EBA
+    with value 0 on the 8 by 2 home rectangle in tile block 2 (likely a clear), then copies that strip''s
+    8 by 2 tile IDs there, with x moved by 8 minus the halfword at r5+0x30 when the index is not 0.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 2535ce16
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812D954 -> submenu_drawTileStrip_812D954
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_812D954

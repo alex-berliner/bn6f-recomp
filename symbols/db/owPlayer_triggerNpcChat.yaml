@@ -2,62 +2,58 @@ name: owPlayer_triggerNpcChat
 address: '0x0809D7A8'
 kind: function
 status: confirmed
-summary: 'Overworld player''s chat action: it turns the player to the standing animation for the facing
-  direction and, unless the interacted NPC is interaction-locked, sets that NPC''s ChatTriggered and enters
-  action substate 4.'
-interface: (r5 = OW player object) -> r0 = undefined; sets NPC ChatTriggered and player ActionSubState,
-  or falls into clear-state path when a cutscene script is active
+summary: 'Overworld player''s chat action: it turns the player to the standing animation for the facing direction
+  and, unless the interacted NPC is interaction-locked, sets that NPC''s ChatTriggered and enters action substate
+  4.'
+interface: (r5 = OW player object) -> r0 = undefined; sets NPC ChatTriggered and player ActionSubState, or falls
+  into clear-state path when a cutscene script is active
 details: 'First calls IsCutsceneScriptNonNull; if a cutscene script is active it branches to owPlayerObject_clearStateUnk10_809D7D8
   (the event-flag 0x80 state-clearing path). Otherwise it copies the player''s FacingDirection into AnimationSelect
-  so the player sprite animates toward the NPC it is facing. It then loads the interacted NPC object from
-  oOWPlayerObject_interactedNPCObject_58 and checks its InteractionLocked byte; if locked, it does nothing
-  further. Otherwise it writes TRUE to oOverworldNPCObject_ChatTriggered and sets the player''s ActionSubState
-  to 4, presumably handing control to the chat state machine. The route capture comment ''chat triggered''
-  matches the ChatTriggered field write.
+  so the player sprite animates toward the NPC it is facing. It then loads the interacted NPC object from oOWPlayerObject_interactedNPCObject_58
+  and checks its InteractionLocked byte; if locked, it does nothing further. Otherwise it writes TRUE to oOverworldNPCObject_ChatTriggered
+  and sets the player''s ActionSubState to 4, presumably handing control to the chat state machine. The route capture
+  comment ''chat triggered'' matches the ChatTriggered field write.
 
 
-  The summary before the check on recorded calls (2026-12-25): Overworld player chat/inspect action: if
-  no cutscene is running, face the NPC''s direction and mark the interacted NPC as chat-triggered, entering
-  chat substate 4.
+  The summary before the check on recorded calls (2026-12-25): Overworld player chat/inspect action: if no cutscene
+  is running, face the NPC''s direction and mark the interacted NPC as chat-triggered, entering chat substate 4.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: only when no cutscene script
-  is active (the active case never occurred); inspect action.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: only when no cutscene script is active
+  (the active case never occurred); inspect action.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'bl IsCutsceneScriptNonNull / bne loc_809D7E2: cutscene-active case routes into the known clear-state
-    callee; ldrb r0,[r5,#FacingDirection]; strb r0,[r5,#AnimationSelect]: player turns toward interacted
-    target; ldr r7,[r5,#oOWPlayerObject_interactedNPCObject_58]: operates on the NPC the player is facing;
-    tst r0 / bne locret: NPC InteractionLocked byte gates the interaction; strb TRUE,[r7,#oOverworldNPCObject_ChatTriggered];
+    callee; ldrb r0,[r5,#FacingDirection]; strb r0,[r5,#AnimationSelect]: player turns toward interacted target;
+    ldr r7,[r5,#oOWPlayerObject_interactedNPCObject_58]: operates on the NPC the player is facing; tst r0 / bne
+    locret: NPC InteractionLocked byte gates the interaction; strb TRUE,[r7,#oOverworldNPCObject_ChatTriggered];
     strb #4,[r5,#ActionSubState]: starts the chat substate'
   refs:
   - bn6f/asm/ow_player.s:837
   - 0x08036F36 IsCutsceneScriptNonNull
   - 0x0809D7E2 owPlayerObject_clearStateUnk10_809D7D8
   reproduce: python3 tools/asmcat.py 0x0809D7A8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owPlayer_triggerNpcChat
-  result: 4 predictions held on every call that met their condition (8 different calls from 7 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 39 40; beastsp_r6 1; scn_w4b_r9_c122 1; scn_w4m_bc 1; story5 21; story6 15; story8
-    1
+  result: 4 predictions held on every call that met their condition (8 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 39 40; beastsp_r6 1; scn_w4b_r9_c122 1; scn_w4m_bc 1; story5 21; story6 15; story8 1
   predictions:
   - when: result(IsCutsceneScriptNonNull, 0) == 0 and OverworldNPCObject(OWPlayerObject(r5).interactedNPCObject_58).InteractionLocked
       == 0
-    then: after(OverworldNPCObject(OWPlayerObject(r5).interactedNPCObject_58).ChatTriggered) == 1 and
-      after(OWPlayerObject(r5).ActionSubState) == 4
+    then: after(OverworldNPCObject(OWPlayerObject(r5).interactedNPCObject_58).ChatTriggered) == 1 and after(OWPlayerObject(r5).ActionSubState)
+      == 4
     round: 2
   - when: '1'
     then: calls(IsCutsceneScriptNonNull) == 1
@@ -86,8 +82,8 @@ coverage:
 - story8
 - story9
 open_questions:
-- No direct caller is known; whether ActionSubState 4 specifically means 'chatting' (vs another overworld
-  action) would be confirmed by the substate handler
+- No direct caller is known; whether ActionSubState 4 specifically means 'chatting' (vs another overworld action)
+  would be confirmed by the substate handler
 - Exact behavior of the clear-state branch (event-flag 0x80 path) relative to normal chat start
 sources:
 - wf investigate investigate-20261018-182231
@@ -101,10 +97,14 @@ changes:
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Overworld player chat/inspect action: if no cutscene is running, face the NPC''s direction
-    and mark the interacted NPC as chat-triggered, entering chat substate 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Overworld player chat/inspect action: if no cutscene is running, face the NPC''s direction and mark the
+    interacted NPC as chat-triggered, entering chat substate 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_809D7A8

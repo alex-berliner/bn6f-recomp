@@ -2,34 +2,33 @@ name: t3_0xb6_80DC0E8
 address: '0x080DC0E8'
 kind: function
 status: confirmed
-summary: 'State dispatcher for battle object 0xB6: by the object''s CurState it runs the init routine
-  that places it in front of its owner (0), the action-based update (4) or the generic destroy (8).'
-details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for battle object
-  0xB6. It runs the init, update or destroy routine based on the object''s current state byte.
+summary: 'State dispatcher for battle object 0xB6: by the object''s CurState it runs the init routine that places
+  it in front of its owner (0), the action-based update (4) or the generic destroy (8).'
+details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for battle object 0xB6.
+  It runs the init, update or destroy routine based on the object''s current state byte.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads oBattleObject_CurState from r5 and uses it as an index into a three-entry pointer table.
-    Entry 0 is battle_initObjectInFrontOfOwner, entry 1 is battle_updateObjectByAction, and entry 2 is
-    object_genericDestroy. This is a plain init, update, destroy pattern.
+  detail: Loads oBattleObject_CurState from r5 and uses it as an index into a three-entry pointer table. Entry 0
+    is battle_initObjectInFrontOfOwner, entry 1 is battle_updateObjectByAction, and entry 2 is object_genericDestroy.
+    This is a plain init, update, destroy pattern.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: 'The callee set matches a standard battle object lifecycle: place the object, run its action
-    each frame, then free it. The 0xB6 part of the name matches the object type spawned by spawnType3_0xb6_80DC22C.'
+  detail: 'The callee set matches a standard battle object lifecycle: place the object, run its action each frame,
+    then free it. The 0xB6 part of the name matches the object type spawned by spawnType3_0xb6_80DC22C.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xb6_80DC0E8' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0xb6_80DC0E8
-  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2 3 104; scn_w4b_r9_c111 1 2 3 104
   predictions:
   - when: BattleObject(r5).CurState == 4
@@ -42,8 +41,8 @@ evidence:
     then: calls(object_genericDestroy) == (BattleObject(r5).CurState == 8)
     round: 2
 open_questions:
-- The listed caller is a palette recording routine, which does not obviously drive this object. The real
-  per frame caller of this dispatcher is not in the context.
+- The listed caller is a palette recording routine, which does not obviously drive this object. The real per frame
+  caller of this dispatcher is not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -52,8 +51,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State dispatcher for battle object 0xB6. It runs the init, update or destroy routine
-    based on the object''s current state byte.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State dispatcher for battle object 0xB6. It runs the init, update or destroy routine based on the object''s
+    current state byte.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

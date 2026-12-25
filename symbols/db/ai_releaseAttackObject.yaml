@@ -2,60 +2,57 @@ name: ai_releaseAttackObject
 address: '0x080EFC8E'
 kind: function
 status: confirmed
-summary: 'AI attack step that holds the attack for a countdown and then releases the attack object: the
-  first call sets StepTimer to 30, counts it down once and marks itself initialised in AttackElement.
-  When the countdown has run out it clears the object''s RelatedObject1Ptr and AIData''s TempAttackObjectPtr
-  and calls object_exitAttackState.'
-interface: (r5 = battle object, r7 = AI attack vars; no args in r0-r3) -> r0 = 0 result of stores; no
-  return value, flags from bl object_exitAttackState
-details: 'Reads oAIAttackVars_AttackElement from the object''s AI vars; if it is zero (attack not yet
-  initialized), stores 0x1E (30 frames) into oAIAttackVars_StepTimer and sets AttackElement to 4 so the
-  init block runs only once. Each call then decrements StepTimer; while the result is still >= 0 it returns
-  immediately. When the counter goes negative, it nulls oBattleObject_RelatedObject1Ptr in the battle
-  object and oAIData_TempAttackObjectPtr in its AIData, then calls object_exitAttackState to leave the
-  attack state. The RelatedObject1/TempAttackObject pointers presumably refer to a spawned attack object
-  that is removed elsewhere; this function only releases the references after a fixed delay.
+summary: 'AI attack step that holds the attack for a countdown and then releases the attack object: the first call
+  sets StepTimer to 30, counts it down once and marks itself initialised in AttackElement. When the countdown has
+  run out it clears the object''s RelatedObject1Ptr and AIData''s TempAttackObjectPtr and calls object_exitAttackState.'
+interface: (r5 = battle object, r7 = AI attack vars; no args in r0-r3) -> r0 = 0 result of stores; no return value,
+  flags from bl object_exitAttackState
+details: 'Reads oAIAttackVars_AttackElement from the object''s AI vars; if it is zero (attack not yet initialized),
+  stores 0x1E (30 frames) into oAIAttackVars_StepTimer and sets AttackElement to 4 so the init block runs only once.
+  Each call then decrements StepTimer; while the result is still >= 0 it returns immediately. When the counter goes
+  negative, it nulls oBattleObject_RelatedObject1Ptr in the battle object and oAIData_TempAttackObjectPtr in its
+  AIData, then calls object_exitAttackState to leave the attack state. The RelatedObject1/TempAttackObject pointers
+  presumably refer to a spawned attack object that is removed elsewhere; this function only releases the references
+  after a fixed delay.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack helper: on first call seeds a
-  30-frame timer in oAIAttackVars; once it expires, it nulls the battle object''s RelatedObject1Ptr and
-  AIData''s TempAttackObjectPtr, then calls object_exitAttackState to leave the attack state.
+  The summary before the check on recorded calls (2026-12-25): AI attack helper: on first call seeds a 30-frame
+  timer in oAIAttackVars; once it expires, it nulls the battle object''s RelatedObject1Ptr and AIData''s TempAttackObjectPtr,
+  then calls object_exitAttackState to leave the attack state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: every call counts the timer
-  down (on calls after the first, and holding while the timer is above zero).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: every call counts the timer down (on
+  calls after the first, and holding while the timer is above zero).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: tst/bne around oAIAttackVars_AttackElement makes the timer=0x1E and element=4 stores a one-time
-    init; ldrh/sub/strh on oAIAttackVars_StepTimer with bge locret_80EFCB2 is a per-frame countdown; on
-    expiry it stores 0 to oBattleObject_RelatedObject1Ptr and [r1,#oAIData_TempAttackObjectPtr]; tail
-    call to object_exitAttackState confirms this runs inside an AI attack state routine
+  detail: tst/bne around oAIAttackVars_AttackElement makes the timer=0x1E and element=4 stores a one-time init;
+    ldrh/sub/strh on oAIAttackVars_StepTimer with bge locret_80EFCB2 is a per-frame countdown; on expiry it stores
+    0 to oBattleObject_RelatedObject1Ptr and [r1,#oAIData_TempAttackObjectPtr]; tail call to object_exitAttackState
+    confirms this runs inside an AI attack state routine
   refs:
   - bn6f/asm/asm31.s:121927
   - 0x08011714 object_exitAttackState
   reproduce: python3 tools/asmcat.py 0x080EFC8E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The asm matches the proposal: at 0x080EFC8E ldrb r0,[r7,#oAIAttackVars_AttackElement] is tested;
-    on zero it stores 0x1E to StepTimer and sets AttackElement=4, then decrements and returns while bge
-    locret_80EFCB2; only on going negative does it null RelatedObject1Ptr, TempAttackObjectPtr, and bl
-    object_exitAttackState. The core semantics fit, but ''TimerCleanup'' understates that it actively
-    exits the attack state and releases attack-object pointers; ''ai_releaseAttackObject'' / ''ai_clearAttackObject''
-    better reflects that. Also no callers known, so the ''first run'' init behavior is reasonable but
-    speculative.; run wf investigate investigate-20261019-022109; proposed by Hyper glm-5.3-flash, revised
-    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The asm
+    matches the proposal: at 0x080EFC8E ldrb r0,[r7,#oAIAttackVars_AttackElement] is tested; on zero it stores 0x1E
+    to StepTimer and sets AttackElement=4, then decrements and returns while bge locret_80EFCB2; only on going negative
+    does it null RelatedObject1Ptr, TempAttackObjectPtr, and bl object_exitAttackState. The core semantics fit,
+    but ''TimerCleanup'' understates that it actively exits the attack state and releases attack-object pointers;
+    ''ai_releaseAttackObject'' / ''ai_clearAttackObject'' better reflects that. Also no callers known, so the ''first
+    run'' init behavior is reasonable but speculative.; run wf investigate investigate-20261019-022109; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_releaseAttackObject
-  result: 3 predictions held on every call that met their condition (15 different calls from 6 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (15 different calls from 6 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r11 1 2 31; beastsp_r6 1 2 31; beastsp_r9 1 2 31; scn_bx_dust 1 2 31; scn_dc_5 1 2; scn_x_r11_2
     41
   predictions:
@@ -68,18 +65,18 @@ evidence:
       == 0
     round: 2
   - when: '1'
-    then: calls(object_exitAttackState) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
-      == 0)
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer ==
+      0)
     round: 2
 open_questions:
 - no callers known, so which enemy/attack state invokes this is unclear
 - what object RelatedObject1Ptr/TempAttackObjectPtr point to (who frees or despawns it) is not shown
-- 'The asm matches the proposal: at 0x080EFC8E ldrb r0,[r7,#oAIAttackVars_AttackElement] is tested; on
-  zero it stores 0x1E to StepTimer and sets AttackElement=4, then decrements and returns while bge locret_80EFCB2;
-  only on going negative does it null RelatedObject1Ptr, TempAttackObjectPtr, and bl object_exitAttackState.
-  The core semantics fit, but ''TimerCleanup'' understates that it actively exits the attack state and
-  releases attack-object pointers; ''ai_releaseAttackObject'' / ''ai_clearAttackObject'' better reflects
-  that. Also no callers known, so the ''first run'' init behavior is reasonable but speculative.'
+- 'The asm matches the proposal: at 0x080EFC8E ldrb r0,[r7,#oAIAttackVars_AttackElement] is tested; on zero it stores
+  0x1E to StepTimer and sets AttackElement=4, then decrements and returns while bge locret_80EFCB2; only on going
+  negative does it null RelatedObject1Ptr, TempAttackObjectPtr, and bl object_exitAttackState. The core semantics
+  fit, but ''TimerCleanup'' understates that it actively exits the attack state and releases attack-object pointers;
+  ''ai_releaseAttackObject'' / ''ai_clearAttackObject'' better reflects that. Also no callers known, so the ''first
+  run'' init behavior is reasonable but speculative.'
 sources:
 - wf investigate investigate-20261019-022109
 changes:
@@ -92,11 +89,15 @@ changes:
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack helper: on first call seeds a 30-frame timer in oAIAttackVars; once it expires,
-    it nulls the battle object''s RelatedObject1Ptr and AIData''s TempAttackObjectPtr, then calls object_exitAttackState
-    to leave the attack state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack helper: on first call seeds a 30-frame timer in oAIAttackVars; once it expires, it nulls the
+    battle object''s RelatedObject1Ptr and AIData''s TempAttackObjectPtr, then calls object_exitAttackState to leave
+    the attack state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EFC8E

@@ -2,68 +2,67 @@ name: aiAttack_moveToFuturePanelThenExit_80F4FA8
 address: '0x080F4FA8'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_moveToFuturePanelThenExit_80F4FA8. On its first run it releases two
-  panel reservations, moves the object onto its future panel with animation 3 and updated movement flags,
-  and starts a 13-frame timer. A later run ends the attack state once that timer has run out.'
+summary: 'Proposed name: aiAttack_moveToFuturePanelThenExit_80F4FA8. On its first run it releases two panel reservations,
+  moves the object onto its future panel with animation 3 and updated movement flags, and starts a 13-frame timer.
+  A later run ends the attack state once that timer has run out.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_moveToFuturePanelThenExit_80F4FA8.
-  On its first call, releases the object''s current panel reservation, moves it onto its future panel,
-  sets its animation and flags, and starts a 13-step countdown; each later call counts down and ends the
-  attack state when it reaches zero.
+  On its first call, releases the object''s current panel reservation, moves it onto its future panel, sets its
+  animation and flags, and starts a 13-step countdown; each later call counts down and ends the attack state when
+  it reaches zero.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the reservations released
-  are those on its current and future panels; each later run counts down.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the reservations released are those
+  on its current and future panels; each later run counts down.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On the first call it releases the reservation on the current panel, copies FuturePanelX/Y into
-    PanelX/Y, releases again, and updates coordinates and collision. It then sets StepTimer to 13.
+  detail: On the first call it releases the reservation on the current panel, copies FuturePanelX/Y into PanelX/Y,
+    releases again, and updates coordinates and collision. It then sets StepTimer to 13.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Later calls count StepTimer down and, when it expires, call object_exitAttackState. This ends
-    the attack, unlike sub_80F4CB4, which arms a hit element.
+  detail: Later calls count StepTimer down and, when it expires, call object_exitAttackState. This ends the attack,
+    unlike sub_80F4CB4, which arms a hit element.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80F4D1E dispatches by HitElement through a table that includes this routine, so it is one
-    of the attack step handlers.
+  detail: sub_80F4D1E dispatches by HitElement through a table that includes this routine, so it is one of the attack
+    step handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4FA8|aiAttack_moveToFuturePanelThenExit_80F4FA8'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: On the first call (AttackElement is 0), it sets AttackElement to 4 and CurAnim to 3, then calls
-    object_removePanelReserve on the current PanelX/PanelY.
+  detail: On the first call (AttackElement is 0), it sets AttackElement to 4 and CurAnim to 3, then calls object_removePanelReserve
+    on the current PanelX/PanelY.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F4FA8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It copies FuturePanelX/FuturePanelY into PanelX/PanelY, then recomputes pixel coordinates and
-    collision panels, which matches a move onto the future panel.
+  detail: It copies FuturePanelX/FuturePanelY into PanelX/PanelY, then recomputes pixel coordinates and collision
+    panels, which matches a move onto the future panel.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It sets StepTimer to 0xD. Later calls decrement it and call object_exitAttackState once it is
-    no longer greater than zero, which matches the countdown and end of attack.
+  detail: It sets StepTimer to 0xD. Later calls decrement it and call object_exitAttackState once it is no longer
+    greater than zero, which matches the countdown and end of attack.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It is called from sub_80F4D1E, which runs it from a jump table by hit element, so the attack-step
-    role fits.
+  detail: It is called from sub_80F4D1E, which runs it from a jump table by hit element, so the attack-step role
+    fits.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_moveToFuturePanelThenExit_80F4FA8
-  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1 2 3 14 15 28
   predictions:
   - when: '1'
-    then: calls(object_exitAttackState) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer
-      <= 1)
+    then: calls(object_exitAttackState) == (AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <=
+      1)
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
     then: calls(object_removePanelReserve) == 2
@@ -73,15 +72,14 @@ evidence:
       == 1
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
-    then: after(BattleObject(r5).CurAnim) == 3 and calls(object_setFlag1) >= 1 and calls(object_clearFlag)
-      >= 2
+    then: after(BattleObject(r5).CurAnim) == 3 and calls(object_setFlag1) >= 1 and calls(object_clearFlag) >= 2
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).StepTimer) == 13 and after(AIAttackVars(r7).AttackElement) == 4
     round: 2
 open_questions:
-- The second object_removePanelReserve call after the move is not explained by the context, and the purpose
-  of clearing bit 0x16 is unknown.
+- The second object_removePanelReserve call after the move is not explained by the context, and the purpose of clearing
+  bit 0x16 is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -103,12 +101,15 @@ changes:
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_moveToFuturePanelThenExit_80F4FA8. On its first call, releases
-    the object''s current panel reservation, moves it onto its future panel, sets its animation and flags,
-    and starts a 13-step countdown; each later call counts down and ends the attack state when it reaches
-    zero.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_moveToFuturePanelThenExit_80F4FA8. On its first call, releases the object''s current
+    panel reservation, moves it onto its future panel, sets its animation and flags, and starts a 13-step countdown;
+    each later call counts down and ends the attack state when it reaches zero.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F4FA8

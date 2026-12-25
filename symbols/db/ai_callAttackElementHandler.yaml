@@ -2,51 +2,49 @@ name: ai_callAttackElementHandler
 address: '0x08100944'
 kind: function
 status: confirmed
-summary: 'Runs the current step of an AI attack: it calls the handler picked by HitElement in the attack
-  variables at r7 (0 wind-up, 4 sub_8100996, 8 boosted target panel, 12 wait for the duration and exit)
-  from the table at off_8100958, then returns to its caller.'
+summary: 'Runs the current step of an AI attack: it calls the handler picked by HitElement in the attack variables
+  at r7 (0 wind-up, 4 sub_8100996, 8 boosted target panel, 12 wait for the duration and exit) from the table at
+  off_8100958, then returns to its caller.'
 interface: (r7 = AI attack vars struct) -> calls handler from off_8100958 table indexed by oAIAttackVars_HitElement;
   returns to caller of dispatcher.
-details: 'Reads oAIAttackVars_HitElement from the attack vars struct at r7, uses it as an index into the
-  pointer table at off_8100958, and calls the selected Thumb handler with lr set to return into the dispatcher
-  itself (mov lr, pc; bx r1), then pops r7/pc. Slot 0 of the table is ai_attackWindupStep, the attack
-  windup step; the other three slots are unnamed handlers. No arguments beyond r7 are passed on, so the
-  handler presumably shares the same attack-vars context. Quirk: no bounds check on the element byte,
-  so values >3 would call garbage.
+details: 'Reads oAIAttackVars_HitElement from the attack vars struct at r7, uses it as an index into the pointer
+  table at off_8100958, and calls the selected Thumb handler with lr set to return into the dispatcher itself (mov
+  lr, pc; bx r1), then pops r7/pc. Slot 0 of the table is ai_attackWindupStep, the attack windup step; the other
+  three slots are unnamed handlers. No arguments beyond r7 are passed on, so the handler presumably shares the same
+  attack-vars context. Quirk: no bounds check on the element byte, so values >3 would call garbage.
 
 
   The summary before the check on recorded calls (2026-12-25): Thumb dispatcher that reads oAIAttackVars_HitElement
-  from the AI attack vars at r7, indexes the pointer table at off_8100958, and tail-calls the selected
-  handler (ai_attackWindupStep, sub_8100996, sub_81009E8, or sub_8100A08) before returning.
+  from the AI attack vars at r7, indexes the pointer table at off_8100958, and tail-calls the selected handler (ai_attackWindupStep,
+  sub_8100996, sub_81009E8, or sub_8100A08) before returning.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_HitElement] followed by ldr r1,[r1,r0] indexes a table by element;
-    mov lr,pc; bx r1 is the long-call idiom invoking the selected handler; table slot 0 is ai_attackWindupStep,
-    tying dispatch to AI attack phases; run during battlesweep route, consistent with AI attack execution
+  detail: ldrb r0,[r7,#oAIAttackVars_HitElement] followed by ldr r1,[r1,r0] indexes a table by element; mov lr,pc;
+    bx r1 is the long-call idiom invoking the selected handler; table slot 0 is ai_attackWindupStep, tying dispatch
+    to AI attack phases; run during battlesweep route, consistent with AI attack execution
   refs:
   - bn6f/asm/asm31.s:155191
   reproduce: python3 tools/asmcat.py 0x08100944
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The dispatch logic (ldrb r0 from oAIAttackVars_HitElement, ldr r1 from off_8100958, mov lr,pc /
-    bx r1) and the table contents match the proposal. However, slot 0 is ai_attackWindupStep+1 (a Thumb
-    address, as noted by the +1), not the routine itself; the proposal should not name a slot ''WindupStep''
-    since the function simply dispatches element handlers and is not itself a windup step. The name ai_callAttackElementHandler
-    fits, but the summary overstates slot 0 as ''the attack windup step'' when the dispatcher itself is
-    not a windup routine.; run wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The dispatch
+    logic (ldrb r0 from oAIAttackVars_HitElement, ldr r1 from off_8100958, mov lr,pc / bx r1) and the table contents
+    match the proposal. However, slot 0 is ai_attackWindupStep+1 (a Thumb address, as noted by the +1), not the
+    routine itself; the proposal should not name a slot ''WindupStep'' since the function simply dispatches element
+    handlers and is not itself a windup step. The name ai_callAttackElementHandler fits, but the summary overstates
+    slot 0 as ''the attack windup step'' when the dispatcher itself is not a windup routine.; run wf investigate
+    investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
+    (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_callAttackElementHandler
-  result: 5 predictions held on every call that met their condition (16 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (16 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 21 22 32 44 69 70; beastsp_r6 1 2 21 22 32 44 81 82
   predictions:
   - when: '1'
@@ -71,15 +69,14 @@ open_questions:
 - what the other three handlers (sub_8100996, sub_81009E8, sub_8100A08) do, to confirm the table is element-based
   rather than phase-based
 - full layout of the AI attack vars struct at r7
-- The dispatch logic (ldrb r0 from oAIAttackVars_HitElement, ldr r1 from off_8100958, mov lr,pc / bx r1)
-  and the table contents match the proposal. However, slot 0 is ai_attackWindupStep+1 (a Thumb address,
-  as noted by the +1), not the routine itself; the proposal should not name a slot 'WindupStep' since
-  the function simply dispatches element handlers and is not itself a windup step. The name ai_callAttackElementHandler
-  fits, but the summary overstates slot 0 as 'the attack windup step' when the dispatcher itself is not
-  a windup routine.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''tail-calls
-  the selected handler'': it is an ordinary call (mov lr, pc; bx r1) that returns here, after which the
-  function does pop {r7,pc}'
+- The dispatch logic (ldrb r0 from oAIAttackVars_HitElement, ldr r1 from off_8100958, mov lr,pc / bx r1) and the
+  table contents match the proposal. However, slot 0 is ai_attackWindupStep+1 (a Thumb address, as noted by the
+  +1), not the routine itself; the proposal should not name a slot 'WindupStep' since the function simply dispatches
+  element handlers and is not itself a windup step. The name ai_callAttackElementHandler fits, but the summary overstates
+  slot 0 as 'the attack windup step' when the dispatcher itself is not a windup routine.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''tail-calls the
+  selected handler'': it is an ordinary call (mov lr, pc; bx r1) that returns here, after which the function does
+  pop {r7,pc}'
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -96,11 +93,15 @@ changes:
   where: bn6f 6cb46c5f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Thumb dispatcher that reads oAIAttackVars_HitElement from the AI attack vars at r7, indexes
-    the pointer table at off_8100958, and tail-calls the selected handler (ai_attackWindupStep, sub_8100996,
-    sub_81009E8, or sub_8100A08) before returning.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Thumb dispatcher that reads oAIAttackVars_HitElement from the AI attack vars at r7, indexes the pointer
+    table at off_8100958, and tail-calls the selected handler (ai_attackWindupStep, sub_8100996, sub_81009E8, or
+    sub_8100A08) before returning.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8100944

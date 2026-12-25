@@ -2,51 +2,49 @@ name: rfu_getLinkSlotMask
 address: '0x0803DFAC'
 kind: function
 status: confirmed
-summary: 'Condenses the wireless adapter (RFU) status word passed in r0 into an 8-bit link slot mask,
-  returned in r0: input bits 16..22 become bits 0..6 and input bit 8 becomes bit 7. It writes no memory.'
-interface: '(r0 = 32-bit RFU status word, e.g. [eLinkState+0x48]) -> r0 = bitmask: bits 24..30 of input
-  -> bits 0..6, input bit 8 -> bit 7; flags preserved-ish, r4-r7 clobbered'
-details: 'The function tests eight fixed bits of the input word and rebuilds a mask in r6: input bits
-  0x01000000-0x40000000 are copied straight down to output bits 0x01-0x40 (i.e. (in >> 24) & 0x7F), and
-  input bit 0x100 is moved to output bit 0x80. Callers read this word from eLinkState+0x48, the RFU communication
-  status, and mask the result with 0x7F and 0x80: rfu_isLinkBusy treats a nonzero 0x7F part as ''remote
-  slots present'' (then requires eLinkState+0xC >= 8) and a zero 0x7F part as ''no remotes'' (requiring
-  +0xC == 0), while sub_803E018 tests 0x7F and 0x80 separately to pick error/state values 4 vs 8. So bits
-  0-6 look like a per-slot/peer bitmap and bit 7 a distinct flag (likely own slot/parent). Pure bit-mapping,
-  no memory access.
+summary: 'Condenses the wireless adapter (RFU) status word passed in r0 into an 8-bit link slot mask, returned in
+  r0: input bits 16..22 become bits 0..6 and input bit 8 becomes bit 7. It writes no memory.'
+interface: '(r0 = 32-bit RFU status word, e.g. [eLinkState+0x48]) -> r0 = bitmask: bits 24..30 of input -> bits
+  0..6, input bit 8 -> bit 7; flags preserved-ish, r4-r7 clobbered'
+details: 'The function tests eight fixed bits of the input word and rebuilds a mask in r6: input bits 0x01000000-0x40000000
+  are copied straight down to output bits 0x01-0x40 (i.e. (in >> 24) & 0x7F), and input bit 0x100 is moved to output
+  bit 0x80. Callers read this word from eLinkState+0x48, the RFU communication status, and mask the result with
+  0x7F and 0x80: rfu_isLinkBusy treats a nonzero 0x7F part as ''remote slots present'' (then requires eLinkState+0xC
+  >= 8) and a zero 0x7F part as ''no remotes'' (requiring +0xC == 0), while sub_803E018 tests 0x7F and 0x80 separately
+  to pick error/state values 4 vs 8. So bits 0-6 look like a per-slot/peer bitmap and bit 7 a distinct flag (likely
+  own slot/parent). Pure bit-mapping, no memory access.
 
 
-  The summary before the check on recorded calls (2026-12-25): Condenses the connection-bitmap bits of
-  the RFU link status word at eLinkState+0x48 into an 8-bit mask of connected link slots
+  The summary before the check on recorded calls (2026-12-25): Condenses the connection-bitmap bits of the RFU link
+  status word at eLinkState+0x48 into an 8-bit mask of connected link slots
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'asm: each block does ''ldr r1,=bit; and r1,r4; beq skip; orr r6,bitout'' — a pure bit remap,
-    outputs 1..0x80 from inputs 0x100 and 0x01000000..0x40000000; rfu_isLinkBusy 0x803DE38: ldr r0,[r7,#0x48];
-    bl sub_803DFAC; mov r1,#0x7f; and r1,r0 — masks the low 7 bits as a ''peers present'' test; sub_803E018
-    0x803E022: tests (r0 & 0x7F) and (r0 & 0x80) independently, so bit 7 is a flag outside the 0-6 mask;
-    both 0x803DE24 and 0x803DDEC gate on eLinkState+0xC (>=8 vs ==0) keyed to whether the 0x7F mask is
-    empty — consistent with a connected-slot bitmap'
+  detail: 'asm: each block does ''ldr r1,=bit; and r1,r4; beq skip; orr r6,bitout'' — a pure bit remap, outputs
+    1..0x80 from inputs 0x100 and 0x01000000..0x40000000; rfu_isLinkBusy 0x803DE38: ldr r0,[r7,#0x48]; bl sub_803DFAC;
+    mov r1,#0x7f; and r1,r0 — masks the low 7 bits as a ''peers present'' test; sub_803E018 0x803E022: tests (r0
+    & 0x7F) and (r0 & 0x80) independently, so bit 7 is a flag outside the 0-6 mask; both 0x803DE24 and 0x803DDEC
+    gate on eLinkState+0xC (>=8 vs ==0) keyed to whether the 0x7F mask is empty — consistent with a connected-slot
+    bitmap'
   refs:
   - bn6f/asm/asm03_1_1.s:10263
   - 0x0803DE24 rfu_isLinkBusy
   - 0x0803DDEC sub_803DDEC
   - 0x0803E018 sub_803E018
   reproduce: python3 tools/asmcat.py 0x0803DFAC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-052112'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-052112'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check rfu_getLinkSlotMask
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_battle.a 0 3; link_battle.b 0 3
   predictions:
   - when: '1'
@@ -65,9 +63,9 @@ open_questions:
 - exact meaning of each mask bit (which slot/player index each of input bits 24-30 corresponds to)
 - full layout of the status word at eLinkState+0x48 and what input bit 8 (output 0x80) denotes
 - whether sub_803E018's 4/8 outcomes are error codes or state transitions
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''The
-  RFU link status word at eLinkState+0x48'': the function never reads eLinkState. It condenses whatever
-  word the caller passes in r0.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''The RFU link
+  status word at eLinkState+0x48'': the function never reads eLinkState. It condenses whatever word the caller passes
+  in r0.'
 sources:
 - wf investigate investigate-20261019-052112
 changes:
@@ -80,10 +78,14 @@ changes:
   where: bn6f 50b06456
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Condenses the connection-bitmap bits of the RFU link status word at eLinkState+0x48 into
-    an 8-bit mask of connected link slots'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Condenses the connection-bitmap bits of the RFU link status word at eLinkState+0x48 into an 8-bit mask
+    of connected link slots'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_803DFAC

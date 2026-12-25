@@ -2,10 +2,9 @@ name: battleObject_spawnChildOnPanel_80BE3E8
 address: '0x080BE3E8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_spawnChildOnPanel_80BE3E8. Spawns child battle object 0x21 for the
-  owner in r5 on panel (r0, r1) with element r2, damage word r6, a link to the owner and the extra pointer
-  r7 (whose byte is set to 1 if nonzero). The child copies the owner''s alliance and facing and gets object
-  flag 0x10.'
+summary: 'Proposed name: battleObject_spawnChildOnPanel_80BE3E8. Spawns child battle object 0x21 for the owner in
+  r5 on panel (r0, r1) with element r2, damage word r6, a link to the owner and the extra pointer r7 (whose byte
+  is set to 1 if nonzero). The child copies the owner''s alliance and facing and gets object flag 0x10.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_spawnChildOnPanel_80BE3E8.
   Spawns a child battle object on a panel, copying its owner''s side and facing.
 
@@ -13,38 +12,37 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BE3E8(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_spawnType1 with object type 0x21, then sets the panel X and Y, element, damage
-    word, parent pointer and extra variables on the new object. It also copies the parent's AllianceAndDirectionFlip
-    and sets header flag 0x10.
+  detail: It calls object_spawnType1 with object type 0x21, then sets the panel X and Y, element, damage word, parent
+    pointer and extra variables on the new object. It also copies the parent's AllianceAndDirectionFlip and sets
+    header flag 0x10.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_initializeLifeObject and sub_80BDBC8 both call it, which fits a helper that places a
-    child attack object on a panel for a parent object.
+  detail: battle_initializeLifeObject and sub_80BDBC8 both call it, which fits a helper that places a child attack
+    object on a panel for a parent object.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE3E8|battleObject_spawnChildOnPanel_80BE3E8'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BE3E8|battleObject_spawnChildOnPanel_80BE3E8' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm03_0.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnChildOnPanel_80BE3E8
-  result: 9 predictions held on every call that met their condition (7 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (7 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1; scn_c12_1 1; scn_co_r11_own 1 2; scn_w4b_r9_c111 1 2; scn_w4b_r9_c121 1
   predictions:
   - when: '1'
@@ -70,8 +68,8 @@ evidence:
     then: after(u8(r7)) == 1
     round: 2
   - when: result(object_spawnType1, 5) != 0
-    then: after(BattleObject(result(object_spawnType1, 5)).Alliance) == BattleObject(r5).Alliance and
-      after(BattleObject(result(object_spawnType1, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    then: after(BattleObject(result(object_spawnType1, 5)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(result(object_spawnType1,
+      5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 2
   - when: result(object_spawnType1, 5) != 0
     then: after(BattleObject(result(object_spawnType1, 5)).Flags) & 0x10 == 0x10
@@ -91,10 +89,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_spawnChildOnPanel_80BE3E8. Spawns a child battle object on
-    a panel, copying its owner''s side and facing.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_spawnChildOnPanel_80BE3E8. Spawns a child battle object on a panel, copying
+    its owner''s side and facing.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BE3E8

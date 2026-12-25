@@ -2,79 +2,77 @@ name: aiAttack_checkTargetPanelFrontOrBack_8113B20
 address: '0x08113B20'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_checkTargetPanelFrontOrBack_8113B20. For a living attack target, checks
-  the panel one column from it against the attacker''s front direction, then, if that one is not valid,
-  the one along that direction. It calls ai_updateTargetInFrontFlag for a valid panel (with the first
-  panel''s column and row when that one is valid), and returns 0 when the flag helper is not called.'
+summary: 'Proposed name: aiAttack_checkTargetPanelFrontOrBack_8113B20. For a living attack target, checks the panel
+  one column from it against the attacker''s front direction, then, if that one is not valid, the one along that
+  direction. It calls ai_updateTargetInFrontFlag for a valid panel (with the first panel''s column and row when
+  that one is valid), and returns 0 when the flag helper is not called.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_checkTargetPanelFrontOrBack_8113B20.
   Checks whether the attack target stands on a valid panel one step behind it (relative to its front direction)
-  or one step in front of it. If either panel is valid, it calls ai_updateTargetInFrontFlag with that
-  panel''s X. If neither is valid, it returns 0 without touching the flag.
+  or one step in front of it. If either panel is valid, it calls ai_updateTargetInFrontFlag with that panel''s X.
+  If neither is valid, it returns 0 without touching the flag.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 0 if there is no living
-  target; the column and row passed to ai_updateTargetInFrontFlag when only the second panel is valid.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 0 if there is no living target;
+  the column and row passed to ai_updateTargetInFrontFlag when only the second panel is valid.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its caller ai_attackHitTarget runs an attack check and then either marks a hit or a miss, so
-    this function acts as that check.
+  detail: Its caller ai_attackHitTarget runs an attack check and then either marks a hit or a miss, so this function
+    acts as that check.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113B20|aiAttack_checkTargetPanelFrontOrBack_8113B20'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It gets the facing direction from object_getFrontDirection, reads the target object position,
-    and calls object_getPanelParameters on the panel one step ahead and then one step behind. Each panel
-    is tested for flag 0x10 and not the mask 0xF800000. When a panel passes, it calls ai_updateTargetInFrontFlag.
+  detail: It gets the facing direction from object_getFrontDirection, reads the target object position, and calls
+    object_getPanelParameters on the panel one step ahead and then one step behind. Each panel is tested for flag
+    0x10 and not the mask 0xF800000. When a panel passes, it calls ai_updateTargetInFrontFlag.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The front direction is negated into r4, and the first panel test uses target X + r4, which is
-    the panel behind. The second test uses target X - r4, which is the panel in front.
+  detail: The front direction is negated into r4, and the first panel test uses target X + r4, which is the panel
+    behind. The second test uses target X - r4, which is the panel in front.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113B20' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm32.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: A panel counts as valid when flag 0x10 is set and none of the mask 0xF800000 bits are set. Both
-    tests use the same rule.
+  detail: A panel counts as valid when flag 0x10 is set and none of the mask 0xF800000 bits are set. Both tests
+    use the same rule.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When a valid panel is found, the code jumps to loc_8113B6C, pops the panel X back and calls
-    ai_updateTargetInFrontFlag. Otherwise it reaches loc_8113B74 and returns 0.
+  detail: When a valid panel is found, the code jumps to loc_8113B6C, pops the panel X back and calls ai_updateTargetInFrontFlag.
+    Otherwise it reaches loc_8113B74 and returns 0.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The function returns early if the target pointer is null or the word at target +0x24 is zero,
-    so it only checks a live target. Its caller ai_attackHitTarget uses it as the attack check.
+  detail: The function returns early if the target pointer is null or the word at target +0x24 is zero, so it only
+    checks a live target. Its caller ai_attackHitTarget uses it as the attack check.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_checkTargetPanelFrontOrBack_8113B20
-  result: 5 predictions held on every call that met their condition (5 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3; beastsp_r6 1 2
   predictions:
-  - when: AIAttackVars(r7).TargetObjectPtr != 0 and BattleObject(AIAttackVars(r7).TargetObjectPtr).HP
-      != 0
-    then: (arg(object_getPanelParameters,0) - BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX +
-      result(object_getFrontDirection,0)) % 4294967296 == 0 and arg(object_getPanelParameters,1) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
+  - when: AIAttackVars(r7).TargetObjectPtr != 0 and BattleObject(AIAttackVars(r7).TargetObjectPtr).HP != 0
+    then: (arg(object_getPanelParameters,0) - BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX + result(object_getFrontDirection,0))
+      % 4294967296 == 0 and arg(object_getPanelParameters,1) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
     round: 2
   - when: calls(object_getPanelParameters) == 2
-    then: any_arg(object_getPanelParameters, 0, (BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX
-      + result(object_getFrontDirection,0)) % 4294967296)
+    then: any_arg(object_getPanelParameters, 0, (BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX + result(object_getFrontDirection,0))
+      % 4294967296)
     round: 2
-  - when: calls(object_getPanelParameters) >= 1 and (result(object_getPanelParameters,0) & 0x10) != 0
-      and (result(object_getPanelParameters,0) & u32(dword_8113D38)) == 0
+  - when: calls(object_getPanelParameters) >= 1 and (result(object_getPanelParameters,0) & 0x10) != 0 and (result(object_getPanelParameters,0)
+      & u32(dword_8113D38)) == 0
     then: calls(object_getPanelParameters) == 1 and calls(ai_updateTargetInFrontFlag) == 1 and arg(ai_updateTargetInFrontFlag,0)
       == arg(object_getPanelParameters,0) and arg(ai_updateTargetInFrontFlag,1) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
     round: 2
-  - when: calls(object_getPanelParameters) >= 1 and ((result(object_getPanelParameters,0) & 0x10) == 0
-      or (result(object_getPanelParameters,0) & u32(dword_8113D38)) != 0)
+  - when: calls(object_getPanelParameters) >= 1 and ((result(object_getPanelParameters,0) & 0x10) == 0 or (result(object_getPanelParameters,0)
+      & u32(dword_8113D38)) != 0)
     then: calls(object_getPanelParameters) == 2
     round: 2
   - when: calls(ai_updateTargetInFrontFlag) == 0
@@ -103,12 +101,16 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_checkTargetPanelFrontOrBack_8113B20. Checks whether the attack
-    target stands on a valid panel one step behind it (relative to its front direction) or one step in
-    front of it. If either panel is valid, it calls ai_updateTargetInFrontFlag with that panel''s X. If
-    neither is valid, it returns 0 without touching the flag.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_checkTargetPanelFrontOrBack_8113B20. Checks whether the attack target stands on
+    a valid panel one step behind it (relative to its front direction) or one step in front of it. If either panel
+    is valid, it calls ai_updateTargetInFrontFlag with that panel''s X. If neither is valid, it returns 0 without
+    touching the flag.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8113B20

@@ -2,61 +2,59 @@ name: battle_objectDespawnSpawnEffectAndFree
 address: '0x080C3D0C'
 kind: function
 status: confirmed
-summary: 'Object self-destruct step: spawns an effect (parameter 0x12) at the object''s X and Y and 0x100000
-  above its Z, sets its related object 1 to state 8, zeroes the byte pointed to by the word at object
-  offset 0x40, then frees the object''s own slot.'
-interface: (r5 = battle object pointer, called with r5 convention) -> r0 = destroyed; spawns effect object,
-  frees r5's slot
-details: 'Loads three consecutive words at r5+0x34..0x3C; the third (a coordinate, likely Y in 1/65536
-  fixed point) is incremented by 0x100000 (16.0 units) and passed with r1=0x12 to the effect-spawning
-  wrapper, so it spawns effect kind 0x12 slightly below the object. It then takes oBattleObject_RelatedObject1Ptr
-  and calls battle_setObjectStateActionPhase8, telling the linked object (likely the owner/attacker that
-  spawned this one) that its effect/despawn phase is done. Next it stores byte 0 through the pointer held
-  in the XVelocity field (that field evidently holds a pointer to a byte flag here, or the label is off).
-  Finally it calls object_freeMemory on itself, so this runs as the object''s terminal routine — a typical
-  ''spawn parting effect, notify parent, clean up'' handler for short-lived battle objects.
+summary: 'Object self-destruct step: spawns an effect (parameter 0x12) at the object''s X and Y and 0x100000 above
+  its Z, sets its related object 1 to state 8, zeroes the byte pointed to by the word at object offset 0x40, then
+  frees the object''s own slot.'
+interface: (r5 = battle object pointer, called with r5 convention) -> r0 = destroyed; spawns effect object, frees
+  r5's slot
+details: 'Loads three consecutive words at r5+0x34..0x3C; the third (a coordinate, likely Y in 1/65536 fixed point)
+  is incremented by 0x100000 (16.0 units) and passed with r1=0x12 to the effect-spawning wrapper, so it spawns effect
+  kind 0x12 slightly below the object. It then takes oBattleObject_RelatedObject1Ptr and calls battle_setObjectStateActionPhase8,
+  telling the linked object (likely the owner/attacker that spawned this one) that its effect/despawn phase is done.
+  Next it stores byte 0 through the pointer held in the XVelocity field (that field evidently holds a pointer to
+  a byte flag here, or the label is off). Finally it calls object_freeMemory on itself, so this runs as the object''s
+  terminal routine — a typical ''spawn parting effect, notify parent, clean up'' handler for short-lived battle
+  objects.
 
 
-  The summary before the check on recorded calls (2026-12-25): Object self-destruct step: spawns an effect
-  near its position, signals its related object to advance to phase 8, zeroes a byte via a stored pointer,
-  then frees its own object slot.
+  The summary before the check on recorded calls (2026-12-25): Object self-destruct step: spawns an effect near
+  its position, signals its related object to advance to phase 8, zeroes a byte via a stored pointer, then frees
+  its own object slot.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldmia from r5+0x34 loads coords; r3 += 0x100000 before bl spawn_t1_0x0_EffectObject with r1=0x12
-    (effect kind); ldr r0,[r5,#oBattleObject_RelatedObject1Ptr] then bl battle_setObjectStateActionPhase8
-    notifies the linked object; strb r0 (0) through pointer in oBattleObject_XVelocity field clears a
-    byte flag; bl object_freeMemory with r5 frees the object's own slot last, confirming self-removal
+  detail: ldmia from r5+0x34 loads coords; r3 += 0x100000 before bl spawn_t1_0x0_EffectObject with r1=0x12 (effect
+    kind); ldr r0,[r5,#oBattleObject_RelatedObject1Ptr] then bl battle_setObjectStateActionPhase8 notifies the linked
+    object; strb r0 (0) through pointer in oBattleObject_XVelocity field clears a byte flag; bl object_freeMemory
+    with r5 frees the object's own slot last, confirming self-removal
   refs:
   - bn6f/asm/asm31.s:25913
   - 0x080C46B0 battle_setObjectStateActionPhase8
   - 0x08003458 object_freeMemory
   - 0x080E05F6 spawn_t1_0x0_EffectObject
   reproduce: python3 tools/asmcat.py 0x080C3D0C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectDespawnSpawnEffectAndFree
-  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c11_5 1; scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie
-    1
+  result: 5 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c11_5 1; scn_n_r11_ai3 1; scn_n_r11_ai4 1; scn_n_r11_ai5 1; scn_n_r11_aib 1; scn_n_r11_aie 1
   predictions:
   - when: '1'
     then: calls(spawn_t1_0x0_EffectObject) == 1 and arg(spawn_t1_0x0_EffectObject, 1) == BattleObject(r5).XCoord
       and arg(spawn_t1_0x0_EffectObject, 2) == BattleObject(r5).YCoord
     round: 2
   - when: '1'
-    then: arg(spawn_t1_0x0_EffectObject, 3) == ((BattleObject(r5).ZCoord + 0x100000) & 0xFFFFFFFF) and
-      arg(spawn_t1_0x0_EffectObject, 4) == 0x12
+    then: arg(spawn_t1_0x0_EffectObject, 3) == ((BattleObject(r5).ZCoord + 0x100000) & 0xFFFFFFFF) and arg(spawn_t1_0x0_EffectObject,
+      4) == 0x12
     round: 2
   - when: BattleObject(r5).RelatedObject1Ptr != 0
     then: after(BattleObject(BattleObject(r5).RelatedObject1Ptr).CurState) == 8
@@ -68,8 +66,7 @@ evidence:
     then: calls(object_freeMemory) == 1 and arg(object_freeMemory, 5) == r5
     round: 2
 open_questions:
-- No caller known — need to see how r5 is set up and which object type uses this as its death/despawn
-  handler
+- No caller known — need to see how r5 is set up and which object type uses this as its death/despawn handler
 - Exact meaning of effect kind 0x12 and of the byte zeroed through the XVelocity-slot pointer
 - Whether r5+0x34 holds X/Y/Z or screen-space coords, and why only the third word is offset by 0x100000
 sources:
@@ -84,10 +81,14 @@ changes:
   where: bn6f a36004ee
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Object self-destruct step: spawns an effect near its position, signals its related object
-    to advance to phase 8, zeroes a byte via a stored pointer, then frees its own object slot.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Object self-destruct step: spawns an effect near its position, signals its related object to advance to
+    phase 8, zeroes a byte via a stored pointer, then frees its own object slot.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C3D0C

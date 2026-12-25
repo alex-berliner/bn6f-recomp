@@ -156,12 +156,12 @@ Next start_dead_8000268(void) {
 }
 
 /* ── crt0_start_800027C ── */
-/* Boot trampoline: calls the routine at sub_3005E18 through its Thumb address
+/* Boot trampoline: calls the routine at irq_clearDword3001D60WithImeOff_3005E18 through its Thumb address
  * (low bit set, as the original's bx needs), then returns to the caller.
  * The original saves LR on the stack and pops it back for the return,
  * so no stack handling is needed here. */
 void call_boot_routine(void) { /* register form: calls through a guest code address (noted by the tool) */
-    GUEST_CALL_ADDR(A_sub_3005E18 + 1);
+    GUEST_CALL_ADDR(A_irq_clearDword3001D60WithImeOff_3005E18 + 1);
 }
 
 /* crt0_start_800027C: no inputs used, no outputs. Returns to the caller. */

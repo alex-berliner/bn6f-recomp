@@ -2,9 +2,9 @@ name: battle_spawnObj56Variant109_801131C
 address: '0x0801131C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnObj56Variant109_801131C. Spawns a type 1 battle object with index
-  0x56 and a spawn parameter whose low halfword is 0x109, as a child of the current object. The parent''s
-  RelatedObject2Ptr points to the child, and the child''s RelatedObject1Ptr points back to the parent.'
+summary: 'Proposed name: battle_spawnObj56Variant109_801131C. Spawns a type 1 battle object with index 0x56 and
+  a spawn parameter whose low halfword is 0x109, as a child of the current object. The parent''s RelatedObject2Ptr
+  points to the child, and the child''s RelatedObject1Ptr points back to the parent.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnObj56Variant109_801131C.
   Spawns battle object 0x56 with parameter 0x109 and links it to the parent object.
 
@@ -12,16 +12,16 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm00_2.c
   reproduce: git log -1 --format=%h -S'Next sub_801131C(' -- cport/src/game
   result: 99d6513c1
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Loads the constant 0x109 into r0 and tail-calls battle_spawnObj56StoreRelatedObject2 with the
-    parent object in r5.
+  detail: Loads the constant 0x109 into r0 and tail-calls battle_spawnObj56StoreRelatedObject2 with the parent object
+    in r5.
   refs:
   - cport/src/game/asm00_2.c
 - method: caller-analysis
@@ -30,19 +30,18 @@ evidence:
     is a mode dispatcher, which suggests this is one spawn variant among several.
   refs:
   - cport/src/game/asm00_2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801131C|battle_spawnObj56Variant109_801131C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_801131C|battle_spawnObj56Variant109_801131C' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnObj56Variant109_801131C
-  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1; scn_c11_1 1; scn_dc_5 1; scn_w4b_bxa_tengu 1; scn_w4b_r9_c121 1
   predictions:
   - when: '1'
@@ -76,10 +75,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_spawnObj56Variant109_801131C. Spawns battle object 0x56 with parameter
-    0x109 and links it to the parent object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_spawnObj56Variant109_801131C. Spawns battle object 0x56 with parameter 0x109 and
+    links it to the parent object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_801131C

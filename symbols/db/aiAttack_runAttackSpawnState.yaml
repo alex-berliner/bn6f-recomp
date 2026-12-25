@@ -2,56 +2,54 @@ name: aiAttack_runAttackSpawnState
 address: '0x080EB776'
 kind: function
 status: confirmed
-summary: 'Runs the current stage of an AI attack that spawns an object, chosen by the state byte at the
-  start of the attack variables: 0 updates the illusion spawn, 4 begins the attack sequence, 8 spawns
-  the temporary attack object, 16 waits for the spawned object.'
-interface: (r7 = AI attack-vars struct; r0 taken from r7 state byte) -> tail-dispatches to one of five
-  state handlers, which return to pop {pc}; returns handler's r0.
-details: 'Reads a byte from the AI attack-vars struct at offset oAIAttackVars_HitElement, uses it as an
-  index into the table at off_80EB788, and calls the selected Thumb handler with the standard mov lr,pc/bx
-  r1 thunk so control returns to pop {pc}. The five targets are all sequential attack-spawn states: updateIllusionSpawnState,
-  BeginAttackSequence, spawnTempAttackObjectStep, sub_80EBB98, and attackWaitForObject, so the byte is
-  effectively a state counter advanced by the handlers themselves rather than an element code. r7 is passed
-  through unchanged as the struct pointer to each handler.
+summary: 'Runs the current stage of an AI attack that spawns an object, chosen by the state byte at the start of
+  the attack variables: 0 updates the illusion spawn, 4 begins the attack sequence, 8 spawns the temporary attack
+  object, 16 waits for the spawned object.'
+interface: (r7 = AI attack-vars struct; r0 taken from r7 state byte) -> tail-dispatches to one of five state handlers,
+  which return to pop {pc}; returns handler's r0.
+details: 'Reads a byte from the AI attack-vars struct at offset oAIAttackVars_HitElement, uses it as an index into
+  the table at off_80EB788, and calls the selected Thumb handler with the standard mov lr,pc/bx r1 thunk so control
+  returns to pop {pc}. The five targets are all sequential attack-spawn states: updateIllusionSpawnState, BeginAttackSequence,
+  spawnTempAttackObjectStep, sub_80EBB98, and attackWaitForObject, so the byte is effectively a state counter advanced
+  by the handlers themselves rather than an element code. r7 is passed through unchanged as the struct pointer to
+  each handler.
 
 
-  The summary before the check on recorded calls (2026-12-25): Dispatches the active AI-attack spawn FSM
-  by indexing the attack-vars struct''s state byte into a 5-entry thumb handler table, advancing through
-  successive stages from illusion spawn up to waiting for the spawned object.
+  The summary before the check on recorded calls (2026-12-25): Dispatches the active AI-attack spawn FSM by indexing
+  the attack-vars struct''s state byte into a 5-entry thumb handler table, advancing through successive stages from
+  illusion spawn up to waiting for the spawned object.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_HitElement] then ldr r1,[r1,r0] indexes off_80EB788 by that byte;
-    table at off_80EB788 holds five attack-spawn handlers (updateIllusionSpawnState, BeginAttackSequence,
-    spawnTempAttackObjectStep, sub_80EBB98, ai_attackWaitForObject); mov lr,pc / bx r1 is the Thumb 'call'
-    idiom, so handlers return into pop {pc}; all table entries are ai_attack* / battleAi_spawn* functions,
-    matching an attack state machine
+  detail: ldrb r0,[r7,#oAIAttackVars_HitElement] then ldr r1,[r1,r0] indexes off_80EB788 by that byte; table at
+    off_80EB788 holds five attack-spawn handlers (updateIllusionSpawnState, BeginAttackSequence, spawnTempAttackObjectStep,
+    sub_80EBB98, ai_attackWaitForObject); mov lr,pc / bx r1 is the Thumb 'call' idiom, so handlers return into pop
+    {pc}; all table entries are ai_attack* / battleAi_spawn* functions, matching an attack state machine
   refs:
   - bn6f/asm/asm31.s:111220
   reproduce: python3 tools/asmcat.py 0x080EB776
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The dispatch logic and targets match the proposal, but the summary is misleading: the field at oAIAttackVars_HitElement
-    is a state counter, not an attack element, so calling it HitElement suggests a misread of the struct.
-    The proposed name also overstates the role since this is plainly a 5-state finite-state-machine dispatcher;
-    r7 is the AI attack-vars struct and the callers in battle1/beastsp story routes make clear it advances
-    each frame through these five sequential states. The callee names (updateIllusionSpawnState, BeginAttackSequence,
-    spawnTempAttackObjectStep, sub_80EBB98, attackWaitForObject) confirm the spawning progression.; run
-    wf investigate investigate-20261018-222121; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The dispatch
+    logic and targets match the proposal, but the summary is misleading: the field at oAIAttackVars_HitElement is
+    a state counter, not an attack element, so calling it HitElement suggests a misread of the struct. The proposed
+    name also overstates the role since this is plainly a 5-state finite-state-machine dispatcher; r7 is the AI
+    attack-vars struct and the callers in battle1/beastsp story routes make clear it advances each frame through
+    these five sequential states. The callee names (updateIllusionSpawnState, BeginAttackSequence, spawnTempAttackObjectStep,
+    sub_80EBB98, attackWaitForObject) confirm the spawning progression.; run wf investigate investigate-20261018-222121;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_runAttackSpawnState
-  result: 6 predictions held on every call that met their condition (24 different calls from 8 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 2 3 25; beastsp_r2b 1 2 3 25; scn_bl_tom 85; scn_bo_r9_1 55; scn_st_r11_ed 1 2 3
-    25; scn_st_r11_gs 1 2 3 25; story5 1 2; story8 1 2 3 25
+  result: 6 predictions held on every call that met their condition (24 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 2 3 25; beastsp_r2b 1 2 3 25; scn_bl_tom 85; scn_bo_r9_1 55; scn_st_r11_ed 1 2 3 25; scn_st_r11_gs
+    1 2 3 25; story5 1 2; story8 1 2 3 25
   predictions:
   - when: '1'
     then: u8(r7) % 4 == 0 and u8(r7) <= 16
@@ -86,15 +84,14 @@ coverage:
 - story8
 - story9
 open_questions:
-- Callers unknown, so it is not confirmed how r7 is set up or whether the oAIAttackVars_HitElement field
-  doubles as element and state; seeing the handler bodies would confirm the state counter is advanced
-  there
+- Callers unknown, so it is not confirmed how r7 is set up or whether the oAIAttackVars_HitElement field doubles
+  as element and state; seeing the handler bodies would confirm the state counter is advanced there
 - 'The dispatch logic and targets match the proposal, but the summary is misleading: the field at oAIAttackVars_HitElement
-  is a state counter, not an attack element, so calling it HitElement suggests a misread of the struct.
-  The proposed name also overstates the role since this is plainly a 5-state finite-state-machine dispatcher;
-  r7 is the AI attack-vars struct and the callers in battle1/beastsp story routes make clear it advances
-  each frame through these five sequential states. The callee names (updateIllusionSpawnState, BeginAttackSequence,
-  spawnTempAttackObjectStep, sub_80EBB98, attackWaitForObject) confirm the spawning progression.'
+  is a state counter, not an attack element, so calling it HitElement suggests a misread of the struct. The proposed
+  name also overstates the role since this is plainly a 5-state finite-state-machine dispatcher; r7 is the AI attack-vars
+  struct and the callers in battle1/beastsp story routes make clear it advances each frame through these five sequential
+  states. The callee names (updateIllusionSpawnState, BeginAttackSequence, spawnTempAttackObjectStep, sub_80EBB98,
+  attackWaitForObject) confirm the spawning progression.'
 sources:
 - wf investigate investigate-20261018-222121
 changes:
@@ -107,11 +104,14 @@ changes:
   where: bn6f 989c7258
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches the active AI-attack spawn FSM by indexing the attack-vars struct''s state
-    byte into a 5-entry thumb handler table, advancing through successive stages from illusion spawn up
-    to waiting for the spawned object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches the active AI-attack spawn FSM by indexing the attack-vars struct''s state byte into a 5-entry
+    thumb handler table, advancing through successive stages from illusion spawn up to waiting for the spawned object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EB776

@@ -2,58 +2,54 @@ name: ai_attackChargeUpdate
 address: '0x080FF284'
 kind: function
 status: confirmed
-summary: 'AI attack step for a charged attack: on its first tick (AttackElement, used as the init flag,
-  is 0) it checks the target object''s panel, and if valid stores it as the target panel, sets animation
-  0xC and counter time 6 and loads StepTimer from AttackBoost2. On later ticks it flashes the target panel
-  while counting StepTimer down, and at expiry advances the attack to state 4 (HitElement, the state byte)
-  with the init flag cleared.'
-interface: (r0 = scratch only, reads oAIAttackVars from r7, battle object from r5) -> r0 = HitElement
-  code written into oAIAttackVars; no return value used
-details: 'On first entry (AttackElement == 0) it begins the attack: sets AttackElement = 4, copies the
-  target object''s panel coords (offsets 0x12/0x13) into TargetPanelX/Y after validating them with object_isValidPanel,
-  plays battle-object animation 0xC, sets counter time 6 via object_setCounterTime, loads StepTimer from
-  AttackBoost2, and clears AttackStepIndex and ChargeCycles. While charging it increments ChargeCycles
-  and every 8th cycle calls object_highlightPanel on the target panel (blinking aim marker), decrementing
-  StepTimer each tick. When StepTimer reaches 0 it writes HitElement = 4, handing off to the attack''s
-  damage step. If the target panel was invalid at start, it immediately writes HitElement = 0x24 (abort/fail
-  code) without charging.
+summary: 'AI attack step for a charged attack: on its first tick (AttackElement, used as the init flag, is 0) it
+  checks the target object''s panel, and if valid stores it as the target panel, sets animation 0xC and counter
+  time 6 and loads StepTimer from AttackBoost2. On later ticks it flashes the target panel while counting StepTimer
+  down, and at expiry advances the attack to state 4 (HitElement, the state byte) with the init flag cleared.'
+interface: (r0 = scratch only, reads oAIAttackVars from r7, battle object from r5) -> r0 = HitElement code written
+  into oAIAttackVars; no return value used
+details: 'On first entry (AttackElement == 0) it begins the attack: sets AttackElement = 4, copies the target object''s
+  panel coords (offsets 0x12/0x13) into TargetPanelX/Y after validating them with object_isValidPanel, plays battle-object
+  animation 0xC, sets counter time 6 via object_setCounterTime, loads StepTimer from AttackBoost2, and clears AttackStepIndex
+  and ChargeCycles. While charging it increments ChargeCycles and every 8th cycle calls object_highlightPanel on
+  the target panel (blinking aim marker), decrementing StepTimer each tick. When StepTimer reaches 0 it writes HitElement
+  = 4, handing off to the attack''s damage step. If the target panel was invalid at start, it immediately writes
+  HitElement = 0x24 (abort/fail code) without charging.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack state-machine step: starts a
-  charged attack, flashes the target panel while charging, and fires the element-4 hit when the timer
-  expires.
+  The summary before the check on recorded calls (2026-12-25): AI attack state-machine step: starts a charged attack,
+  flashes the target panel while charging, and fires the element-4 hit when the timer expires.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise it sends the attack
-  to state 0x24.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise it sends the attack to state
+  0x24.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'tst on oAIAttackVars_AttackElement branches between init (mov #4 strb) and charge loop; object_isValidPanel
-    called on target object''s [0x12]/[0x13], result stored into TargetPanelX/Y; loc_80FF2BE: ChargeCycles++,
-    lsr #3 carry gates object_highlightPanel on TargetPanelX/Y (periodic flash); StepTimer countdown ending
-    writes HitElement = 4; invalid-panel path writes HitElement = 0x24; object_setCounterTime(6) and oBattleObject_CurAnim
-    = 0xC on init, matching an attack wind-up'
+    called on target object''s [0x12]/[0x13], result stored into TargetPanelX/Y; loc_80FF2BE: ChargeCycles++, lsr
+    #3 carry gates object_highlightPanel on TargetPanelX/Y (periodic flash); StepTimer countdown ending writes HitElement
+    = 4; invalid-panel path writes HitElement = 0x24; object_setCounterTime(6) and oBattleObject_CurAnim = 0xC on
+    init, matching an attack wind-up'
   refs:
   - bn6f/asm/asm31.s:151122
   - 0x0800CBD8 object_highlightPanel
   - 0x0800CC72 object_isValidPanel
   - 0x0800E9DC object_setCounterTime
   reproduce: python3 tools/asmcat.py 0x080FF284
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackChargeUpdate
-  result: 8 predictions held on every call that met their condition (17 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (17 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r4 1 2 3 5 6 7 8 14; scn_n_r11_aie 1 2 3 5 6 7 8 14
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
@@ -69,9 +65,8 @@ evidence:
       == 0
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0 and result(object_isValidPanel, 0) != 0
-    then: after(AIAttackVars(r7).TargetPanelX) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX
-      and after(AIAttackVars(r7).TargetPanelY) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
-      and after(AIAttackVars(r7).AttackElement) == 4
+    then: after(AIAttackVars(r7).TargetPanelX) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX and after(AIAttackVars(r7).TargetPanelY)
+      == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY and after(AIAttackVars(r7).AttackElement) == 4
     round: 2
   - when: AIAttackVars(r7).AttackElement == 0 and result(object_isValidPanel, 0) != 0
     then: after(BattleObject(r5).CurAnim) == 12 and calls(object_setCounterTime) == 1 and arg(object_setCounterTime,
@@ -86,14 +81,12 @@ evidence:
       == (((AIAttackVars(r7).ChargeCycles + 1) & 4) == 0)
     round: 2
   - when: calls(object_highlightPanel) > 0
-    then: arg(object_highlightPanel, 0) == AIAttackVars(r7).TargetPanelX and arg(object_highlightPanel,
-      1) == AIAttackVars(r7).TargetPanelY
+    then: arg(object_highlightPanel, 0) == AIAttackVars(r7).TargetPanelX and arg(object_highlightPanel, 1) == AIAttackVars(r7).TargetPanelY
     round: 2
 coverage:
 - battlesweep
 open_questions:
-- which enemy/AI attack uses element 4 and what HitElement 0x24 means downstream (next step handler not
-  shown)
+- which enemy/AI attack uses element 4 and what HitElement 0x24 means downstream (next step handler not shown)
 - meaning of AttackBoost2 as the charge duration source and oAIAttackVars layout beyond named fields
 sources:
 - wf investigate investigate-20261018-182231
@@ -107,10 +100,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack state-machine step: starts a charged attack, flashes the target panel while
-    charging, and fires the element-4 hit when the timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack state-machine step: starts a charged attack, flashes the target panel while charging, and fires
+    the element-4 hit when the timer expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FF284

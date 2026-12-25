@@ -2,50 +2,49 @@ name: chatbox_addOffsetToRow
 address: '0x03006C18'
 kind: function
 status: confirmed
-summary: Copies one 16-word (0x40-byte) row, row r1 of the table at r6, to r2, adding the text renderer's
-  pixel colour base (S200A220.PixelColorBase) to every word. It then advances r2 by 0x40 and r4 and r5
-  by one for the caller's row loop.
+summary: Copies one 16-word (0x40-byte) row, row r1 of the table at r6, to r2, adding the text renderer's pixel
+  colour base (S200A220.PixelColorBase) to every word. It then advances r2 by 0x40 and r4 and r5 by one for the
+  caller's row loop.
 interface: (r6 = base table ptr, r1 = row index, r2 = dest row ptr; r4/r5 = loop counters) -> writes r6+r1*64[i]+globalVal
   to r2[i] for i=0x3C..0; r2 += 0x40, r4++, r5++; r0/r6 clobbered
-details: 'Computes a source row as base r6 + r1*64, then loops r1 from 0x3C down to 0 in steps of 4, loading
-  each word, adding r0 = [[r10+0x38]+0x38] (a global value reached via a high-register global pointer),
-  and storing to r2. The row is exactly 0x40 bytes (16 words). The popped r0/r6 mean the caller passes
-  the base in r6 and the routine''s own r6 use is scratch; r2, r4, r5 are deliberately returned modified,
-  so the caller loops over multiple rows with this as one iteration. It sits in the chatbox text-engine
-  cluster: chatbox_printNumber (0x3006CD0) and three other nearby subroutines (0x3006B94, 0x3006C3C, 0x3006E1C)
-  call it, so it applies a per-row adjustment during text/glyph generation.
+details: 'Computes a source row as base r6 + r1*64, then loops r1 from 0x3C down to 0 in steps of 4, loading each
+  word, adding r0 = [[r10+0x38]+0x38] (a global value reached via a high-register global pointer), and storing to
+  r2. The row is exactly 0x40 bytes (16 words). The popped r0/r6 mean the caller passes the base in r6 and the routine''s
+  own r6 use is scratch; r2, r4, r5 are deliberately returned modified, so the caller loops over multiple rows with
+  this as one iteration. It sits in the chatbox text-engine cluster: chatbox_printNumber (0x3006CD0) and three other
+  nearby subroutines (0x3006B94, 0x3006C3C, 0x3006E1C) call it, so it applies a per-row adjustment during text/glyph
+  generation.
 
 
-  The summary before the check on recorded calls (2026-12-25): Adds a value fetched from a global chatbox
-  table to all 16 words of one 0x40-byte row and advances the caller''s output pointer/loop counters.
+  The summary before the check on recorded calls (2026-12-25): Adds a value fetched from a global chatbox table
+  to all 16 words of one 0x40-byte row and advances the caller''s output pointer/loop counters.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'loc_3006C26: ldr/str with same r1 offset and sub r1,#4 loops exactly 16 words (0x3C..0) of
-    a 0x40-byte row; mov r0,#0x3C + lsl r7,r1,#6 / add r6,r6,r7 selects row r1 of a 64-byte-stride table
-    at r6; ldr r0,[r10,#0x38]; ldr r0,[r0,#0x38] supplies the added value from a global structure; add
-    r2,#0x40; add r4,#1; add r5,#1 before pop advance caller state, showing per-row iteration contract;
-    caller chatbox_printNumber (0x3006CD0) places it inside the chatbox text formatting engine'
+  detail: 'loc_3006C26: ldr/str with same r1 offset and sub r1,#4 loops exactly 16 words (0x3C..0) of a 0x40-byte
+    row; mov r0,#0x3C + lsl r7,r1,#6 / add r6,r6,r7 selects row r1 of a 64-byte-stride table at r6; ldr r0,[r10,#0x38];
+    ldr r0,[r0,#0x38] supplies the added value from a global structure; add r2,#0x40; add r4,#1; add r5,#1 before
+    pop advance caller state, showing per-row iteration contract; caller chatbox_printNumber (0x3006CD0) places
+    it inside the chatbox text formatting engine'
   refs:
   - bn6f/asm/asm38.s:2420
   - 0x03006CD0 chatbox_printNumber
   - 0x03006B94 sub_3006B94
   - 0x03006C3C sub_3006C3C
   reproduce: python3 tools/asmcat.py 0x03006C18
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_addOffsetToRow
-  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl 1
   predictions:
   - when: '1'
@@ -91,8 +90,8 @@ coverage:
 - story9
 open_questions:
 - What the global at [[r10+0x38]+0x38] semantically is (offset, color/index delta, timer-derived value)
-- What the 0x40-byte rows contain (glyph pixel data, per-char metrics, or buffer rows) — the callers'
-  full loops would confirm
+- What the 0x40-byte rows contain (glyph pixel data, per-char metrics, or buffer rows) — the callers' full loops
+  would confirm
 sources:
 - wf investigate investigate-20261018-212108
 changes:
@@ -105,10 +104,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Adds a value fetched from a global chatbox table to all 16 words of one 0x40-byte row
-    and advances the caller''s output pointer/loop counters.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Adds a value fetched from a global chatbox table to all 16 words of one 0x40-byte row and advances the
+    caller''s output pointer/loop counters.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_3006C18

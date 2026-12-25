@@ -2,34 +2,33 @@ name: ai_pickMoveTargetFromClosestEnemy
 address: '0x08111674'
 kind: function
 status: confirmed
-summary: 'Enemy-AI movement picker: reserves a panel, looks up the closest enemy, picks a target panel
-  and direction using randomness and an alliance-dependent parameter table, and stores them in the object''s
-  extra fields.'
-interface: (r0 = battle object, r5 = battle object) -> r0 = ?; writes fields 0x64 (random 0-3), 0x65/0x66
-  (computed target values) on the object; flags from tst r0,r0
+summary: 'Enemy-AI movement picker: reserves a panel, looks up the closest enemy, picks a target panel and direction
+  using randomness and an alliance-dependent parameter table, and stores them in the object''s extra fields.'
+interface: (r0 = battle object, r5 = battle object) -> r0 = ?; writes fields 0x64 (random 0-3), 0x65/0x66 (computed
+  target values) on the object; flags from tst r0,r0
 details: 'Takes a BattleObject in r5. It reserves the panel at the object''s own PanelX/PanelY (object_reservePanel),
-  then finds the closest enemy of the opposite alliance via battleObject_findClosestEnemyBattleObject_80103F8.
-  It reads an entry from the alliance-dependent panel parameter table byte_8111740 (index = Alliance*5+1,
-  type 2) with GetAllianceDependentPanelParamArgs, then calls the adjacent helper sub_8111750 with r5
-  = the enemy object, r6 = own Alliance and r4 = 0xF; r5 is swapped by push/pop tricks. If that helper
-  returns nonzero, the two returned values are stored at object offsets 0x65 and 0x66, and a fresh GetRNG
-  value &3 is stored at offset 0x64, before the panel reserve is released again. The reserve-then-release
-  of the object''s own panel suggests it holds its tile while planning a move, then frees it.
+  then finds the closest enemy of the opposite alliance via battleObject_findClosestEnemyBattleObject_80103F8. It
+  reads an entry from the alliance-dependent panel parameter table byte_8111740 (index = Alliance*5+1, type 2) with
+  GetAllianceDependentPanelParamArgs, then calls the adjacent helper sub_8111750 with r5 = the enemy object, r6
+  = own Alliance and r4 = 0xF; r5 is swapped by push/pop tricks. If that helper returns nonzero, the two returned
+  values are stored at object offsets 0x65 and 0x66, and a fresh GetRNG value &3 is stored at offset 0x64, before
+  the panel reserve is released again. The reserve-then-release of the object''s own panel suggests it holds its
+  tile while planning a move, then frees it.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the reserved panel is the
-  object''s own; the target is derived from the closest enemy''s position.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the reserved panel is the object''s
+  own; the target is derived from the closest enemy''s position.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: bl object_reservePanel / ...removePanelReserve bracket the routine, using the object's own PanelX/PanelY
-    (asm lines after push); bl battleObject_findClosestEnemyBattleObject_80103F8 with Alliance eor 1 gives
-    the nearest opposing object; GetAllianceDependentPanelParamArgs called with Alliance*5+1 and type
-    2 from table byte_8111740; pop {r5} before bl sub_8111750 swaps r5 to the closest enemy, with r6 =
-    own Alliance and r4 = 0xF as arguments; Nonzero result is stored at object+0x65/+0x66 and (GetRNG()&3)
-    at object+0x64, typical of AI move-target/direction fields
+    (asm lines after push); bl battleObject_findClosestEnemyBattleObject_80103F8 with Alliance eor 1 gives the nearest
+    opposing object; GetAllianceDependentPanelParamArgs called with Alliance*5+1 and type 2 from table byte_8111740;
+    pop {r5} before bl sub_8111750 swaps r5 to the closest enemy, with r6 = own Alliance and r4 = 0xF as arguments;
+    Nonzero result is stored at object+0x65/+0x66 and (GetRNG()&3) at object+0x64, typical of AI move-target/direction
+    fields
   refs:
   - bn6f/asm/asm32.s:7129
   - 0x08111438 sub_8111438
@@ -37,16 +36,16 @@ evidence:
   - 0x0800151C GetRNG
   - 0x080103F8 battleObject_findClosestEnemyBattleObject_80103F8
   reproduce: python3 tools/asmcat.py 0x08111674
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_pickMoveTargetFromClosestEnemy
-  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1 2
   predictions:
   - when: '1'
@@ -77,10 +76,9 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Purpose of sub_8111750 (it computes the values stored at 0x65/0x66) is unknown — its code would confirm
-  whether this picks a movement target
-- Exact meaning of fields 0x64-0x66 in the BattleObject and of the table entry (param + args) selected
-  by GetAllianceDependentPanelParamArgs
+- Purpose of sub_8111750 (it computes the values stored at 0x65/0x66) is unknown — its code would confirm whether
+  this picks a movement target
+- Exact meaning of fields 0x64-0x66 in the BattleObject and of the table entry (param + args) selected by GetAllianceDependentPanelParamArgs
 sources:
 - wf investigate investigate-20261018-155607
 changes:
@@ -93,11 +91,14 @@ changes:
   where: bn6f 5ee209f3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Enemy-AI movement picker: reserves the object''s own panel, finds the closest enemy,
-    computes a move target/direction via an alliance-dependent parameter table, and stores it into the
-    object''s AI fields.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Enemy-AI movement picker: reserves the object''s own panel, finds the closest enemy, computes a move target/direction
+    via an alliance-dependent parameter table, and stores it into the object''s AI fields.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8111674

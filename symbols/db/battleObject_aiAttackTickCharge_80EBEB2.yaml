@@ -4,50 +4,46 @@ kind: function
 previous_names:
 - sub_80EBEB2
 status: confirmed
-summary: 'AI attack step for charging: on its first run (AttackElement 0) it loads StepTimer from ChargeCycles
-  and sets AttackElement to 4, then counts StepTimer down each frame and exits the attack state when it
-  goes below zero. When a direction button is held and the next panel in the facing direction is available,
-  it exits the attack state and starts a new AI attack, passing the direction result, the cross navi table
-  byte and the alliance faction; each exit clears RelatedObject1Ptr and TempAttackObjectPtr.'
-interface: (r5 = BattleObject, r6 = ?, r7 = AttackVars, r10 = Toolkit, lr = ret) -> r0 = 0; side effects
-  via r5/r7/AIDataPtr writes and r6/r10/lr touched in callees
-details: "On first entry (AttackVars.Unk_01 == 0) the function loads Unk_12 into Unk_10 as the countdown\
-  \ budget\n  and sets Unk_01 to 4 (in-progress sentinel). It then decrements Unk_10 once per call. When\
-  \ the\n  halfword underflows (i.e. timer expired) it nulls BattleObject.RelatedObject1Ptr\n  (oBattleObject_RelatedObject1Ptr,\
-  \ +0x4C) and AIData.Unk_68 (oAIData_Unk_68, +0x68), then calls\n  object_exitAttackState to leave the\
-  \ AI-attack state, and returns without going into the\n  player-input branch.\n\n  If the timer has\
-  \ not expired, it asks object_canMove whether the actor is free. If not free, it\n  returns. Otherwise\
-  \ it reads input via playerObject_checkDirectionButtons_800FA54 (returns the\n  pressed direction mask\
-  \ in r0). When the player pressed a direction (r0 != 0) AND sub_800F964\n  confirms a valid movement/action\
-  \ (r0 != 0 there), the function tears down the attack the same\n  way (clear RelatedObject1Ptr and AIData.Unk_68,\
-  \ object_exitAttackState) and then dispatches the\n  attack by calling battle_getCrossNaviTableByte_8010332\
-  \ (returns the Cross/Navi mode/element\n  byte in r0) and battle_GetAllianceFactionFromBattleObject_80103A8\
-  \ (returns the faction 0 or 3\n  in r0), then invokes sub_80116AE with the press mask, the cross-byte,\
-  \ and the faction — likely\n  the place where a counter-attack is launched back at the attacker.\n\n\
-  \  The capture data (r0=8, r1=0x080ebeb3+1, sp=0x03007d70, lr=0x080ebe0c) shows this is called\n  from\
-  \ the AI-attack dispatcher at 0x080ebe0c with battle object index (or type) 8 in r0.\n\nThe summary\
-  \ before the check on recorded calls (2026-12-25): AI attack step that drives the Unk_10/Unk_12 charge\
-  \ timer in AIAttackVars and exits to player-action path on completion\n\nRead from the code, not shown\
-  \ by the recorded calls tested on 2026-12-25: If the object can move (the case where it cannot move\
-  \ never occurred).\n"
+summary: 'AI attack step for charging: on its first run (AttackElement 0) it loads StepTimer from ChargeCycles and
+  sets AttackElement to 4, then counts StepTimer down each frame and exits the attack state when it goes below zero.
+  When a direction button is held and the next panel in the facing direction is available, it exits the attack state
+  and starts a new AI attack, passing the direction result, the cross navi table byte and the alliance faction;
+  each exit clears RelatedObject1Ptr and TempAttackObjectPtr.'
+interface: (r5 = BattleObject, r6 = ?, r7 = AttackVars, r10 = Toolkit, lr = ret) -> r0 = 0; side effects via r5/r7/AIDataPtr
+  writes and r6/r10/lr touched in callees
+details: "On first entry (AttackVars.Unk_01 == 0) the function loads Unk_12 into Unk_10 as the countdown budget\n\
+  \  and sets Unk_01 to 4 (in-progress sentinel). It then decrements Unk_10 once per call. When the\n  halfword\
+  \ underflows (i.e. timer expired) it nulls BattleObject.RelatedObject1Ptr\n  (oBattleObject_RelatedObject1Ptr,\
+  \ +0x4C) and AIData.Unk_68 (oAIData_Unk_68, +0x68), then calls\n  object_exitAttackState to leave the AI-attack\
+  \ state, and returns without going into the\n  player-input branch.\n\n  If the timer has not expired, it asks\
+  \ object_canMove whether the actor is free. If not free, it\n  returns. Otherwise it reads input via playerObject_checkDirectionButtons_800FA54\
+  \ (returns the\n  pressed direction mask in r0). When the player pressed a direction (r0 != 0) AND sub_800F964\n\
+  \  confirms a valid movement/action (r0 != 0 there), the function tears down the attack the same\n  way (clear\
+  \ RelatedObject1Ptr and AIData.Unk_68, object_exitAttackState) and then dispatches the\n  attack by calling battle_getCrossNaviTableByte_8010332\
+  \ (returns the Cross/Navi mode/element\n  byte in r0) and battle_GetAllianceFactionFromBattleObject_80103A8 (returns\
+  \ the faction 0 or 3\n  in r0), then invokes sub_80116AE with the press mask, the cross-byte, and the faction\
+  \ — likely\n  the place where a counter-attack is launched back at the attacker.\n\n  The capture data (r0=8,\
+  \ r1=0x080ebeb3+1, sp=0x03007d70, lr=0x080ebe0c) shows this is called\n  from the AI-attack dispatcher at 0x080ebe0c\
+  \ with battle object index (or type) 8 in r0.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ AI attack step that drives the Unk_10/Unk_12 charge timer in AIAttackVars and exits to player-action path on\
+  \ completion\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: If the object can move\
+  \ (the case where it cannot move never occurred).\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- `ldrb r0, [r7,#oAIAttackVars_Unk_01]` then `ldrh r0, [r7,#oAIAttackVars_Unk_12]` / `strh
-    r0, [r7,#oAIAttackVars_Unk_10]` at the function entry initialize the per-attack timer from Unk_12,
-    and `mov r0,#4` / `strb r0, [r7,#oAIAttackVars_Unk_01]` marks it active. - `ldrh r0, [r7,#oAIAttackVars_Unk_10];
-    sub r0,#1; strh r0, [r7,#oAIAttackVars_Unk_10]; bge loc_80EBED6` is the per-frame countdown. - On
-    underflow: `str r0,[r5,#oBattleObject_RelatedObject1Ptr]` zeroing the related-object pointer at offset
-    0x4C, then `ldr r1,[r5,#oBattleObject_AIDataPtr]; str r0,[r1,#oAIData_Unk_68]` zeroing AIData+0x68,
-    then `bl object_exitAttackState`. - `bl object_canMove` checks the OBJECT_FLAGS_IMMOBILIZED/etc. mask
-    before letting the player counter. - `bl playerObject_checkDirectionButtons_800FA54` returns a JoypadFlags
-    direction bitmask; the two early-`beq locret_80EBF0E` gate both the direction-press test and a second
-    test (`bl sub_800F964`) before kicking off the counter-attack sequence. - The dispatch tail builds
-    r0=pressed-button mask, r1=cross-navi byte (`bl battle_getCrossNaviTableByte_8010332`), r2=alliance
-    faction (`bl battle_GetAllianceFactionFromBattleObject_80103A8`) and calls `sub_80116AE` — the only
-    function that actually launches the response. - Captured callers all share entry r0=0x8, lr=0x080ebe0c,
-    indicating this routine is invoked from a fixed AI-attack-state dispatcher with index 8 as a per-call
-    argument.'
+  detail: '- `ldrb r0, [r7,#oAIAttackVars_Unk_01]` then `ldrh r0, [r7,#oAIAttackVars_Unk_12]` / `strh r0, [r7,#oAIAttackVars_Unk_10]`
+    at the function entry initialize the per-attack timer from Unk_12, and `mov r0,#4` / `strb r0, [r7,#oAIAttackVars_Unk_01]`
+    marks it active. - `ldrh r0, [r7,#oAIAttackVars_Unk_10]; sub r0,#1; strh r0, [r7,#oAIAttackVars_Unk_10]; bge
+    loc_80EBED6` is the per-frame countdown. - On underflow: `str r0,[r5,#oBattleObject_RelatedObject1Ptr]` zeroing
+    the related-object pointer at offset 0x4C, then `ldr r1,[r5,#oBattleObject_AIDataPtr]; str r0,[r1,#oAIData_Unk_68]`
+    zeroing AIData+0x68, then `bl object_exitAttackState`. - `bl object_canMove` checks the OBJECT_FLAGS_IMMOBILIZED/etc.
+    mask before letting the player counter. - `bl playerObject_checkDirectionButtons_800FA54` returns a JoypadFlags
+    direction bitmask; the two early-`beq locret_80EBF0E` gate both the direction-press test and a second test (`bl
+    sub_800F964`) before kicking off the counter-attack sequence. - The dispatch tail builds r0=pressed-button mask,
+    r1=cross-navi byte (`bl battle_getCrossNaviTableByte_8010332`), r2=alliance faction (`bl battle_GetAllianceFactionFromBattleObject_80103A8`)
+    and calls `sub_80116AE` — the only function that actually launches the response. - Captured callers all share
+    entry r0=0x8, lr=0x080ebe0c, indicating this routine is invoked from a fixed AI-attack-state dispatcher with
+    index 8 as a per-call argument.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x080EBEB2
@@ -63,16 +59,15 @@ evidence:
   result: battles1, battles2, beastsp, fuzz, menus3, story2, story4, story5, story6, story7
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_aiAttackTickCharge_80EBEB2
-  result: 10 predictions held on every call that met their condition (24 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 10 120 121 127; beastsp_r2b 1 122; beastsp_r6 1 2 5 61 63 148 228 229 234; menus3
-    26; scn_nc_3 48 55; scn_w4b_bxa_dustf3 1 2 5; scn_w4b_r9_c122 1 2 5
+  result: 10 predictions held on every call that met their condition (24 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 10 120 121 127; beastsp_r2b 1 122; beastsp_r6 1 2 5 61 63 148 228 229 234; menus3 26; scn_nc_3
+    48 55; scn_w4b_bxa_dustf3 1 2 5; scn_w4b_r9_c122 1 2 5
   predictions:
   - when: calls(aiAttack_initVarsAndStart_80116AE) == 0 and AIAttackVars(r7).AttackElement != 0
     then: after(AIAttackVars(r7).StepTimer) == (AIAttackVars(r7).StepTimer - 1) & 0xFFFF
@@ -88,17 +83,16 @@ evidence:
       == 0
     then: calls(object_exitAttackState) == 0
     round: 2
-  - when: result(object_canMove,0) != 0 and result(playerObject_checkDirectionButtons_800FA54,0) != 0
-      and result(battleObject_tryGetNextPanelInFacingDirection_800F964,0) != 0
+  - when: result(object_canMove,0) != 0 and result(playerObject_checkDirectionButtons_800FA54,0) != 0 and result(battleObject_tryGetNextPanelInFacingDirection_800F964,0)
+      != 0
     then: calls(aiAttack_initVarsAndStart_80116AE) == 1 and calls(object_exitAttackState) >= 1
     round: 2
   - when: calls(battleObject_tryGetNextPanelInFacingDirection_800F964) == 0
     then: calls(aiAttack_initVarsAndStart_80116AE) == 0
     round: 2
   - when: calls(aiAttack_initVarsAndStart_80116AE) >= 1
-    then: arg(aiAttack_initVarsAndStart_80116AE,0) == result(playerObject_checkDirectionButtons_800FA54,0)
-      and arg(aiAttack_initVarsAndStart_80116AE,1) == result(battle_getCrossNaviTableByte_8010332,0) and
-      arg(aiAttack_initVarsAndStart_80116AE,2) == result(battle_GetAllianceFactionFromBattleObject_80103A8,0)
+    then: arg(aiAttack_initVarsAndStart_80116AE,0) == result(playerObject_checkDirectionButtons_800FA54,0) and arg(aiAttack_initVarsAndStart_80116AE,1)
+      == result(battle_getCrossNaviTableByte_8010332,0) and arg(aiAttack_initVarsAndStart_80116AE,2) == result(battle_GetAllianceFactionFromBattleObject_80103A8,0)
     round: 2
   - when: calls(object_exitAttackState) >= 1 and calls(aiAttack_initVarsAndStart_80116AE) == 0
     then: after(BattleObject(r5).RelatedObject1Ptr) == 0 and after(AIData(BattleObject(r5).AIDataPtr).TempAttackObjectPtr)
@@ -112,10 +106,10 @@ evidence:
       == 0
     round: 2
 open_questions:
-- The semantic identity of AttackVars Unk_01=4 ("attack-in-progress" sentinel), whether Unk_12 is a frame
-  counter or attack-telegraph timer, and whether sub_80116AE is the actual counter-attack launcher vs.
-  a state-transition fan-out. Settling any of these would need a type-1 attack sequence trace (virus attacks
-  vs. counter-attack) and to confirm what Unk_10 reaching 0 represents in the game logic.
+- The semantic identity of AttackVars Unk_01=4 ("attack-in-progress" sentinel), whether Unk_12 is a frame counter
+  or attack-telegraph timer, and whether sub_80116AE is the actual counter-attack launcher vs. a state-transition
+  fan-out. Settling any of these would need a type-1 attack sequence trace (virus attacks vs. counter-attack) and
+  to confirm what Unk_10 reaching 0 represents in the game logic.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -128,8 +122,12 @@ changes:
   where: bn6f d43feadd
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack step that drives the Unk_10/Unk_12 charge timer in AIAttackVars and exits to
-    player-action path on completion'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack step that drives the Unk_10/Unk_12 charge timer in AIAttackVars and exits to player-action path
+    on completion'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

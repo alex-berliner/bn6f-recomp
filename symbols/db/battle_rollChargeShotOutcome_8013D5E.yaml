@@ -2,71 +2,68 @@ name: battle_rollChargeShotOutcome_8013D5E
 address: '0x08013D5E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_rollChargeShotOutcome_8013D5E. Rolls an outcome by a stat-weighted random
-  pick: of 16 equal slots, as many give 1 as NaviStats byte 0x14, the next as many give 2 as byte 0x15,
-  and the rest give 0. The slot is one GetRNG draw & 0xF.'
+summary: 'Proposed name: battle_rollChargeShotOutcome_8013D5E. Rolls an outcome by a stat-weighted random pick:
+  of 16 equal slots, as many give 1 as NaviStats byte 0x14, the next as many give 2 as byte 0x15, and the rest give
+  0. The slot is one GetRNG draw & 0xF.'
 details: 'Reads the battle object''s navi stats bytes 0x14 and 0x15 via GetBattleNaviStatsByte_AllianceFromBattleObject,
-  fills a 16-byte stack list with stat-0x14 entries of 1 followed by stat-0x15 entries of 2, draws one
-  GetRNG and returns list[rng & 0xF]. With both stats at 0 the list is empty and the returns fall through
-  as 0, so the caller''s branch sees 0.
+  fills a 16-byte stack list with stat-0x14 entries of 1 followed by stat-0x15 entries of 2, draws one GetRNG and
+  returns list[rng & 0xF]. With both stats at 0 the list is empty and the returns fall through as 0, so the caller''s
+  branch sees 0.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battle_rollChargeShotOutcome_8013D5E.
-  Stat-gated weighted pick for the charge shot: builds a 16-entry list from NaviStats bytes 0x14 (1s)
-  and 0x15 (2s), then one primary draw & 0xF picks from it; 0 when both stats are 0.
+  Stat-gated weighted pick for the charge shot: builds a 16-entry list from NaviStats bytes 0x14 (1s) and 0x15 (2s),
+  then one primary draw & 0xF picks from it; 0 when both stats are 0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the roll is for the charge
-  shot.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the roll is for the charge shot.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-13'
-  detail: 'Verified from the body: stats 0x14/0x15 fill the table, one GetRNG, result = table[rng & 0xF].
-    The BN6F_SYMBOLS.md row''s ''navi stat 0x4D'' does not match this code; the stats involved are 0x14
-    and 0x15.'
+  detail: 'Verified from the body: stats 0x14/0x15 fill the table, one GetRNG, result = table[rng & 0xF]. The BN6F_SYMBOLS.md
+    row''s ''navi stat 0x4D'' does not match this code; the stats involved are 0x14 and 0x15.'
   refs:
   - bn6f/asm/asm00_2.s
   - docs/vidsync/BN6F_SYMBOLS.md
-  reproduce: awk 'index($0,"sub_8013D5E:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm00_2.s
-    | grep -c 'GetBattleNaviStatsByte\|GetRNG'
-  result: GetBattleNaviStatsByte 0x14 (fills the 16-byte stack list with 1s) then 0x15 (with 2s), 1 GetRNG,
-    result = list[rng & 0xF] (asm00_2.s:11530-11565).
+  reproduce: awk 'index($0,"sub_8013D5E:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm00_2.s | grep
+    -c 'GetBattleNaviStatsByte\|GetRNG'
+  result: GetBattleNaviStatsByte 0x14 (fills the 16-byte stack list with 1s) then 0x15 (with 2s), 1 GetRNG, result
+    = list[rng & 0xF] (asm00_2.s:11530-11565).
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Both callers, megamanChargeShotBPwrAtk_init_8011A26 and battle_chargeShotSetup, are charge shot
-    setup code. Each uses the returned 0, 1 or 2 to choose a charge shot branch.
+  detail: Both callers, megamanChargeShotBPwrAtk_init_8011A26 and battle_chargeShotSetup, are charge shot setup
+    code. Each uses the returned 0, 1 or 2 to choose a charge shot branch.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8013D5E|battle_rollChargeShotOutcome_8013D5E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8013D5E|battle_rollChargeShotOutcome_8013D5E' bn6f
+    | grep -v '// symdb:'
   result: '5 lines in 2 files: bn6f/asm/asm00_2.s, bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-09'
   detail: The function reads navi stat bytes 0x14 and 0x15 through GetBattleNaviStatsByte_AllianceFromBattleObject.
-    It builds a 16-slot table filled with 1s and 2s, then picks one slot with GetRNG & 0xF. The result
-    is a weighted random pick.
+    It builds a 16-slot table filled with 1s and 2s, then picks one slot with GetRNG & 0xF. The result is a weighted
+    random pick.
   refs:
   - cport/src/game/asm00_2_8012BA2.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_rollChargeShotOutcome_8013D5E
-  result: 4 predictions held on every call that met their condition (12 different calls from 11 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 9; beastsp_r2a 1; beastsp_r2b 1 3; beastsp_r6 1; beastsp_r8 1; scn_co_r11_own 1; scn_nc_3
-    1; scn_w4b_bxa_dustf3 1; scn_w4b_r11_erase 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1
+  result: 4 predictions held on every call that met their condition (12 different calls from 11 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 9; beastsp_r2a 1; beastsp_r2b 1 3; beastsp_r6 1; beastsp_r8 1; scn_co_r11_own 1; scn_nc_3 1;
+    scn_w4b_bxa_dustf3 1; scn_w4b_r11_erase 1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1
   predictions:
-  - when: u8(Toolkit.NaviStatsPtr + 0x64 * BattleObject(r5).Alliance + 0x14) + u8(Toolkit.NaviStatsPtr
-      + 0x64 * BattleObject(r5).Alliance + 0x15) <= 16
+  - when: u8(Toolkit.NaviStatsPtr + 0x64 * BattleObject(r5).Alliance + 0x14) + u8(Toolkit.NaviStatsPtr + 0x64 *
+      BattleObject(r5).Alliance + 0x15) <= 16
     then: out(r0) == (1 if (result(GetRNG, 0) & 15) < u8(Toolkit.NaviStatsPtr + 0x64 * BattleObject(r5).Alliance
-      + 0x14) else (2 if (result(GetRNG, 0) & 15) < u8(Toolkit.NaviStatsPtr + 0x64 * BattleObject(r5).Alliance
-      + 0x14) + u8(Toolkit.NaviStatsPtr + 0x64 * BattleObject(r5).Alliance + 0x15) else 0))
+      + 0x14) else (2 if (result(GetRNG, 0) & 15) < u8(Toolkit.NaviStatsPtr + 0x64 * BattleObject(r5).Alliance +
+      0x14) + u8(Toolkit.NaviStatsPtr + 0x64 * BattleObject(r5).Alliance + 0x15) else 0))
     round: 2
   - when: '1'
     then: any_arg(GetBattleNaviStatsByte_AllianceFromBattleObject, 1, 0x14) and any_arg(GetBattleNaviStatsByte_AllianceFromBattleObject,
@@ -75,8 +72,8 @@ evidence:
   - when: '1'
     then: calls(GetRNG) == 1 and calls(GetPositiveSignedRNG) == 0
     round: 2
-  - when: u8(Toolkit.NaviStatsPtr + 0x64 * BattleObject(r5).Alliance + 0x14) == 0 and u8(Toolkit.NaviStatsPtr
-      + 0x64 * BattleObject(r5).Alliance + 0x15) == 0
+  - when: u8(Toolkit.NaviStatsPtr + 0x64 * BattleObject(r5).Alliance + 0x14) == 0 and u8(Toolkit.NaviStatsPtr +
+      0x64 * BattleObject(r5).Alliance + 0x15) == 0
     then: out(r0) == 0
     round: 2
 related:
@@ -95,11 +92,15 @@ changes:
   where: bn6f 123d697a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_rollChargeShotOutcome_8013D5E. Stat-gated weighted pick for the
-    charge shot: builds a 16-entry list from NaviStats bytes 0x14 (1s) and 0x15 (2s), then one primary
-    draw & 0xF picks from it; 0 when both stats are 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_rollChargeShotOutcome_8013D5E. Stat-gated weighted pick for the charge shot: builds
+    a 16-entry list from NaviStats bytes 0x14 (1s) and 0x15 (2s), then one primary draw & 0xF picks from it; 0 when
+    both stats are 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8013D5E

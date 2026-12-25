@@ -2,43 +2,41 @@ name: snakearmRelatedObject_t1_0x22_init_80BE4F8
 address: '0x080BE4F8'
 kind: function
 status: confirmed
-summary: 'Setup routine for the snakearm-related battle object: it loads its sprite, removes its shadow,
-  copies the palette of its related object, starts animation 9 or 5 (chosen by the byte at object offset
-  0x62), updates the sprite, switches to the update state (CurState 4) and runs the first update at once.'
-details: 'The summary before the check on recorded calls (2026-12-25): Setup routine for the snakearm-related
-  battle object: it loads its sprite, removes its shadow, copies a palette from its related object, picks
-  a starting animation from a table, then runs one update.
+summary: 'Setup routine for the snakearm-related battle object: it loads its sprite, removes its shadow, copies
+  the palette of its related object, starts animation 9 or 5 (chosen by the byte at object offset 0x62), updates
+  the sprite, switches to the update state (CurState 4) and runs the first update at once.'
+details: 'The summary before the check on recorded calls (2026-12-25): Setup routine for the snakearm-related battle
+  object: it loads its sprite, removes its shadow, copies a palette from its related object, picks a starting animation
+  from a table, then runs one update.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It calls sprite_load with arguments 0x80, 4 and 0x1a, then sprite_loadAnimationData. It calls
-    sprite_noShadow and then sprite_removeShadow. It gets the palette from the object's RelatedObject1Ptr
-    and passes it to sprite_setPalette.
+  detail: It calls sprite_load with arguments 0x80, 4 and 0x1a, then sprite_loadAnimationData. It calls sprite_noShadow
+    and then sprite_removeShadow. It gets the palette from the object's RelatedObject1Ptr and passes it to sprite_setPalette.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It reads a byte at offset 0x62, uses it to index a pointer table, and takes the first byte of
-    the selected entry as the starting animation. It stores that value in CurAnim and in offsets 0x61
-    and 0x63, then calls sprite_setAnimation, sprite_loadAnimationData and sprite_update. It sets the
-    state to CUR_STATE_UPDATE and calls the update routine directly.
+  detail: It reads a byte at offset 0x62, uses it to index a pointer table, and takes the first byte of the selected
+    entry as the starting animation. It stores that value in CurAnim and in offsets 0x61 and 0x63, then calls sprite_setAnimation,
+    sprite_loadAnimationData and sprite_update. It sets the state to CUR_STATE_UPDATE and calls the update routine
+    directly.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only listed caller is snakearmRelatedObject_t1_0x22_80BE4D8, which uses it as the state
-    0 handler, so this is the setup step before the object runs.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_t1_0x22_init_80BE4F8'
-    bn6f | grep -v '// symdb:'
+  detail: Its only listed caller is snakearmRelatedObject_t1_0x22_80BE4D8, which uses it as the state 0 handler,
+    so this is the setup step before the object runs.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'snakearmRelatedObject_t1_0x22_init_80BE4F8' bn6f | grep
+    -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check snakearmRelatedObject_t1_0x22_init_80BE4F8
-  result: 8 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 2; scn_st2_r11_ed 1
   predictions:
   - when: '1'
@@ -49,8 +47,8 @@ evidence:
     then: calls(sprite_noShadow) == 1
     round: 2
   - when: '1'
-    then: arg(sprite_setPalette, 0) == BattleObject(BattleObject(r5).RelatedObject1Ptr).PaletteIndex and
-      after(BattleObject(r5).PaletteIndex) == BattleObject(BattleObject(r5).RelatedObject1Ptr).PaletteIndex
+    then: arg(sprite_setPalette, 0) == BattleObject(BattleObject(r5).RelatedObject1Ptr).PaletteIndex and after(BattleObject(r5).PaletteIndex)
+      == BattleObject(BattleObject(r5).RelatedObject1Ptr).PaletteIndex
     round: 2
   - when: u8(r5 + 0x62) == 0
     then: arg(sprite_setAnimation, 0) == 9
@@ -68,8 +66,8 @@ evidence:
     then: calls(snakearmRelatedObject_t1_0x22_update_80BE55C) == 1
     round: 2
 open_questions:
-- What the byte at offset 0x62 selects (which variant or form of the snakearm) and what the related object
-  is are not shown in the context.
+- What the byte at offset 0x62 selects (which variant or form of the snakearm) and what the related object is are
+  not shown in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -78,9 +76,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Setup routine for the snakearm-related battle object: it loads its sprite, removes its
-    shadow, copies a palette from its related object, picks a starting animation from a table, then runs
-    one update.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Setup routine for the snakearm-related battle object: it loads its sprite, removes its shadow, copies a
+    palette from its related object, picks a starting animation from a table, then runs one update.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

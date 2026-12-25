@@ -1,0 +1,72 @@
+name: link_updateChoiceInput_812C884
+address: '0x0812C884'
+kind: function
+status: probable
+summary: 'Proposed name: link_updateChoiceInput_812C884. Sets +0x10 to 0x16 and handles choice input (when
+  +3 is 0, left/right moves +0x15 and A or B stores 4 or 8 at +0x26, with B forcing choice 1; otherwise
+  B clears +0x26), then runs the link mode handler and, unless it returns 4, 1 or a value with bit 0x10,
+  writes +0x26 and 0xFEDB into the link record.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812C884 sits at 0x0812C884 in bn6f/data/dat33.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat33.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812C884::?' bn6f/data/dat33.s
+  result: 'definition and lines around it: thumb_func_end sub_812C7B4 /  / thumb_local_start / sub_812C884::
+    / push {r4-r7,lr} / mov r0, #0x16'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812C2EC, dword_812CA64.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C884' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0,#0x16; strb r0,[r5,#0x10], then ldrb r0,[r5,#3]; tst; beq loc_812C8A4. The nonzero path
+    tests JOYPAD_B, stores 0 to +0x26 and plays SOUND_EXIT_SUBMENU. menu_moveCursorLeftRight_811FA0C is
+    called with r1=2, r2=1 and the byte at +0x15, and a changed result is stored back. loc_812C8E4 stores
+    4 if +0x15 is zero, else 8, and plays sound 0x81 or 0x83. loc_812C8F4 calls link_dispatchModeHandler_803EAE4
+    and compares with 4 and 1. loc_812C90E writes +0x26 to record+8 and 0xFEDB to record+0xA.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: With +3 equal to 0, menu_moveCursorLeftRight_811FA0C updates +0x15. A B press writes 1 to +0x15,
+    and A or B then stores 4 (choice 0) or 8 at +0x26.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812C884' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: With +3 nonzero, B writes 0 to +0x26. After link_dispatchModeHandler_803EAE4, the record from
+    camera_copyLinkStateToEnd gets +0x26 at +8 and 0xFEDB at +0xA.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is cut after that write, so the later behaviour, including the path for a return
+    of 4, was not checked.
+open_questions:
+- The listing is cut after the record writes, so the later checks and the path for a handler result of
+  4 are not shown. What the two choices stand for is not shown.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812C884 -> link_updateChoiceInput_812C884
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_812C884

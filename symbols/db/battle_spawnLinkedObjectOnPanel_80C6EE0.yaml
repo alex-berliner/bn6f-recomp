@@ -2,13 +2,12 @@ name: battle_spawnLinkedObjectOnPanel_80C6EE0
 address: '0x080C6EE0'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnLinkedObjectOnPanel_80C6EE0. Spawns a type 3 battle object of index
-  0x17 linked to the calling object, on panel column r0 and row r1, with element r2 and damage word r6.
-  The new object gets the caller as RelatedObject1Ptr, copies its alliance and direction flip, has header
-  flag 0x10 set, and is returned in r0.'
+summary: 'Proposed name: battle_spawnLinkedObjectOnPanel_80C6EE0. Spawns a type 3 battle object of index 0x17 linked
+  to the calling object, on panel column r0 and row r1, with element r2 and damage word r6. The new object gets
+  the caller as RelatedObject1Ptr, copies its alliance and direction flip, has header flag 0x10 set, and is returned
+  in r0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnLinkedObjectOnPanel_80C6EE0.
-  Spawns a linked battle object on a panel, tying it to the source object and copying its alliance and
-  direction.
+  Spawns a linked battle object on a panel, tying it to the source object and copying its alliance and direction.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 if none was spawned.
@@ -17,25 +16,24 @@ details: 'The summary before the check on recorded calls (2026-12-25): Proposed 
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp ea6a29c6; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80C6EE0(' -- cport/src/game
   result: ea6a29c6
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function calls object_spawnType3 with type 0x17, then on success writes panel X, panel Y,
-    element, a counter-disabler value and a link pointer to the source object into the new object. It
-    also copies the source's AllianceAndDirectionFlip and sets OBJECT_FLAG_LINKED in the new object's
-    flags.
+  detail: The function calls object_spawnType3 with type 0x17, then on success writes panel X, panel Y, element,
+    a counter-disabler value and a link pointer to the source object into the new object. It also copies the source's
+    AllianceAndDirectionFlip and sets OBJECT_FLAG_LINKED in the new object's flags.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_runColumnAttackPhase is an attack phase handler that fires a column-wide attack, and
-    sub_80F7DBA works on the battle object and AI attack variables. Both fit a routine that places an
-    attack object on a panel and links it to the attacker.
+  detail: battle_runColumnAttackPhase is an attack phase handler that fires a column-wide attack, and sub_80F7DBA
+    works on the battle object and AI attack variables. Both fit a routine that places an attack object on a panel
+    and links it to the attacker.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C6EE0|battle_spawnLinkedObjectOnPanel_80C6EE0'
@@ -43,14 +41,13 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnLinkedObjectOnPanel_80C6EE0
-  result: 6 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r6 1 2; scn_c11_6 1; scn_c12_1 1; scn_w4b_r9_c121 1
   predictions:
   - when: '1'
@@ -58,8 +55,7 @@ evidence:
       5)
     round: 2
   - when: out(r0) != 0
-    then: after(BattleObject(out(r0)).PanelX) == r0 & 0xFF and after(BattleObject(out(r0)).PanelY) ==
-      r1 & 0xFF
+    then: after(BattleObject(out(r0)).PanelX) == r0 & 0xFF and after(BattleObject(out(r0)).PanelY) == r1 & 0xFF
     round: 2
   - when: out(r0) != 0
     then: after(BattleObject(out(r0)).Element) == r2 & 0xFF and after(u32(out(r0) + 0x2c)) == r6
@@ -76,8 +72,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact gameplay role of the type-0x17 object is not stated in the context, so the name only covers
-  the spawn and linking behavior.
+- The exact gameplay role of the type-0x17 object is not stated in the context, so the name only covers the spawn
+  and linking behavior.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -90,10 +86,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_spawnLinkedObjectOnPanel_80C6EE0. Spawns a linked battle object
-    on a panel, tying it to the source object and copying its alliance and direction.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_spawnLinkedObjectOnPanel_80C6EE0. Spawns a linked battle object on a panel, tying
+    it to the source object and copying its alliance and direction.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C6EE0

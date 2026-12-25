@@ -4,36 +4,35 @@ kind: function
 previous_names:
 - sub_812053C
 status: confirmed
-summary: 'Queues OAM sprites for a battle object: it passes r0 and r1 to sprite_queueTwoOamEntries_81205C0,
-  and if that helper returns a non-negative value it queues one further sprite, using r1 + 0xC.'
-interface: '(r0 = draw result code, r1 = battle object ptr, r2 = ?) -> r0 = 0xff ; side effects: queues
-  an OAM entry via sprite_queueOamEntryThunk_802FE28'
-details: "1. Saves r4-r7,lr and copies r1 (battle object) into r4 for later.\n  2. Calls sub_81205C0 with\
-  \ r3=0 to do some lookup / preparation; if the result in r0 has bit 31 set (BLT branch taken after tst\
-  \ r0,r0), returns immediately with r0=0xff.\n  3. Otherwise masks r0 with 0xc0008000 (clears the priority/affine\
-  \ bits), ORs in byte_8120564 (0), then queues an OAM entry through sub_802FE28 with the cleaned-up attribute\
-  \ word, an OAM tile offset of r4+0xc (a per-object sprite slot), r2=0, r3=1.\n  4. This is the typical\
-  \ \"draw one sprite/animation overlay tied to a battle object\" pattern: r4 is a BattleObject*, +0xc\
-  \ lands inside its object header / early field area and is used as the OAM slot index by sub_802FE28.\n\
-  \  5. The early-out result of 0xff is the same constant sub_81205C0-style code uses to mean \"skip drawing\
-  \ this frame\".\ndetails: |\n  - `mov r4, r1` then `add r1, r1, r4 ; mov r1, #0xc ; add r1, r1, r4`\
-  \ is `r1 = r4 + 0xc`; BattleObject's `CurAnim`/`CurAnimCopy` lives at +0x10, so +0xc is one byte before\
-  \ that — likely the per-object \"slot\"/ListIndex used as an OAM tile-source offset.\n  - The mask `0xc0008000`\
-  \ corresponds to OAM attr0 bits (affine index / obj disable / mode) being cleared while GFX-related\
-  \ bits kept; combined with `orr r0, byte_8120564 (=0)` the attribute word passed to sub_802FE28 has\
-  \ only the bottom bits coming from r0's precomputed value.\n\nThe summary before the check on recorded\
-  \ calls (2026-12-25): Queue an OAM sprite entry for a battle object's status / damage indicator, if\
-  \ the previous draw step succeeded\n\nRead from the code, not shown by the recorded calls tested on\
-  \ 2026-12-25: status or damage indicator.\n"
+summary: 'Queues OAM sprites for a battle object: it passes r0 and r1 to sprite_queueTwoOamEntries_81205C0, and
+  if that helper returns a non-negative value it queues one further sprite, using r1 + 0xC.'
+interface: '(r0 = draw result code, r1 = battle object ptr, r2 = ?) -> r0 = 0xff ; side effects: queues an OAM entry
+  via sprite_queueOamEntryThunk_802FE28'
+details: "1. Saves r4-r7,lr and copies r1 (battle object) into r4 for later.\n  2. Calls sub_81205C0 with r3=0 to\
+  \ do some lookup / preparation; if the result in r0 has bit 31 set (BLT branch taken after tst r0,r0), returns\
+  \ immediately with r0=0xff.\n  3. Otherwise masks r0 with 0xc0008000 (clears the priority/affine bits), ORs in\
+  \ byte_8120564 (0), then queues an OAM entry through sub_802FE28 with the cleaned-up attribute word, an OAM tile\
+  \ offset of r4+0xc (a per-object sprite slot), r2=0, r3=1.\n  4. This is the typical \"draw one sprite/animation\
+  \ overlay tied to a battle object\" pattern: r4 is a BattleObject*, +0xc lands inside its object header / early\
+  \ field area and is used as the OAM slot index by sub_802FE28.\n  5. The early-out result of 0xff is the same\
+  \ constant sub_81205C0-style code uses to mean \"skip drawing this frame\".\ndetails: |\n  - `mov r4, r1` then\
+  \ `add r1, r1, r4 ; mov r1, #0xc ; add r1, r1, r4` is `r1 = r4 + 0xc`; BattleObject's `CurAnim`/`CurAnimCopy`\
+  \ lives at +0x10, so +0xc is one byte before that — likely the per-object \"slot\"/ListIndex used as an OAM tile-source\
+  \ offset.\n  - The mask `0xc0008000` corresponds to OAM attr0 bits (affine index / obj disable / mode) being cleared\
+  \ while GFX-related bits kept; combined with `orr r0, byte_8120564 (=0)` the attribute word passed to sub_802FE28\
+  \ has only the bottom bits coming from r0's precomputed value.\n\nThe summary before the check on recorded calls\
+  \ (2026-12-25): Queue an OAM sprite entry for a battle object's status / damage indicator, if the previous draw\
+  \ step succeeded\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: status or damage\
+  \ indicator.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- callee `sprite_queueOamEntryThunk_802FE28` is documented as `(u32 a1, u16 a2, int notUsed,
-    int a4) -> void`, and r1 here ends up `r4+0xc` (u16 tile offset), r2=0, r3=1 — exactly matching the
-    OAM-queue call shape. - r4 is set from r1 (the second arg) and is the only persistent register across
-    the call to sub_81205C0, consistent with r1 being the BattleObject ptr. - The early-out path returns
-    r0=0xff, identical in shape to other "indicator draw skip" routines in this project. - The mask `0xc0008000`
-    is the standard GBA OAM attr0/attr1 bit pattern (disable/affine bits) that callers strip before queueing.'
+  detail: '- callee `sprite_queueOamEntryThunk_802FE28` is documented as `(u32 a1, u16 a2, int notUsed, int a4)
+    -> void`, and r1 here ends up `r4+0xc` (u16 tile offset), r2=0, r3=1 — exactly matching the OAM-queue call shape.
+    - r4 is set from r1 (the second arg) and is the only persistent register across the call to sub_81205C0, consistent
+    with r1 being the BattleObject ptr. - The early-out path returns r0=0xff, identical in shape to other "indicator
+    draw skip" routines in this project. - The mask `0xc0008000` is the standard GBA OAM attr0/attr1 bit pattern
+    (disable/affine bits) that callers strip before queueing.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0812053C
@@ -42,28 +41,25 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus3, story4, story6,
-    story8, story9'
+  detail: 'Executed by: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus3, story4, story6, story8, story9'
   reproduce: 'grep -l ''^0812053c '' tools/traces/coverage/*.prof
 
     '
   result: battles1, battles2, battlesweep, beastsp, fuzz, maps, menus3, story4, story6, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_drawIndicatorOrStatusIcon_812053C
-  result: 6 predictions held on every call that met their condition (8 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 233; beastsp_r6 1 89; scn_n_r11_ai3 1; scn_n_r11_ai5 96; story8 1 119
   predictions:
   - when: '1'
-    then: calls(sprite_queueTwoOamEntries_81205C0) == 1 and arg(sprite_queueTwoOamEntries_81205C0, 0)
-      == r0 and arg(sprite_queueTwoOamEntries_81205C0, 1) == r1 and arg(sprite_queueTwoOamEntries_81205C0,
-      3) == 0
+    then: calls(sprite_queueTwoOamEntries_81205C0) == 1 and arg(sprite_queueTwoOamEntries_81205C0, 0) == r0 and
+      arg(sprite_queueTwoOamEntries_81205C0, 1) == r1 and arg(sprite_queueTwoOamEntries_81205C0, 3) == 0
     round: 2
   - when: signed(result(sprite_queueTwoOamEntries_81205C0, 0), 32) >= 0
     then: any_arg(sprite_queueOamEntryThunk_802FE28, 1, (r1 + 12) & 0xFFFFFFFF)
@@ -78,14 +74,14 @@ evidence:
     then: arg(sprite_queueOamEntryThunk_802FE28, 1) == r1
     round: 2
   - when: signed(result(sprite_queueTwoOamEntries_81205C0, 0), 32) >= 0
-    then: any_arg(sprite_queueOamEntryThunk_802FE28, 0, arg(sprite_queueOamEntryThunk_802FE28, 0)) and
-      arg(sprite_queueTwoOamEntries_81205C0, 0) == r0
+    then: any_arg(sprite_queueOamEntryThunk_802FE28, 0, arg(sprite_queueOamEntryThunk_802FE28, 0)) and arg(sprite_queueTwoOamEntries_81205C0,
+      0) == r0
     round: 2
 open_questions:
-- What `sub_81205C0` produces in r0 (a packed OAM attribute, an anim ID, or a status bitmap) is not directly
-  visible from this slice — it determines whether we draw or skip.
-- The semantic of the indicator (damage pop-up vs status icon vs counter) is unclear; the +0xc offset
-  doesn't obviously map to any named BattleObject field.
+- What `sub_81205C0` produces in r0 (a packed OAM attribute, an anim ID, or a status bitmap) is not directly visible
+  from this slice — it determines whether we draw or skip.
+- The semantic of the indicator (damage pop-up vs status icon vs counter) is unclear; the +0xc offset doesn't obviously
+  map to any named BattleObject field.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -98,12 +94,15 @@ changes:
   where: bn6f 0c53d483
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Queue an OAM sprite entry for a battle object''s status / damage indicator, if the previous
-    draw step succeeded; taken out as wrong against the assembly: a top and bottom pair; r0 is a position
-    and r1 a tile attribute'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Queue an OAM sprite entry for a battle object''s status / damage indicator, if the previous draw step succeeded;
+    taken out as wrong against the assembly: a top and bottom pair; r0 is a position and r1 a tile attribute'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 stamp:
   rom: rom:4d2fc176e255ebc1
   range: 0x0812053C-0x08120568

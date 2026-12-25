@@ -2,40 +2,39 @@ name: chatbox_80426A8
 address: '0x080426A8'
 kind: function
 status: confirmed
-summary: 'Chatbox script command 0xFC 0x03: runs the handler that the command''s third byte selects from
-  the jump table jt_8043B00, passing it the fourth byte as argument. It then advances the script cursor
-  by 4 and returns 1.'
-details: 'The summary before the check on recorded calls (2026-12-25): Chatbox script command handler,
-  entry 3 of the 0xFC table, that runs a second-level command from another jump table, passing it a one-byte
-  argument, then advances the cursor by 4.
+summary: 'Chatbox script command 0xFC 0x03: runs the handler that the command''s third byte selects from the jump
+  table jt_8043B00, passing it the fourth byte as argument. It then advances the script cursor by 4 and returns
+  1.'
+details: 'The summary before the check on recorded calls (2026-12-25): Chatbox script command handler, entry 3 of
+  the 0xFC table, that runs a second-level command from another jump table, passing it a one-byte argument, then
+  advances the cursor by 4.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: chatbox_FC_interface lists 80426A8 as the handler for table index 3, so this function is called
-    from the 0xFC dispatcher.
+  detail: chatbox_FC_interface lists 80426A8 as the handler for table index 3, so this function is called from the
+    0xFC dispatcher.
   refs:
   - cport/src/game/chatbox.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'chatbox_80426A8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/chatbox.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function reads an index byte at cursor+2, uses it to pick a handler from jt_8043B00, reads
-    an argument byte at cursor+3, calls the handler with r0 set to the argument and r4 set to the cursor,
-    then adds 4 to the cursor and returns r0 = 1.
+  detail: The function reads an index byte at cursor+2, uses it to pick a handler from jt_8043B00, reads an argument
+    byte at cursor+3, calls the handler with r0 set to the argument and r4 set to the cursor, then adds 4 to the
+    cursor and returns r0 = 1.
   refs:
   - cport/src/game/chatbox.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check chatbox_80426A8
-  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
@@ -64,8 +63,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Chatbox script command handler, entry 3 of the 0xFC table, that runs a second-level command
-    from another jump table, passing it a one-byte argument, then advances the cursor by 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Chatbox script command handler, entry 3 of the 0xFC table, that runs a second-level command from another
+    jump table, passing it a one-byte argument, then advances the cursor by 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

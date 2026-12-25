@@ -2,44 +2,42 @@ name: battleObject_driftUpwardThenDestroy_80BCAD4
 address: '0x080BCAD4'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_driftUpwardThenDestroy_80BCAD4. Makes a battle object drift diagonally
-  upward, 4 up and 6 sideways per frame (against its front direction, or along it if ExtraWord64 is nonzero),
-  counting frames in ExtraWord60, and switches it to the destroy state after 90 frames.'
+summary: 'Proposed name: battleObject_driftUpwardThenDestroy_80BCAD4. Makes a battle object drift diagonally upward,
+  4 up and 6 sideways per frame (against its front direction, or along it if ExtraWord64 is nonzero), counting frames
+  in ExtraWord60, and switches it to the destroy state after 90 frames.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_driftUpwardThenDestroy_80BCAD4.
-  Moves a battle object diagonally up and sideways for a fixed number of frames, then destroys it, or
-  destroys it at once when the battle is over.
+  Moves a battle object diagonally up and sideways for a fixed number of frames, then destroys it, or destroys it
+  at once when the battle is over.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: or at once when the battle
-  is over.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: or at once when the battle is over.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 5d3abded4; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BCAD4(' -- cport/src/game
   result: 5d3abded4
 - method: assembly-reading
   date: '2026-12-15'
-  detail: Each frame the routine adds 6 times the facing direction to X16 and adds 4 to Z16, then increments
-    a counter in ExtraVars and compares it with 0x5A, which matches the drift lifetime constant in the
-    readable C.
+  detail: Each frame the routine adds 6 times the facing direction to X16 and adds 4 to Z16, then increments a counter
+    in ExtraVars and compares it with 0x5A, which matches the drift lifetime constant in the readable C.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When the counter reaches 0x5A, or when battle_isBattleOver reports the battle is over, the routine
-    sets CurStateActionPhaseAndPhaseInitialized to the destroy state.
+  detail: When the counter reaches 0x5A, or when battle_isBattleOver reports the battle is over, the routine sets
+    CurStateActionPhaseAndPhaseInitialized to the destroy state.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_syncSpriteStateFromRelated dispatches to per-action handlers, and this routine is one
-    of those action steps for an object that floats away.
+  detail: battle_syncSpriteStateFromRelated dispatches to per-action handlers, and this routine is one of those
+    action steps for an object that floats away.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BCAD4|battleObject_driftUpwardThenDestroy_80BCAD4'
@@ -47,22 +45,21 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_driftUpwardThenDestroy_80BCAD4
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 21 111
   predictions:
   - when: calls(object_getFrontDirection) == 1
     then: after(BattleObject(r5).Z16) == (BattleObject(r5).Z16 + 4) & 0xffff
     round: 2
   - when: calls(object_getFrontDirection) == 1
-    then: after(BattleObject(r5).X16) == (BattleObject(r5).X16 + 6 * (result(object_getFrontDirection,
-      0) if BattleObject(r5).ExtraWord64 != 0 else -result(object_getFrontDirection, 0))) & 0xffff
+    then: after(BattleObject(r5).X16) == (BattleObject(r5).X16 + 6 * (result(object_getFrontDirection, 0) if BattleObject(r5).ExtraWord64
+      != 0 else -result(object_getFrontDirection, 0))) & 0xffff
     round: 2
   - when: calls(object_getFrontDirection) == 1
     then: after(BattleObject(r5).ExtraWord60) == (BattleObject(r5).ExtraWord60 + 1) & 0xffffffff
@@ -75,8 +72,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- What spawns this object and what sprite it shows is not in the context. The meaning of ExtraVars+4 as
-  the drift sign is only inferred from the code.
+- What spawns this object and what sprite it shows is not in the context. The meaning of ExtraVars+4 as the drift
+  sign is only inferred from the code.
 sources:
 - tools/name_data.py functions 20261215-102021 (claude haiku; nothing run, so at most probable)
 changes:
@@ -89,11 +86,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_driftUpwardThenDestroy_80BCAD4. Moves a battle object diagonally
-    up and sideways for a fixed number of frames, then destroys it, or destroys it at once when the battle
-    is over.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_driftUpwardThenDestroy_80BCAD4. Moves a battle object diagonally up and sideways
+    for a fixed number of frames, then destroys it, or destroys it at once when the battle is over.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BCAD4

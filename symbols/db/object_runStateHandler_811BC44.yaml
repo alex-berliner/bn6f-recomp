@@ -1,0 +1,71 @@
+name: object_runStateHandler_811BC44
+address: '0x0811BC44'
+kind: function
+status: probable
+summary: 'Proposed name: object_runStateHandler_811BC44. Uses the byte at r5+8 as a byte offset into the
+  four-entry table off_811BC58 and calls that handler (battle_initWindowGuiSprite_811BC68, text_loadWindowGlyphs,
+  sprite_runUpdateStep_811BD34 or sprite_makeUnscalableWrapper).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: 'The function loads the table base from off_811BC58, indexes it with the byte at r5+8, then
+    calls the handler with bx r0. The table holds four handlers: sub_811BC68, text_loadWindowGlyphs, sub_811BD34
+    and sprite_makeUnscalableWrapper.'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: entity_runStateHandler_8046450 dispatches an entity to its per-state handler through a table
+    indexed by the entity's state byte, which matches this pattern.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BC44|entity_dispatchStateTableHandler_811BC44'
+    bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'ldrb r1, [r5,#8]; ldr r0, [r0,r1] with r0 = off_811BC58 and no shift, then mov lr, pc; bx r0.
+    off_811BC58 holds four Thumb pointers: battle_initWindowGuiSprite_811BC68, text_loadWindowGlyphs,
+    sprite_runUpdateStep_811BD34, sprite_makeUnscalableWrapper. entity_runStateHandler_8046450 refers
+    to it. The C comment says symbols/coverage-exclude.tsv marks it unreachable.'
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly loads the byte at r5+8, reads a word from off_811BC58 at that offset, calls it
+    with bx and returns.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BC44' bn6f | grep -v '// symdb:'
+  result: '4 lines in 2 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The table holds exactly the four listed handlers. The project marks this function as unreachable
+    dead code, so the reading rests on the static code.
+  refs:
+  - cport/src/game/asm32_8119438.c
+open_questions:
+- What kind of object r5 is. The code shown does not bound the byte at r5+8.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_811BC44 -> object_runStateHandler_811BC44
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Reads the entity''s state byte at offset
+  8 and calls the matching handler from a four-entry table.'
+previous_names:
+- sub_811BC44

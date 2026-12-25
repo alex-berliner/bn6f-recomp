@@ -1,0 +1,78 @@
+name: sprite_setUnk2cMaskFromIndexedTable_811BB64
+address: '0x0811BB64'
+kind: function
+status: probable
+summary: 'Proposed name: sprite_setUnk2cMaskFromIndexedTable_811BB64. Looks up a table using the halfword
+  in word_2023FA0 (entry [r6+0x3C]+[r6+0x3E]) minus 0x90, builds a 32-bit mask from all ones by clearing
+  one bit (bit 27 downward) per nonzero flag byte in 7 rows of 5 (stride 7, from table+8, only the first
+  28 can clear a bit), and passes the mask to sprite_setUnk0x2c.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Calls battleObject_runAIDispatchTable_813B7A0 to get an AI data pointer, then walks a table
+    at offset +8 over 49 entries (0x31). Each nonzero byte clears one bit of a register that starts as
+    all ones, using a shifting bit mask.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Ends by calling sprite_setUnk0x2c, which stores a 32-bit value into the sprite struct. The loop
+    structure suggests a 5-column grid with row strides.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its listed caller is sub_811BA88, which is unnamed, so the role is inferred from the code shape
+    only.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BB64|battleObject_buildAiPanelMask_811BB64'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: ldrh [r6,#0x3e] and [r6,#0x3c] are added, scaled by 4 and added to word_2023FA0. The halfword
+    there minus 0x90 goes in r0 to battleObject_runAIDispatchTable_813B7A0, with r1 = 0. r7 = result +
+    8, r0 = 0xFFFFFFFF, r2 = 0x80 << 20. Each nonzero byte does bic r0, r2, then r2 shifts right once.
+    After 5 bytes r7 and r4 skip 2 more, and the loop runs while r4 < 0x31, so 35 bytes are read. r2 is
+    0 after 28 shifts. bl sprite_setUnk0x2c follows the loop with the mask in r0. The only listed caller
+    is sub_811BA88.
+  refs:
+  - cport/src/game/asm32_8119438.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly adds the halfwords at r6+0x3E and r6+0x3C, scales by 4 into word_2023FA0, subtracts
+    0x90 from the halfword read there and calls battleObject_runAIDispatchTable_813B7A0 with r1 = 0.
+  refs:
+  - cport/src/game/asm32_8119438.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811BB64' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The mask starts as all ones and the test bit starts at 0x08000000, shifting right once per byte.
+    The pointer skips 2 bytes after every 5 until the offset reaches 0x31, then r0 goes to sprite_setUnk0x2c.
+  refs:
+  - cport/src/game/asm32_8119438.c
+open_questions:
+- What the flag bytes and the mask at sprite field 0x2C stand for, and what the word_2023FA0 entries are.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_811BB64 -> sprite_setUnk2cMaskFromIndexedTable_811BB64
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Builds a 32-bit mask of 49 panel cells from
+  the AI data table and stores it in the sprite struct.'
+previous_names:
+- sub_811BB64

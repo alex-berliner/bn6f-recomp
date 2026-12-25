@@ -4,24 +4,23 @@ kind: function
 previous_names:
 - sub_8029788
 status: confirmed
-summary: 'Proposed name: customScreen_buildShuffledChipList_8029788. Builds the custom screen''s shuffled
-  draw list in word_2036660: it gathers chip entries from eBattleFolder, looking up active chip locations
-  for the first u8(r5+6) positions, and shuffles the list with the secondary RNG.'
-details: 'Body (asm03_0.s:7251-7350): count from [r5+6]; the copy loop honors the tag-pair skip (BattleState
-  +0x44 nonzero moves the second tag chip a slot further); then two ShuffleHwordList_SecondaryRNG calls
-  over word_2036660[0 .. split) and [split .. count). The shuffled snapshot stays in word_2036660 until
-  sub_802983C writes it back.
+summary: 'Proposed name: customScreen_buildShuffledChipList_8029788. Builds the custom screen''s shuffled draw list
+  in word_2036660: it gathers chip entries from eBattleFolder, looking up active chip locations for the first u8(r5+6)
+  positions, and shuffles the list with the secondary RNG.'
+details: 'Body (asm03_0.s:7251-7350): count from [r5+6]; the copy loop honors the tag-pair skip (BattleState +0x44
+  nonzero moves the second tag chip a slot further); then two ShuffleHwordList_SecondaryRNG calls over word_2036660[0
+  .. split) and [split .. count). The shuffled snapshot stays in word_2036660 until sub_802983C writes it back.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: customScreen_buildShuffledChipList_8029788.
-  Shuffle-once, first step: copies the hand''s eligible chips (eBattleFolder[0 .. S20364C0+6), skipping
-  used (slot byte 2) and disabled (bit 0 of +4)) into word_2036660 and shuffles that buffer with ShuffleHwordList_SecondaryRNG
+  Shuffle-once, first step: copies the hand''s eligible chips (eBattleFolder[0 .. S20364C0+6), skipping used (slot
+  byte 2) and disabled (bit 0 of +4)) into word_2036660 and shuffles that buffer with ShuffleHwordList_SecondaryRNG
   in two segments split at byte_80298C8[kind] (all-zero table = one segment).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: for the first u8(r5+6) positions
-  only those whose slot is eligible; then the remaining entries up to u8(r5+5); leaving out the tag chip
-  pair when there is one.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: for the first u8(r5+6) positions only
+  those whose slot is eligible; then the remaining entries up to u8(r5+5); leaving out the tag chip pair when there
+  is one.
 
   '
 evidence:
@@ -33,9 +32,8 @@ evidence:
     calls at 7338/7346 with the split from byte_80298C8[r4] (table all zeros at 7433-7434)'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_802721C, which hands it the hand state and then continues the
-    shuffle sequence. Its sibling sub_802983C is the final step that writes the shuffled list back, which
-    fits a two-step shuffle.
+  detail: Its only listed caller is sub_802721C, which hands it the hand state and then continues the shuffle sequence.
+    Its sibling sub_802983C is the final step that writes the shuffled list back, which fits a two-step shuffle.
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029788|customScreen_buildShuffledChipList_8029788'
@@ -43,42 +41,40 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It copies eBattleFolder entries into word_2036660, skipping entries with a non-zero first byte,
-    kind 2 at +7, or bit 0 set at +4. It also honors the excluded slot from BattleState +0x44 and +0x45,
-    then calls ShuffleHwordList_SecondaryRNG on the buffer in two segments. The active-chip lookup goes
-    through getLocOfActiveChips_8027E1C.
+  detail: It copies eBattleFolder entries into word_2036660, skipping entries with a non-zero first byte, kind 2
+    at +7, or bit 0 set at +4. It also honors the excluded slot from BattleState +0x44 and +0x45, then calls ShuffleHwordList_SecondaryRNG
+    on the buffer in two segments. The active-chip lookup goes through getLocOfActiveChips_8027E1C.
   refs:
   - cport/src/game/asm03_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check customScreen_buildShuffledChipList_8029788
-  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_bl_tom 1; scn_nc_1 1; scn_w4b_bxa_dustf3 1; scn_w4b_bxa_tengu 1
   predictions:
   - when: calls(ShuffleHwordList_SecondaryRNG) == 1
-    then: arg(ShuffleHwordList_SecondaryRNG, 0) == word_2036660 and arg(ShuffleHwordList_SecondaryRNG,
-      1) <= u8(r5 + 5)
+    then: arg(ShuffleHwordList_SecondaryRNG, 0) == word_2036660 and arg(ShuffleHwordList_SecondaryRNG, 1) <= u8(r5
+      + 5)
     round: 2
   - when: calls(ShuffleHwordList_SecondaryRNG) >= 1
-    then: after(u16(word_2036660)) in [u16(eBattleFolder), u16(eBattleFolder+2), u16(eBattleFolder+4),
-      u16(eBattleFolder+6), u16(eBattleFolder+8), u16(eBattleFolder+10), u16(eBattleFolder+12), u16(eBattleFolder+14),
-      u16(eBattleFolder+16), u16(eBattleFolder+18), u16(eBattleFolder+20), u16(eBattleFolder+22), u16(eBattleFolder+24),
-      u16(eBattleFolder+26), u16(eBattleFolder+28), u16(eBattleFolder+30), u16(eBattleFolder+32), u16(eBattleFolder+34),
-      u16(eBattleFolder+36), u16(eBattleFolder+38), u16(eBattleFolder+40), u16(eBattleFolder+42), u16(eBattleFolder+44),
-      u16(eBattleFolder+46), u16(eBattleFolder+48), u16(eBattleFolder+50), u16(eBattleFolder+52), u16(eBattleFolder+54),
-      u16(eBattleFolder+56), u16(eBattleFolder+58)]
+    then: after(u16(word_2036660)) in [u16(eBattleFolder), u16(eBattleFolder+2), u16(eBattleFolder+4), u16(eBattleFolder+6),
+      u16(eBattleFolder+8), u16(eBattleFolder+10), u16(eBattleFolder+12), u16(eBattleFolder+14), u16(eBattleFolder+16),
+      u16(eBattleFolder+18), u16(eBattleFolder+20), u16(eBattleFolder+22), u16(eBattleFolder+24), u16(eBattleFolder+26),
+      u16(eBattleFolder+28), u16(eBattleFolder+30), u16(eBattleFolder+32), u16(eBattleFolder+34), u16(eBattleFolder+36),
+      u16(eBattleFolder+38), u16(eBattleFolder+40), u16(eBattleFolder+42), u16(eBattleFolder+44), u16(eBattleFolder+46),
+      u16(eBattleFolder+48), u16(eBattleFolder+50), u16(eBattleFolder+52), u16(eBattleFolder+54), u16(eBattleFolder+56),
+      u16(eBattleFolder+58)]
     round: 2
   - when: '1'
     then: calls(getLocOfActiveChips_8027E1C) == u8(r5 + 6)
     round: 2
-  - when: u32(byte_80298C8) == 0 and u32(byte_80298C8 + 4) == 0 and u8(r5 + 6) < 8 and u8(r5 + 5) > u8(r5
-      + 6) + 2
+  - when: u32(byte_80298C8) == 0 and u32(byte_80298C8 + 4) == 0 and u8(r5 + 6) < 8 and u8(r5 + 5) > u8(r5 + 6) +
+      2
     then: calls(ShuffleHwordList_SecondaryRNG) == 1
     round: 2
 refs:
@@ -103,11 +99,15 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: customScreen_buildShuffledChipList_8029788. Shuffle-once, first step:
-    copies the hand''s eligible chips (eBattleFolder[0 .. S20364C0+6), skipping used (slot byte 2) and
-    disabled (bit 0 of +4)) into word_2036660 and shuffles that buffer with ShuffleHwordList_SecondaryRNG
-    in two segments split at byte_80298C8[kind] (all-zero table = one segment).; taken out as wrong against
-    the assembly: when byte_80298C8 is nonzero the list is shuffled as two segments split there'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: customScreen_buildShuffledChipList_8029788. Shuffle-once, first step: copies the hand''s
+    eligible chips (eBattleFolder[0 .. S20364C0+6), skipping used (slot byte 2) and disabled (bit 0 of +4)) into
+    word_2036660 and shuffles that buffer with ShuffleHwordList_SecondaryRNG in two segments split at byte_80298C8[kind]
+    (all-zero table = one segment).; taken out as wrong against the assembly: when byte_80298C8 is nonzero the list
+    is shuffled as two segments split there'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

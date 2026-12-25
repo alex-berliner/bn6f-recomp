@@ -6651,9 +6651,9 @@ static inline call_PlaySoundEffect_result_chatbox_8041DF4 call_PlaySoundEffect_c
 }
 
 typedef struct { u32 r2, r4, r5, r6, r7; } call_sub_811FFC0_result;
-/* register form: generated wrapper: sub_811FFC0 has no typed C interface yet */
+/* register form: generated wrapper: chip_giveFlaggedChipsAllCodes_811FFC0 has no typed C interface yet */
 static inline call_sub_811FFC0_result call_sub_811FFC0(void) {
-    GUEST_CALL(sub_811FFC0);
+    GUEST_CALL(chip_giveFlaggedChipsAllCodes_811FFC0);
     return (call_sub_811FFC0_result){ R2, R4, R5, R6, R7 };
 }
 

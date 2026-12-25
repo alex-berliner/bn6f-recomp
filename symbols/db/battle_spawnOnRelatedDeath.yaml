@@ -2,54 +2,49 @@ name: battle_spawnOnRelatedDeath
 address: '0x080C0116'
 kind: function
 status: confirmed
-summary: Watches the object's related object and returns that object's HP in r0. When the HP is 0, it
-  spawns a linked object through battle_spawnLinkedObject_80E1A6A, handing it a pointer to AI data +0x74
-  in r7, and puts this object into action 0x10 with a 0x20-frame timer.
-interface: (r5 = battle object) -> r0 = 0 if related object alive, else spawned and r0 = truthy/HP value;
-  r4, r7 clobbered
-details: 'Loads oBattleObject_RelatedObject1Ptr from r5 and tests its oBattleObject_HP. If HP != 0 it
-  returns immediately with that value in r0. If HP == 0, it loads dword 0x10000 into r4 and aIData+0x74
-  into r7 and calls battle_spawnLinkedObject_80E1A6A, which spawns a type-0x11 object cross-linked to
-  this object. Afterwards it writes 0x20 to oBattleObject_Timer and 0x10 to oBattleObject_CurAction, so
-  the object enters a new state (likely a death/aftermath sequence) for 32 frames. The spawn parameters
-  presumably live at aIData+0x74; 0x10000 in r4 is likely a packed argument pair for the spawner helper.
-  Runs during battlesweep route processing.
+summary: Watches the object's related object and returns that object's HP in r0. When the HP is 0, it spawns a linked
+  object through battle_spawnLinkedObject_80E1A6A, handing it a pointer to AI data +0x74 in r7, and puts this object
+  into action 0x10 with a 0x20-frame timer.
+interface: (r5 = battle object) -> r0 = 0 if related object alive, else spawned and r0 = truthy/HP value; r4, r7
+  clobbered
+details: 'Loads oBattleObject_RelatedObject1Ptr from r5 and tests its oBattleObject_HP. If HP != 0 it returns immediately
+  with that value in r0. If HP == 0, it loads dword 0x10000 into r4 and aIData+0x74 into r7 and calls battle_spawnLinkedObject_80E1A6A,
+  which spawns a type-0x11 object cross-linked to this object. Afterwards it writes 0x20 to oBattleObject_Timer
+  and 0x10 to oBattleObject_CurAction, so the object enters a new state (likely a death/aftermath sequence) for
+  32 frames. The spawn parameters presumably live at aIData+0x74; 0x10000 in r4 is likely a packed argument pair
+  for the spawner helper. Runs during battlesweep route processing.
 
 
-  The summary before the check on recorded calls (2026-12-25): Watches the object''s related object; when
-  its HP reaches 0, spawns a linked object from AI data +0x74 and puts this object into action 0x10 with
-  a 0x20-frame timer.
+  The summary before the check on recorded calls (2026-12-25): Watches the object''s related object; when its HP
+  reaches 0, spawns a linked object from AI data +0x74 and puts this object into action 0x10 with a 0x20-frame timer.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'cmp r0,#0 / bne locret: early-out reads RelatedObject1''s oBattleObject_HP; ldr r4,=0x10000;
-    ldr r7,[r5,#oBattleObject_AIDataPtr]; add r7,#0x74 before bl battle_spawnLinkedObject_80E1A6A; strh
-    0x20,[r5,#oBattleObject_Timer]; strb 0x10,[r5,#oBattleObject_CurAction] sets a new timed state after
-    spawning; callee summary: spawns type-0x11 object cross-linked with parent object'
+  detail: 'cmp r0,#0 / bne locret: early-out reads RelatedObject1''s oBattleObject_HP; ldr r4,=0x10000; ldr r7,[r5,#oBattleObject_AIDataPtr];
+    add r7,#0x74 before bl battle_spawnLinkedObject_80E1A6A; strh 0x20,[r5,#oBattleObject_Timer]; strb 0x10,[r5,#oBattleObject_CurAction]
+    sets a new timed state after spawning; callee summary: spawns type-0x11 object cross-linked with parent object'
   refs:
   - bn6f/asm/asm31.s:17436
   - 0x080C004C sub_80C004C
   - 0x080E1A6A battle_spawnLinkedObject_80E1A6A
   reproduce: python3 tools/asmcat.py 0x080C0116
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnOnRelatedDeath
-  result: 6 predictions held on every call that met their condition (9 different calls from 5 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (9 different calls from 5 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 713 1504; beastsp_r6 1 2 5546 6309; beastsp_r7 1; beastsp_r8 1; beastsp_r9 1
   predictions:
   - when: '1'
-    then: calls(battle_spawnLinkedObject_80E1A6A) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).HP
-      == 0)
+    then: calls(battle_spawnLinkedObject_80E1A6A) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).HP == 0)
     round: 2
   - when: BattleObject(BattleObject(r5).RelatedObject1Ptr).HP == 0
     then: arg(battle_spawnLinkedObject_80E1A6A, 7) == BattleObject(r5).AIDataPtr + 0x74
@@ -84,10 +79,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Watches the object''s related object; when its HP reaches 0, spawns a linked object from
-    AI data +0x74 and puts this object into action 0x10 with a 0x20-frame timer.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Watches the object''s related object; when its HP reaches 0, spawns a linked object from AI data +0x74
+    and puts this object into action 0x10 with a 0x20-frame timer.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C0116

@@ -2,41 +2,37 @@ name: logoScreen_init_803D1A8
 address: '0x0803D1A8'
 kind: function
 status: confirmed
-summary: 'Initializes the logo screen: clears its 8-byte state block, sets the block''s alternate-fade
-  flag to 1 (the value chosen by this entry point) and moves the main loop to step 0x10, the logo screen.'
-details: 'The summary before the check on recorded calls (2026-12-25): Sets up the logo screen state with
-  a value taken from the entry point, clears the 8-byte state block, and moves the main loop to the logo
-  screen dispatch step.
+summary: 'Initializes the logo screen: clears its 8-byte state block, sets the block''s alternate-fade flag to 1
+  (the value chosen by this entry point) and moves the main loop to step 0x10, the logo screen.'
+details: 'The summary before the check on recorded calls (2026-12-25): Sets up the logo screen state with a value
+  taken from the entry point, clears the 8-byte state block, and moves the main loop to the logo screen dispatch
+  step.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The entry at 0x0803D1A8 loads 1 into r0 and the entry at 0x0803D1AC loads 0. Both then run the
-    shared body at loc_803D1AE, which clears eLogoScreenState with ZeroFillByWord and stores the r0 value
-    in oLogoScreenState_AltFadeFlag.
+  detail: The entry at 0x0803D1A8 loads 1 into r0 and the entry at 0x0803D1AC loads 0. Both then run the shared
+    body at loc_803D1AE, which clears eLogoScreenState with ZeroFillByWord and stores the r0 value in oLogoScreenState_AltFadeFlag.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The function writes 0x10 into the byte pointed to by oToolkit_MainJumptableIndexPtr. The source
-    comment says this starts logoScreen_dispatch_803D1CA, so the function hands control to the logo screen
-    step.
+  detail: The function writes 0x10 into the byte pointed to by oToolkit_MainJumptableIndexPtr. The source comment
+    says this starts logoScreen_dispatch_803D1CA, so the function hands control to the logo screen step.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: main_ and main_initToolkitAndOtherSubsystems both call this function, which fits a one-time
-    setup that starts the logo screen from the main loop or from startup.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'logoScreen_init_803D1A8' bn6f | grep -v '//
-    symdb:'
+  detail: main_ and main_initToolkitAndOtherSubsystems both call this function, which fits a one-time setup that
+    starts the logo screen from the main loop or from startup.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'logoScreen_init_803D1A8' bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm03_1_1.s, bn6f/asm/main.s, bn6f/include/structs/LogoScreenState.inc'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check logoScreen_init_803D1A8
-  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r5 1; beastsp_r6 1; beastsp_r8 1; title_mash_a 1
   predictions:
   - when: '1'
@@ -46,12 +42,11 @@ evidence:
     then: calls(ZeroFillByWord) == 1 and arg(ZeroFillByWord, 1) == 8
     round: 2
   - when: '1'
-    then: after(u32(arg(ZeroFillByWord, 0))) + after(u32(arg(ZeroFillByWord, 0) + 4)) in [1, 0x100, 0x10000,
-      0x1000000]
+    then: after(u32(arg(ZeroFillByWord, 0))) + after(u32(arg(ZeroFillByWord, 0) + 4)) in [1, 0x100, 0x10000, 0x1000000]
     round: 2
 open_questions:
-- The meaning of the 0 or 1 value stored in oLogoScreenState_AltFadeFlag is not known. The dispatch routine
-  that reads it has not been checked.
+- The meaning of the 0 or 1 value stored in oLogoScreenState_AltFadeFlag is not known. The dispatch routine that
+  reads it has not been checked.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -60,8 +55,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets up the logo screen state with a value taken from the entry point, clears the 8-byte
-    state block, and moves the main loop to the logo screen dispatch step.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets up the logo screen state with a value taken from the entry point, clears the 8-byte state block, and
+    moves the main loop to the logo screen dispatch step.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

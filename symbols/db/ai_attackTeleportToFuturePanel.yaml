@@ -2,61 +2,58 @@ name: ai_attackTeleportToFuturePanel
 address: '0x080EFDB2'
 kind: function
 status: confirmed
-summary: 'AI attack action that teleports the battle object to its FuturePanel with a forced white palette:
-  the first run moves it there and sets the step timer to 29, and later runs count the timer down.'
+summary: 'AI attack action that teleports the battle object to its FuturePanel with a forced white palette: the
+  first run moves it there and sets the step timer to 29, and later runs count the timer down.'
 interface: (r5 = battle object) -> r0 = 0/1; r6 = 1 (palette flag), no other visible outputs
-details: 'Two-phase AI attack handler keyed on AIAttackVars.AttackElement (AIData+0xa0). Phase 0: plays
-  sound 0x8e, disables the collision region, copies FuturePanelX/Y into PanelX, reserves those panels,
-  recomputes coordinates/collision, sets DirectionFlip via battle_checkEmergeDirectionFlip, refreshes
-  sprite/arm, spawns an effect object flagged with bit 2, clears flag masks 0x80011C40/0x10 and AIData+0x48
-  mask 0x200000, forces the sprite palette white (r6=1), sets StepTimer=0x1e and AttackElement=4. Phase
-  1: after the timer expires it re-enables the collision region, frees the reserved panels, clears AIData+0x44
-  mask 0x1001003D, clears invulnerable time, bumps NaviStats byte 0x18 by 4 (saturating at 7) for the
-  object''s alliance, and exits the attack state.
+details: 'Two-phase AI attack handler keyed on AIAttackVars.AttackElement (AIData+0xa0). Phase 0: plays sound 0x8e,
+  disables the collision region, copies FuturePanelX/Y into PanelX, reserves those panels, recomputes coordinates/collision,
+  sets DirectionFlip via battle_checkEmergeDirectionFlip, refreshes sprite/arm, spawns an effect object flagged
+  with bit 2, clears flag masks 0x80011C40/0x10 and AIData+0x48 mask 0x200000, forces the sprite palette white (r6=1),
+  sets StepTimer=0x1e and AttackElement=4. Phase 1: after the timer expires it re-enables the collision region,
+  frees the reserved panels, clears AIData+0x44 mask 0x1001003D, clears invulnerable time, bumps NaviStats byte
+  0x18 by 4 (saturating at 7) for the object''s alliance, and exits the attack state.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack action that relocates the battle
-  object to its reserved FuturePanel tile with a flash/effect, waits ~30 frames, then re-enables collision
-  and releases the reserve.
+  The summary before the check on recorded calls (2026-12-25): AI attack action that relocates the battle object
+  to its reserved FuturePanel tile with a flash/effect, waits ~30 frames, then re-enables collision and releases
+  the reserve.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: When the countdown ends it
-  sets collision region 1 again; releases the panel reservation; raises NaviStats byte 0x18 by 4 (at most
-  7); exits the attack state.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: When the countdown ends it sets collision
+  region 1 again; releases the panel reservation; raises NaviStats byte 0x18 by 4 (at most 7); exits the attack
+  state.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; bne loc_80EFE2C splits first entry vs timer ticks;
-    FuturePanelX/Y copied to PanelX then object_reservePanel/object_setCoordinatesFromPanels/object_updateCollisionPanels;
-    spawn_t1_0x0_EffectObject with oObjectHeader_Flags |= 4 and sprite_forceWhitePalette mark the arrival
-    flash; StepTimer set to 0x1e then decremented with bgt back to locret, so ~30 frames of collision-off
-    wait; Final phase calls object_removePanelReserve, ClearAIData_Unk_44_Flag(0x1001003D) and object_exitAttackState
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; bne loc_80EFE2C splits first entry vs timer ticks; FuturePanelX/Y
+    copied to PanelX then object_reservePanel/object_setCoordinatesFromPanels/object_updateCollisionPanels; spawn_t1_0x0_EffectObject
+    with oObjectHeader_Flags |= 4 and sprite_forceWhitePalette mark the arrival flash; StepTimer set to 0x1e then
+    decremented with bgt back to locret, so ~30 frames of collision-off wait; Final phase calls object_removePanelReserve,
+    ClearAIData_Unk_44_Flag(0x1001003D) and object_exitAttackState
   refs:
   - bn6f/asm/asm31.s:120711
   - 0x0800FFEE ClearAIData_Unk_44_Flag
   - 0x08013774 GetBattleNaviStatsByte_AllianceFromBattleObject
   - 0x080005CC PlaySoundEffect
   reproduce: python3 tools/asmcat.py 0x080EFDB2
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackTeleportToFuturePanel
-  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c11_7 1 2 3 30
   predictions:
   - when: AIAttackVars(BattleObject(r5).AIDataPtr + 0xa0).AttackElement != 0
-    then: calls(object_exitAttackState) == (AIAttackVars(BattleObject(r5).AIDataPtr + 0xa0).StepTimer
-      <= 1)
+    then: calls(object_exitAttackState) == (AIAttackVars(BattleObject(r5).AIDataPtr + 0xa0).StepTimer <= 1)
     round: 2
   - when: AIAttackVars(BattleObject(r5).AIDataPtr + 0xa0).AttackElement == 0
     then: after(BattleObject(r5).PanelXY) == BattleObject(r5).FuturePanelXY and calls(object_setCoordinatesFromPanels)
@@ -75,8 +72,7 @@ evidence:
       + 0xa0).StepTimer - 1
     round: 2
 open_questions:
-- Which attack/AI state selects this handler (no caller known); callers would confirm which navi/enemy
-  uses it
+- Which attack/AI state selects this handler (no caller known); callers would confirm which navi/enemy uses it
 - What AttackElement=4 denotes in the AI attack enum
 - Meaning of NaviStats byte 0x18 that is incremented by 4 and saturated to 7
 sources:
@@ -91,10 +87,14 @@ changes:
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack action that relocates the battle object to its reserved FuturePanel tile with
-    a flash/effect, waits ~30 frames, then re-enables collision and releases the reserve.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack action that relocates the battle object to its reserved FuturePanel tile with a flash/effect,
+    waits ~30 frames, then re-enables collision and releases the reserve.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80EFDB2

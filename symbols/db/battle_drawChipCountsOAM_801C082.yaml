@@ -4,56 +4,52 @@ kind: function
 previous_names:
 - sub_801C082
 status: confirmed
-summary: 'Draws the held-chip markers of one side''s battle actors: for each of six 8-byte slots at 0x20352E0
-  that is in use and whose alliance byte equals r0, it reads the actor''s AI flags, gets its selected
-  chip and chip count, projects the actor to the screen and, when the projection succeeds, queues one
-  OAM sprite per chip.'
+summary: 'Draws the held-chip markers of one side''s battle actors: for each of six 8-byte slots at 0x20352E0 that
+  is in use and whose alliance byte equals r0, it reads the actor''s AI flags, gets its selected chip and chip count,
+  projects the actor to the screen and, when the projection succeeds, queues one OAM sprite per chip.'
 interface: '(r0 = playerAlliance?) -> r0 = 0 ; side effects: queues OAM entries via sub_802FE28'
-details: "Walks a 6-element array of 8-byte slots at dword_20352E0 (pointed by r4 at 0x0801c084);\n  base\
-  \ tile data address starts at 0xab50 (loaded into r7) and the r6 index runs 6 down to 1.\n  For each\
-  \ entry: byte[0] active flag, byte[3] must equal the pushed input arg (r0);\n  the pointer to its actor/BattleObject\
-  \ is read at +4 and tested with GetAIDataUnk0x48Flag to\n  skip slots whose AI data has the 0x100000\
-  \ bit set; the actor's selected chip is fetched\n  via battle_getSelectedChipForUse_800ED90, and OAM\
-  \ is only queued if a chip (r3 != 0) exists.\n  Sprite placement: r10+0x18 gives the BattleState pointer;\
-  \ oBattleState_Unk_0d selects the\n  active alliance side and is fed to object_getAllianceDirection;\
-  \ object_getFlipDirection\n  compares byte 0x16 (Alliance) and byte 0x17 (DirectionFlip) of the actor;\
-  \ the actor's\n  location at actor+0x34 is projected by projectObjectToScreen_800362C returning X/Y\
-  \ plus\n  visibility in r2.\n  When visible, X is masked to 0x1FF and decremented by 8 (lsl 16 puts\
-  \ X high), Y is added\n  with byte 1 of the slot (signed, used as a row offset) plus byte 2, masked\
-  \ to 0xFF.\n  r6 accumulates into the packed (X<<16 | Y) OAM attribute; the tile layout is built by\n\
-  \  calling sub_802FE28 (OAM queueThunk) with 0x40000000+attr, r7=tile base, 2, and chip+0xd0,\n  repeated\
-  \ for r5 downcount of chip copies; r7 advances by 4 each outer iteration so six\n  row-by-row slices\
-  \ of OAM tiles are emitted per slot, matching the 6-slice layout of\n  dword_20352E0. The function returns\
-  \ 0 in r0 with NZ=0 C=1.\nevidence: |\n  - Array base loaded from off_801C148 -> dword_20352E0 (line\
-  \ @ 0x801c084)\n  - r6 starts at 6, r7 at 0xab50; outer loop steps r4+=8, r7+=4, r6-=1 (0x801c13a..0x801c146)\n\
-  \  - Inner draw loop sub_r5 downcount reuses r6 via add r0,r0,r2 then sub r6,r6,r1 (0x801c10c..0x801c12c)\n\
-  \  - Skip conditions: byte[0]==0 (0x801c08c), byte[3]!=stored_r0 (0x801c094..0x801c09a), bit 0x100000\
-  \ AI flag (0x801c0a2..0x801c0a8), no chip (0x801c0ae..0x801c0b0)\n  - Screen projection: projectObjectToScreen_800362C\
-  \ called with actor+0x34 (0x801c0d0), visibility checked via cmp r2,#0 / beq loc_801C136\n  - X/Y composition:\
-  \ ldrsb r2,[r4,r2] with r2=1 (offset 0x801c0d4), add r1,r1,r2 with r2=2 (0x801c0f2), and 0x1FF/0xff\
-  \ masks\n  - OAM thunk call: mov r0,#0x40000000 + r6 attr, r1=r7, r2=2, r3=chip+0xd0 (0x801c108..0x801c110)\n\
-  \  - ToolKit->BattleState->Unk_0d read via ldrb r0,[r0,#oBattleState_Unk_0d] then object_getAllianceDirection\
+details: "Walks a 6-element array of 8-byte slots at dword_20352E0 (pointed by r4 at 0x0801c084);\n  base tile data\
+  \ address starts at 0xab50 (loaded into r7) and the r6 index runs 6 down to 1.\n  For each entry: byte[0] active\
+  \ flag, byte[3] must equal the pushed input arg (r0);\n  the pointer to its actor/BattleObject is read at +4 and\
+  \ tested with GetAIDataUnk0x48Flag to\n  skip slots whose AI data has the 0x100000 bit set; the actor's selected\
+  \ chip is fetched\n  via battle_getSelectedChipForUse_800ED90, and OAM is only queued if a chip (r3 != 0) exists.\n\
+  \  Sprite placement: r10+0x18 gives the BattleState pointer; oBattleState_Unk_0d selects the\n  active alliance\
+  \ side and is fed to object_getAllianceDirection; object_getFlipDirection\n  compares byte 0x16 (Alliance) and\
+  \ byte 0x17 (DirectionFlip) of the actor; the actor's\n  location at actor+0x34 is projected by projectObjectToScreen_800362C\
+  \ returning X/Y plus\n  visibility in r2.\n  When visible, X is masked to 0x1FF and decremented by 8 (lsl 16 puts\
+  \ X high), Y is added\n  with byte 1 of the slot (signed, used as a row offset) plus byte 2, masked to 0xFF.\n\
+  \  r6 accumulates into the packed (X<<16 | Y) OAM attribute; the tile layout is built by\n  calling sub_802FE28\
+  \ (OAM queueThunk) with 0x40000000+attr, r7=tile base, 2, and chip+0xd0,\n  repeated for r5 downcount of chip\
+  \ copies; r7 advances by 4 each outer iteration so six\n  row-by-row slices of OAM tiles are emitted per slot,\
+  \ matching the 6-slice layout of\n  dword_20352E0. The function returns 0 in r0 with NZ=0 C=1.\nevidence: |\n\
+  \  - Array base loaded from off_801C148 -> dword_20352E0 (line @ 0x801c084)\n  - r6 starts at 6, r7 at 0xab50;\
+  \ outer loop steps r4+=8, r7+=4, r6-=1 (0x801c13a..0x801c146)\n  - Inner draw loop sub_r5 downcount reuses r6\
+  \ via add r0,r0,r2 then sub r6,r6,r1 (0x801c10c..0x801c12c)\n  - Skip conditions: byte[0]==0 (0x801c08c), byte[3]!=stored_r0\
+  \ (0x801c094..0x801c09a), bit 0x100000 AI flag (0x801c0a2..0x801c0a8), no chip (0x801c0ae..0x801c0b0)\n  - Screen\
+  \ projection: projectObjectToScreen_800362C called with actor+0x34 (0x801c0d0), visibility checked via cmp r2,#0\
+  \ / beq loc_801C136\n  - X/Y composition: ldrsb r2,[r4,r2] with r2=1 (offset 0x801c0d4), add r1,r1,r2 with r2=2\
+  \ (0x801c0f2), and 0x1FF/0xff masks\n  - OAM thunk call: mov r0,#0x40000000 + r6 attr, r1=r7, r2=2, r3=chip+0xd0\
+  \ (0x801c108..0x801c110)\n  - ToolKit->BattleState->Unk_0d read via ldrb r0,[r0,#oBattleState_Unk_0d] then object_getAllianceDirection\
   \ (0x801c0bc..0x801c0c4)\nuncertain: |\n  Exact semantic of byte[3] of each array slot (the \"playerAlliance?\"\
-  \ matches the caller's\n  r0 which is 1 from battle_RequestEndBattle_801C06E but 0 from sub_801C078).\
-  \ The exact OAM\n  tile address source (0xab50+4*i) is consistent with the OAM being the player's confirmed-chip\n\
-  \  numbers overlay drawn during the battle HUD. Settling it would require knowing what\n  dword_20352E0\
-  \ points to (a chip-count strip array indexed by side?) and what 0xab50 is.\n\nThe summary before the\
-  \ check on recorded calls (2026-12-25): Iterates an array of 6 chip-count OAM slots at dword_20352E0,\
-  \ projecting each owning battle object's screen X/Y and queuing an OAM entry for that actor's selected\
-  \ chip with a run of stacked OAM tiles.\n\nRead from the code, not shown by the recorded calls tested\
-  \ on 2026-12-25: skips the actor if its AI flag 0x100000 is set; the sprites are queued in a stack.\n"
+  \ matches the caller's\n  r0 which is 1 from battle_RequestEndBattle_801C06E but 0 from sub_801C078). The exact\
+  \ OAM\n  tile address source (0xab50+4*i) is consistent with the OAM being the player's confirmed-chip\n  numbers\
+  \ overlay drawn during the battle HUD. Settling it would require knowing what\n  dword_20352E0 points to (a chip-count\
+  \ strip array indexed by side?) and what 0xab50 is.\n\nThe summary before the check on recorded calls (2026-12-25):\
+  \ Iterates an array of 6 chip-count OAM slots at dword_20352E0, projecting each owning battle object's screen\
+  \ X/Y and queuing an OAM entry for that actor's selected chip with a run of stacked OAM tiles.\n\nRead from the\
+  \ code, not shown by the recorded calls tested on 2026-12-25: skips the actor if its AI flag 0x100000 is set;\
+  \ the sprites are queued in a stack.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- Array base loaded from off_801C148 -> dword_20352E0 (line @ 0x801c084) - r6 starts at 6,
-    r7 at 0xab50; outer loop steps r4+=8, r7+=4, r6-=1 (0x801c13a..0x801c146) - Inner draw loop sub_r5
-    downcount reuses r6 via add r0,r0,r2 then sub r6,r6,r1 (0x801c10c..0x801c12c) - Skip conditions: byte[0]==0
-    (0x801c08c), byte[3]!=stored_r0 (0x801c094..0x801c09a), bit 0x100000 AI flag (0x801c0a2..0x801c0a8),
-    no chip (0x801c0ae..0x801c0b0) - Screen projection: projectObjectToScreen_800362C called with actor+0x34
-    (0x801c0d0), visibility checked via cmp r2,#0 / beq loc_801C136 - X/Y composition: ldrsb r2,[r4,r2]
-    with r2=1 (offset 0x801c0d4), add r1,r1,r2 with r2=2 (0x801c0f2), and 0x1FF/0xff masks - OAM thunk
-    call: mov r0,#0x40000000 + r6 attr, r1=r7, r2=2, r3=chip+0xd0 (0x801c108..0x801c110) - ToolKit->BattleState->Unk_0d
-    read via ldrb r0,[r0,#oBattleState_Unk_0d] then object_getAllianceDirection (0x801c0bc..0x801c0c4)'
+  detail: '- Array base loaded from off_801C148 -> dword_20352E0 (line @ 0x801c084) - r6 starts at 6, r7 at 0xab50;
+    outer loop steps r4+=8, r7+=4, r6-=1 (0x801c13a..0x801c146) - Inner draw loop sub_r5 downcount reuses r6 via
+    add r0,r0,r2 then sub r6,r6,r1 (0x801c10c..0x801c12c) - Skip conditions: byte[0]==0 (0x801c08c), byte[3]!=stored_r0
+    (0x801c094..0x801c09a), bit 0x100000 AI flag (0x801c0a2..0x801c0a8), no chip (0x801c0ae..0x801c0b0) - Screen
+    projection: projectObjectToScreen_800362C called with actor+0x34 (0x801c0d0), visibility checked via cmp r2,#0
+    / beq loc_801C136 - X/Y composition: ldrsb r2,[r4,r2] with r2=1 (offset 0x801c0d4), add r1,r1,r2 with r2=2 (0x801c0f2),
+    and 0x1FF/0xff masks - OAM thunk call: mov r0,#0x40000000 + r6 attr, r1=r7, r2=2, r3=chip+0xd0 (0x801c108..0x801c110)
+    - ToolKit->BattleState->Unk_0d read via ldrb r0,[r0,#oBattleState_Unk_0d] then object_getAllianceDirection (0x801c0bc..0x801c0c4)'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x0801C082
@@ -62,48 +58,44 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story2, story4, story5, story6, story7, story8, story9'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
+    story4, story5, story6, story7, story8, story9'
   reproduce: 'grep -l ''^0801c082 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2,
-    story4, story5, story6, story7, story8, story9
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story2, story4, story5,
+    story6, story7, story8, story9
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_drawChipCountsOAM_801C082
-  result: 6 predictions held on every call that met their condition (22 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 33193 76501; beastsp_r6 1247 41506 105395 114536; scn_n_r11_ai3 1 215 893; scn_st_r11_gs
-    1 215 2430 9344 9345; scn_w4b_bxa_dustf3 11355 13958 13959; scn_w4b_r9_c121 7276; scn_w4b_r9_c122
-    12936; scn_w4m_cs_ug 192; story8 754 4763
+  result: 6 predictions held on every call that met their condition (22 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 33193 76501; beastsp_r6 1247 41506 105395 114536; scn_n_r11_ai3 1 215 893; scn_st_r11_gs 1
+    215 2430 9344 9345; scn_w4b_bxa_dustf3 11355 13958 13959; scn_w4b_r9_c121 7276; scn_w4b_r9_c122 12936; scn_w4m_cs_ug
+    192; story8 754 4763
   predictions:
-  - when: calls(battle_getSelectedChipForUse_800ED90) == 1 and calls(projectObjectToScreen_800362C) ==
-      1 and result(projectObjectToScreen_800362C, 2) != 0
+  - when: calls(battle_getSelectedChipForUse_800ED90) == 1 and calls(projectObjectToScreen_800362C) == 1 and result(projectObjectToScreen_800362C,
+      2) != 0
     then: calls(sprite_queueOamEntryThunk_802FE28) == result(battle_getSelectedChipForUse_800ED90, 3)
     round: 2
   - when: '1'
-    then: calls(GetAIDataUnk0x48Flag) == (u8(0x20352E0) != 0 and u8(0x20352E3) == r0) + (u8(0x20352E8)
-      != 0 and u8(0x20352EB) == r0) + (u8(0x20352F0) != 0 and u8(0x20352F3) == r0) + (u8(0x20352F8) !=
-      0 and u8(0x20352FB) == r0) + (u8(0x2035300) != 0 and u8(0x2035303) == r0) + (u8(0x2035308) != 0
-      and u8(0x203530B) == r0)
+    then: calls(GetAIDataUnk0x48Flag) == (u8(0x20352E0) != 0 and u8(0x20352E3) == r0) + (u8(0x20352E8) != 0 and
+      u8(0x20352EB) == r0) + (u8(0x20352F0) != 0 and u8(0x20352F3) == r0) + (u8(0x20352F8) != 0 and u8(0x20352FB)
+      == r0) + (u8(0x2035300) != 0 and u8(0x2035303) == r0) + (u8(0x2035308) != 0 and u8(0x203530B) == r0)
     round: 2
   - when: calls(GetAIDataUnk0x48Flag) == 1 and result(GetAIDataUnk0x48Flag, 0) & 0x100000 == 0
     then: calls(battle_getSelectedChipForUse_800ED90) == 1
     round: 2
   - when: calls(sprite_queueOamEntryThunk_802FE28) > 0
-    then: arg(sprite_queueOamEntryThunk_802FE28, 2) == 2 and arg(sprite_queueOamEntryThunk_802FE28, 1)
-      in [0xAB50, 0xAB54, 0xAB58, 0xAB5C, 0xAB60, 0xAB64]
+    then: arg(sprite_queueOamEntryThunk_802FE28, 2) == 2 and arg(sprite_queueOamEntryThunk_802FE28, 1) in [0xAB50,
+      0xAB54, 0xAB58, 0xAB5C, 0xAB60, 0xAB64]
     round: 2
-  - when: calls(sprite_queueOamEntryThunk_802FE28) > 0 and calls(battle_getSelectedChipForUse_800ED90)
-      == 1
-    then: arg(sprite_queueOamEntryThunk_802FE28, 3) == result(battle_getSelectedChipForUse_800ED90, 3)
-      + 0xD0
+  - when: calls(sprite_queueOamEntryThunk_802FE28) > 0 and calls(battle_getSelectedChipForUse_800ED90) == 1
+    then: arg(sprite_queueOamEntryThunk_802FE28, 3) == result(battle_getSelectedChipForUse_800ED90, 3) + 0xD0
     round: 2
   - when: calls(projectObjectToScreen_800362C) > 0
     then: arg(projectObjectToScreen_800362C, 0) in [u32(0x20352E4) + 0x34, u32(0x20352EC) + 0x34, u32(0x20352F4)
@@ -128,9 +120,12 @@ changes:
   where: bn6f 0fc2dd04
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Iterates an array of 6 chip-count OAM slots at dword_20352E0, projecting each owning
-    battle object''s screen X/Y and queuing an OAM entry for that actor''s selected chip with a run of
-    stacked OAM tiles.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Iterates an array of 6 chip-count OAM slots at dword_20352E0, projecting each owning battle object''s screen
+    X/Y and queuing an OAM entry for that actor''s selected chip with a run of stacked OAM tiles.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

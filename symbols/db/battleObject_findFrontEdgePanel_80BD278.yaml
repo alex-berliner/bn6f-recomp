@@ -2,40 +2,38 @@ name: battleObject_findFrontEdgePanel_80BD278
 address: '0x080BD278'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_findFrontEdgePanel_80BD278. Finds where the object''s own territory
-  ends ahead of it in row r1: starting one panel in front, it walks forward, checking each panel, while
-  panels belong to the object''s side. It returns the stop column in r0, the row in r1, and in r2 the
-  entry of the byte table at 0x80BD2CC indexed by the column''s distance from 7 (facing right) or 0 (facing
-  left), without writing memory.'
+summary: 'Proposed name: battleObject_findFrontEdgePanel_80BD278. Finds where the object''s own territory ends ahead
+  of it in row r1: starting one panel in front, it walks forward, checking each panel, while panels belong to the
+  object''s side. It returns the stop column in r0, the row in r1, and in r2 the entry of the byte table at 0x80BD2CC
+  indexed by the column''s distance from 7 (facing right) or 0 (facing left), without writing memory.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_findFrontEdgePanel_80BD278.
-  Walks forward from a battle object across panels of the other side and returns where the walk stops,
-  plus a distance-based table value.
+  Walks forward from a battle object across panels of the other side and returns where the walk stops, plus a distance-based
+  table value.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: walks forward while panels
-  are valid (a stop caused by an invalid panel, outside columns 1-6, was never observed).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: walks forward while panels are valid
+  (a stop caused by an invalid panel, outside columns 1-6, was never observed).
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-15'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BD278(' -- cport/src/game
   result: 524760e34
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It starts one panel ahead using the facing direction, loops while object_isValidPanel holds
-    and the panel's Alliance differs from the object's Alliance, then returns the stopping column.
+  detail: It starts one panel ahead using the facing direction, loops while object_isValidPanel holds and the panel's
+    Alliance differs from the object's Alliance, then returns the stopping column.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: battle_spawnThreeDimmingCollisionRegions calls it to place dimming collision regions at offsets
-    derived from its result, which suggests it finds the edge of the enemy-side panels in front of the
-    object.
+  detail: battle_spawnThreeDimmingCollisionRegions calls it to place dimming collision regions at offsets derived
+    from its result, which suggests it finds the edge of the enemy-side panels in front of the object.
   refs:
   - cport/src/game/asm31.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80BD278|battleObject_findFrontEdgePanel_80BD278'
@@ -43,14 +41,13 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_findFrontEdgePanel_80BD278
-  result: 9 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1 2; scn_w4b_r9_c111 1 2
   predictions:
   - when: r1 in [1, 2, 3] and out(r0) in [1, 2, 3, 4, 5, 6]
@@ -67,8 +64,8 @@ evidence:
     then: out(r1) == r1
     round: 2
   - when: '1'
-    then: out(r2) == u8(0x80bd2cc + abs((7 if signed(result(object_getFrontDirection, 0), 32) > 0 else
-      0) - signed(out(r0), 32)))
+    then: out(r2) == u8(0x80bd2cc + abs((7 if signed(result(object_getFrontDirection, 0), 32) > 0 else 0) - signed(out(r0),
+      32)))
     round: 2
   - when: '1'
     then: stores() == 0
@@ -77,12 +74,11 @@ evidence:
     then: u8(result(object_getPanelDataOffset, 0) + 3) == BattleObject(r5).Alliance
     round: 2
   - when: r1 in [1, 2, 3] and calls(object_getPanelDataOffset) >= 1 and out(r0) in [1, 2, 3, 4, 5, 6]
-    then: u8(result(object_getPanelDataOffset, 0) + 32 * (out(r0) - arg(object_getPanelDataOffset, 0))
-      + 3) != BattleObject(r5).Alliance
+    then: u8(result(object_getPanelDataOffset, 0) + 32 * (out(r0) - arg(object_getPanelDataOffset, 0)) + 3) != BattleObject(r5).Alliance
     round: 2
   - when: r1 in [1, 2, 3] and calls(object_getPanelDataOffset) >= 2 and out(r0) in [1, 2, 3, 4, 5, 6]
-    then: u8(result(object_getPanelDataOffset, 0) + 32 * (out(r0) - arg(object_getPanelDataOffset, 0)
-      - (1 if out(r0) > BattleObject(r5).PanelX else -1)) + 3) == BattleObject(r5).Alliance
+    then: u8(result(object_getPanelDataOffset, 0) + 32 * (out(r0) - arg(object_getPanelDataOffset, 0) - (1 if out(r0)
+      > BattleObject(r5).PanelX else -1)) + 3) == BattleObject(r5).Alliance
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
@@ -99,10 +95,14 @@ changes:
   where: bn6f 59ad1192
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_findFrontEdgePanel_80BD278. Walks forward from a battle object
-    across panels of the other side and returns where the walk stops, plus a distance-based table value.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_findFrontEdgePanel_80BD278. Walks forward from a battle object across panels
+    of the other side and returns where the walk stops, plus a distance-based table value.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BD278

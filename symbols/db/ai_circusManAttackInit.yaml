@@ -2,36 +2,34 @@ name: ai_circusManAttackInit
 address: '0x080FEB20'
 kind: function
 status: confirmed
-summary: 'Sets up the CircusMan AI''s attack: stores the difficulty tier, loads the attack parameters
-  (loader called with 0) and timers, records the opposing side''s player as target, then enters attack
-  state 0xA and returns 0.'
-interface: (r0 = attack-related arg passed to sub_80FEBE4, r5 = owning BattleObject, r7 = oAIAttackVars
-  state block) -> r0 = 0xA (attack state set via object_setAttack0)
+summary: 'Sets up the CircusMan AI''s attack: stores the difficulty tier, loads the attack parameters (loader called
+  with 0) and timers, records the opposing side''s player as target, then enters attack state 0xA and returns 0.'
+interface: (r0 = attack-related arg passed to sub_80FEBE4, r5 = owning BattleObject, r7 = oAIAttackVars state block)
+  -> r0 = 0xA (attack state set via object_setAttack0)
 details: 'Stores the AI difficulty tier (from battle_getAiDifficultyTier_800FE36) into oAIAttackVars_AttackVariant
-  and clears InitFlag. Installs sub_80FF614+1 as the oAIAttackVars_PanelChooseCallback and zeroes fields
-  via sub_80FEBE4. Calls sub_80FE9B0 and sub_80FE9E4 to derive the attack duration, boost, and timer values
-  stored into oAIAttackVars_AttackDuration/AttackBoost2/TimerOrCycles. Sets two scratch pointers to r5+0x74
-  and r5+0x78. Resolves the target as battle_findPlayer(Alliance ^ 1), i.e. the opposing-side player object,
-  storing it in oAIAttackVars_TargetObjectPtr, and finally calls object_setAttack0 with 0xA to enter the
-  attack state.
+  and clears InitFlag. Installs sub_80FF614+1 as the oAIAttackVars_PanelChooseCallback and zeroes fields via sub_80FEBE4.
+  Calls sub_80FE9B0 and sub_80FE9E4 to derive the attack duration, boost, and timer values stored into oAIAttackVars_AttackDuration/AttackBoost2/TimerOrCycles.
+  Sets two scratch pointers to r5+0x74 and r5+0x78. Resolves the target as battle_findPlayer(Alliance ^ 1), i.e.
+  the opposing-side player object, storing it in oAIAttackVars_TargetObjectPtr, and finally calls object_setAttack0
+  with 0xA to enter the attack state.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes the CircusMan AI''s per-attack
-  state: difficulty tier, timers, panel-choose callback, and target object, then enters attack state 0xA.
+  The summary before the check on recorded calls (2026-12-25): Initializes the CircusMan AI''s per-attack state:
+  difficulty tier, timers, panel-choose callback, and target object, then enters attack state 0xA.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets the panel-choose callback
-  (only non-zero was checked, not which value).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sets the panel-choose callback (only
+  non-zero was checked, not which value).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after bl battle_getAiDifficultyTier_800FE36 — state
-    init; ldr r0,=sub_80FF614+1; str r0,[r7,#oAIAttackVars_PanelChooseCallback] — installs AI callback;
-    bl battle_findPlayer with r0 = oBattleObject_Alliance eor 1 — target is the opposite side's player;
-    mov r0,#0xA; bl object_setAttack0 — enters attack state 0xA at the end; Caller 0x080FE8E4 is a CircusMan
-    AI step that RNG-gates reaching this routine
+  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after bl battle_getAiDifficultyTier_800FE36 — state init; ldr
+    r0,=sub_80FF614+1; str r0,[r7,#oAIAttackVars_PanelChooseCallback] — installs AI callback; bl battle_findPlayer
+    with r0 = oBattleObject_Alliance eor 1 — target is the opposite side's player; mov r0,#0xA; bl object_setAttack0
+    — enters attack state 0xA at the end; Caller 0x080FE8E4 is a CircusMan AI step that RNG-gates reaching this
+    routine
   refs:
   - bn6f/asm/asm31.s:149677
   - 0x080FE8E4 sub_80FE8E4
@@ -39,18 +37,17 @@ evidence:
   - 0x080103BC battle_findPlayer
   - 0x08011680 object_setAttack0
   reproduce: python3 tools/asmcat.py 0x080FEB20
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-155607'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-155607'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_circusManAttackInit
-  result: 8 predictions held on every call that met their condition (6 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1 2; beastsp_r4 1; scn_n_r11_aie 1; scn_r4_boss2 1
   predictions:
   - when: '1'
@@ -66,8 +63,7 @@ evidence:
     then: after(AIAttackVars(r7).AttackVariant) == (result(battle_getAiDifficultyTier_800FE36, 0) & 0xff)
     round: 2
   - when: '1'
-    then: after(AIAttackVars(r7).PanelChooseCallback) != 0 and after(AIAttackVars(r7).HitElementFlags)
-      == 0
+    then: after(AIAttackVars(r7).PanelChooseCallback) != 0 and after(AIAttackVars(r7).HitElementFlags) == 0
     round: 2
   - when: '1'
     then: arg(battle_findPlayer, 0) == (BattleObject(r5).Alliance ^ 1) and after(AIAttackVars(r7).TargetObjectPtr)
@@ -77,8 +73,8 @@ evidence:
     then: after(AIAttackVars(r7).AttackDuration) == (result(ai_circusManPickAttackOffset, 0) & 0xffff)
     round: 2
   - when: '1'
-    then: after(AIAttackVars(r7).AttackBoost2) == (result(ai_getCircusManAttackParams, 0) & 0xff) and
-      after(AIAttackVars(r7).TimerOrCycles) == (result(ai_getCircusManAttackParams, 1) & 0xff)
+    then: after(AIAttackVars(r7).AttackBoost2) == (result(ai_getCircusManAttackParams, 0) & 0xff) and after(AIAttackVars(r7).TimerOrCycles)
+      == (result(ai_getCircusManAttackParams, 1) & 0xff)
     round: 2
 coverage:
 - battlesweep
@@ -102,10 +98,14 @@ changes:
   where: bn6f d20a8fa3
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes the CircusMan AI''s per-attack state: difficulty tier, timers, panel-choose
-    callback, and target object, then enters attack state 0xA.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes the CircusMan AI''s per-attack state: difficulty tier, timers, panel-choose callback, and target
+    object, then enters attack state 0xA.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FEB20

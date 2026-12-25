@@ -2,60 +2,54 @@ name: aiAttack_windupSoundAndTimerTick_8106208
 address: '0x08106208'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_windupSoundAndTimerTick_8106208. Wind-up step of an AI attack: on first
-  entry (the AttackElement byte, used as an init flag, is 0) it sets that byte to 4, sets animation 0x19,
-  plays sound 0x193, clears TimerOrCycles and loads a 60-frame StepTimer. When the timer runs out on a
-  later call it writes the halfword 4 over HitElement and AttackElement, which moves the attack to step
-  4 and clears the init flag.'
+summary: 'Proposed name: aiAttack_windupSoundAndTimerTick_8106208. Wind-up step of an AI attack: on first entry
+  (the AttackElement byte, used as an init flag, is 0) it sets that byte to 4, sets animation 0x19, plays sound
+  0x193, clears TimerOrCycles and loads a 60-frame StepTimer. When the timer runs out on a later call it writes
+  the halfword 4 over HitElement and AttackElement, which moves the attack to step 4 and clears the init flag.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_windupSoundAndTimerTick_8106208.
-  On first entry, sets the attack element to 4, plays an animation and a sound effect, and loads a 60-frame
-  step timer. On later calls, it counts the timer down and sets the hit element to 4 when the timer runs
-  out.
+  On first entry, sets the attack element to 4, plays an animation and a sound effect, and loads a 60-frame step
+  timer. On later calls, it counts the timer down and sets the hit element to 4 when the timer runs out.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: counting the timer down on
-  calls before it runs out.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: counting the timer down on calls before
+  it runs out.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_callAttackStepByHitElement dispatches to this function by hit-element byte, so it is one
-    of the element-specific attack steps of the same AI attack chain.
+  detail: ai_callAttackStepByHitElement dispatches to this function by hit-element byte, so it is one of the element-specific
+    attack steps of the same AI attack chain.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106208|aiAttack_windupSoundAndTimerTick_8106208'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry (attack element byte is 0) it sets the element to 4, writes animation 0x19, plays
-    sound 0x193 through PlaySoundEffect, and sets a 0x3C frame timer. Later calls count the timer down
-    and set HitElement to 4 when it reaches zero.
+  detail: On first entry (attack element byte is 0) it sets the element to 4, writes animation 0x19, plays sound
+    0x193 through PlaySoundEffect, and sets a 0x3C frame timer. Later calls count the timer down and set HitElement
+    to 4 when it reaches zero.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first-entry branch (AttackElement == 0) writes 4 to AttackElement, sets CurAnim to 0x19,
-    calls PlaySoundEffect with 0x193, clears TimerOrCycles, and sets StepTimer to 0x3C. This matches a
-    wind-up with sound and animation.
+  detail: The first-entry branch (AttackElement == 0) writes 4 to AttackElement, sets CurAnim to 0x19, calls PlaySoundEffect
+    with 0x193, clears TimerOrCycles, and sets StepTimer to 0x3C. This matches a wind-up with sound and animation.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8106208' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The later branch decrements StepTimer and keeps the function running while the result is greater
-    than zero. When it is not, it writes 4 to HitElement, which is the timer-expiry advance the summary
-    describes.
+  detail: The later branch decrements StepTimer and keeps the function running while the result is greater than
+    zero. When it is not, it writes 4 to HitElement, which is the timer-expiry advance the summary describes.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: PlaySoundEffect is confirmed as a thin wrapper that starts a sound, which fits the sound call
-    here.
+  detail: PlaySoundEffect is confirmed as a thin wrapper that starts a sound, which fits the sound call here.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_windupSoundAndTimerTick_8106208
-  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_hp_r11_falzar 1 2 3 61
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer == 1
@@ -94,11 +88,15 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_windupSoundAndTimerTick_8106208. On first entry, sets the attack
-    element to 4, plays an animation and a sound effect, and loads a 60-frame step timer. On later calls,
-    it counts the timer down and sets the hit element to 4 when the timer runs out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_windupSoundAndTimerTick_8106208. On first entry, sets the attack element to 4,
+    plays an animation and a sound effect, and loads a 60-frame step timer. On later calls, it counts the timer
+    down and sets the hit element to 4 when the timer runs out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8106208

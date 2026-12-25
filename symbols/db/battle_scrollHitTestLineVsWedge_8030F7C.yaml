@@ -4,14 +4,14 @@ kind: function
 previous_names:
 - sub_8030F7C
 status: confirmed
-summary: 'Battle camera/scroll bounds test of a point read from r0 against a line given by r2 to r5, without
-  writing memory: it hits when the point is on the positive side of the line and, unless r6 is 1 at entry,
-  a second point at r0+0xC is not. On a hit it returns a result in r0 (also r9) and the point''s vertical
-  offset to the line in r1 (also r8), otherwise both are zero.'
-interface: (r0 = CollisionData*, r1 = ?, r2 = lineY/r2_in, r3 = lineX/r3_in, r4 = ?, r5 = ?, r6 = ?, lr
-  = ?) -> r0 = dyComp/r9, r1 = dxComp/r8 ; side effects trashes r2-r7, r8, r9
-details: 'Reads four u32 vectors from r0 (offsets 0x0, 0x4, 0xC, 0x10) treating them as 2D points/lines
-  for a line-vs-wedge query.
+summary: 'Battle camera/scroll bounds test of a point read from r0 against a line given by r2 to r5, without writing
+  memory: it hits when the point is on the positive side of the line and, unless r6 is 1 at entry, a second point
+  at r0+0xC is not. On a hit it returns a result in r0 (also r9) and the point''s vertical offset to the line in
+  r1 (also r8), otherwise both are zero.'
+interface: (r0 = CollisionData*, r1 = ?, r2 = lineY/r2_in, r3 = lineX/r3_in, r4 = ?, r5 = ?, r6 = ?, lr = ?) ->
+  r0 = dyComp/r9, r1 = dxComp/r8 ; side effects trashes r2-r7, r8, r9
+details: 'Reads four u32 vectors from r0 (offsets 0x0, 0x4, 0xC, 0x10) treating them as 2D points/lines for a line-vs-wedge
+  query.
 
   Computes a 2D cross product r2 = (r5*r2 - r4*r3) over the input delta (r6 = r5-r4, r7 = r2-r3).
 
@@ -19,47 +19,44 @@ details: 'Reads four u32 vectors from r0 (offsets 0x0, 0x4, 0xC, 0x10) treating 
 
   If r5 <= 0 takes an early-exit branch returning r0=0, r1=0.
 
-  Otherwise, if r8 != 1, performs a second determinant check using offsets +0xC/+0x10 of r0; bails out
-  on r5 > 0 (different sign from the first), but proceeds if either r8==1 or the second determinant is
-  also non-positive.
+  Otherwise, if r8 != 1, performs a second determinant check using offsets +0xC/+0x10 of r0; bails out on r5 > 0
+  (different sign from the first), but proceeds if either r8==1 or the second determinant is also non-positive.
 
-  Builds a vector (-((r0_0 * r6) + r2), r7) and calls battleObject_collisionProjectRay_8031048 to project
-  along r6/r7; reads the projected Y and saves (r7 - projY) into r8.
+  Builds a vector (-((r0_0 * r6) + r2), r7) and calls battleObject_collisionProjectRay_8031048 to project along
+  r6/r7; reads the projected Y and saves (r7 - projY) into r8.
 
-  Builds another vector (-((r0_0 * r7) + r2), r6) and projects again; reads the projected X and saves
-  (r6 - projX) into r9.
+  Builds another vector (-((r0_0 * r7) + r2), r6) and projects again; reads the projected X and saves (r6 - projX)
+  into r9.
 
   Returns r0 = r9, r1 = r8 (the projected component deltas).
 
-  Caller side: battle_scrollAdvanceByPanelStep_8031520/battle_scrollStep_80314CC accumulate these into
-  r12 to drive camera scroll/clamp behavior.
+  Caller side: battle_scrollAdvanceByPanelStep_8031520/battle_scrollStep_80314CC accumulate these into r12 to drive
+  camera scroll/clamp behavior.
 
   Tail call (`pop {pc}`) used as the return path, so lr is not preserved separately.
 
 
-  The summary before the check on recorded calls (2026-12-25): Performs a line-vs-wedge hit test for battle
-  camera/scroll queries, returning two offsets via r0/r1.
+  The summary before the check on recorded calls (2026-12-25): Performs a line-vs-wedge hit test for battle camera/scroll
+  queries, returning two offsets via r0/r1.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns the point''s horizontal
-  offset to the line in r0 (only that r9 equals r0 was tested, not the value).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns the point''s horizontal offset
+  to the line in r0 (only that r9 equals r0 was tested, not the value).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- 2D cross/determinant structure: `mul r3, r4`, `mul r2, r5`, `sub r2, r3, r2` then `mul r3,
-    r6`, `mul r4, r7`, `add r3, r3, r4`, `add r5, r5, r3` — classic 2D cross + linear combo. - Early-exit
-    on sign check: `cmp r5, #0 ; ble loc_8030FEE` then `mov r0, #0 ; mov r1, #0 ; pop {pc}`. - Second-axis
-    gate uses r8 (`mov r3, r8 ; cmp r3, #1 ; beq loc_8030FB4`) and the [r0,#0xc]/[r0,#0x10] fields. -
-    Two-stage ray projection via `bl battleObject_collisionProjectRay_8031048`, each time pushing/popping
-    r6/r7 across the call and reading back [r0,#0]/[r0,#4] (projX/projY) to compute deltas. - Final return
-    shuffles r9 into r0 and r8 into r1: `mov r0, r9 ; mov r1, r8 ; pop {pc}`. - Captured calls show the
-    input struct at 0x0200f3e0 with r1 values like 0x7b82/0x9532/0x9533 and r3 = 0x20; output r0 ranges
-    from small signed values to 0xfffffffb, consistent with the line-vs-wedge "no hit" / "hit with delta"
-    outputs described above. - The struct fields read ([r0,+0], [r0,+4], [r0,+0xc], [r0,+0x10]) match
-    the wedge/triangle collision data layout used by CollisionData (offsets 0x0/0x4 enabled/region/element
-    + AllianceFlip, and beyond).'
+  detail: '- 2D cross/determinant structure: `mul r3, r4`, `mul r2, r5`, `sub r2, r3, r2` then `mul r3, r6`, `mul
+    r4, r7`, `add r3, r3, r4`, `add r5, r5, r3` — classic 2D cross + linear combo. - Early-exit on sign check: `cmp
+    r5, #0 ; ble loc_8030FEE` then `mov r0, #0 ; mov r1, #0 ; pop {pc}`. - Second-axis gate uses r8 (`mov r3, r8
+    ; cmp r3, #1 ; beq loc_8030FB4`) and the [r0,#0xc]/[r0,#0x10] fields. - Two-stage ray projection via `bl battleObject_collisionProjectRay_8031048`,
+    each time pushing/popping r6/r7 across the call and reading back [r0,#0]/[r0,#4] (projX/projY) to compute deltas.
+    - Final return shuffles r9 into r0 and r8 into r1: `mov r0, r9 ; mov r1, r8 ; pop {pc}`. - Captured calls show
+    the input struct at 0x0200f3e0 with r1 values like 0x7b82/0x9532/0x9533 and r3 = 0x20; output r0 ranges from
+    small signed values to 0xfffffffb, consistent with the line-vs-wedge "no hit" / "hit with delta" outputs described
+    above. - The struct fields read ([r0,+0], [r0,+4], [r0,+0xc], [r0,+0x10]) match the wedge/triangle collision
+    data layout used by CollisionData (offsets 0x0/0x4 enabled/region/element + AllianceFlip, and beyond).'
   refs:
   - bn6f/asm/asm03_0.s
   reproduce: 'python3 tools/asmcat.py 0x08030F7C
@@ -71,14 +68,13 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_scrollHitTestLineVsWedge_8030F7C
-  result: 6 predictions held on every call that met their condition (16 different calls from 9 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 6 predictions held on every call that met their condition (16 different calls from 9 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r1 211; beastsp_r2b 1 27 631; beastsp_r6 1 26; beastsp_r7 204 221; scn_r4_boss4 1; scn_w4b_bxa_dustf3
     1 10; scn_w4m_bc 1; scn_w4m_unl 1 6; story8 1 17
   predictions:
@@ -94,8 +90,8 @@ evidence:
     then: calls(battleObject_collisionProjectRay_8031048) == 2
     round: 2
   - when: calls(battleObject_collisionProjectRay_8031048) == 2
-    then: out(r1) == ((result(battleObject_collisionProjectRay_8031048, 7) - u32(r0+4)) & 0xFFFFFFFF)
-      and out(r8) == out(r1)
+    then: out(r1) == ((result(battleObject_collisionProjectRay_8031048, 7) - u32(r0+4)) & 0xFFFFFFFF) and out(r8)
+      == out(r1)
     round: 2
   - when: calls(battleObject_collisionProjectRay_8031048) == 2
     then: out(r9) == out(r0)
@@ -104,13 +100,12 @@ evidence:
     then: stores() == 0
     round: 2
 open_questions:
-- The exact meaning of the CollisionData fields being read as a wedge (likely 2 axis-aligned edge vectors).
-  The captured-call memory dumps are non-zero garbage, so the live struct cannot be confirmed from snapshots.
-- What r1 encodes on entry (unused inside the function but consistently non-zero in captured calls); might
-  be a flags byte or second object pointer in callers.
-- Whether r0 points to CollisionData, a stack wedge descriptor, or a dedicated collision-frame struct
-  — the read pattern matches CollisionData but the caller chain (battle_/camera_) is suggestive rather
-  than certain.
+- The exact meaning of the CollisionData fields being read as a wedge (likely 2 axis-aligned edge vectors). The
+  captured-call memory dumps are non-zero garbage, so the live struct cannot be confirmed from snapshots.
+- What r1 encodes on entry (unused inside the function but consistently non-zero in captured calls); might be a
+  flags byte or second object pointer in callers.
+- Whether r0 points to CollisionData, a stack wedge descriptor, or a dedicated collision-frame struct — the read
+  pattern matches CollisionData but the caller chain (battle_/camera_) is suggestive rather than certain.
 sources:
 - discovery session 2026-10-14 batch 44 (outside model minimax/MiniMax-M3)
 changes:
@@ -123,11 +118,14 @@ changes:
   where: bn6f 0823ec4c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Performs a line-vs-wedge hit test for battle camera/scroll queries, returning two offsets
-    via r0/r1.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Performs a line-vs-wedge hit test for battle camera/scroll queries, returning two offsets via r0/r1.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 stamp:
   rom: rom:18ac92a0c28873f8
   range: 0x08030F7C-0x08031048

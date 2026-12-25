@@ -2,51 +2,48 @@ name: object_blinkCountdownUpdate
 address: '0x080DD8F0'
 kind: function
 status: confirmed
-summary: 'Per-frame update for a temporary blinking object: it decrements Timer and, at zero, sets the
-  object to the destroy state. Otherwise it makes the object blink by setting flag 0x02 of the object
-  header when bit 1 of the new Timer is set and clearing it when not.'
+summary: 'Per-frame update for a temporary blinking object: it decrements Timer and, at zero, sets the object to
+  the destroy state. Otherwise it makes the object blink by setting flag 0x02 of the object header when bit 1 of
+  the new Timer is set and clearing it when not.'
 interface: (r0 = unused, r5 = battle object pointer) -> r0 = clobbered; sets oBattleObject_CurStateActionPhaseAndPhaseInitialized
   to CUR_STATE_DESTROY when Timer reaches 0
-details: 'Decrements oBattleObject_Timer on r5; if the new value is zero it stores CUR_STATE_DESTROY into
-  oBattleObject_CurStateActionPhaseAndPhaseInitialized, requesting destruction. Otherwise it toggles oObjectHeader_Flags
-  bit 2 (0x02): sets it when the remaining timer has bit 1 set, clears it otherwise, so the object flashes
-  alternately as the countdown runs. r5 is the implicit object pointer, so the caller must hold the object
-  in r5; r0 is ignored on entry.
+details: 'Decrements oBattleObject_Timer on r5; if the new value is zero it stores CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized,
+  requesting destruction. Otherwise it toggles oObjectHeader_Flags bit 2 (0x02): sets it when the remaining timer
+  has bit 1 set, clears it otherwise, so the object flashes alternately as the countdown runs. r5 is the implicit
+  object pointer, so the caller must hold the object in r5; r0 is ignored on entry.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update that ticks a battle object''s
-  Timer down; when it reaches zero the object is marked for destruction, otherwise bit 2 of oObjectHeader_Flags
-  is toggled based on the low bits of the remaining Timer to make the object blink.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update that ticks a battle object''s Timer
+  down; when it reaches zero the object is marked for destruction, otherwise bit 2 of oObjectHeader_Flags is toggled
+  based on the low bits of the remaining Timer to make the object blink.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; strh — decrements the object's Timer field each
-    call; bne path stores CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized
-    when Timer hits 0; tst r0,#2 then orr/bic of oObjectHeader_Flags bit 2 — toggles a blink/show flag
-    based on remaining time parity
+  detail: ldrh r0,[r5,#oBattleObject_Timer]; sub r0,#1; strh — decrements the object's Timer field each call; bne
+    path stores CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized when Timer hits 0; tst
+    r0,#2 then orr/bic of oObjectHeader_Flags bit 2 — toggles a blink/show flag based on remaining time parity
   refs:
   - bn6f/asm/asm31.s:82767
   reproduce: python3 tools/asmcat.py 0x080DD8F0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the described behavior: it decrements oBattleObject_Timer (ldrh/sub/strh), on zero
-    stores CUR_STATE_DESTROY into the state field, and otherwise toggles bit 2 of oObjectHeader_Flags
-    based on bit 1 of the new timer value (tst r0,#2). The only issue is the proposed name; ''object_blinkCountdownUpdate''
-    is reasonable but ''object_blinkAndCountdownUpdate'' or simpler ''object_blinkUpdate'' fits better
-    since the blink is the visible effect. Since the name is acceptable and the summary is accurate, I''ll
-    suggest a slight refinement.; run wf investigate investigate-20261019-055111; proposed by Hyper glm-5.3-flash,
-    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the described behavior: it decrements oBattleObject_Timer (ldrh/sub/strh), on zero stores CUR_STATE_DESTROY
+    into the state field, and otherwise toggles bit 2 of oObjectHeader_Flags based on bit 1 of the new timer value
+    (tst r0,#2). The only issue is the proposed name; ''object_blinkCountdownUpdate'' is reasonable but ''object_blinkAndCountdownUpdate''
+    or simpler ''object_blinkUpdate'' fits better since the blink is the visible effect. Since the name is acceptable
+    and the summary is accurate, I''ll suggest a slight refinement.; run wf investigate investigate-20261019-055111;
+    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
+    reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_blinkCountdownUpdate
-  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_anti_r9_1 1 2 3 4 20 40
   predictions:
   - when: '1'
@@ -59,18 +56,17 @@ evidence:
     then: unchanged(u32(r5 + 8))
     round: 2
   - when: BattleObject(r5).Timer != 1
-    then: after(BattleObject(r5).Flags) == ((BattleObject(r5).Flags | 2) if ((BattleObject(r5).Timer -
-      1) & 2) else (BattleObject(r5).Flags & 0xFD))
+    then: after(BattleObject(r5).Flags) == ((BattleObject(r5).Flags | 2) if ((BattleObject(r5).Timer - 1) & 2) else
+      (BattleObject(r5).Flags & 0xFD))
     round: 2
 open_questions:
 - no known callers, so the blink flag's consumer (which rendering code reads flag bit 2) is unverified
 - what typical Timer values callers load and which object kinds use this countdown are unknown
-- 'The code matches the described behavior: it decrements oBattleObject_Timer (ldrh/sub/strh), on zero
-  stores CUR_STATE_DESTROY into the state field, and otherwise toggles bit 2 of oObjectHeader_Flags based
-  on bit 1 of the new timer value (tst r0,#2). The only issue is the proposed name; ''object_blinkCountdownUpdate''
-  is reasonable but ''object_blinkAndCountdownUpdate'' or simpler ''object_blinkUpdate'' fits better since
-  the blink is the visible effect. Since the name is acceptable and the summary is accurate, I''ll suggest
-  a slight refinement.'
+- 'The code matches the described behavior: it decrements oBattleObject_Timer (ldrh/sub/strh), on zero stores CUR_STATE_DESTROY
+  into the state field, and otherwise toggles bit 2 of oObjectHeader_Flags based on bit 1 of the new timer value
+  (tst r0,#2). The only issue is the proposed name; ''object_blinkCountdownUpdate'' is reasonable but ''object_blinkAndCountdownUpdate''
+  or simpler ''object_blinkUpdate'' fits better since the blink is the visible effect. Since the name is acceptable
+  and the summary is accurate, I''ll suggest a slight refinement.'
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -83,11 +79,15 @@ changes:
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update that ticks a battle object''s Timer down; when it reaches zero the object
-    is marked for destruction, otherwise bit 2 of oObjectHeader_Flags is toggled based on the low bits
-    of the remaining Timer to make the object blink.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update that ticks a battle object''s Timer down; when it reaches zero the object is marked for
+    destruction, otherwise bit 2 of oObjectHeader_Flags is toggled based on the low bits of the remaining Timer
+    to make the object blink.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DD8F0

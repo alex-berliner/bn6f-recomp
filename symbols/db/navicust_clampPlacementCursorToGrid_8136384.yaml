@@ -2,86 +2,81 @@ name: navicust_clampPlacementCursorToGrid_8136384
 address: '0x08136384'
 kind: function
 status: confirmed
-summary: 'Proposed name: navicust_clampPlacementCursorToGrid_8136384. Keeps the x position (offset 0x2C)
-  of a held NaviCust part''s cursor within the limits that let the part''s shape stay on the board. The
-  limits come from the shape''s empty margins (from ai_getGridMargins) and the board size pair selected
-  by byte 0xF.'
+summary: 'Proposed name: navicust_clampPlacementCursorToGrid_8136384. Keeps the x position (offset 0x2C) of a held
+  NaviCust part''s cursor within the limits that let the part''s shape stay on the board. The limits come from the
+  shape''s empty margins (from ai_getGridMargins) and the board size pair selected by byte 0xF.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: navicust_clampPlacementCursorToGrid_8136384.
-  Clamps the held part cursor x (offset 0x2c) and y (offset 0x28) so the part shape stays inside the board,
-  using the shape''s empty margins from ai_getGridMargins and a size pair from a table indexed by byte
-  0xf.
+  Clamps the held part cursor x (offset 0x2c) and y (offset 0x28) so the part shape stays inside the board, using
+  the shape''s empty margins from ai_getGridMargins and a size pair from a table indexed by byte 0xf.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the y position at 0x28 being
-  pulled back within limits (no recorded call changed it).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the y position at 0x28 being pulled
+  back within limits (no recorded call changed it).
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It is called only from navicust_handlePlacementCursorInput, the Navi Customizer part-placement
-    input handler that moves the board cursor.
+  detail: It is called only from navicust_handlePlacementCursorInput, the Navi Customizer part-placement input handler
+    that moves the board cursor.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136384|navicust_clampPlacementCursorToGrid_8136384'
     bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It reads a cursor pair from r5+0x28 and r5+0x2C and clamps each to a range derived from the
-    grid margins returned by ai_getGridMargins and a size byte from the table at byte_8136404. It writes
-    the results back with strh, so it limits the placement cursor to valid board positions.
+  detail: It reads a cursor pair from r5+0x28 and r5+0x2C and clamps each to a range derived from the grid margins
+    returned by ai_getGridMargins and a size byte from the table at byte_8136404. It writes the results back with
+    strh, so it limits the placement cursor to valid board positions.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: It first looks up an entry with beastsp_getCodeEntry and adjusts the margins when the value
-    equals 3, which is consistent with special-case grid handling for a part.
+  detail: It first looks up an entry with beastsp_getCodeEntry and adjusts the margins when the value equals 3,
+    which is consistent with special-case grid handling for a part.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The margins from ai_getGridMargins are adjusted by one when both are 3. The cursor values at
-    0x2c and 0x28 are then clamped to a minimum and a maximum, and the maximum is built from the size
-    pair at byte_8136404. That is a clamp to grid bounds.
+  detail: The margins from ai_getGridMargins are adjusted by one when both are 3. The cursor values at 0x2c and
+    0x28 are then clamped to a minimum and a maximum, and the maximum is built from the size pair at byte_8136404.
+    That is a clamp to grid bounds.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8136384' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm36.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The part shape is found through beastsp_getCodeEntry, whose description says it reads the BeastSP
-    secret code table. The link to the held part is therefore an inference, not something this code states.
+  detail: The part shape is found through beastsp_getCodeEntry, whose description says it reads the BeastSP secret
+    code table. The link to the held part is therefore an inference, not something this code states.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: navicust_handlePlacementCursorInput is a caller described as moving the board cursor, which
-    fits a cursor clamp.
+  detail: navicust_handlePlacementCursorInput is a caller described as moving the board cursor, which fits a cursor
+    clamp.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_clampPlacementCursorToGrid_8136384
-  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or
-    scenarios); the set passes for 2 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or scenarios);
+    the set passes for 2 of 24 other functions
   calls: beastsp_r11 1; beastsp_r6 1 2 3 21; beastsp_r9 1 2 5
   predictions:
   - when: '1'
-    then: after(s16(r5 + 0x2C)) == min(max(u16(r5 + 0x2C), 3 - (signed(result(ai_getGridMargins, 2), 32)
-      - (result(ai_getGridMargins, 2) == 3 and result(ai_getGridMargins, 3) == 3))), u8(byte_8136404 +
-      2 * u8(r5 + 0xF) + 1) - 4 + signed(result(ai_getGridMargins, 3), 32) - (result(ai_getGridMargins,
-      2) == 3 and result(ai_getGridMargins, 3) == 3))
+    then: after(s16(r5 + 0x2C)) == min(max(u16(r5 + 0x2C), 3 - (signed(result(ai_getGridMargins, 2), 32) - (result(ai_getGridMargins,
+      2) == 3 and result(ai_getGridMargins, 3) == 3))), u8(byte_8136404 + 2 * u8(r5 + 0xF) + 1) - 4 + signed(result(ai_getGridMargins,
+      3), 32) - (result(ai_getGridMargins, 2) == 3 and result(ai_getGridMargins, 3) == 3))
     round: 2
   - when: '1'
-    then: after(s16(r5 + 0x28)) == min(max(u16(r5 + 0x28), 3 - (signed(result(ai_getGridMargins, 0), 32)
-      - (result(ai_getGridMargins, 0) == 3 and result(ai_getGridMargins, 1) == 3))), u8(byte_8136404 +
-      2 * u8(r5 + 0xF)) - 4 + signed(result(ai_getGridMargins, 1), 32) - (result(ai_getGridMargins, 0)
-      == 3 and result(ai_getGridMargins, 1) == 3))
+    then: after(s16(r5 + 0x28)) == min(max(u16(r5 + 0x28), 3 - (signed(result(ai_getGridMargins, 0), 32) - (result(ai_getGridMargins,
+      0) == 3 and result(ai_getGridMargins, 1) == 3))), u8(byte_8136404 + 2 * u8(r5 + 0xF)) - 4 + signed(result(ai_getGridMargins,
+      1), 32) - (result(ai_getGridMargins, 0) == 3 and result(ai_getGridMargins, 1) == 3))
     round: 2
   - when: '1'
     then: arg(beastsp_getCodeEntry, 0) == u16(r5 + 0x38) + u16(r5 + 0x3A)
     round: 2
   - when: '1'
-    then: calls(ai_getGridMargins) == 1 and arg(ai_getGridMargins, 0) == (u16(result(beastsp_getCodeEntry,
-      0)) - 0x90) & 0xFFFFFFFF
+    then: calls(ai_getGridMargins) == 1 and arg(ai_getGridMargins, 0) == (u16(result(beastsp_getCodeEntry, 0)) -
+      0x90) & 0xFFFFFFFF
     round: 2
 open_questions:
-- The exact meaning of the table byte_8136404 and of the value 0x90 subtracted from the code entry is
-  not established by the context.
+- The exact meaning of the table byte_8136404 and of the value 0x90 subtracted from the code entry is not established
+  by the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -103,11 +98,15 @@ changes:
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: navicust_clampPlacementCursorToGrid_8136384. Clamps the held part cursor
-    x (offset 0x2c) and y (offset 0x28) so the part shape stays inside the board, using the shape''s empty
-    margins from ai_getGridMargins and a size pair from a table indexed by byte 0xf.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: navicust_clampPlacementCursorToGrid_8136384. Clamps the held part cursor x (offset 0x2c)
+    and y (offset 0x28) so the part shape stays inside the board, using the shape''s empty margins from ai_getGridMargins
+    and a size pair from a table indexed by byte 0xf.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8136384

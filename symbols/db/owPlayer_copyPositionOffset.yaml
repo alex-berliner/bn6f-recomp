@@ -2,15 +2,15 @@ name: owPlayer_copyPositionOffset
 address: '0x080A5954'
 kind: function
 status: confirmed
-summary: Copies the three-word position vector at offsets 0x7C, 0x80 and 0x84 of the source structure
-  in r6 into offsets 0x24, 0x28 and 0x2C (X, Y, Z) of the object in r5. The three words are left in r0-r2.
-interface: (implicit r6 = source player/offset context, r5 = destination player context) -> r0-r2 unchanged;
-  flags unaffected
-details: 'The routine loads three consecutive 32-bit values beginning at offset 0x7C from the structure
-  pointed to by r6 and stores them at offsets 0x24, 0x28, and 0x2C of the structure pointed to by r5.
-  It is called during overworld-player setup and while updating a copied player/position record, indicating
-  synchronization or initialization of coordinate data. The function has no explicit arguments in the
-  ABI listing because both structures are supplied through preserved caller registers.
+summary: Copies the three-word position vector at offsets 0x7C, 0x80 and 0x84 of the source structure in r6 into
+  offsets 0x24, 0x28 and 0x2C (X, Y, Z) of the object in r5. The three words are left in r0-r2.
+interface: (implicit r6 = source player/offset context, r5 = destination player context) -> r0-r2 unchanged; flags
+  unaffected
+details: 'The routine loads three consecutive 32-bit values beginning at offset 0x7C from the structure pointed
+  to by r6 and stores them at offsets 0x24, 0x28, and 0x2C of the structure pointed to by r5. It is called during
+  overworld-player setup and while updating a copied player/position record, indicating synchronization or initialization
+  of coordinate data. The function has no explicit arguments in the ABI listing because both structures are supplied
+  through preserved caller registers.
 
 
   The summary before the check on recorded calls (2026-12-25): Copies a three-word overworld player position/coordinate
@@ -21,32 +21,30 @@ evidence:
 - method: assembly-reading
   date: '2026-10-21'
   detail: The body reads [r6+0x7C], [r6+0x80], and [r6+0x84], then writes them to [r5+0x24] through [r5+0x2C].;
-    owPlayer_setupPrologue_80A58E0 calls it immediately after counter reset and before direction-animation
-    setup, matching initialization/copy behavior.; sub_80A58AC calls it after camera_stepTowardsTarget
-    and stores the returned registers into a second record, consistent with copying position data between
-    overworld structures.
+    owPlayer_setupPrologue_80A58E0 calls it immediately after counter reset and before direction-animation setup,
+    matching initialization/copy behavior.; sub_80A58AC calls it after camera_stepTowardsTarget and stores the returned
+    registers into a second record, consistent with copying position data between overworld structures.
   refs:
   - bn6f/asm/asm29.s:1572
   - 0x080A58E0 owPlayer_setupPrologue_80A58E0
   - 0x080A58AC sub_80A58AC
   reproduce: python3 tools/asmcat.py 0x080A5954
-  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run
-    wf investigate investigate-20261021-005336'
+  result: 'proposed by minimax/MiniMax-M3, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261021-005336'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owPlayer_copyPositionOffset
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
-    then: after(u32(r5 + 0x24)) == u32(r6 + 0x7c) and after(u32(r5 + 0x28)) == u32(r6 + 0x80) and after(u32(r5
-      + 0x2c)) == u32(r6 + 0x84)
+    then: after(u32(r5 + 0x24)) == u32(r6 + 0x7c) and after(u32(r5 + 0x28)) == u32(r6 + 0x80) and after(u32(r5 +
+      0x2c)) == u32(r6 + 0x84)
     round: 2
   - when: '1'
     then: out(r0) == u32(r6 + 0x7c) and out(r1) == u32(r6 + 0x80) and out(r2) == u32(r6 + 0x84)
@@ -57,9 +55,8 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- The exact structure types and semantic meaning of the three copied words remain unknown; caller context
-  strongly suggests coordinates but does not prove whether they are world position, target position, or
-  another vector.
+- The exact structure types and semantic meaning of the three copied words remain unknown; caller context strongly
+  suggests coordinates but does not prove whether they are world position, target position, or another vector.
 sources:
 - wf investigate investigate-20261021-005336
 changes:
@@ -72,10 +69,14 @@ changes:
   where: bn6f 918ff5ca
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Copies a three-word overworld player position/coordinate vector from an offset structure
-    into the active player state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Copies a three-word overworld player position/coordinate vector from an offset structure into the active
+    player state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80A5954

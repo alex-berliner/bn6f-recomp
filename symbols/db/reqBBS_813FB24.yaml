@@ -2,48 +2,46 @@ name: reqBBS_813FB24
 address: '0x0813FB24'
 kind: function
 status: confirmed
-summary: 'One step of the BBS request screen: it slides the chatbox panel in (a counter rising by 8 up
-  to 0x40) and redraws the screen. Once chatbox flag 8 is set and event flag 0x173A is set, it sets menu
-  state 0x38; it returns 0.'
-details: 'The summary before the check on recorded calls (2026-12-25): One step of the BBS request screen.
-  It slides the chatbox panel open, then shows a request message if event flag 173A is set, or otherwise
-  runs the setup path and moves the menu to its next state.
+summary: 'One step of the BBS request screen: it slides the chatbox panel in (a counter rising by 8 up to 0x40)
+  and redraws the screen. Once chatbox flag 8 is set and event flag 0x173A is set, it sets menu state 0x38; it returns
+  0.'
+details: 'The summary before the check on recorded calls (2026-12-25): One step of the BBS request screen. It slides
+  the chatbox panel open, then shows a request message if event flag 173A is set, or otherwise runs the setup path
+  and moves the menu to its next state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: shows the request''s message;
-  otherwise closes the chatbox and sets menu state 0x3C.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: shows the request''s message; otherwise
+  closes the chatbox and sets menu state 0x3C.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The only caller listed is reqBBS_subsystemCotnrol, which dispatches the BBS menu states. This
-    function is one of those state handlers.
+  detail: The only caller listed is reqBBS_subsystemCotnrol, which dispatches the BBS menu states. This function
+    is one of those state handlers.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'reqBBS_813FB24' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/reqBBS.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: While the toolkit value at +6 is below 0x40, it adds 8 and copies the result to +4, which reads
-    as a panel slide-in step. It then tests mask 8 with chatbox_mask_eFlags2009F38 and branches on it.
+  detail: While the toolkit value at +6 is below 0x40, it adds 8 and copies the result to +4, which reads as a panel
+    slide-in step. It then tests mask 8 with chatbox_mask_eFlags2009F38 and branches on it.
 - method: assembly-reading
   date: '2026-12-09'
   detail: When the mask test passes, it tests event flag 173A. If the flag is set, it calls chatbox_reqBBS_80404C0
-    with the request text offsets and draws the chatbox and header. If not, it calls reqBBS_813FE54, sets
-    the state byte to 0x3c, and goes to the setup branch.
+    with the request text offsets and draws the chatbox and header. If not, it calls reqBBS_813FE54, sets the state
+    byte to 0x3c, and goes to the setup branch.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine returns 0 on every path. The state byte at r5 is set to 0x38 or 0x3c depending on
-    the branch.
+  detail: The routine returns 0 on every path. The state byte at r5 is set to 0x38 or 0x3c depending on the branch.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check reqBBS_813FB24
-  result: 7 predictions held on every call that met their condition (5 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2 3 4 13
   predictions:
   - when: '1'
@@ -69,8 +67,7 @@ evidence:
     then: after(u8(r5)) == 0x38
     round: 2
 open_questions:
-- What event flag 173A stands for in story terms, and what exact request text is shown, are not in the
-  context.
+- What event flag 173A stands for in story terms, and what exact request text is shown, are not in the context.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -79,9 +76,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: One step of the BBS request screen. It slides the chatbox panel open, then shows a request
-    message if event flag 173A is set, or otherwise runs the setup path and moves the menu to its next
-    state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: One step of the BBS request screen. It slides the chatbox panel open, then shows a request message if event
+    flag 173A is set, or otherwise runs the setup path and moves the menu to its next state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

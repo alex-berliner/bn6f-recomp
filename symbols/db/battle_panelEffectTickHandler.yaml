@@ -2,58 +2,56 @@ name: battle_panelEffectTickHandler
 address: '0x080E2D30'
 kind: function
 status: confirmed
-summary: 'Per-tick handler of a battle object driving a field-panel effect: on a tick where Timer is 0
-  it reloads it to 30 and runs battle_scanFieldPanelsEffect. Each successful scan lowers the remaining-scan
-  counter ExtraWord60 by one, and when it reaches 0 the object is finished (CurPhase/PhaseInitialized
-  halfword = 8).'
-interface: (r5 = battle object) -> r0 = panel match count from callee (clobbered); sets object Timer and
-  CurPhaseAndPhaseInitialized (8 = finish) on oBattleObject
-details: 'Battle object phase handler that decrements oBattleObject_Timer each frame; when it underflows
-  it is reloaded with 0x1E (30 frames) and battle_scanFieldPanelsEffect is called to test for panels carrying
-  the relevant flag (arguments apparently come from the object/globals, none are set here). If no panels
-  match, the object advances to phase 8, presumably its teardown/finalize phase. If panels do match, oBattleObject_ExtraVars
-  (used as a remaining-ticks counter) is decremented; when it reaches 0 the object also advances to phase
-  8. So the object lives as long as the panel effect persists, but no longer than (ExtraVars+1)*30 frames.
+summary: 'Per-tick handler of a battle object driving a field-panel effect: on a tick where Timer is 0 it reloads
+  it to 30 and runs battle_scanFieldPanelsEffect. Each successful scan lowers the remaining-scan counter ExtraWord60
+  by one, and when it reaches 0 the object is finished (CurPhase/PhaseInitialized halfword = 8).'
+interface: (r5 = battle object) -> r0 = panel match count from callee (clobbered); sets object Timer and CurPhaseAndPhaseInitialized
+  (8 = finish) on oBattleObject
+details: 'Battle object phase handler that decrements oBattleObject_Timer each frame; when it underflows it is reloaded
+  with 0x1E (30 frames) and battle_scanFieldPanelsEffect is called to test for panels carrying the relevant flag
+  (arguments apparently come from the object/globals, none are set here). If no panels match, the object advances
+  to phase 8, presumably its teardown/finalize phase. If panels do match, oBattleObject_ExtraVars (used as a remaining-ticks
+  counter) is decremented; when it reaches 0 the object also advances to phase 8. So the object lives as long as
+  the panel effect persists, but no longer than (ExtraVars+1)*30 frames.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-tick handler for a battle object monitoring
-  a field-panel effect: reloads a 30-frame timer, scans the 18 panels for the flag, and advances the object
-  to phase 8 when either no panels match or its ExtraVars word counter expires.
+  The summary before the check on recorded calls (2026-12-25): Per-tick handler for a battle object monitoring a
+  field-panel effect: reloads a 30-frame timer, scans the 18 panels for the flag, and advances the object to phase
+  8 when either no panels match or its ExtraVars word counter expires.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: it counts Timer down (while
-  Timer is nonzero); finishes the object when that scan returns 0.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: it counts Timer down (while Timer is
+  nonzero); finishes the object when that scan returns 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'ldrh/sub/strh on oBattleObject_Timer with reload to 0x1E: a 30-frame periodic tick; bl battle_scanFieldPanelsEffect
-    followed by tst r0,r0 / beq: uses match count as ''effect still present'' test; oBattleObject_ExtraVars
-    decremented and phase set to 8 when it hits 0: bounded lifetime counter; only callee is battle_scanFieldPanelsEffect,
-    the panel-flag sweep/effect applier; mov r0,#8; strh to oBattleObject_CurPhaseAndPhaseInitialized
-    is the shared ''end this state'' exit for both paths'
+    followed by tst r0,r0 / beq: uses match count as ''effect still present'' test; oBattleObject_ExtraVars decremented
+    and phase set to 8 when it hits 0: bounded lifetime counter; only callee is battle_scanFieldPanelsEffect, the
+    panel-flag sweep/effect applier; mov r0,#8; strh to oBattleObject_CurPhaseAndPhaseInitialized is the shared
+    ''end this state'' exit for both paths'
   refs:
   - bn6f/asm/asm31.s:94229
   - 0x080E2DE0 battle_scanFieldPanelsEffect
   reproduce: python3 tools/asmcat.py 0x080E2D30
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches the proposal well: Timer is decremented, reloaded to 0x1E (30) on underflow, battle_scanFieldPanelsEffect
-    is called, and if it returns 0 the object transitions to phase 8; otherwise ExtraVars is decremented
-    and if it reaches 0 phase 8 is set. However, the function sets phase 8 to *finish* in both branches,
-    so phrasing it as ''ends once the effect is gone or its countdown runs out'' is correct, but the name
-    ''battle_panelEffectTickHandler'' is fine. Minor: ExtraVars is loaded as a 32-bit value (ldr r0, [r5,#ExtraVars])
-    and stored back as 32-bit, so it''s a word counter, not a halfword.; run wf investigate investigate-20261019-052112;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches the proposal well: Timer is decremented, reloaded to 0x1E (30) on underflow, battle_scanFieldPanelsEffect
+    is called, and if it returns 0 the object transitions to phase 8; otherwise ExtraVars is decremented and if
+    it reaches 0 phase 8 is set. However, the function sets phase 8 to *finish* in both branches, so phrasing it
+    as ''ends once the effect is gone or its countdown runs out'' is correct, but the name ''battle_panelEffectTickHandler''
+    is fine. Minor: ExtraVars is loaded as a 32-bit value (ldr r0, [r5,#ExtraVars]) and stored back as 32-bit, so
+    it''s a word counter, not a halfword.; run wf investigate investigate-20261019-052112; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: coverage
   date: '2026-12-05'
-  detail: 'The object is T4 0x22 (object_spawnChipObject = off_802CCB4[0xF]: GrabBnsh 0xA4, GrabRvng 0xA5).
-    Its phase 0 (sub_80E2D08 -> sub_80E2D98) counts MegaMan''s panels the enemy holds (owner = own alliance,
-    Alliance different: object_checkPanelTypeMatchesValue_800D618) and goes to this handler only when
-    the count is not 0; with none it ends the chip at once, as in every recorded route. scn_pg_r9_1 (ColorPt/DblPoint
-    first, which give MegaMan''s front column to the enemy, object_phaseStealPanels) runs this handler,
-    battle_scanFieldPanelsEffect, battle_objectPhaseWait60Frames and the falling T3 0x46 objects.'
+  detail: 'The object is T4 0x22 (object_spawnChipObject = off_802CCB4[0xF]: GrabBnsh 0xA4, GrabRvng 0xA5). Its
+    phase 0 (sub_80E2D08 -> sub_80E2D98) counts MegaMan''s panels the enemy holds (owner = own alliance, Alliance
+    different: object_checkPanelTypeMatchesValue_800D618) and goes to this handler only when the count is not 0;
+    with none it ends the chip at once, as in every recorded route. scn_pg_r9_1 (ColorPt/DblPoint first, which give
+    MegaMan''s front column to the enemy, object_phaseStealPanels) runs this handler, battle_scanFieldPanelsEffect,
+    battle_objectPhaseWait60Frames and the falling T3 0x46 objects.'
   refs:
   - bn6f/asm/asm31.s:96966
   - tools/traces/scenarios/scn_pg_r9_1.toml
@@ -61,14 +59,13 @@ evidence:
   result: 'GrabBnsh/GrabRvng act only on stolen player panels: reached with scn_pg_r9_1'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_panelEffectTickHandler
-  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_pg_r9_1 1 2 31 62 93 124
   predictions:
   - when: '1'
@@ -91,14 +88,14 @@ open_questions:
 - No callers known, so which in-game effect/attack spawns this object and what panel flag battle_scanFieldPanelsEffect
   tests here is unknown
 - What phase 8 means for this object type (deletion vs. transition) is inferred, not proven
-- How battle_scanFieldPanelsEffect gets its alliance/element arguments (globals vs. object fields) is
-  unclear since none are loaded here
+- How battle_scanFieldPanelsEffect gets its alliance/element arguments (globals vs. object fields) is unclear since
+  none are loaded here
 - 'The code matches the proposal well: Timer is decremented, reloaded to 0x1E (30) on underflow, battle_scanFieldPanelsEffect
-  is called, and if it returns 0 the object transitions to phase 8; otherwise ExtraVars is decremented
-  and if it reaches 0 phase 8 is set. However, the function sets phase 8 to *finish* in both branches,
-  so phrasing it as ''ends once the effect is gone or its countdown runs out'' is correct, but the name
-  ''battle_panelEffectTickHandler'' is fine. Minor: ExtraVars is loaded as a 32-bit value (ldr r0, [r5,#ExtraVars])
-  and stored back as 32-bit, so it''s a word counter, not a halfword.'
+  is called, and if it returns 0 the object transitions to phase 8; otherwise ExtraVars is decremented and if it
+  reaches 0 phase 8 is set. However, the function sets phase 8 to *finish* in both branches, so phrasing it as ''ends
+  once the effect is gone or its countdown runs out'' is correct, but the name ''battle_panelEffectTickHandler''
+  is fine. Minor: ExtraVars is loaded as a 32-bit value (ldr r0, [r5,#ExtraVars]) and stored back as 32-bit, so
+  it''s a word counter, not a halfword.'
 sources:
 - wf investigate investigate-20261019-052112
 changes:
@@ -111,11 +108,15 @@ changes:
   where: bn6f 1189566c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-tick handler for a battle object monitoring a field-panel effect: reloads a 30-frame
-    timer, scans the 18 panels for the flag, and advances the object to phase 8 when either no panels
-    match or its ExtraVars word counter expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-tick handler for a battle object monitoring a field-panel effect: reloads a 30-frame timer, scans the
+    18 panels for the flag, and advances the object to phase 8 when either no panels match or its ExtraVars word
+    counter expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E2D30

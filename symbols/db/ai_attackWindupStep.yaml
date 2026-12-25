@@ -2,50 +2,47 @@ name: ai_attackWindupStep
 address: '0x08100968'
 kind: function
 status: confirmed
-summary: 'Wind-up step of an enemy attack: on its first frame it marks the step as started (byte 1 of
-  the attack variables = 4), sets the wind-up animation 5, opens a counter window of 0x12 and starts a
-  timer of 0x13 frames. When the timer runs out, it switches to strike animation 6 and advances the attack
-  to step 4, clearing the started mark.'
-interface: (r5 = battle object, r7 = oAIAttackVars of the attacker) -> void; updates oBattleObject_CurAnim,
-  object counter time and AI attack timers
-details: 'On first entry (oAIAttackVars_AttackElement == 0) it marks the attack as started by storing
-  element/type 4 into AttackElement, switches the object to anim 5, calls object_setCounterTime with 0x12,
-  and loads the step timer with 0x13. On later calls it decrements oAIAttackVars_StepTimer each frame;
-  once it reaches zero it switches CurAnim to 6 (the strike/recovery pose) and stores 4 into oAIAttackVars_HitElement,
-  which presumably drives the damage check of the actual attack. The function is stateless per-frame step
-  code driven entirely by the AI attack vars block in r7 and the object in r5, and it runs during battle
-  (battlesweep routes).
+summary: 'Wind-up step of an enemy attack: on its first frame it marks the step as started (byte 1 of the attack
+  variables = 4), sets the wind-up animation 5, opens a counter window of 0x12 and starts a timer of 0x13 frames.
+  When the timer runs out, it switches to strike animation 6 and advances the attack to step 4, clearing the started
+  mark.'
+interface: (r5 = battle object, r7 = oAIAttackVars of the attacker) -> void; updates oBattleObject_CurAnim, object
+  counter time and AI attack timers
+details: 'On first entry (oAIAttackVars_AttackElement == 0) it marks the attack as started by storing element/type
+  4 into AttackElement, switches the object to anim 5, calls object_setCounterTime with 0x12, and loads the step
+  timer with 0x13. On later calls it decrements oAIAttackVars_StepTimer each frame; once it reaches zero it switches
+  CurAnim to 6 (the strike/recovery pose) and stores 4 into oAIAttackVars_HitElement, which presumably drives the
+  damage check of the actual attack. The function is stateless per-frame step code driven entirely by the AI attack
+  vars block in r7 and the object in r5, and it runs during battle (battlesweep routes).
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack wind-up state: starts an enemy
-  attack once (wind-up anim + counters), then when the step timer expires switches to the strike anim
-  and arms the hit element.
+  The summary before the check on recorded calls (2026-12-25): AI attack wind-up state: starts an enemy attack once
+  (wind-up anim + counters), then when the step timer expires switches to the strike anim and arms the hit element.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: tst of [r7,#oAIAttackVars_AttackElement] with 'set 4 if zero' is the classic once-per-attack
-    init guard; sets [r5,#oBattleObject_CurAnim]=5 then =6, a wind-up -> strike anim pair; bl object_setCounterTime
-    with r0=0x12 arms the standard counter/hit window; step timer 0x13 decremented with bgt gate is a
-    frame-countdown for the wind-up duration; stores 4 into [r7,#oAIAttackVars_HitElement] only when the
-    timer expires, arming the attack's element on the strike frame
+  detail: tst of [r7,#oAIAttackVars_AttackElement] with 'set 4 if zero' is the classic once-per-attack init guard;
+    sets [r5,#oBattleObject_CurAnim]=5 then =6, a wind-up -> strike anim pair; bl object_setCounterTime with r0=0x12
+    arms the standard counter/hit window; step timer 0x13 decremented with bgt gate is a frame-countdown for the
+    wind-up duration; stores 4 into [r7,#oAIAttackVars_HitElement] only when the timer expires, arming the attack's
+    element on the strike frame
   refs:
   - bn6f/asm/asm31.s:154321
   - 0x0800E9DC object_setCounterTime
   reproduce: python3 tools/asmcat.py 0x08100968
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackWindupStep
-  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 3 20 21 40; beastsp_r6 1 2 3 20 21 40
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -72,8 +69,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- what element/type value 4 denotes (no caller or enum table seen), which enemy uses this routine, and
-  what anims 5/6 actually are
+- what element/type value 4 denotes (no caller or enum table seen), which enemy uses this routine, and what anims
+  5/6 actually are
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -86,10 +83,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack wind-up state: starts an enemy attack once (wind-up anim + counters), then
-    when the step timer expires switches to the strike anim and arms the hit element.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack wind-up state: starts an enemy attack once (wind-up anim + counters), then when the step timer
+    expires switches to the strike anim and arms the hit element.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8100968

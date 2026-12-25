@@ -2,33 +2,32 @@ name: ow_startCutsceneOnTriggerC0toCF_809B130
 address: '0x0809B130'
 kind: function
 status: confirmed
-summary: 'Proposed name: ow_startCutsceneOnTriggerC0toCF_809B130. Checks the coordinate trigger at the
-  overworld player''s position and, if its value is 0xC0 to 0xCF, tests an event flag and starts a cutscene.
-  It always returns 0.'
-details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine;
-  no meaning recorded yet.
+summary: 'Proposed name: ow_startCutsceneOnTriggerC0toCF_809B130. Checks the coordinate trigger at the overworld
+  player''s position and, if its value is 0xC0 to 0xCF, tests an event flag and starts a cutscene. It always returns
+  0.'
+details: 'Earlier reading by a model, judged not quite right: Routine entry at the start of a routine; no meaning
+  recorded yet.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: ow_startCutsceneOnTriggerC0toCF_809B130.
-  Checks the coordinate trigger under the overworld player; if its value is 0xC0 to 0xCF, starts script
-  byte_809AFC0 when EVENT_COPYBOT_ACTIVE is set, else CutsceneScriptEntranceInteract_8098384 with param
-  0x08010002. Always returns 0.
+  Checks the coordinate trigger under the overworld player; if its value is 0xC0 to 0xCF, starts script byte_809AFC0
+  when EVENT_COPYBOT_ACTIVE is set, else CutsceneScriptEntranceInteract_8098384 with param 0x08010002. Always returns
+  0.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: chosen by EVENT_COPYBOT_ACTIVE;
-  script byte_809AFC0 with parameter 0 when the flag is set.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: chosen by EVENT_COPYBOT_ACTIVE; script
+  byte_809AFC0 with parameter 0 when the flag is set.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-19'
-  detail: sub_809B130 sits at 0x0809B130 in bn6f/asm/asm28_0.s, at the start of a routine. It is a routine
-    entry.
+  detail: sub_809B130 sits at 0x0809B130 in bn6f/asm/asm28_0.s, at the start of a routine. It is a routine entry.
   refs:
   - bn6f/asm/asm28_0.s
   reproduce: grep -n -B3 -A6 -E '^sub_809B130::?' bn6f/asm/asm28_0.s
-  result: 'definition and lines around it: thumb_func_end ow_periodicObjectSpawner /  / thumb_local_start
-    / sub_809B130: / push {r4-r7,lr} / mov r7, r10'
+  result: 'definition and lines around it: thumb_func_end ow_periodicObjectSpawner /  / thumb_local_start / sub_809B130:
+    / push {r4-r7,lr} / mov r7, r10'
 - method: caller-analysis
   date: '2026-12-19'
   detail: 5 reference lines name it, from ow_periodicObjectSpawner, start_copybot_trigger_cutscene.
@@ -36,24 +35,24 @@ evidence:
   result: '3 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/maps/SeasideTown/data.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'It passes OverworldPlayerObjectPtr+0x1c to checkCoordinateTrigger_8031a7a, subtracts 0xc0 from
-    r0 and returns early unless the result is 0 to 0xf. movflag EVENT_COPYBOT_ACTIVE and TestEventFlagFromImmediate
-    pick between the two StartCutscene calls. The byte_809AFC0 path passes 0 as param, and both paths
-    end with mov r0, #0.'
+  detail: 'It passes OverworldPlayerObjectPtr+0x1c to checkCoordinateTrigger_8031a7a, subtracts 0xc0 from r0 and
+    returns early unless the result is 0 to 0xf. movflag EVENT_COPYBOT_ACTIVE and TestEventFlagFromImmediate pick
+    between the two StartCutscene calls. The byte_809AFC0 path passes 0 as param, and both paths end with mov r0,
+    #0.'
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It passes the overworld player object plus 0x1C to checkCoordinateTrigger_8031a7a, then subtracts
-    0xC0 and skips unless the result is 0 to 0xF.
+  detail: It passes the overworld player object plus 0x1C to checkCoordinateTrigger_8031a7a, then subtracts 0xC0
+    and skips unless the result is 0 to 0xF.
   refs:
   - cport/src/game/asm28_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_809B130' bn6f | grep -v '// symdb:'
   result: '3 lines in 2 files: bn6f/asm/asm28_0.s, bn6f/maps/SeasideTown/data.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: After testing EVENT_COPYBOT_ACTIVE, the set branch starts byte_809AFC0 with param 0. The clear
-    branch starts CutsceneScriptEntranceInteract_8098384 with 0x08010002.
+  detail: After testing EVENT_COPYBOT_ACTIVE, the set branch starts byte_809AFC0 with param 0. The clear branch
+    starts CutsceneScriptEntranceInteract_8098384 with 0x08010002.
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
@@ -63,14 +62,13 @@ evidence:
   - cport/src/game/asm28_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ow_startCutsceneOnTriggerC0toCF_809B130
-  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 923 1240; beastsp_r2b 1 2 1947; beastsp_r6 1 2
   predictions:
   - when: '1'
@@ -91,8 +89,8 @@ open_questions:
 - No caller is shown. The context does not show what the 0xC0 to 0xCF triggers mark, or what script byte_809AFC0
   does.
 sources:
-- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical
-  facts only; no model, no name proposed)
+- tools/name_data.py write_code_label_entry over the functions with no entry, 20261219-145008 (mechanical facts
+  only; no model, no name proposed)
 changes:
 - date: '2026-12-19'
   what: doc comment (symdb block) at the definition
@@ -115,11 +113,15 @@ changes:
   where: bn6f 364c52fd
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ow_startCutsceneOnTriggerC0toCF_809B130. Checks the coordinate trigger
-    under the overworld player; if its value is 0xC0 to 0xCF, starts script byte_809AFC0 when EVENT_COPYBOT_ACTIVE
-    is set, else CutsceneScriptEntranceInteract_8098384 with param 0x08010002. Always returns 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ow_startCutsceneOnTriggerC0toCF_809B130. Checks the coordinate trigger under the overworld
+    player; if its value is 0xC0 to 0xCF, starts script byte_809AFC0 when EVENT_COPYBOT_ACTIVE is set, else CutsceneScriptEntranceInteract_8098384
+    with param 0x08010002. Always returns 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_809B130

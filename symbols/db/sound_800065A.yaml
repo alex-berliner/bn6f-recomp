@@ -4,35 +4,34 @@ kind: function
 status: confirmed
 summary: 'Queues one sound request: takes the entry at index r0 of a pointer table and passes it to sound_8000808
   together with the fixed handler routine sub_814FA14.'
-details: 'The summary before the check on recorded calls (2026-12-25): Queues one sound request, picked
-  by index from a pointer table. The request carries a fixed handler routine (sub_814FA14).
+details: 'The summary before the check on recorded calls (2026-12-25): Queues one sound request, picked by index
+  from a pointer table. The request carries a fixed handler routine (sub_814FA14).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It shifts the argument left by 2 to turn it into a table index, loads an entry from the table
-    at off_8000704, and passes that entry with the routine sub_814FA14 to sound_8000808.
+  detail: It shifts the argument left by 2 to turn it into a table index, loads an entry from the table at off_8000704,
+    and passes that entry with the routine sub_814FA14 to sound_8000808.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: sound_8000808 appends a 16-byte sound request to the pending queue and drops it when the queue
-    is full. So this function only adds a request and does not play anything directly.
+  detail: sound_8000808 appends a 16-byte sound request to the pending queue and drops it when the queue is full.
+    So this function only adds a request and does not play anything directly.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battle_runBattlePhase_8009158 calls it while checking for low player HP, which points to a battle
-    cue. sub_8097660 is the other caller.
+  detail: battle_runBattlePhase_8009158 calls it while checking for low player HP, which points to a battle cue.
+    sub_8097660 is the other caller.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sound_800065A' bn6f | grep -v '// symdb:'
   result: '6 lines in 3 files: bn6f/asm/asm00_0.s, bn6f/asm/asm00_1.s, bn6f/data/dat27.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sound_800065A
-  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: link_battle.a 0 1; link_battle.b 2 5
   predictions:
   - when: '1'
@@ -45,8 +44,8 @@ evidence:
     then: arg(sound_8000808, 3) in [sub_814FA14, sub_814FA14 + 1]
     round: 2
 open_questions:
-- The exact sound or cue played for each index is not in the context. The table contents and the role
-  of sub_814FA14 are unknown.
+- The exact sound or cue played for each index is not in the context. The table contents and the role of sub_814FA14
+  are unknown.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
 changes:
@@ -55,8 +54,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Queues one sound request, picked by index from a pointer table. The request carries a
-    fixed handler routine (sub_814FA14).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Queues one sound request, picked by index from a pointer table. The request carries a fixed handler routine
+    (sub_814FA14).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

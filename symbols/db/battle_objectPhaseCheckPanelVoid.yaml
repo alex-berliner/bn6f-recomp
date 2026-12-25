@@ -2,60 +2,57 @@ name: battle_objectPhaseCheckPanelVoid
 address: '0x080BAB30'
 kind: function
 status: confirmed
-summary: 'Phase handler for a battle object that starts animation 3 with sound 0x94, waits 2 frames, then
-  checks the panel under it to choose its next action: action 4 when the panel''s flags have the 0x10010
-  bits set.'
-interface: (r5 = battle object header) -> r0 clobbered; updates PhaseInitialized, CurAnim, Timer, Flags,
-  and on timer expiry sets CurAction + CurPhaseAndPhaseInitialized; flags not meaningfully returned
-details: 'This is a state-machine phase (uses oBattleObject_PhaseInitialized/CurPhaseAndPhaseInitialized)
-  rather than an independent routine. On first entry it marks the phase initialized (4), sets CurAnim=3,
-  plays sound effect 0x94, sets object flag bit 1 (0x2, likely ''visible/active''), and loads Timer=2.
-  On subsequent frames it counts the timer down; once it hits zero it reads PanelX/PanelY and calls object_getPanelParameters,
-  testing the status word against mask 0x10010. If both bits 4 and 16 are set (panel is a void/hole),
-  it sets CurAction=4 (fall/disappear?) with phase 0; otherwise it sets CurAction=0x18 with phase 0, the
-  normal continuation.
+summary: 'Phase handler for a battle object that starts animation 3 with sound 0x94, waits 2 frames, then checks
+  the panel under it to choose its next action: action 4 when the panel''s flags have the 0x10010 bits set.'
+interface: (r5 = battle object header) -> r0 clobbered; updates PhaseInitialized, CurAnim, Timer, Flags, and on
+  timer expiry sets CurAction + CurPhaseAndPhaseInitialized; flags not meaningfully returned
+details: 'This is a state-machine phase (uses oBattleObject_PhaseInitialized/CurPhaseAndPhaseInitialized) rather
+  than an independent routine. On first entry it marks the phase initialized (4), sets CurAnim=3, plays sound effect
+  0x94, sets object flag bit 1 (0x2, likely ''visible/active''), and loads Timer=2. On subsequent frames it counts
+  the timer down; once it hits zero it reads PanelX/PanelY and calls object_getPanelParameters, testing the status
+  word against mask 0x10010. If both bits 4 and 16 are set (panel is a void/hole), it sets CurAction=4 (fall/disappear?)
+  with phase 0; otherwise it sets CurAction=0x18 with phase 0, the normal continuation.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame phase handler for a battle object
-  that waits 2 frames after initializing, then checks whether the panel it sits on is a hole/void and
-  picks the next action accordingly.
+  The summary before the check on recorded calls (2026-12-25): Per-frame phase handler for a battle object that
+  waits 2 frames after initializing, then checks whether the panel it sits on is a hole/void and picks the next
+  action accordingly.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise action 0x18; that
-  both bits of 0x10010 are required for action 4 (only a call with both set was seen).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: otherwise action 0x18; that both bits
+  of 0x10010 are required for action 4 (only a call with both set was seen).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'init branch: mov r0,#3; strb [r5,PhaseInitialized-ish]; PlaySoundEffect(0x94); Timer=2 — one-shot
-    setup of an appearing object; bl object_getPanelParameters with ldrb PanelX/[r5,PanelY] — checks the
-    panel under the object; ldr r1,dword_80BAB80 (0x10010); and r0,r1; cmp r0,r1 — tests two panel status
-    bits simultaneously; bne path sets CurAction=0x18, equal path sets CurAction=4, both with phase 0
-    — two distinct follow-up behaviors; pattern (PhaseInitialized byte, Timer countdown, CurAction/CurPhaseAndPhaseInitialized)
-    matches other battle object phase handlers'
+  detail: 'init branch: mov r0,#3; strb [r5,PhaseInitialized-ish]; PlaySoundEffect(0x94); Timer=2 — one-shot setup
+    of an appearing object; bl object_getPanelParameters with ldrb PanelX/[r5,PanelY] — checks the panel under the
+    object; ldr r1,dword_80BAB80 (0x10010); and r0,r1; cmp r0,r1 — tests two panel status bits simultaneously; bne
+    path sets CurAction=0x18, equal path sets CurAction=4, both with phase 0 — two distinct follow-up behaviors;
+    pattern (PhaseInitialized byte, Timer countdown, CurAction/CurPhaseAndPhaseInitialized) matches other battle
+    object phase handlers'
   refs:
   - bn6f/asm/asm31.s:5676
   - 0x080005CC PlaySoundEffect
   - 0x0800C8F8 object_getPanelParameters
   reproduce: python3 tools/asmcat.py 0x080BAB30
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-010606'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-010606'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectPhaseCheckPanelVoid
-  result: 7 predictions held on every call that met their condition (9 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (9 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 3; scn_c11_5 1 2 3; scn_c12_1 3; scn_w4b_r9_c121 1 2 3; scn_x_r11_2 3
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
-    then: after(BattleObject(r5).CurAction) == (4 if (result(object_getPanelParameters, 0) & 0x10010)
-      == 0x10010 else 0x18)
+    then: after(BattleObject(r5).CurAction) == (4 if (result(object_getPanelParameters, 0) & 0x10010) == 0x10010
+      else 0x18)
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0
     then: after(BattleObject(r5).CurAnim) == 3 and after(BattleObject(r5).Timer) == 2 and after(BattleObject(r5).Flags)
@@ -69,8 +66,8 @@ evidence:
       and calls(object_getPanelParameters) == 0
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
-    then: arg(object_getPanelParameters, 0) == BattleObject(r5).PanelX and arg(object_getPanelParameters,
-      1) == BattleObject(r5).PanelY
+    then: arg(object_getPanelParameters, 0) == BattleObject(r5).PanelX and arg(object_getPanelParameters, 1) ==
+      BattleObject(r5).PanelY
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurPhase) == 0 and after(BattleObject(r5).PhaseInitialized) == 0
@@ -81,8 +78,8 @@ evidence:
     round: 2
 open_questions:
 - No known caller, so which object/enemy uses this phase and what actions 4 and 0x18 mean for it are unknown
-- Exact meaning of panel status bits 0x10 and 0x10000 (hole vs broken vs off-field variants) would confirm
-  the branch semantics
+- Exact meaning of panel status bits 0x10 and 0x10000 (hole vs broken vs off-field variants) would confirm the branch
+  semantics
 - What sound 0x94 and animation 3 correspond to (spawn/transform cue) is unverified
 sources:
 - wf investigate investigate-20261019-010606
@@ -96,10 +93,14 @@ changes:
   where: bn6f d38f6a8d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame phase handler for a battle object that waits 2 frames after initializing, then
-    checks whether the panel it sits on is a hole/void and picks the next action accordingly.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame phase handler for a battle object that waits 2 frames after initializing, then checks whether
+    the panel it sits on is a hole/void and picks the next action accordingly.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BAB30

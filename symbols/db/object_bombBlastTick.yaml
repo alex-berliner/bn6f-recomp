@@ -2,65 +2,59 @@ name: object_bombBlastTick
 address: '0x080C66E4'
 kind: function
 status: confirmed
-summary: 'Per-tick handler of a bomb blast object: it plays a sound every 8 ticks (counter in ExtraWord68)
-  and applies the queued damage entries once when Timer2 reaches 0. Each time Timer runs below zero it
-  decrements Param2 and resets CurPhase to repeat, or, when Param2 reaches 0, clears the collision region
-  and sets the object to be destroyed.'
-interface: (r5 = battle object) -> void; updates oBattleObject_Timer, Timer2, Param2, CurPhase and CurState
-  (sets CUR_STATE_DESTROY)
-details: 'Runs as a state handler on a battle object in r5. Every 8 frames (ExtraVars+8 counter & 7) it
-  plays SOUND_HIT_BOMB_1, giving a repeating explosion rumble. It decrements Timer2 each tick and, when
-  it reaches 0, calls sub_80C6774 exactly once (Timer2 is likely an initial delay for that). It also decrements
-  Timer (the phase duration); when it goes negative, it decrements Param2 — a repeat count: if repeats
-  remain it resets CurPhase to 0 to loop the state, otherwise it calls object_clearCollisionRegion and
-  sets CurState to CUR_STATE_DESTROY. The combination of bomb sound, lingering multi-phase loop and delayed
-  follow-up fits an explosion object''s active phase.
+summary: 'Per-tick handler of a bomb blast object: it plays a sound every 8 ticks (counter in ExtraWord68) and applies
+  the queued damage entries once when Timer2 reaches 0. Each time Timer runs below zero it decrements Param2 and
+  resets CurPhase to repeat, or, when Param2 reaches 0, clears the collision region and sets the object to be destroyed.'
+interface: (r5 = battle object) -> void; updates oBattleObject_Timer, Timer2, Param2, CurPhase and CurState (sets
+  CUR_STATE_DESTROY)
+details: 'Runs as a state handler on a battle object in r5. Every 8 frames (ExtraVars+8 counter & 7) it plays SOUND_HIT_BOMB_1,
+  giving a repeating explosion rumble. It decrements Timer2 each tick and, when it reaches 0, calls sub_80C6774
+  exactly once (Timer2 is likely an initial delay for that). It also decrements Timer (the phase duration); when
+  it goes negative, it decrements Param2 — a repeat count: if repeats remain it resets CurPhase to 0 to loop the
+  state, otherwise it calls object_clearCollisionRegion and sets CurState to CUR_STATE_DESTROY. The combination
+  of bomb sound, lingering multi-phase loop and delayed follow-up fits an explosion object''s active phase.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-tick state handler for a battle object
-  that plays SOUND_HIT_BOMB_1 every 8 ticks, calls sub_80C6774 once when Timer2 reaches 0, and on Timer
-  expiry either resets CurPhase to 0 to loop (decrementing Param2) or clears the collision region and
-  sets CUR_STATE_DESTROY.
+  The summary before the check on recorded calls (2026-12-25): Per-tick state handler for a battle object that plays
+  SOUND_HIT_BOMB_1 every 8 ticks, calls sub_80C6774 once when Timer2 reaches 0, and on Timer expiry either resets
+  CurPhase to 0 to loop (decrementing Param2) or clears the collision region and sets CUR_STATE_DESTROY.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the sound played is the
-  bomb hit sound.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: that the sound played is the bomb hit
+  sound.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldr/add/str on [r5,#oBattleObject_ExtraVars+8] with and #7 gates mov r0,#SOUND_HIT_BOMB_1;
-    bl PlaySoundEffect every 8 frames (loc_80C66F8 entry); Timer2 countdown to 0 triggers one-shot bl
-    sub_80C6774; Timer countdown then decrements Param2; nonzero reloads CurPhaseAndPhaseInitialized =
-    0 to repeat the phase; When Param2 hits 0: bl object_clearCollisionRegion then mov r0,#CUR_STATE_DESTROY
-    into oBattleObject_CurStateActionPhaseAndPhaseInitialized; Callee summaries (PlaySoundEffect, object_clearCollisionRegion)
-    match an explosion-lifetime state handler'
+  detail: 'ldr/add/str on [r5,#oBattleObject_ExtraVars+8] with and #7 gates mov r0,#SOUND_HIT_BOMB_1; bl PlaySoundEffect
+    every 8 frames (loc_80C66F8 entry); Timer2 countdown to 0 triggers one-shot bl sub_80C6774; Timer countdown
+    then decrements Param2; nonzero reloads CurPhaseAndPhaseInitialized = 0 to repeat the phase; When Param2 hits
+    0: bl object_clearCollisionRegion then mov r0,#CUR_STATE_DESTROY into oBattleObject_CurStateActionPhaseAndPhaseInitialized;
+    Callee summaries (PlaySoundEffect, object_clearCollisionRegion) match an explosion-lifetime state handler'
   refs:
   - bn6f/asm/asm31.s:31575
   - 0x080005CC PlaySoundEffect
   - 0x0801A074 object_clearCollisionRegion
   - 0x080C6774 sub_80C6774
   reproduce: python3 tools/asmcat.py 0x080C66E4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary captures most behavior correctly (Timer2->sub_80C6774 once, ExtraVars+8 modulo 8 SOUND_HIT_BOMB_1,
-    looping via CurPhase reset, CUR_STATE_DESTROY with clearCollisionRegion). However the proposal incorrectly
-    says Param2 is a repeat count decremented ''when Timer goes negative''; the asm shows Timer (word)
-    decrementing each tick, and only on going negative (bge fall-through) Param2 is decremented and loop/destroy
-    decided — i.e., Timer is the per-phase duration and Param2 counts phase repeats. Also the name ''explosionStateUpdate''
-    is fine but ''object_bombBlastTick'' is more descriptive of the per-tick bomb-rumble loop.; run wf
-    investigate investigate-20261019-010606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
-    by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    captures most behavior correctly (Timer2->sub_80C6774 once, ExtraVars+8 modulo 8 SOUND_HIT_BOMB_1, looping via
+    CurPhase reset, CUR_STATE_DESTROY with clearCollisionRegion). However the proposal incorrectly says Param2 is
+    a repeat count decremented ''when Timer goes negative''; the asm shows Timer (word) decrementing each tick,
+    and only on going negative (bge fall-through) Param2 is decremented and loop/destroy decided — i.e., Timer is
+    the per-phase duration and Param2 counts phase repeats. Also the name ''explosionStateUpdate'' is fine but ''object_bombBlastTick''
+    is more descriptive of the per-tick bomb-rumble loop.; run wf investigate investigate-20261019-010606; proposed
+    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_bombBlastTick
-  result: 6 predictions held on every call that met their condition (14 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (14 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 2 9 34 37 84; scn_w4b_r9_c121 1 3 9 16 18 34 37 58 84
   predictions:
   - when: BattleObject(r5).Timer2 != 1
@@ -74,9 +68,8 @@ evidence:
       == (BattleObject(r5).Timer2 - 1) % 65536
     round: 2
   - when: BattleObject(r5).Timer > 0
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).Param2,
-      BattleObject(r5).CurPhase, BattleObject(r5).CurState) and calls(object_clearCollisionRegion) ==
-      0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).Param2, BattleObject(r5).CurPhase,
+      BattleObject(r5).CurState) and calls(object_clearCollisionRegion) == 0
     round: 2
   - when: BattleObject(r5).Timer == 0 and BattleObject(r5).Param2 != 1
     then: after(BattleObject(r5).Param2) == (BattleObject(r5).Param2 - 1) % 256 and after(BattleObject(r5).CurPhase)
@@ -88,14 +81,14 @@ evidence:
     round: 2
 open_questions:
 - No known caller, so it is unclear which attack's explosion uses this handler or how it is dispatched
-- What sub_80C6774 does (only reached after Timer2 expires) — would confirm the delayed effect (e.g. secondary
-  blast or tile damage)
+- What sub_80C6774 does (only reached after Timer2 expires) — would confirm the delayed effect (e.g. secondary blast
+  or tile damage)
 - The summary captures most behavior correctly (Timer2->sub_80C6774 once, ExtraVars+8 modulo 8 SOUND_HIT_BOMB_1,
-  looping via CurPhase reset, CUR_STATE_DESTROY with clearCollisionRegion). However the proposal incorrectly
-  says Param2 is a repeat count decremented 'when Timer goes negative'; the asm shows Timer (word) decrementing
-  each tick, and only on going negative (bge fall-through) Param2 is decremented and loop/destroy decided
-  — i.e., Timer is the per-phase duration and Param2 counts phase repeats. Also the name 'explosionStateUpdate'
-  is fine but 'object_bombBlastTick' is more descriptive of the per-tick bomb-rumble loop.
+  looping via CurPhase reset, CUR_STATE_DESTROY with clearCollisionRegion). However the proposal incorrectly says
+  Param2 is a repeat count decremented 'when Timer goes negative'; the asm shows Timer (word) decrementing each
+  tick, and only on going negative (bge fall-through) Param2 is decremented and loop/destroy decided — i.e., Timer
+  is the per-phase duration and Param2 counts phase repeats. Also the name 'explosionStateUpdate' is fine but 'object_bombBlastTick'
+  is more descriptive of the per-tick bomb-rumble loop.
 sources:
 - wf investigate investigate-20261019-010606
 changes:
@@ -108,11 +101,15 @@ changes:
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-tick state handler for a battle object that plays SOUND_HIT_BOMB_1 every 8 ticks,
-    calls sub_80C6774 once when Timer2 reaches 0, and on Timer expiry either resets CurPhase to 0 to loop
-    (decrementing Param2) or clears the collision region and sets CUR_STATE_DESTROY.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-tick state handler for a battle object that plays SOUND_HIT_BOMB_1 every 8 ticks, calls sub_80C6774
+    once when Timer2 reaches 0, and on Timer expiry either resets CurPhase to 0 to loop (decrementing Param2) or
+    clears the collision region and sets CUR_STATE_DESTROY.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C66E4

@@ -1,0 +1,70 @@
+name: link_state16TwoChoiceInput_812E08C
+address: '0x0812E08C'
+kind: function
+status: probable
+summary: 'Proposed name: link_state16TwoChoiceInput_812E08C. Writes 0x16 to r5+0x10 and handles input
+  (if r5+3 is nonzero, B clears r5+0x26; otherwise a two-way cursor at r5+0x15 where A confirms, B picks
+  choice 1 and confirms, and r5+0x26 becomes 4 or 8), then runs the link mode handler and may write r5+0x26
+  and 0xFEDB into a link state record.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: sub_812E08C sits at 0x0812E08C in bn6f/data/dat34.s, at the start of a routine. It is a routine
+    entry.
+  refs:
+  - bn6f/data/dat34.s
+  reproduce: grep -n -B3 -A6 -E '^sub_812E08C::?' bn6f/data/dat34.s
+  result: 'definition and lines around it: thumb_func_end sub_812DFAC /  / thumb_local_start / sub_812E08C::
+    / push {r4-r7,lr} / mov r0, #0x16'
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: 2 reference lines name it, from off_812DB10, dword_812E260.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E08C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: mov r0,#0x16 / strb r0,[r5,#0x10]. When r5+3 is nonzero, a JOYPAD_B press stores 0 to r5+0x26
+    and plays SOUND_EXIT_SUBMENU. menu_moveCursorLeftRight_811FA0C is called with r1=2 and r3 from r5+0x15,
+    and a changed result is stored back. B stores 1 to r5+0x15 and falls into the confirm path that A
+    also takes. Confirm stores 4 to r5+0x26 if r5+0x15 is 0, else 8. It plays SOUND_MENU_SELECT for 4
+    and SOUND_EXIT_SUBMENU for 8. After link_dispatchModeHandler_803EAE4, if the result is not 4 or 1
+    and bit 0x10 is clear, camera_copyLinkStateToEnd is called, r5+0x26 is stored at +8 and 0xFEDB at
+    +0xA.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: With r5+3 zero it calls menu_moveCursorLeftRight_811FA0C on r5+0x15. B forces the cursor to
+    1 and confirms, A confirms, and r5+0x26 is set to 4 for cursor 0 or 8 otherwise.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_812E08C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/data/dat34.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After link_dispatchModeHandler_803EAE4, when the result is not 4 or 1 and bit 0x10 is clear,
+    it stores r5+0x26 at record +8 and 0xFEDB at record +0xA. The code after that is cut from the context.
+open_questions:
+- The rest of the routine after loc_812E116, including the result 4 path at loc_812E24A, is cut from the
+  context. What the two choices are is not shown.
+sources:
+- tools/name_data.py fill-rest 20261211-085247 (mechanical facts only; no model, no name proposed)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_812E08C -> link_state16TwoChoiceInput_812E08C
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_812E08C

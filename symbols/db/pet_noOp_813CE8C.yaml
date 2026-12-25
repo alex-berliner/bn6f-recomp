@@ -1,0 +1,66 @@
+name: pet_noOp_813CE8C
+address: '0x0813CE8C'
+kind: function
+status: probable
+summary: 'Proposed name: pet_noOp_813CE8C. Does nothing and returns at once. The NaviCust bug dispatcher
+  refers to it.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-15'
+  detail: The body is only push {lr} followed by pop {pc}, identical to the other stubs in this block,
+    so it does nothing.
+- method: caller-analysis
+  date: '2026-12-15'
+  detail: pet_processPETNaviStatSlots_813CBCC dispatches bug categories through byte_813CC18, and this
+    stub is among the targets referenced from that dispatch.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE8C|pet_bugCategoryNoOpHandler_813CE8C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {lr}; pop {pc}. pet_processPETNaviStatSlots_813CBCC refers to it.
+  refs:
+  - cport/src/game/asm37_0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The whole body is push {lr} followed by pop {pc}, with no calls or memory writes apart from
+    the stack.
+  refs:
+  - cport/src/game/asm37_0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_813CE8C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm37_0.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The only referrer is the confirmed bug dispatcher, so a no-op table entry is a likely role.
+    The table contents are not shown here.
+  refs:
+  - cport/src/game/asm37_0.c
+open_questions:
+- The table slots that point to it are not shown. The readable C says it is marked unreachable.
+sources:
+- tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-15'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 6cb46c5f
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_813CE8C -> pet_noOp_813CE8C
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Empty handler that returns at once, used
+  as a placeholder effect for a NaviCust bug category'
+previous_names:
+- sub_813CE8C

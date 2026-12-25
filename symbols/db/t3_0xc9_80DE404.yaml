@@ -2,16 +2,16 @@ name: t3_0xc9_80DE404
 address: '0x080DE404'
 kind: function
 status: confirmed
-summary: 'Per-frame state machine of a battle object: state 0 spawns an object (spawn_battleObjectVariant),
-  state 4 processes its collisions, and state 8 destroys it (battleObject_finalDestroy_80DE428). After
-  the state handler it updates the sprite with object_updateSpritePaused.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state machine for a battle
-  object that spawns a variant object, then processes its collisions, and then runs an unnamed final handler.
-  It also keeps the sprite moving while paused.
+summary: 'Per-frame state machine of a battle object: state 0 spawns an object (spawn_battleObjectVariant), state
+  4 processes its collisions, and state 8 destroys it (battleObject_finalDestroy_80DE428). After the state handler
+  it updates the sprite with object_updateSpritePaused.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state machine for a battle object
+  that spawns a variant object, then processes its collisions, and then runs an unnamed final handler. It also keeps
+  the sprite moving while paused.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: state 0 sets it up (beyond
-  spawning an object); so the sprite keeps moving while the game is paused.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: state 0 sets it up (beyond spawning
+  an object); so the sprite keeps moving while the game is paused.
 
   '
 evidence:
@@ -21,21 +21,20 @@ evidence:
     the same paused sprite tick used by t3_0xc8_80DE13C.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: spawn_battleObjectVariant creates the object, and object_updateCollisions handles hit processing
-    and dispatches actions, so states 0 and 1 are spawn and collision. The collision routine can also
-    destroy the object, which fits a third state that ends it.
+  detail: spawn_battleObjectVariant creates the object, and object_updateCollisions handles hit processing and dispatches
+    actions, so states 0 and 1 are spawn and collision. The collision routine can also destroy the object, which
+    fits a third state that ends it.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0xc9_80DE404' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0xc9_80DE404
-  result: 5 predictions held on every call that met their condition (16 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (16 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 3 45; scn_c11_3 1 2 3 45 46 90; scn_w4b_r9_c113 1 2 3 45 46 90
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -55,8 +54,8 @@ evidence:
     then: calls(object_updateSpritePaused) >= 1
     round: 2
 open_questions:
-- The purpose of sub_80DE428 (state 2) is not in the context. The shared caller's description concerns
-  a palette count and does not match this dispatch, so it is weak evidence.
+- The purpose of sub_80DE428 (state 2) is not in the context. The shared caller's description concerns a palette
+  count and does not match this dispatch, so it is weak evidence.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -65,8 +64,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state machine for a battle object that spawns a variant object, then processes
-    its collisions, and then runs an unnamed final handler. It also keeps the sprite moving while paused.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state machine for a battle object that spawns a variant object, then processes its collisions,
+    and then runs an unnamed final handler. It also keeps the sprite moving while paused.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

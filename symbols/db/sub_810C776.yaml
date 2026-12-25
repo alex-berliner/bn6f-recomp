@@ -66,6 +66,10 @@ changes:
   what: doc comment (symdb block) at the definition
   where: bn6f 4233118c
   tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 details: 'Earlier reading by a model, judged not quite right: Attack init: clears ExtraVars and tries battle_useSelectedChip;
   if that returns 0, sets sub_810C850 as panel choose callback, stores a per-version value (doubled if object flags
   have a 0xA000 bit) in ScratchVar, calls object_setAttack0(0xA) and sets the AI script id to 8.'

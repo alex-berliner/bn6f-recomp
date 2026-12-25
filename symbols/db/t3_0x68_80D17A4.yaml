@@ -2,36 +2,35 @@ name: t3_0x68_80D17A4
 address: '0x080D17A4'
 kind: function
 status: confirmed
-summary: 'Per-frame update of the type-3 battle object 0x68: it runs the handler for CurState (0 initializes
-  its timed collision sprite, 4 runs its active step in sub_80D1860, 8 destroys the object). It then always
-  calls the pause-aware sprite updater object_updateSpritePaused.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
-  a battle object. It runs the handler for the object''s current state (states 0 and 1 use local handlers,
-  state 2 destroys the object), then steps its sprite while its logic is paused.
+summary: 'Per-frame update of the type-3 battle object 0x68: it runs the handler for CurState (0 initializes its
+  timed collision sprite, 4 runs its active step in sub_80D1860, 8 destroys the object). It then always calls the
+  pause-aware sprite updater object_updateSpritePaused.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for a battle object.
+  It runs the handler for the object''s current state (states 0 and 1 use local handlers, state 2 destroys the object),
+  then steps its sprite while its logic is paused.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry handler table with the object's CurState byte, calls the chosen
-    handler, then always calls object_updateSpritePaused. Entry 2 is object_genericDestroy.
+  detail: The routine indexes a three-entry handler table with the object's CurState byte, calls the chosen handler,
+    then always calls object_updateSpritePaused. Entry 2 is object_genericDestroy.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from the per-frame scene routine alongside the t3_0x69 and t3_0x6a dispatchers,
-    so it looks like one of several object-type updaters run each frame. The caller's own description
-    (palette count) does not match these routines, so the caller adds little detail.
+  detail: It is called from the per-frame scene routine alongside the t3_0x69 and t3_0x6a dispatchers, so it looks
+    like one of several object-type updaters run each frame. The caller's own description (palette count) does not
+    match these routines, so the caller adds little detail.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x68_80D17A4' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x68_80D17A4
-  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2 3 62 63 124; scn_w4b_r11_erase 1 2 3 62 63 368
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -49,8 +48,8 @@ evidence:
     then: calls(object_updateSpritePaused) == 1
     round: 2
 open_questions:
-- What the two local handlers (sub_80D17C8 and sub_80D1860) do, and which object type this is. Reading
-  state 0 as init and state 1 as update follows the usual order and is not confirmed.
+- What the two local handlers (sub_80D17C8 and sub_80D1860) do, and which object type this is. Reading state 0 as
+  init and state 1 as update follows the usual order and is not confirmed.
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -59,9 +58,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a battle object. It runs the handler for the object''s
-    current state (states 0 and 1 use local handlers, state 2 destroys the object), then steps its sprite
-    while its logic is paused.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a battle object. It runs the handler for the object''s current state (states
+    0 and 1 use local handlers, state 2 destroys the object), then steps its sprite while its logic is paused.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

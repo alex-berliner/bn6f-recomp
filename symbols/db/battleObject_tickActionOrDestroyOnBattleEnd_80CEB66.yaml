@@ -2,67 +2,63 @@ name: battleObject_tickActionOrDestroyOnBattleEnd_80CEB66
 address: '0x080CEB66'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_tickActionOrDestroyOnBattleEnd_80CEB66. Per-frame tick of a battle
-  object: it checks whether the battle is over and, if not, checks for time stop, and when time is not
-  stopped runs the handler for CurAction: 0 countdown to next action, 4 swoop across the field, 8 sub_80CEC1A,
-  12 bomb flight.'
+summary: 'Proposed name: battleObject_tickActionOrDestroyOnBattleEnd_80CEB66. Per-frame tick of a battle object:
+  it checks whether the battle is over and, if not, checks for time stop, and when time is not stopped runs the
+  handler for CurAction: 0 countdown to next action, 4 swoop across the field, 8 sub_80CEC1A, 12 bomb flight.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_tickActionOrDestroyOnBattleEnd_80CEB66.
   Per-frame tick for a battle object: if the battle is over, it sets the object''s state to destroy. Otherwise,
   if time stop is not active, it runs the handler selected by CurAction from the handler table.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the battle is over it sets
-  the object''s state to destroy (CurState 8, action and phase cleared); unless time is stopped (the skip
-  when time is stopped).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: if the battle is over it sets the object''s
+  state to destroy (CurState 8, action and phase cleared); unless time is stopped (the skip when time is stopped).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function first calls battle_isBattleOver. If the battle is over, it writes CUR_STATE_DESTROY
-    to the state field. Otherwise it calls battle_isTimeStop and returns early when time is stopped. Finally
-    it dispatches on oBattleObject_CurAction through a four-entry pointer table.
+  detail: The function first calls battle_isBattleOver. If the battle is over, it writes CUR_STATE_DESTROY to the
+    state field. Otherwise it calls battle_isTimeStop and returns early when time is stopped. Finally it dispatches
+    on oBattleObject_CurAction through a four-entry pointer table.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t3_0x53_80CEB00 is a per-frame state dispatcher that runs a middle state and destroys the object
-    at the end. This function fits the per-frame action step of that loop, and its callees include the
-    swoop and bomb flight actions.
+  detail: t3_0x53_80CEB00 is a per-frame state dispatcher that runs a middle state and destroys the object at the
+    end. This function fits the per-frame action step of that loop, and its callees include the swoop and bomb flight
+    actions.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEB66|battleObject_tickActionOrDestroyOnBattleEnd_80CEB66'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The assembly calls battle_isBattleOver first. If r0 is nonzero, it stores CUR_STATE_DESTROY
-    into the state word and returns. This matches the battle-over branch in the C and the name's 'DestroyOnBattleEnd'
-    part.
+  detail: The assembly calls battle_isBattleOver first. If r0 is nonzero, it stores CUR_STATE_DESTROY into the state
+    word and returns. This matches the battle-over branch in the C and the name's 'DestroyOnBattleEnd' part.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80CEB66' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: After battle_isTimeStop, the assembly uses bne to return when the result is nonzero (Z clear).
-    This means time stop skips the action, which matches the C check and the 'skips the action while time
-    is stopped' part of the summary.
+  detail: After battle_isTimeStop, the assembly uses bne to return when the result is nonzero (Z clear). This means
+    time stop skips the action, which matches the C check and the 'skips the action while time is stopped' part
+    of the summary.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The handler is loaded from off_80CEB8C plus the byte CurAction and called with mov lr, pc /
-    bx r1. The table entries are sub_80CEB9C, battle_swoopAcrossFieldUpdate, sub_80CEC1A and battle_bombFlightPhase,
-    so this is the 'run the handler for the current action' step.
+  detail: The handler is loaded from off_80CEB8C plus the byte CurAction and called with mov lr, pc / bx r1. The
+    table entries are sub_80CEB9C, battle_swoopAcrossFieldUpdate, sub_80CEC1A and battle_bombFlightPhase, so this
+    is the 'run the handler for the current action' step.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_tickActionOrDestroyOnBattleEnd_80CEB66
-  result: 6 predictions held on every call that met their condition (16 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (16 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 12 13 50 52 72 74; beastsp_r5 1 2 12 13 51 54 84 87
   predictions:
   - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0
@@ -70,28 +66,28 @@ evidence:
       + calls(battle_bombFlightPhase) == 1
     round: 2
   - when: '1'
-    then: calls(battle_isBattleOver) == 1 and (calls(battle_isTimeStop) >= 1) == (result(battle_isBattleOver,
-      0) == 0)
+    then: calls(battle_isBattleOver) == 1 and (calls(battle_isTimeStop) >= 1) == (result(battle_isBattleOver, 0)
+      == 0)
     round: 2
-  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
-      == 0
+  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction ==
+      0
     then: calls(battleObject_countdownToNextAction_80CEB9C) == 1
     round: 2
-  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
-      == 4
+  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction ==
+      4
     then: calls(battle_swoopAcrossFieldUpdate) == 1
     round: 2
-  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
-      == 8
+  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction ==
+      8
     then: calls(sub_80CEC1A) == 1
     round: 2
-  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction
-      == 12
+  - when: calls(battle_isTimeStop) >= 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).CurAction ==
+      12
     then: calls(battle_bombFlightPhase) == 1
     round: 2
 open_questions:
-- The four action indices and the handler at index 0 (sub_80CEB9C) are only partly named, so the full
-  action list is unknown.
+- The four action indices and the handler at index 0 (sub_80CEB9C) are only partly named, so the full action list
+  is unknown.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -113,11 +109,15 @@ changes:
   where: bn6f ee08cfa7
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_tickActionOrDestroyOnBattleEnd_80CEB66. Per-frame tick for
-    a battle object: if the battle is over, it sets the object''s state to destroy. Otherwise, if time
-    stop is not active, it runs the handler selected by CurAction from the handler table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_tickActionOrDestroyOnBattleEnd_80CEB66. Per-frame tick for a battle object:
+    if the battle is over, it sets the object''s state to destroy. Otherwise, if time stop is not active, it runs
+    the handler selected by CurAction from the handler table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CEB66

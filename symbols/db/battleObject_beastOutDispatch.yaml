@@ -2,50 +2,49 @@ name: battleObject_beastOutDispatch
 address: '0x08118E84'
 kind: function
 status: confirmed
-summary: 'State-machine dispatcher for the beast-out sprite object in r5: by its state byte at +8 it calls
-  the initialisation (0) or sprite update (4) handler, handing it the sSubmenu work area in r6.'
-interface: (r5 = battle object struct, dispatch index at [r5,#8]) -> tail-calls handler off_8118E98[index]
-  with r6 = &sSubmenu; no direct return value
-details: 'Loads the pointer to sSubmenu into r6 (a register convention so callees get the shared work
-  area), reads the byte at [r5,#8] as a selector, and indexes the three-entry table at off_8118E98 to
-  jump to the handler. The thumb ''mov lr, pc; bx r0'' performs a tail-call, so the selected handler''s
-  return value becomes this function''s. Entry 0 is battleObject_initBeastOutSprite_8118EA8, showing the
-  state machine manages beast-out (Falzar/Gregal) transformation sprites. Without the callees'' bodies,
-  which states the other two entries (sub_8118F14, sub_8118F1C) cover is unknown.
+summary: 'State-machine dispatcher for the beast-out sprite object in r5: by its state byte at +8 it calls the initialisation
+  (0) or sprite update (4) handler, handing it the sSubmenu work area in r6.'
+interface: (r5 = battle object struct, dispatch index at [r5,#8]) -> tail-calls handler off_8118E98[index] with
+  r6 = &sSubmenu; no direct return value
+details: 'Loads the pointer to sSubmenu into r6 (a register convention so callees get the shared work area), reads
+  the byte at [r5,#8] as a selector, and indexes the three-entry table at off_8118E98 to jump to the handler. The
+  thumb ''mov lr, pc; bx r0'' performs a tail-call, so the selected handler''s return value becomes this function''s.
+  Entry 0 is battleObject_initBeastOutSprite_8118EA8, showing the state machine manages beast-out (Falzar/Gregal)
+  transformation sprites. Without the callees'' bodies, which states the other two entries (sub_8118F14, sub_8118F1C)
+  cover is unknown.
 
 
-  The summary before the check on recorded calls (2026-12-25): State-machine dispatcher for a battle object''s
-  beast-out handling, tail-calling one of three handlers chosen by the object''s state byte and handing
-  them the sSubmenu work area.
+  The summary before the check on recorded calls (2026-12-25): State-machine dispatcher for a battle object''s beast-out
+  handling, tail-calling one of three handlers chosen by the object''s state byte and handing them the sSubmenu
+  work area.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: calls the scaling reset handler
-  for state 8.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: calls the scaling reset handler for
+  state 8.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r1, [r5,#8]; ldr r0, [r0,r1] — byte-indexed dispatch table at off_8118E98; ldr r6, off_8118EA4
-    // =sSubmenu — work-area pointer passed to callees in r6; mov lr, pc; bx r0 — thumb tail-call to selected
-    handler; table entry 0 = battleObject_initBeastOutSprite_8118EA8+1 — battle beast-out sprite context;
-    no known callers; route only 'beastsp' executes it
+  detail: ldrb r1, [r5,#8]; ldr r0, [r0,r1] — byte-indexed dispatch table at off_8118E98; ldr r6, off_8118EA4 //
+    =sSubmenu — work-area pointer passed to callees in r6; mov lr, pc; bx r0 — thumb tail-call to selected handler;
+    table entry 0 = battleObject_initBeastOutSprite_8118EA8+1 — battle beast-out sprite context; no known callers;
+    route only 'beastsp' executes it
   refs:
   - bn6f/asm/asm32.s:22520
   reproduce: python3 tools/asmcat.py 0x08118E84
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_beastOutDispatch
-  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (6 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r11 2; beastsp_r2a 1 2; beastsp_r8 1
   predictions:
   - when: u8(r5 + 8) == 0
@@ -81,10 +80,14 @@ changes:
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State-machine dispatcher for a battle object''s beast-out handling, tail-calling one
-    of three handlers chosen by the object''s state byte and handing them the sSubmenu work area.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State-machine dispatcher for a battle object''s beast-out handling, tail-calling one of three handlers
+    chosen by the object''s state byte and handing them the sSubmenu work area.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8118E84

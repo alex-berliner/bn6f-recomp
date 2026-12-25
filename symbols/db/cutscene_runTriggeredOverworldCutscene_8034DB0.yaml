@@ -4,40 +4,38 @@ kind: function
 previous_names:
 - sub_8034DB0
 status: confirmed
-summary: 'Overworld cutscene trigger check: a nonzero halfword at eS200AC80+4 starts the script at 0x809A8A8;
-  otherwise the player''s coordinate trigger value, if nonzero, is looked up in trigger lists, and an
-  entry found there can start that list''s script. It returns 0 if a cutscene was started and 1 otherwise.'
+summary: 'Overworld cutscene trigger check: a nonzero halfword at eS200AC80+4 starts the script at 0x809A8A8; otherwise
+  the player''s coordinate trigger value, if nonzero, is looked up in trigger lists, and an entry found there can
+  start that list''s script. It returns 0 if a cutscene was started and 1 otherwise.'
 interface: '() -> r0 = 0 on cutscene-started, 1 on no-op ; side effects: may call IsNotSlipRunningAndNotInCutscene,
   sub_8034E3C, sub_8034E88, and StartCutscene to load eS200AC80+4 as script'
-details: "Wrapped in push {r4-r7, lr}; no parameters passed in r0..r3 by callers (captures show\n  r0=1\
-  \ on exit, --C-, i.e. on the \"no-op\" return path through loc_8034E22).\n\n  Reads Toolkit(r10) and\
-  \ game-state fields via fixed addresses:\n    - eS200AC80+4 (off_8034E28) -> ldrh r0, [r7,#4] (a u16\
-  \ cutscene-script id at word_200AC84)\n    - GameState.CoordInteractionValue loaded via r10->oToolkit_GameStatePtr\
-  \ +\n      oGameState_CoordInteractionValue, then tst r4, r4 / beq loc_8034E22.\n  If [eS200AC80+4]\
-  \ is non-zero it starts cutsceneScript1 (byte_809A8A8) via StartCutscene and returns 0.\n  Otherwise\
-  \ it walks three (table_index, value) pairs:\n    - sub_8034E3C with r1 = 0, then sub_8034E88(r1=0);\
-  \ both must succeed to start byte_8099EA0\n    - same with r1 = 1 for byte_809AA34\n    - same with\
-  \ r1 = 2 for byte_809CAD8\n  Each sub_8034E3C/sub_8034E88 pair returns NZ iff there is a hit; on a complete\
-  \ match StartCutscene is\n  called and r0=0 is returned.\n  Returns r0=1 on the \"no cutscene started\"\
-  \ fall-through (loc_8034E22).\n  Sole caller is cutscene_8034BB8; uses r10/r9/r11/lr-save, so it is\
-  \ a tick of the overworld cutscene\n  scheduler choosing one of three available overworld interaction-script\
-  \ variants.\n\nThe summary before the check on recorded calls (2026-12-25): Picks and starts one of\
-  \ four cutscene scripts based on the overworld player coord interaction value, when not slip-run and\
-  \ not in a cutscene\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25: active\
-  \ when not slip-running and not already in a cutscene (only the call of the check was tested, not its\
-  \ effect); the lists are tried in turn and the first entry that passes its check wins.\n"
+details: "Wrapped in push {r4-r7, lr}; no parameters passed in r0..r3 by callers (captures show\n  r0=1 on exit,\
+  \ --C-, i.e. on the \"no-op\" return path through loc_8034E22).\n\n  Reads Toolkit(r10) and game-state fields\
+  \ via fixed addresses:\n    - eS200AC80+4 (off_8034E28) -> ldrh r0, [r7,#4] (a u16 cutscene-script id at word_200AC84)\n\
+  \    - GameState.CoordInteractionValue loaded via r10->oToolkit_GameStatePtr +\n      oGameState_CoordInteractionValue,\
+  \ then tst r4, r4 / beq loc_8034E22.\n  If [eS200AC80+4] is non-zero it starts cutsceneScript1 (byte_809A8A8)\
+  \ via StartCutscene and returns 0.\n  Otherwise it walks three (table_index, value) pairs:\n    - sub_8034E3C\
+  \ with r1 = 0, then sub_8034E88(r1=0); both must succeed to start byte_8099EA0\n    - same with r1 = 1 for byte_809AA34\n\
+  \    - same with r1 = 2 for byte_809CAD8\n  Each sub_8034E3C/sub_8034E88 pair returns NZ iff there is a hit; on\
+  \ a complete match StartCutscene is\n  called and r0=0 is returned.\n  Returns r0=1 on the \"no cutscene started\"\
+  \ fall-through (loc_8034E22).\n  Sole caller is cutscene_8034BB8; uses r10/r9/r11/lr-save, so it is a tick of\
+  \ the overworld cutscene\n  scheduler choosing one of three available overworld interaction-script variants.\n\
+  \nThe summary before the check on recorded calls (2026-12-25): Picks and starts one of four cutscene scripts based\
+  \ on the overworld player coord interaction value, when not slip-run and not in a cutscene\n\nRead from the code,\
+  \ not shown by the recorded calls tested on 2026-12-25: active when not slip-running and not already in a cutscene\
+  \ (only the call of the check was tested, not its effect); the lists are tried in turn and the first entry that\
+  \ passes its check wins.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- push {r4-r7, lr} prologue; captured entry r0/r1/r2/r3 and lr=08034be7 (cutscene_8034BB8 return
-    site) at bn6f/asm/asm03_1_0.s:2271. - bl IsNotSlipRunningAndNotInCutscene; beq loc_8034E22 -> early
-    no-cutscene return at 8034E22 mov r0,#1; pop {r4-r7,pc}. - ldr r7,off_8034E28 (= eS200AC80) ; ldrh
-    r0,[r7,#0x4] ; cmp r0,#0 ; beq loc_8034DCA = a primary "always-play-this-once" cutscene gate at eS200AC80+4.
-    - mov r7,r10 ; ldr r7,[r7,#oToolkit_GameStatePtr] ; ldrb r4,[r7,#oGameState_CoordInteractionValue]
-    ; tst r4,r4 ; beq loc_8034E22 - uses the Toolkit (r10) and the named struct field offset oGameState_CoordInteractionValue.
-    - Three pairs of (mov r1,#N; bl sub_8034E3C / sub_8034E88), each followed by bne loc_8034DEE/E08/E22
-    to skip to the next table index, otherwise StartCutscene with the matching script: byte_8099EA0 /
-    byte_809AA34 / byte_809CAD8 (off_8034E2C / E34 / E38).'
+  detail: '- push {r4-r7, lr} prologue; captured entry r0/r1/r2/r3 and lr=08034be7 (cutscene_8034BB8 return site)
+    at bn6f/asm/asm03_1_0.s:2271. - bl IsNotSlipRunningAndNotInCutscene; beq loc_8034E22 -> early no-cutscene return
+    at 8034E22 mov r0,#1; pop {r4-r7,pc}. - ldr r7,off_8034E28 (= eS200AC80) ; ldrh r0,[r7,#0x4] ; cmp r0,#0 ; beq
+    loc_8034DCA = a primary "always-play-this-once" cutscene gate at eS200AC80+4. - mov r7,r10 ; ldr r7,[r7,#oToolkit_GameStatePtr]
+    ; ldrb r4,[r7,#oGameState_CoordInteractionValue] ; tst r4,r4 ; beq loc_8034E22 - uses the Toolkit (r10) and
+    the named struct field offset oGameState_CoordInteractionValue. - Three pairs of (mov r1,#N; bl sub_8034E3C
+    / sub_8034E88), each followed by bne loc_8034DEE/E08/E22 to skip to the next table index, otherwise StartCutscene
+    with the matching script: byte_8099EA0 / byte_809AA34 / byte_809CAD8 (off_8034E2C / E34 / E38).'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08034DB0
@@ -46,26 +44,25 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story1, story2, story3, story4, story5, story6, story7, story8, story9, wander'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander'
   reproduce: 'grep -l ''^08034db0 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9, wander
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9, wander
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check cutscene_runTriggeredOverworldCutscene_8034DB0
-  result: 8 predictions held on every call that met their condition (23 different calls from 12 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 59303 67988 67992; beastsp_r2b 16911 22212 109365 109374; beastsp_r6 1147 3310; beastsp_r8
-    7485; beastsp_r9 44809 44810 44811 44879; scn_battles1_virus 403; scn_n_r11_ai3 1; scn_r4_boss4 1;
-    scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_unl 1 944; story8 648 7278
+  result: 8 predictions held on every call that met their condition (23 different calls from 12 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 59303 67988 67992; beastsp_r2b 16911 22212 109365 109374; beastsp_r6 1147 3310; beastsp_r8 7485;
+    beastsp_r9 44809 44810 44811 44879; scn_battles1_virus 403; scn_n_r11_ai3 1; scn_r4_boss4 1; scn_w4b_bxa_dustf3
+    1; scn_w4b_r9_c122 1; scn_w4m_unl 1 944; story8 648 7278
   predictions:
   - when: calls(cutscene_findTriggerListEntryOffset_8034E3C) > 0
     then: arg(cutscene_findTriggerListEntryOffset_8034E3C, 4) == GameState.CoordInteractionValue and arg(cutscene_findTriggerListEntryOffset_8034E3C,
@@ -85,8 +82,7 @@ evidence:
     then: arg(StartCutscene, 0) == 0x809A8A8
     round: 2
   - when: u16(eS200AC80 + 4) == 0 and GameState.CoordInteractionValue == 0
-    then: calls(StartCutscene) == 0 and calls(cutscene_findTriggerListEntryOffset_8034E3C) == 0 and out(r0)
-      == 1
+    then: calls(StartCutscene) == 0 and calls(cutscene_findTriggerListEntryOffset_8034E3C) == 0 and out(r0) == 1
     round: 2
   - when: '1'
     then: calls(IsNotSlipRunningAndNotInCutscene) == 1
@@ -121,8 +117,12 @@ changes:
   where: bn6f bfc4d430
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Picks and starts one of four cutscene scripts based on the overworld player coord interaction
-    value, when not slip-run and not in a cutscene'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Picks and starts one of four cutscene scripts based on the overworld player coord interaction value, when
+    not slip-run and not in a cutscene'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

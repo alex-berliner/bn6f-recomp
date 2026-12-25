@@ -2,39 +2,36 @@ name: t3_0x37_80CAD28
 address: '0x080CAD28'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for a battle projectile: by CurState it runs one of the rising-shot
-  init (0, which gives it upward Z velocity and moves it to state 4), the collision and state update (4)
-  or the destroy handler (8, which frees it), and then always calls object_updateSpritePaused to step
-  the sprite.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for
-  a battle projectile or object. It runs the init handler (rising shot setup), then the collision and
-  state update, then the destroy handler, and finally steps the sprite while the object is paused.
+summary: 'Per-frame state dispatcher for a battle projectile: by CurState it runs one of the rising-shot init (0,
+  which gives it upward Z velocity and moves it to state 4), the collision and state update (4) or the destroy handler
+  (8, which frees it), and then always calls object_updateSpritePaused to step the sprite.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state dispatcher for a battle projectile
+  or object. It runs the init handler (rising shot setup), then the collision and state update, then the destroy
+  handler, and finally steps the sprite while the object is paused.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry state table by oBattleObject_CurState and calls the chosen
-    handler. The entries are battleObject_initRisingShot_80CAD4C, battleObject_updateCollisionAndState_80CADE0
-    and sub_80CAEC0. It then calls object_updateSpritePaused.
+  detail: The routine indexes a three-entry state table by oBattleObject_CurState and calls the chosen handler.
+    The entries are battleObject_initRisingShot_80CAD4C, battleObject_updateCollisionAndState_80CADE0 and sub_80CAEC0.
+    It then calls object_updateSpritePaused.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: battleObject_initRisingShot_80CAD4C is described as the init handler of a forward-flying, slowly
-    rising projectile, which fits state 0 being setup. battleObject_updateCollisionAndState_80CADE0 is
-    the per-frame update with collision refresh, and sub_80CAEC0 tail-calls the generic destructor, which
-    fits a final destroy state.
+  detail: battleObject_initRisingShot_80CAD4C is described as the init handler of a forward-flying, slowly rising
+    projectile, which fits state 0 being setup. battleObject_updateCollisionAndState_80CADE0 is the per-frame update
+    with collision refresh, and sub_80CAEC0 tail-calls the generic destructor, which fits a final destroy state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x37_80CAD28' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x37_80CAD28
-  result: 6 predictions held on every call that met their condition (18 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (18 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: battle 1 2 111; beastsp_r1 1 2 3 14 126 135; beastsp_r2a 1 2 123; beastsp_r2b 1 2 3 14 121 165
   predictions:
   - when: BattleObject(r5).CurState == 0
@@ -58,12 +55,11 @@ evidence:
     then: calls(object_updateSpritePaused) == 1
     round: 2
 open_questions:
-- sub_80CAEC0 is only proposed as battleObject_destroyObject_80CAEC0 and is not confirmed. Whether the
-  state table fully covers the projectile's lifecycle, and what the paused sprite step means for time-stop,
-  is not shown.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
-  not run init, then update, then destroy in sequence. Each call runs only one of the three handlers,
-  selected by CurState through the table, and then calls object_updateSpritePaused.'
+- sub_80CAEC0 is only proposed as battleObject_destroyObject_80CAEC0 and is not confirmed. Whether the state table
+  fully covers the projectile's lifecycle, and what the paused sprite step means for time-stop, is not shown.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does not run
+  init, then update, then destroy in sequence. Each call runs only one of the three handlers, selected by CurState
+  through the table, and then calls object_updateSpritePaused.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -72,9 +68,13 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state dispatcher for a battle projectile or object. It runs the init handler
-    (rising shot setup), then the collision and state update, then the destroy handler, and finally steps
-    the sprite while the object is paused.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state dispatcher for a battle projectile or object. It runs the init handler (rising shot setup),
+    then the collision and state update, then the destroy handler, and finally steps the sprite while the object
+    is paused.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

@@ -2,35 +2,33 @@ name: t4_0x9_80E0FA0
 address: '0x080E0FA0'
 kind: function
 status: confirmed
-summary: 'Per-frame state dispatcher for battle object type 4, subtype 9: in state 0 it runs the sprite
-  state spawn init, which also runs the first action update and advances to state 4. In state 4 it runs
-  the action update.'
-details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for battle object
-  type 4, subtype 9. It runs a spawn init on state 0, a per-frame action update on state 1, and a third
-  handler on state 2.
+summary: 'Per-frame state dispatcher for battle object type 4, subtype 9: in state 0 it runs the sprite state spawn
+  init, which also runs the first action update and advances to state 4. In state 4 it runs the action update.'
+details: 'The summary before the check on recorded calls (2026-12-25): State dispatcher for battle object type 4,
+  subtype 9. It runs a spawn init on state 0, a per-frame action update on state 1, and a third handler on state
+  2.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: The routine indexes a three-entry jump table with oBattleObject_CurState and calls the matching
-    handler. The entries are object_spawnInitSpriteState, object_actionStateUpdate, and sub_80E107C.
+  detail: The routine indexes a three-entry jump table with oBattleObject_CurState and calls the matching handler.
+    The entries are object_spawnInitSpriteState, object_actionStateUpdate, and sub_80E107C.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The caller sub_80042A6 dispatches here, and its sibling t4_0xc_80E11FC uses the same pattern,
-    so this looks like the per-type main routine for battle objects.
+  detail: The caller sub_80042A6 dispatches here, and its sibling t4_0xc_80E11FC uses the same pattern, so this
+    looks like the per-type main routine for battle objects.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't4_0x9_80E0FA0' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t4_0x9_80E0FA0
-  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 7 8; beastsp_r6 1 2 3 4
   predictions:
   - when: '1'
@@ -55,8 +53,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: State dispatcher for battle object type 4, subtype 9. It runs a spawn init on state 0,
-    a per-frame action update on state 1, and a third handler on state 2.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: State dispatcher for battle object type 4, subtype 9. It runs a spawn init on state 0, a per-frame action
+    update on state 1, and a third handler on state 2.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

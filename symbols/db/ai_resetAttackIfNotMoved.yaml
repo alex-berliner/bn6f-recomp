@@ -2,44 +2,42 @@ name: ai_resetAttackIfNotMoved
 address: '0x080F59E8'
 kind: function
 status: confirmed
-summary: 'AI state routine that retries an attack whose move has not succeeded: if AttackSucceeded is
-  0, it clears the attack counter, sets up the next attack''s panel target and returns 0; otherwise it
-  returns the nonzero flag. In both cases it resets the state script id to 0.'
+summary: 'AI state routine that retries an attack whose move has not succeeded: if AttackSucceeded is 0, it clears
+  the attack counter, sets up the next attack''s panel target and returns 0; otherwise it returns the nonzero flag.
+  In both cases it resets the state script id to 0.'
 interface: (r6 = AI state struct, r7 = AI attack vars) -> r0 = 0; no meaningful return; flags from tst
-details: 'Reads the HasMoved flag from the AI attack-vars block pointed to by r7. If it is nonzero, the
-  body is skipped. Otherwise it stores 0 into oAIState_AttackCounter (the AI''s attack/charge counter)
-  and calls sub_80F5AA0 (purpose unknown, likely the per-state action or transition helper). Finally,
-  unconditionally, it clears oAIState_ScriptId to 0, so the AI state''s script restarts from the beginning
-  next tick; r4 is pushed but unused.
+details: 'Reads the HasMoved flag from the AI attack-vars block pointed to by r7. If it is nonzero, the body is
+  skipped. Otherwise it stores 0 into oAIState_AttackCounter (the AI''s attack/charge counter) and calls sub_80F5AA0
+  (purpose unknown, likely the per-state action or transition helper). Finally, unconditionally, it clears oAIState_ScriptId
+  to 0, so the AI state''s script restarts from the beginning next tick; r4 is pushed but unused.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI state routine: if the AI hasn''t moved
-  yet, clear its attack counter, run a follow-up handler, then reset the state script id to 0.
+  The summary before the check on recorded calls (2026-12-25): AI state routine: if the AI hasn''t moved yet, clear
+  its attack counter, run a follow-up handler, then reset the state script id to 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: ldrb r0,[r7,#oAIAttackVars_AttackSucceeded]; tst/bne guards the reset body; strb r0(=0),[r6,#oAIState_AttackCounter]
-    clears the attack counter when HasMoved==0; bl sub_80F5AA0 only inside the not-moved branch; mov r1,#0;
-    strb r1,[r6,#oAIState_ScriptId] unconditionally restarts the state script; executed on the battlesweep
-    route, consistent with battle AI state stepping
+    clears the attack counter when HasMoved==0; bl sub_80F5AA0 only inside the not-moved branch; mov r1,#0; strb
+    r1,[r6,#oAIState_ScriptId] unconditionally restarts the state script; executed on the battlesweep route, consistent
+    with battle AI state stepping
   refs:
   - bn6f/asm/asm31.s:131941
   - 0x080F5AA0 sub_80F5AA0
   reproduce: python3 tools/asmcat.py 0x080F59E8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_resetAttackIfNotMoved
-  result: 5 predictions held on every call that met their condition (7 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (7 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2 3 4; scn_w4b_r11_erase 1 2 5
   predictions:
   - when: '1'
@@ -55,8 +53,7 @@ evidence:
     then: out(r0) == 0
     round: 2
   - when: AIAttackVars(r7).AttackSucceeded != 0
-    then: out(r0) == AIAttackVars(r7).AttackSucceeded and unchanged(AIData(r4).AttackCounter) and stores()
-      <= 1
+    then: out(r0) == AIAttackVars(r7).AttackSucceeded and unchanged(AIData(r4).AttackCounter) and stores() <= 1
     round: 2
 coverage:
 - battlesweep
@@ -75,10 +72,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI state routine: if the AI hasn''t moved yet, clear its attack counter, run a follow-up
-    handler, then reset the state script id to 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI state routine: if the AI hasn''t moved yet, clear its attack counter, run a follow-up handler, then
+    reset the state script id to 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F59E8

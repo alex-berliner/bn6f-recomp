@@ -2,54 +2,53 @@ name: battle_effectPlaySoundThenDestroy
 address: '0x080CB924'
 kind: function
 status: confirmed
-summary: One-shot battle effect driven by CurAction. On its first tick it sets CurAction and CurAnim to
-  1 and plays sound 0x124. It then waits for the animation frame flag 0x80 (CurAction 2 skips the wait),
-  decrements the counter pointed to by ExtraWord68, clears the word pointed to by ExtraWord6c, releases
-  the slot given by ExtraWord70 and destroys the object.
+summary: One-shot battle effect driven by CurAction. On its first tick it sets CurAction and CurAnim to 1 and plays
+  sound 0x124. It then waits for the animation frame flag 0x80 (CurAction 2 skips the wait), decrements the counter
+  pointed to by ExtraWord68, clears the word pointed to by ExtraWord6c, releases the slot given by ExtraWord70 and
+  destroys the object.
 interface: (r5 = battle object, no args in r0-r3) -> r0 = clobbered; destroys the object via object_genericDestroy
   when done
-details: 'Reads oBattleObject_CurAction: if it is neither 1 nor 2, it starts the ''acting'' state (CurAction
-  = CurAnim = 1) and plays sound ID 0x124 (0x25+0xff). While CurAction == 1 it polls sprite_getFrameParameters
-  each tick; when the frame parameter''s 0x80 bit is set (animation finished) it falls into the teardown
-  path, also reached directly when CurAction == 2. Teardown decrements the word pointed to by ExtraVars+8
-  (likely a parent/spawn counter), zeroes the word at ExtraVars+0xc (a timer), calls sub_80E5BA2 with
-  the pointer at ExtraVars+0x10, and finally calls object_genericDestroy to free the object. Typical BN6
-  pattern for ephemeral effect/visual objects that exist only for the length of one animation.
+details: 'Reads oBattleObject_CurAction: if it is neither 1 nor 2, it starts the ''acting'' state (CurAction = CurAnim
+  = 1) and plays sound ID 0x124 (0x25+0xff). While CurAction == 1 it polls sprite_getFrameParameters each tick;
+  when the frame parameter''s 0x80 bit is set (animation finished) it falls into the teardown path, also reached
+  directly when CurAction == 2. Teardown decrements the word pointed to by ExtraVars+8 (likely a parent/spawn counter),
+  zeroes the word at ExtraVars+0xc (a timer), calls sub_80E5BA2 with the pointer at ExtraVars+0x10, and finally
+  calls object_genericDestroy to free the object. Typical BN6 pattern for ephemeral effect/visual objects that exist
+  only for the length of one animation.
 
 
-  The summary before the check on recorded calls (2026-12-25): One-shot battle-effect update: on first
-  tick plays a sound, then waits for the object''s animation to finish and destroys the object.
+  The summary before the check on recorded calls (2026-12-25): One-shot battle-effect update: on first tick plays
+  a sound, then waits for the object''s animation to finish and destroys the object.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'cmp r0,#1 / #2 on oBattleObject_CurAction with fallthrough to destruction mirrors the standard
-    battle-object action state machine; bl sprite_getFrameParameters then tst r0,#0x80 / beq return: keeps
-    the object alive until the animation''s end-of-anim flag is seen; mov r0,#0x25; add r0,#0xff; bl PlaySoundEffect
-    plays fixed sound 0x124 exactly once when entering action 1; ldr r1,[r0]; sub r1,#1 via pointer at
-    ExtraVars+8 decrements an external counter before teardown; bl object_genericDestroy is the last call:
-    the routine''s only exit besides waiting is self-destruction'
+  detail: 'cmp r0,#1 / #2 on oBattleObject_CurAction with fallthrough to destruction mirrors the standard battle-object
+    action state machine; bl sprite_getFrameParameters then tst r0,#0x80 / beq return: keeps the object alive until
+    the animation''s end-of-anim flag is seen; mov r0,#0x25; add r0,#0xff; bl PlaySoundEffect plays fixed sound
+    0x124 exactly once when entering action 1; ldr r1,[r0]; sub r1,#1 via pointer at ExtraVars+8 decrements an external
+    counter before teardown; bl object_genericDestroy is the last call: the routine''s only exit besides waiting
+    is self-destruction'
   refs:
   - bn6f/asm/asm31.s:42420
   - 0x080005CC PlaySoundEffect
   - 0x08016C8A object_genericDestroy
   - 0x08002DEA sprite_getFrameParameters
   reproduce: python3 tools/asmcat.py 0x080CB924
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_effectPlaySoundThenDestroy
-  result: 8 predictions held on every call that met their condition (24 different calls from 7 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 7 8 14; beastsp_r2a 1 2 8 25; beastsp_r2b 1 2 12; beastsp_r3 1 3 4 10; beastsp_r4
-    1; beastsp_r6 1 2 8 73 74; scn_battles1_virus3 1 3 21
+  result: 8 predictions held on every call that met their condition (24 different calls from 7 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 7 8 14; beastsp_r2a 1 2 8 25; beastsp_r2b 1 2 12; beastsp_r3 1 3 4 10; beastsp_r4 1; beastsp_r6
+    1 2 8 73 74; scn_battles1_virus3 1 3 21
   predictions:
   - when: '1'
     then: calls(PlaySoundEffect) == (BattleObject(r5).CurAction not in [1, 2])
@@ -80,10 +79,9 @@ coverage:
 - battlesweep
 - beastsp
 open_questions:
-- Callers unknown, so which effect/spawner registers this handler and what object ID it belongs to is
-  unidentified
-- Purpose of sub_80E5BA2 (called with ExtraVars+0x10) and the exact meaning of the counter at ExtraVars+8
-  and the zeroed word at ExtraVars+0xc
+- Callers unknown, so which effect/spawner registers this handler and what object ID it belongs to is unidentified
+- Purpose of sub_80E5BA2 (called with ExtraVars+0x10) and the exact meaning of the counter at ExtraVars+8 and the
+  zeroed word at ExtraVars+0xc
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -96,10 +94,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: One-shot battle-effect update: on first tick plays a sound, then waits for the object''s
-    animation to finish and destroys the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: One-shot battle-effect update: on first tick plays a sound, then waits for the object''s animation to finish
+    and destroys the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CB924

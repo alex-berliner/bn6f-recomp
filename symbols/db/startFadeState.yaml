@@ -2,55 +2,52 @@ name: startFadeState
 address: '0x081383C4'
 kind: function
 status: confirmed
-summary: Once no screen fade is running, starts one with SetScreenFade(0x80, 0xFF), sets up the r5 state
-  object (script pointers 0x8138944 at +0x18 and 0x8138B90 at +0x1C, byte +0xC = 0, step byte +1 = 8,
-  byte +2 = 0) and returns 0. While a fade is still running it leaves the object alone and returns the
-  nonzero value of IsScreenFadeActive.
+summary: Once no screen fade is running, starts one with SetScreenFade(0x80, 0xFF), sets up the r5 state object
+  (script pointers 0x8138944 at +0x18 and 0x8138B90 at +0x1C, byte +0xC = 0, step byte +1 = 8, byte +2 = 0) and
+  returns 0. While a fade is still running it leaves the object alone and returns the nonzero value of IsScreenFadeActive.
 interface: (r0 = state object in r5, no args) -> r0 = 0; calls SetScreenFade(0x80, 0xFF) if no fade active
-details: 'First checks IsScreenFadeActive and does nothing if a fade is already running. Otherwise it
-  calls SetScreenFade(0x80, 0xFF) to begin a fade, then reinitializes the object pointed to by r5: stores
-  the pointers byte_8138944 and byte_8138B90 into fields +0x18 and +0x1C (likely a script/data pair, e.g.
-  current and next table), clears the byte at +0xC and +2, and sets the byte at +1 to 8, which looks like
-  a state/step selector. The structure and both data blobs are shared with sibling state handlers, suggesting
-  a scripted sequence/transition controller whose r5 is a task or scene context.
+details: 'First checks IsScreenFadeActive and does nothing if a fade is already running. Otherwise it calls SetScreenFade(0x80,
+  0xFF) to begin a fade, then reinitializes the object pointed to by r5: stores the pointers byte_8138944 and byte_8138B90
+  into fields +0x18 and +0x1C (likely a script/data pair, e.g. current and next table), clears the byte at +0xC
+  and +2, and sets the byte at +1 to 8, which looks like a state/step selector. The structure and both data blobs
+  are shared with sibling state handlers, suggesting a scripted sequence/transition controller whose r5 is a task
+  or scene context.
 
 
-  The summary before the check on recorded calls (2026-12-25): If no screen fade is active, starts one
-  via SetScreenFade(0x80,0xFF) and initializes the r5 state object with two script pointers (byte_8138944,
-  byte_8138B90), clears a flag byte, and sets the step byte to 8.
+  The summary before the check on recorded calls (2026-12-25): If no screen fade is active, starts one via SetScreenFade(0x80,0xFF)
+  and initializes the r5 state object with two script pointers (byte_8138944, byte_8138B90), clears a flag byte,
+  and sets the step byte to 8.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'bl IsScreenFadeActive ... beq skip: only acts when no fade is in progress; mov r0,#0x80 / mov
-    r1,#0xff / bl SetScreenFade: initiates a fade with fixed parameters; str r0,[r5,#0x18] and str r0,[r5,#0x1c]
-    load byte_8138944 / byte_8138B90 as data pointers; strb #8 into [r5,#1] and #0 into [r5,#2]/[r5,#0xC]:
-    resets a small state block, setting step 8'
+  detail: 'bl IsScreenFadeActive ... beq skip: only acts when no fade is in progress; mov r0,#0x80 / mov r1,#0xff
+    / bl SetScreenFade: initiates a fade with fixed parameters; str r0,[r5,#0x18] and str r0,[r5,#0x1c] load byte_8138944
+    / byte_8138B90 as data pointers; strb #8 into [r5,#1] and #0 into [r5,#2]/[r5,#0xC]: resets a small state block,
+    setting step 8'
   refs:
   - bn6f/asm/asm36.s:17307
   - 0x080062F8 IsScreenFadeActive
   - 0x08006270 SetScreenFade
   reproduce: python3 tools/asmcat.py 0x081383C4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The code matches: it early-returns if IsScreenFadeActive is set (beq locret_81383E8), else calls
-    SetScreenFade(0x80,0xFF), then stores byte_8138944 at [r5+0x18], byte_8138B90 at [r5+0x1C], clears
-    [r5+0xC], sets [r5+1]=8, clears [r5+2], returns 0 in r0. The ''transition state'' interpretation is
-    plausible since two script tables are loaded and a step selector set to 8, but nothing in the code
-    definitively proves it''s a ''transition'' vs. any other scripted state. The summary''s wording ''reinitializes
-    an active state object'' is fine; the name should drop ''Transition'' since it''s unverified.; run
-    wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3,
-    accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The code
+    matches: it early-returns if IsScreenFadeActive is set (beq locret_81383E8), else calls SetScreenFade(0x80,0xFF),
+    then stores byte_8138944 at [r5+0x18], byte_8138B90 at [r5+0x1C], clears [r5+0xC], sets [r5+1]=8, clears [r5+2],
+    returns 0 in r0. The ''transition state'' interpretation is plausible since two script tables are loaded and
+    a step selector set to 8, but nothing in the code definitively proves it''s a ''transition'' vs. any other scripted
+    state. The summary''s wording ''reinitializes an active state object'' is fine; the name should drop ''Transition''
+    since it''s unverified.; run wf investigate investigate-20261019-003606; proposed by Hyper glm-5.3-flash, revised
+    by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check startFadeState
-  result: 6 predictions held on every call that met their condition (5 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (5 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r11 1 2 65; beastsp_r2b 2 65
   predictions:
   - when: result(IsScreenFadeActive, 0) == 0
@@ -69,20 +66,20 @@ evidence:
     then: out(r0) == 0
     round: 2
   - when: result(IsScreenFadeActive, 0) != 0
-    then: calls(SetScreenFade) == 0 and out(r0) == result(IsScreenFadeActive, 0) and unchanged(u32(r5
-      + 0x18), u32(r5 + 0x1C), u8(r5 + 0xC), u8(r5 + 1), u8(r5 + 2))
+    then: calls(SetScreenFade) == 0 and out(r0) == result(IsScreenFadeActive, 0) and unchanged(u32(r5 + 0x18), u32(r5
+      + 0x1C), u8(r5 + 0xC), u8(r5 + 1), u8(r5 + 2))
     round: 2
 open_questions:
-- No callers known, so which game screen/scene triggers this and what the r5 object is (task vs scene
-  struct) is unconfirmed
-- What byte_8138944 and byte_8138B90 contain (script bytes vs animation/table data) and the meaning of
-  state id 8 at +1
+- No callers known, so which game screen/scene triggers this and what the r5 object is (task vs scene struct) is
+  unconfirmed
+- What byte_8138944 and byte_8138B90 contain (script bytes vs animation/table data) and the meaning of state id
+  8 at +1
 - 'The code matches: it early-returns if IsScreenFadeActive is set (beq locret_81383E8), else calls SetScreenFade(0x80,0xFF),
-  then stores byte_8138944 at [r5+0x18], byte_8138B90 at [r5+0x1C], clears [r5+0xC], sets [r5+1]=8, clears
-  [r5+2], returns 0 in r0. The ''transition state'' interpretation is plausible since two script tables
-  are loaded and a step selector set to 8, but nothing in the code definitively proves it''s a ''transition''
-  vs. any other scripted state. The summary''s wording ''reinitializes an active state object'' is fine;
-  the name should drop ''Transition'' since it''s unverified.'
+  then stores byte_8138944 at [r5+0x18], byte_8138B90 at [r5+0x1C], clears [r5+0xC], sets [r5+1]=8, clears [r5+2],
+  returns 0 in r0. The ''transition state'' interpretation is plausible since two script tables are loaded and a
+  step selector set to 8, but nothing in the code definitively proves it''s a ''transition'' vs. any other scripted
+  state. The summary''s wording ''reinitializes an active state object'' is fine; the name should drop ''Transition''
+  since it''s unverified.'
 sources:
 - wf investigate investigate-20261019-003606
 changes:
@@ -99,11 +96,14 @@ changes:
   where: bn6f 8f15849b
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: If no screen fade is active, starts one via SetScreenFade(0x80,0xFF) and initializes
-    the r5 state object with two script pointers (byte_8138944, byte_8138B90), clears a flag byte, and
-    sets the step byte to 8.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: If no screen fade is active, starts one via SetScreenFade(0x80,0xFF) and initializes the r5 state object
+    with two script pointers (byte_8138944, byte_8138B90), clears a flag byte, and sets the step byte to 8.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_81383C4

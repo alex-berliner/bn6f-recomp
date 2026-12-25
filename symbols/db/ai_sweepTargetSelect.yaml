@@ -2,36 +2,33 @@ name: ai_sweepTargetSelect
 address: '0x081114C8'
 kind: function
 status: confirmed
-summary: Enemy-AI helper that picks a target panel, first trying a random panel facing adjacent and using
-  other panel pickers as fallbacks, and stores the chosen panel column at r5+0x65 and row at r5+0x66.
-interface: (r4-r5 = AI/enemy work area) -> stores r0 byte at [r5+0x65] and r1 byte at [r5+0x66] when either
-  early check passes; no return value used
+summary: Enemy-AI helper that picks a target panel, first trying a random panel facing adjacent and using other
+  panel pickers as fallbacks, and stores the chosen panel column at r5+0x65 and row at r5+0x66.
+interface: (r4-r5 = AI/enemy work area) -> stores r0 byte at [r5+0x65] and r1 byte at [r5+0x66] when either early
+  check passes; no return value used
 details: 'Runs two predicate calls (sub_81114EE, sub_811152C) and, if either returns nonzero, calls sub_81117DA
-  whose r0/r1 results are stored as bytes at offsets 0x65 and 0x66 of the struct in r5 — a shape typical
-  of writing target x/y into an enemy-AI work area. If neither predicate fires, it falls through to sub_8111650
-  instead and stores nothing. Called from ai_sweepAttackInit, which counts ticks, chooses a move target
-  and closest enemy, and queues attack 0xB, so this is a sub-step of that routine''s target/parameter
-  selection. The predicates likely test conditions such as whether a target row/column is already known
-  or occupied.
+  whose r0/r1 results are stored as bytes at offsets 0x65 and 0x66 of the struct in r5 — a shape typical of writing
+  target x/y into an enemy-AI work area. If neither predicate fires, it falls through to sub_8111650 instead and
+  stores nothing. Called from ai_sweepAttackInit, which counts ticks, chooses a move target and closest enemy, and
+  queues attack 0xB, so this is a sub-step of that routine''s target/parameter selection. The predicates likely
+  test conditions such as whether a target row/column is already known or occupied.
 
 
-  The summary before the check on recorded calls (2026-12-25): Enemy-AI sweep-attack helper: picks or
-  refreshes a target and writes its result (r0/r1, likely target coordinates) into the AI work area at
-  +0x65/+0x66.
+  The summary before the check on recorded calls (2026-12-25): Enemy-AI sweep-attack helper: picks or refreshes
+  a target and writes its result (r0/r1, likely target coordinates) into the AI work area at +0x65/+0x66.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: sweep-attack; or refreshes;
-  the stored values when ai_setRandomPanelTarget is the fallback (only their range).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: sweep-attack; or refreshes; the stored
+  values when ai_setRandomPanelTarget is the fallback (only their range).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'caller 0x08111438 ai_sweepAttackInit picks a move target and queues attack 0xB, so this is
-    part of its targeting logic; asm: bl sub_81117DA; strb r0,[r5,0x65]; strb r1,[r5,0x66] stores a two-byte
-    (x,y) pair into the AI struct; asm: tst r0,r0 / bne after sub_81114EE and sub_811152C gates the store
-    path on either predicate; asm: else-branch bl sub_8111650 leaves +0x65/+0x66 untouched when checks
-    fail'
+  detail: 'caller 0x08111438 ai_sweepAttackInit picks a move target and queues attack 0xB, so this is part of its
+    targeting logic; asm: bl sub_81117DA; strb r0,[r5,0x65]; strb r1,[r5,0x66] stores a two-byte (x,y) pair into
+    the AI struct; asm: tst r0,r0 / bne after sub_81114EE and sub_811152C gates the store path on either predicate;
+    asm: else-branch bl sub_8111650 leaves +0x65/+0x66 untouched when checks fail'
   refs:
   - bn6f/asm/asm32.s:7029
   - 0x08111438 ai_sweepAttackInit
@@ -39,17 +36,17 @@ evidence:
   - 0x0811152C sub_811152C
   - 0x08111650 sub_8111650
   reproduce: python3 tools/asmcat.py 0x081114C8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_sweepTargetSelect
-  result: 9 predictions held on every call that met their condition (14 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (14 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1 2 3 4; beastsp_r2b 1 2 3 4 16 17; beastsp_r4 1 2 3 5
   predictions:
   - when: '1'
@@ -68,8 +65,8 @@ evidence:
     then: calls(ai_pickForwardRowPanel) <= 1 and calls(ai_setRandomPanelTarget) <= 1
     round: 2
   - when: calls(ai_pickForwardRowPanel) == 0 and calls(ai_setRandomPanelTarget) == 0
-    then: after(u8(r5 + 0x65)) == result(battle_pickRandomPanelFacingAdjacent, 0) and after(u8(r5 + 0x66))
-      == result(battle_pickRandomPanelFacingAdjacent, 1)
+    then: after(u8(r5 + 0x65)) == result(battle_pickRandomPanelFacingAdjacent, 0) and after(u8(r5 + 0x66)) == result(battle_pickRandomPanelFacingAdjacent,
+      1)
     round: 2
   - when: result(battle_pickRandomPanelFacingAdjacent, 0) == 0
     then: calls(ai_pickForwardRowPanel) + calls(ai_setRandomPanelTarget) >= 1
@@ -100,10 +97,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Enemy-AI sweep-attack helper: picks or refreshes a target and writes its result (r0/r1,
-    likely target coordinates) into the AI work area at +0x65/+0x66.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Enemy-AI sweep-attack helper: picks or refreshes a target and writes its result (r0/r1, likely target coordinates)
+    into the AI work area at +0x65/+0x66.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_81114C8

@@ -2,28 +2,27 @@ name: aiAttack_spawnObjectsThenCountdown_80FFEC0
 address: '0x080FFEC0'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_spawnObjectsThenCountdown_80FFEC0. AI attack step that on its first
-  call spawns attack objects on the target rows and starts a 30 frame timer. Later calls count the timer
-  down and, when it runs out, move the attack to state 0x0C (HitElement = 0x0C) with the step byte (AttackElement)
-  reset to 0.'
+summary: 'Proposed name: aiAttack_spawnObjectsThenCountdown_80FFEC0. AI attack step that on its first call spawns
+  attack objects on the target rows and starts a 30 frame timer. Later calls count the timer down and, when it runs
+  out, move the attack to state 0x0C (HitElement = 0x0C) with the step byte (AttackElement) reset to 0.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_spawnObjectsThenCountdown_80FFEC0.
-  Spawns panel attack objects on the first call, then counts a 30 frame timer down and sets the hit element
-  to 0x0C when it runs out.
+  Spawns panel attack objects on the first call, then counts a 30 frame timer down and sets the hit element to 0x0C
+  when it runs out.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_attackHitElementBranchTable dispatches to this function as one of four attack-state handlers
-    selected by the HitElement byte.
+  detail: ai_attackHitElementBranchTable dispatches to this function as one of four attack-state handlers selected
+    by the HitElement byte.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FFEC0|aiAttack_spawnObjectsThenCountdown_80FFEC0'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On the first call (AttackElement is zero) it sets AttackElement to 4, calls sub_8100106 to spawn
-    objects, and sets StepTimer to 30. On later calls it decrements StepTimer and, when it runs out, writes
-    0xC to HitElement to move to the next attack state.
+  detail: On the first call (AttackElement is zero) it sets AttackElement to 4, calls sub_8100106 to spawn objects,
+    and sets StepTimer to 30. On later calls it decrements StepTimer and, when it runs out, writes 0xC to HitElement
+    to move to the next attack state.
 - method: caller-analysis
   date: '2026-12-15'
   detail: On the first call the function sets AttackElement to 4, calls aiAttack_spawnObjectsOnTargetRows_8100106
@@ -32,26 +31,24 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Later calls decrement StepTimer. When it is no longer greater than zero, HitElement is set to
-    0x0C, which advances the attack step.
+  detail: Later calls decrement StepTimer. When it is no longer greater than zero, HitElement is set to 0x0C, which
+    advances the attack step.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The spawning behaviour comes from the callee's summary, which is only probable, not from C in
-    this function.
+  detail: The spawning behaviour comes from the callee's summary, which is only probable, not from C in this function.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackHitElementBranchTable is confirmed to select this handler by the hit element byte,
-    which matches the dispatch flow.
+  detail: ai_attackHitElementBranchTable is confirmed to select this handler by the hit element byte, which matches
+    the dispatch flow.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_spawnObjectsThenCountdown_80FFEC0
-  result: 5 predictions held on every call that met their condition (13 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (13 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 31 32 67; beastsp_r3 1 32 62; beastsp_r4 1 2 3 62
   predictions:
   - when: '1'
@@ -93,11 +90,14 @@ changes:
   where: bn6f 29c3f529
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_spawnObjectsThenCountdown_80FFEC0. Spawns panel attack objects
-    on the first call, then counts a 30 frame timer down and sets the hit element to 0x0C when it runs
-    out.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_spawnObjectsThenCountdown_80FFEC0. Spawns panel attack objects on the first call,
+    then counts a 30 frame timer down and sets the hit element to 0x0C when it runs out.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FFEC0

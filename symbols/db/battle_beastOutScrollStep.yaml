@@ -3,40 +3,38 @@ address: '0x081186A8'
 kind: function
 status: confirmed
 summary: Steps the two halfwords at 0xc and 0xe of a sub-record (picked by battle_getSubRecordByNibbleSelector)
-  halfway toward targets based on 20 times the halfwords at r6+0x28 and r6+0x2c plus an offset, and returns
-  how many of the two have reached their target (0 to 2).
-interface: (r0 unused, r6 = beast-out state object, r7 via sub_81187DC = scroll-state object) -> r0 =
-  count (0-2) of scroll fields that reached their target; flags from final compare
-details: 'Reads a selector byte at r6+0xF, doubles it to index a pair of base bytes at byte_811873C. For
-  two halfword fields of the state object (r6+0x28 and r6+0x2C, an entry index each) it computes a target
-  position = index*0x14 + base - 1 (0x14 = stride per entry, e.g. 20 px/frame per icon in a strip). It
-  calls sub_8118320 with (target, currentValue) for the scroll object''s halfword fields r7+0xC and r7+0xE,
-  storing the result back — so sub_8118320 moves/updates the current scroll value toward the given target.
-  Each time the returned value equals the target, a counter on the stack is incremented; the function
-  returns that counter, so 2 means both scroll fields have finished moving. Called repeatedly (from several
-  sub_81184xx wrappers and battle_initBeastOutForm) until it returns 2, i.e. a per-frame step of the beast-out
-  scroll animation.
+  halfway toward targets based on 20 times the halfwords at r6+0x28 and r6+0x2c plus an offset, and returns how
+  many of the two have reached their target (0 to 2).
+interface: (r0 unused, r6 = beast-out state object, r7 via sub_81187DC = scroll-state object) -> r0 = count (0-2)
+  of scroll fields that reached their target; flags from final compare
+details: 'Reads a selector byte at r6+0xF, doubles it to index a pair of base bytes at byte_811873C. For two halfword
+  fields of the state object (r6+0x28 and r6+0x2C, an entry index each) it computes a target position = index*0x14
+  + base - 1 (0x14 = stride per entry, e.g. 20 px/frame per icon in a strip). It calls sub_8118320 with (target,
+  currentValue) for the scroll object''s halfword fields r7+0xC and r7+0xE, storing the result back — so sub_8118320
+  moves/updates the current scroll value toward the given target. Each time the returned value equals the target,
+  a counter on the stack is incremented; the function returns that counter, so 2 means both scroll fields have finished
+  moving. Called repeatedly (from several sub_81184xx wrappers and battle_initBeastOutForm) until it returns 2,
+  i.e. a per-frame step of the beast-out scroll animation.
 
 
-  The summary before the check on recorded calls (2026-12-25): Advances the beast-out transformation''s
-  two scrolling sprite strips one step toward their target positions and reports how many have arrived.
+  The summary before the check on recorded calls (2026-12-25): Advances the beast-out transformation''s two scrolling
+  sprite strips one step toward their target positions and reports how many have arrived.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: beast-out transformation;
-  that the two halfwords are scroll positions; second position receives the stepped value (only its use
-  as helper input is tested); full target formula for the second position, and per-variant offset; second
-  position''s part in the returned count.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: beast-out transformation; that the two
+  halfwords are scroll positions; second position receives the stepped value (only its use as helper input is tested);
+  full target formula for the second position, and per-variant offset; second position''s part in the returned count.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: target = ldrh [r6,#0x28]*0x14 + byte_811873C[sel*2] - 1 stored on stack before each sub_8118320
-    call; result of sub_8118320 is stored back to r7+0xC / r7+0xE and compared to the target; match increments
-    stack counter; return value is the counter capped by 'cmp r0,#2' — a completion count, typical of
-    per-frame animation step functions; caller battle_initBeastOutForm and its wrappers suggest a state
-    machine driving the beast-out transform animation; stride 0x14 plus table-selected base implies a
-    scrolling strip of fixed-size entries whose target cell is chosen by r6 fields
+  detail: target = ldrh [r6,#0x28]*0x14 + byte_811873C[sel*2] - 1 stored on stack before each sub_8118320 call;
+    result of sub_8118320 is stored back to r7+0xC / r7+0xE and compared to the target; match increments stack counter;
+    return value is the counter capped by 'cmp r0,#2' — a completion count, typical of per-frame animation step
+    functions; caller battle_initBeastOutForm and its wrappers suggest a state machine driving the beast-out transform
+    animation; stride 0x14 plus table-selected base implies a scrolling strip of fixed-size entries whose target
+    cell is chosen by r6 fields
   refs:
   - bn6f/asm/asm32.s:21224
   - 0x081184C0 battle_initBeastOutForm
@@ -45,32 +43,31 @@ evidence:
   - 0x08118320 sub_8118320
   - 0x081187DC sub_81187DC
   reproduce: python3 tools/asmcat.py 0x081186A8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_beastOutScrollStep
-  result: 7 predictions held on every call that met their condition (18 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 6 7 10; beastsp_r11 4 130; beastsp_r2a 1 2 7 35; beastsp_r2b 4 16; beastsp_r6 1
-    6 10; beastsp_r8 1 6 15
+  result: 7 predictions held on every call that met their condition (18 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 6 7 10; beastsp_r11 4 130; beastsp_r2a 1 2 7 35; beastsp_r2b 4 16; beastsp_r6 1 6 10; beastsp_r8
+    1 6 15
   predictions:
   - when: '1'
-    then: calls(calc_stepHalfwayToTarget_8118320) == 2 and arg(calc_stepHalfwayToTarget_8118320, 1) ==
-      u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0) + 0xc)
+    then: calls(calc_stepHalfwayToTarget_8118320) == 2 and arg(calc_stepHalfwayToTarget_8118320, 1) == u16(result(battle_getSubRecordByNibbleSelector_81187DC,
+      0) + 0xc)
     round: 2
   - when: '1'
     then: after(u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0) + 0xc)) == result(calc_stepHalfwayToTarget_8118320,
       0) % 65536
     round: 2
   - when: '1'
-    then: any_arg(calc_stepHalfwayToTarget_8118320, 1, u16(result(battle_getSubRecordByNibbleSelector_81187DC,
-      0) + 0xe))
+    then: any_arg(calc_stepHalfwayToTarget_8118320, 1, u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0)
+      + 0xe))
     round: 2
   - when: '1'
     then: arg(calc_stepHalfwayToTarget_8118320, 0) - u16(r6 + 0x28) * 20 + 1 >= 0 and arg(calc_stepHalfwayToTarget_8118320,
@@ -85,9 +82,9 @@ evidence:
     then: out(r0) in [0, 1]
     round: 2
   - when: out(r0) == 2
-    then: after(u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0) + 0xe)) - u16(r6 + 0x2c) *
-      20 + 1 >= 0 and after(u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0) + 0xe)) - u16(r6
-      + 0x2c) * 20 + 1 <= 255
+    then: after(u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0) + 0xe)) - u16(r6 + 0x2c) * 20 + 1 >=
+      0 and after(u16(result(battle_getSubRecordByNibbleSelector_81187DC, 0) + 0xe)) - u16(r6 + 0x2c) * 20 + 1 <=
+      255
     round: 2
 coverage:
 - beastsp
@@ -111,10 +108,14 @@ changes:
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Advances the beast-out transformation''s two scrolling sprite strips one step toward
-    their target positions and reports how many have arrived.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Advances the beast-out transformation''s two scrolling sprite strips one step toward their target positions
+    and reports how many have arrived.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_81186A8

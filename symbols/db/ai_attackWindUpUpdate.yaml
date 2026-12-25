@@ -2,50 +2,48 @@ name: ai_attackWindUpUpdate
 address: '0x08100CFE'
 kind: function
 status: confirmed
-summary: 'Wind-up step of an enemy AI attack: the first call (AttackElement 0) sets AttackElement to 4,
-  starts animation 5, sets the counter time to 0x12 and loads StepTimer with 0x13. Later calls count StepTimer
-  down and, when it runs out, switch to strike animation 6 and move the attack on to its next step (HitElement
-  0x0C, AttackElement cleared).'
-interface: (r5 = battle object ptr, r7 = oAIAttackVars ptr, no args in r0-r3) -> r0 = scratch only; no
-  return value, flags clobbered by bl
-details: 'Reads oAIAttackVars_AttackElement at r7; if still 0, this is the attack''s first tick: it stores
-  element 4 into AttackElement, sets oBattleObject_CurAnim to 5 (wind-up pose), calls object_setCounterTime
-  with 0x12, and loads StepTimer with 0x13 frames. On later ticks it decrements StepTimer and returns
-  while it is still positive; when it reaches 0 it advances oBattleObject_CurAnim to 6 (strike) and stores
-  0xC into oAIAttackVars_HitElement, presumably making the attack active/dealing that element. The two-phase
-  ''init once, then count down'' pattern keyed off AttackElement==0 is a common battle AI attack-step
-  idiom.
+summary: 'Wind-up step of an enemy AI attack: the first call (AttackElement 0) sets AttackElement to 4, starts animation
+  5, sets the counter time to 0x12 and loads StepTimer with 0x13. Later calls count StepTimer down and, when it
+  runs out, switch to strike animation 6 and move the attack on to its next step (HitElement 0x0C, AttackElement
+  cleared).'
+interface: (r5 = battle object ptr, r7 = oAIAttackVars ptr, no args in r0-r3) -> r0 = scratch only; no return value,
+  flags clobbered by bl
+details: 'Reads oAIAttackVars_AttackElement at r7; if still 0, this is the attack''s first tick: it stores element
+  4 into AttackElement, sets oBattleObject_CurAnim to 5 (wind-up pose), calls object_setCounterTime with 0x12, and
+  loads StepTimer with 0x13 frames. On later ticks it decrements StepTimer and returns while it is still positive;
+  when it reaches 0 it advances oBattleObject_CurAnim to 6 (strike) and stores 0xC into oAIAttackVars_HitElement,
+  presumably making the attack active/dealing that element. The two-phase ''init once, then count down'' pattern
+  keyed off AttackElement==0 is a common battle AI attack-step idiom.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for one enemy AI attack:
-  on first call it assigns the attack element and starts the wind-up animation, then after a frame countdown
-  it switches to the strike animation and arms the hit element.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for one enemy AI attack: on first
+  call it assigns the attack element and starts the wind-up animation, then after a frame countdown it switches
+  to the strike animation and arms the hit element.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne splits first tick from countdown ticks;
-    stores element 4, anim 5, and bl object_setCounterTime(0x12) only on the element==0 path (start-up);
-    ldrh StepTimer / sub #1 / bgt loop implements the frame countdown after start-up; on expiry stores
-    anim 6 and HitElement 0xC, the strike/hit handoff to later attack logic; both fields belong to oAIAttackVars
-    and oBattleObject_CurAnim, so r5/r7 are the battle object and its AI attack state'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne splits first tick from countdown ticks; stores element
+    4, anim 5, and bl object_setCounterTime(0x12) only on the element==0 path (start-up); ldrh StepTimer / sub #1
+    / bgt loop implements the frame countdown after start-up; on expiry stores anim 6 and HitElement 0xC, the strike/hit
+    handoff to later attack logic; both fields belong to oAIAttackVars and oBattleObject_CurAnim, so r5/r7 are the
+    battle object and its AI attack state'
   refs:
   - bn6f/asm/asm31.s:154831
   - 0x0800E9DC object_setCounterTime
   reproduce: python3 tools/asmcat.py 0x08100CFE
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_attackWindUpUpdate
-  result: 7 predictions held on every call that met their condition (16 different calls from 3 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (16 different calls from 3 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2a 1 2 3 20; beastsp_r2b 1 2 3 20 21 40; beastsp_r6 1 2 3 20 21 40
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
@@ -74,8 +72,7 @@ coverage:
 - battlesweep
 open_questions:
 - which enemy/boss this attack belongs to and what element 4 / HitElement 0xC map to in this battle context
-- no known caller, so the convention for r5 and r7 (who loads them) is inferred from field names, not
-  proven
+- no known caller, so the convention for r5 and r7 (who loads them) is inferred from field names, not proven
 sources:
 - wf investigate investigate-20261018-203615
 changes:
@@ -88,11 +85,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for one enemy AI attack: on first call it assigns the attack element
-    and starts the wind-up animation, then after a frame countdown it switches to the strike animation
-    and arms the hit element.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for one enemy AI attack: on first call it assigns the attack element and starts the wind-up
+    animation, then after a frame countdown it switches to the strike animation and arms the hit element.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8100CFE

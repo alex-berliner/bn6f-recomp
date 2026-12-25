@@ -1,0 +1,61 @@
+name: sprite_initKind23ClearScale_811E998
+address: '0x0811E998'
+kind: function
+status: probable
+summary: 'Proposed name: sprite_initKind23ClearScale_811E998. Calls sprite_clearScaleAndMakeUnscalable_80468E0
+  and returns. It is one of the subtype initializers referred to by object_initKind23Variant.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The body is the same push lr, call sprite_clearScaleAndMakeUnscalable_80468E0, pop pc wrapper
+    used by the other two thunks.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: object_initKind23Variant picks one of three subtype initializers from the subtype byte at entity
+    offset 8, and this is one of those three choices.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E998|sprite_clearScaleModeStep_811E998'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The whole body is push {lr}, bl sprite_clearScaleAndMakeUnscalable_80468E0, pop {pc}. The only
+    listed referrer is object_initKind23Variant, which picks an initializer by the byte at entity+8.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly is only push lr, bl sprite_clearScaleAndMakeUnscalable_80468E0 and pop pc.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_811E998' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: object_initKind23Variant refers to it and is described as dispatching subtype initializers for
+    kind 23 objects.
+open_questions:
+- The context does not show which subtype value selects this routine or what a kind 23 object is in the
+  game.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_811E998 -> sprite_initKind23ClearScale_811E998
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Subtype initializer for a kind 23 object
+  that clears its sprite scale and marks it unscalable.'
+previous_names:
+- sub_811E998

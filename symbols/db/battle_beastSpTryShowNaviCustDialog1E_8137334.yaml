@@ -1,0 +1,127 @@
+name: battle_beastSpTryShowNaviCustDialog1E_8137334
+address: '0x08137334'
+kind: function
+status: confirmed
+summary: 'Proposed name: battle_beastSpTryShowNaviCustDialog1E_8137334. If event flag EVENT_EE is set,
+  calls sub_81375F4(0x48, 0x52, 0). When navicust_countBeastOutUses returns nonzero and chatbox flag mask
+  0x80 reads clear, clears the Beast SP state, runs NaviCust dialog script 0x1E and stores 0x60 in the
+  byte at r5.'
+details: 'Earlier reading by a model, judged not quite right: Second Beast SP dialog step: under the same
+  flag and use-count checks, shows NaviCust dialog 0x1e and moves the dialog state to 0x60
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-24: that the Beast SP clear and
+  dialog are skipped when the count check or the chatbox 0x80 check fails; navicust_countBeastOutUses
+  returns with Z clear (only a nonzero r0 was tested, not the Z flag).
+
+  '
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: battleObject_runBeastSpFunction_8136DE0 dispatches it in the same Beast SP dialog state machine
+    as sub_81372F4.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137334|battle_beastSpConfirmDialogStep_8137334'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: Its control flow is the same as sub_81372F4 (flag test, use count, chatbox mask check, state
+    clear, script show, state write), but it uses fixed constants 0x48 and 0x52 for the sub_81375F4 call
+    instead of values from the battle object, and it shows script 0x1e and sets state 0x60.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: movflag EVENT_EE, bl TestEventFlagFromImmediate, beq to the exit. sub_81375F4 is then called
+    with r0=0x48, r1=0x52, r2=0 before the other two checks. beq after navicust_countBeastOutUses and
+    bne after chatbox_mask_eFlags2009F38(0x80) both exit. Otherwise clearBeastSpState, RunTextScriptNaviCustDialog(0x1e),
+    then strb 0x60 to [r5].
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The assembly returns early on beq after the EVENT_EE test, on beq after navicust_countBeastOutUses,
+    and on bne after the chatbox mask 0x80 check.
+  refs:
+  - cport/src/game/asm36.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8137334' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When all checks pass it calls clearBeastSpState, then RunTextScriptNaviCustDialog with r0 =
+    0x1E, then writes 0x60 to [r5]. The call to sub_81375F4 happens whenever the flag is set.
+  refs:
+  - cport/src/game/asm36.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The Beast SP context comes from the caller, the Beast SP dialog state machine, which refers
+    to this function.
+  refs:
+  - cport/src/game/asm36.c
+- method: runtime
+  date: '2026-12-24'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
+    They were run on recorded calls of the original game; a second reader checked that they cover the
+    summary, a third compared the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8137334
+  result: 6 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 22 23 53
+  predictions:
+  - when: event_flag(0xEE)
+    then: arg(sub_81375F4, 0) == 0x48 and arg(sub_81375F4, 1) == 0x52 and arg(sub_81375F4, 2) == 0
+    round: 1
+  - when: not event_flag(0xEE)
+    then: calls(sub_81375F4) == 0
+    round: 1
+  - when: calls(navicust_countBeastOutUses) > 0 and result(navicust_countBeastOutUses, 0) != 0 and calls(chatbox_mask_eFlags2009F38)
+      > 0 and result(chatbox_mask_eFlags2009F38, 0) == 0
+    then: calls(clearBeastSpState) == 1
+    round: 1
+  - when: calls(clearBeastSpState) > 0
+    then: arg(chatbox_runScript, 1) == 0x1E
+    round: 1
+  - when: calls(chatbox_runScript) > 0
+    then: after(u8(r5)) == 0x60
+    round: 1
+  - when: calls(chatbox_mask_eFlags2009F38) > 0
+    then: arg(chatbox_mask_eFlags2009F38, 0) == 0x80
+    round: 1
+open_questions:
+- The context does not show what dialog script 0x1E says, what chatbox flag 0x80 means, or what state
+  0x60 leads to.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-24'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: battle_beastSpTryShowNaviCustDialog1E_8137334. If event flag EVENT_EE
+    is set, calls sub_81375F4(0x48, 0x52, 0). Then, if navicust_countBeastOutUses returns with Z clear
+    and chatbox flag mask 0x80 reads clear, clears the Beast SP state, runs NaviCust dialog script 0x1E
+    and stores 0x60 in the byte at r5.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-24'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 154071d3
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8137334 -> battle_beastSpTryShowNaviCustDialog1E_8137334
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8137334

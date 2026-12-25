@@ -2,33 +2,31 @@ name: battleObject_runLaunchedFrameUpdate_80DB376
 address: '0x080DB376'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_runLaunchedFrameUpdate_80DB376. Runs one frame of a launched, bomb-style
-  battle object: removes its collision data, spawns its collision effect, runs the handler for its current
-  action (0: bomb update, 4: vanish and destroy), updates its sprite and presents its collision data again.'
+summary: 'Proposed name: battleObject_runLaunchedFrameUpdate_80DB376. Runs one frame of a launched, bomb-style battle
+  object: removes its collision data, spawns its collision effect, runs the handler for its current action (0: bomb
+  update, 4: vanish and destroy), updates its sprite and presents its collision data again.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_runLaunchedFrameUpdate_80DB376.
-  Runs one frame of a launched battle object: removes its collision data, spawns a collision effect, runs
-  the handler for its current action from a table, then updates its sprite and presents its collision
-  data again.
+  Runs one frame of a launched battle object: removes its collision data, spawns a collision effect, runs the handler
+  for its current action from a table, then updates its sprite and presents its collision data again.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: It is called from t3_0xae_80DB304, a per-frame dispatcher for a launched battle object, which
-    matches the per-frame role here.
+  detail: It is called from t3_0xae_80DB304, a per-frame dispatcher for a launched battle object, which matches
+    the per-frame role here.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB376|battleObject_runLaunchedFrameUpdate_80DB376'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It calls object_removeCollisionData and object_spawnCollisionEffect, then jumps through a two-entry
-    table (off_80DB3AC) to battle_bombUpdate or object_updateVanishAndDestroy. It ends with object_updateSprite
-    and object_presentCollisionData.
+  detail: It calls object_removeCollisionData and object_spawnCollisionEffect, then jumps through a two-entry table
+    (off_80DB3AC) to battle_bombUpdate or object_updateVanishAndDestroy. It ends with object_updateSprite and object_presentCollisionData.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly calls object_removeCollisionData and object_spawnCollisionEffect first, then loads
-    CurAction from the object and calls the handler it indexes in off_80DB3AC, then calls object_updateSprite
-    and object_presentCollisionData. The proposed meaning follows this order exactly.
+  detail: The assembly calls object_removeCollisionData and object_spawnCollisionEffect first, then loads CurAction
+    from the object and calls the handler it indexes in off_80DB3AC, then calls object_updateSprite and object_presentCollisionData.
+    The proposed meaning follows this order exactly.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80DB376' bn6f | grep -v '// symdb:'
@@ -41,20 +39,19 @@ evidence:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller t3_0xae_80DB304 is a dispatcher for a battle object that has been launched away,
-    which fits the word 'launched' in the proposed name.
+  detail: The caller t3_0xae_80DB304 is a dispatcher for a battle object that has been launched away, which fits
+    the word 'launched' in the proposed name.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_runLaunchedFrameUpdate_80DB376
-  result: 5 predictions held on every call that met their condition (11 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (11 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_4 1 2 17; scn_c12_2 1 17; scn_w4b_r9_c114 17 18; scn_w4b_r9_c122 1 2 17 18
   predictions:
   - when: '1'
@@ -73,8 +70,8 @@ evidence:
     then: calls(object_updateSprite) >= 1
     round: 2
 open_questions:
-- The unreachable code after the pop (object_clearCollisionRegion and the state 8 write) belongs to another
-  routine in the listing, and its role here is unclear.
+- The unreachable code after the pop (object_clearCollisionRegion and the state 8 write) belongs to another routine
+  in the listing, and its role here is unclear.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -96,11 +93,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_runLaunchedFrameUpdate_80DB376. Runs one frame of a launched
-    battle object: removes its collision data, spawns a collision effect, runs the handler for its current
-    action from a table, then updates its sprite and presents its collision data again.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_runLaunchedFrameUpdate_80DB376. Runs one frame of a launched battle object:
+    removes its collision data, spawns a collision effect, runs the handler for its current action from a table,
+    then updates its sprite and presents its collision data again.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DB376

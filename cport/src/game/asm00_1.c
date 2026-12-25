@@ -5030,8 +5030,8 @@ L_08004CBE:;
     r3 = r3 - 0x11;
     /* 08004CC2: mov r6, #0x20 */
     r6 = 0x20;
-    /* 08004CC4: bl sub_8004CCC */
-    { R3 = r3; R6 = r6; SYNC_SNAP(R0, R5) LR = (u32)0x8004CC8 | 1u; CALL_LEAF(sub_8004CCC, 0x8004CC8); SYNC_CHECK(0x8004CC8, R0, R5); r3 = R3; lr = LR; RET_ASSERT(0x8004CC8); }
+    /* 08004CC4: bl text_writeBinaryGlyphs_8004CCC */
+    { R3 = r3; R6 = r6; SYNC_SNAP(R0, R5) LR = (u32)0x8004CC8 | 1u; CALL_LEAF(text_writeBinaryGlyphs_8004CCC, 0x8004CC8); SYNC_CHECK(0x8004CC8, R0, R5); r3 = R3; lr = LR; RET_ASSERT(0x8004CC8); }
     /* 08004CC8: mov r4, #1 */
     r4 = 1;
     nz = r4;
@@ -5075,9 +5075,9 @@ Next text_writeBinary32_8004CBE(void) {
     return DONE;
 }
 
-/* ── sub_8004CCC ── */
+/* ── text_writeBinaryGlyphs_8004CCC ── */
 /*
- * sub_8004CCC: Proposed name: text_writeDigitGlyphsToBuffer_8004CCC. Writes a number as a run of digit glyph
+ * text_writeBinaryGlyphs_8004CCC: Proposed name: text_writeDigitGlyphsToBuffer_8004CCC. Writes a number as a run of digit glyph
  * codes into a text buffer, skipping leading zeros and stopping at the buffer limit.
  *
  * Dead code: symbols/coverage-exclude.tsv marks it unreachable, so no Falzar player runs it and only its
@@ -5086,7 +5086,7 @@ Next text_writeBinary32_8004CBE(void) {
  * r8.
  */
 /* register form: the lifted body of dead code, kept as tools/lifter wrote it (its interface is sub_8004CCC_typed) */
-static Next L_sub_8004CCC(void) {
+static Next L_text_writeBinaryGlyphs_8004CCC(void) {
 #define SAVE do { R1 = r1; R2 = r2; R3 = r3; R4 = r4; R6 = r6; R7 = r7; R8 = r8; cpu.nz = nz; cpu.c = c; cpu.v = v; } while (0)
 #define LOAD do { r1 = R1; r2 = R2; r3 = R3; r4 = R4; r5 = R5; r6 = R6; r7 = R7; r8 = R8; lr = LR; nz = cpu.nz; c = cpu.c; v = cpu.v; } while (0)
     u32 r1 = R1, r2 = R2, r3 = R3, r4 = R4, r5 = R5, r6 = R6, r7 = R7, r8 = R8, lr = LR, nz = cpu.nz, c = cpu.c, v = cpu.v;
@@ -5199,16 +5199,16 @@ static void sub_8004CCC_typed(u32 a1, u32 a2, u32 a3, u32 a5, u32 a6, u32 a8) {
     R6 = a6;
     R8 = a8;
     u32 return_address = LR;
-    run(L_sub_8004CCC);
+    run(L_text_writeBinaryGlyphs_8004CCC);
     LR = return_address;
 }
 
 /*
- * sub_8004CCC(r1 = a1, r2 = a2, r3 = a3, r5 = a5, r6 = a6, r8 = a8) -> nothing. The other results its contract
+ * text_writeBinaryGlyphs_8004CCC(r1 = a1, r2 = a2, r3 = a3, r5 = a5, r6 = a6, r8 = a8) -> nothing. The other results its contract
  * lists (c v r1 r2 r3 r8) stay in the guest registers as the lifted body leaves them. The lifted body has set
  * cpu.ret, so the adapter returns DONE.
  */
-Next sub_8004CCC(void) {
+Next text_writeBinaryGlyphs_8004CCC(void) {
     sub_8004CCC_typed(R1, R2, R3, R5, R6, R8);
     return DONE;
 }

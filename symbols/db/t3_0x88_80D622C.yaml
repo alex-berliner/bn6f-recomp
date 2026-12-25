@@ -2,43 +2,42 @@ name: t3_0x88_80D622C
 address: '0x080D622C'
 kind: function
 status: confirmed
-summary: 'Per-frame state handler for a battle object: runs spawn init in CurState 0, sub_80D62E8 in CurState
-  4 or the generic destructor in CurState 8, then updates the sprite in paused mode.'
-details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a battle
-  object. It runs spawn init on state 0, a second state routine on state 1, and the destructor on state
-  2, then steps the sprite in paused mode.
+summary: 'Per-frame state handler for a battle object: runs spawn init in CurState 0, sub_80D62E8 in CurState 4
+  or the generic destructor in CurState 8, then updates the sprite in paused mode.'
+details: 'The summary before the check on recorded calls (2026-12-25): Per-frame state handler for a battle object.
+  It runs spawn init on state 0, a second state routine on state 1, and the destructor on state 2, then steps the
+  sprite in paused mode.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: 'The routine indexes a three-entry table by oBattleObject_CurState and calls the matching handler:
-    object_spawnInit, sub_80D62E8, or object_genericDestroy. This is a spawn, main, destroy lifecycle.'
+  detail: 'The routine indexes a three-entry table by oBattleObject_CurState and calls the matching handler: object_spawnInit,
+    sub_80D62E8, or object_genericDestroy. This is a spawn, main, destroy lifecycle.'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: After the state handler returns, it always calls object_updateSpritePaused, so sprite stepping
-    happens every frame regardless of which state is active.
+  detail: After the state handler returns, it always calls object_updateSpritePaused, so sprite stepping happens
+    every frame regardless of which state is active.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It is called from scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame,
-    so this is a per-frame object tick. That caller's own description (palette count recording) does not
-    obviously match, so the link is only about timing.
+  detail: It is called from scene_perFrame_paletteGroupRecordInit_8003E98, which runs once per frame, so this is
+    a per-frame object tick. That caller's own description (palette count recording) does not obviously match, so
+    the link is only about timing.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 't3_0x88_80D622C' bn6f | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_1.s, bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callees object_spawnInit and object_genericDestroy match the init and destroy roles implied
-    by the state table.
+  detail: The callees object_spawnInit and object_genericDestroy match the init and destroy roles implied by the
+    state table.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check t3_0x88_80D622C
-  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai5 1 2 3 4 245 246
   predictions:
   - when: '1'
@@ -54,11 +53,11 @@ evidence:
     then: calls(object_updateSpritePaused) == 1
     round: 2
 open_questions:
-- What sub_80D62E8 does, and what kind of object this is. The callee descriptions do not say whether it
-  is a battle attack, a panel effect, or a support object.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The second
-  routine and destructor are not on states 1 and 2: CurState is used unscaled as a byte offset into the
-  word table, so spawn init is state 0, sub_80D62E8 is state 4 and the destructor is state 8.'
+- What sub_80D62E8 does, and what kind of object this is. The callee descriptions do not say whether it is a battle
+  attack, a panel effect, or a support object.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The second routine
+  and destructor are not on states 1 and 2: CurState is used unscaled as a byte offset into the word table, so spawn
+  init is state 0, sub_80D62E8 is state 4 and the destructor is state 8.'
 sources:
 - tools/name_data.py document 20261209-230723 (claude haiku; nothing run, so at most probable)
 changes:
@@ -67,8 +66,12 @@ changes:
   where: bn6f 6d583f0f
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame state handler for a battle object. It runs spawn init on state 0, a second
-    state routine on state 1, and the destructor on state 2, then steps the sprite in paused mode.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame state handler for a battle object. It runs spawn init on state 0, a second state routine on state
+    1, and the destructor on state 2, then steps the sprite in paused mode.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

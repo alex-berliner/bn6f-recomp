@@ -2,65 +2,62 @@ name: aiAttack_chargeThenSpawnHelper_8105B84
 address: '0x08105B84'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_chargeThenSpawnHelper_8105B84. AI attack wind-up step: on its first
-  call it sets the step byte (AttackElement) to 4, sets animation 0x19, plays sound 0x193 and starts a
-  60-frame timer. When the timer runs out it sets animation 0x18, spawns a linked type-0x41 helper, writes
-  the helper''s pointer to the address held in the scratch variable, and moves on by writing the halfword
-  0x10 over HitElement and AttackElement.'
+summary: 'Proposed name: aiAttack_chargeThenSpawnHelper_8105B84. AI attack wind-up step: on its first call it sets
+  the step byte (AttackElement) to 4, sets animation 0x19, plays sound 0x193 and starts a 60-frame timer. When the
+  timer runs out it sets animation 0x18, spawns a linked type-0x41 helper, writes the helper''s pointer to the address
+  held in the scratch variable, and moves on by writing the halfword 0x10 over HitElement and AttackElement.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_chargeThenSpawnHelper_8105B84.
-  On its first call it sets the attack element to 4, sets the animation to 0x19, plays a sound effect
-  and starts a 60-frame wind-up timer. When the timer runs out it sets the animation to 0x18, spawns a
-  linked type-0x41 helper, stores its pointer in the scratch variable, and sets HitElement to 0x10.
+  On its first call it sets the attack element to 4, sets the animation to 0x19, plays a sound effect and starts
+  a 60-frame wind-up timer. When the timer runs out it sets the animation to 0x18, spawns a linked type-0x41 helper,
+  stores its pointer in the scratch variable, and sets HitElement to 0x10.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Called from ai_attackDispatchStep, which selects Falzar attack step handlers by the current
-    attack element. This function is one of those step handlers.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105B84|aiAttack_chargeThenSpawnHelper_8105B84'
-    bn6f | grep -v '// symdb:'
+  detail: Called from ai_attackDispatchStep, which selects Falzar attack step handlers by the current attack element.
+    This function is one of those step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105B84|aiAttack_chargeThenSpawnHelper_8105B84' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry it sets AttackElement to 4, sets the animation to 0x19, plays a sound effect,
-    and loads a 60 frame StepTimer. On later calls it counts the timer down, then sets animation 0x18,
-    calls object_spawnLinkedType41Helper, stores the returned object pointer in the scratch variable,
-    and sets HitElement to 0x10.
+  detail: On first entry it sets AttackElement to 4, sets the animation to 0x19, plays a sound effect, and loads
+    a 60 frame StepTimer. On later calls it counts the timer down, then sets animation 0x18, calls object_spawnLinkedType41Helper,
+    stores the returned object pointer in the scratch variable, and sets HitElement to 0x10.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The callee object_spawnLinkedType41Helper spawns a helper object owned by the caller, which
-    fits a helper spawn after a wind-up.
+  detail: The callee object_spawnLinkedType41Helper spawns a helper object owned by the caller, which fits a helper
+    spawn after a wind-up.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: When AttackElement is zero, the code sets it to 4, sets CurAnim to 0x19, calls PlaySoundEffect
-    with 0x193, and stores 0x3C in StepTimer. This is the wind-up phase with a sound.
+  detail: When AttackElement is zero, the code sets it to 4, sets CurAnim to 0x19, calls PlaySoundEffect with 0x193,
+    and stores 0x3C in StepTimer. This is the wind-up phase with a sound.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8105B84' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: Otherwise it decrements StepTimer and returns while it is still positive. When it reaches zero
-    it sets CurAnim to 0x18 and calls object_spawnLinkedType41Helper.
+  detail: Otherwise it decrements StepTimer and returns while it is still positive. When it reaches zero it sets
+    CurAnim to 0x18 and calls object_spawnLinkedType41Helper.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The helper pointer returned in r0 is stored through ScratchVar, and HitElement is set to 0x10,
-    so the hit element is armed after the spawn.
+  detail: The helper pointer returned in r0 is stored through ScratchVar, and HitElement is set to 0x10, so the
+    hit element is armed after the spawn.
 - method: caller-analysis
   date: '2026-12-15'
   detail: PlaySoundEffect and object_spawnLinkedType41Helper are the callees the context lists, and ai_attackDispatchStep
     is the caller, so the call graph is consistent with the code.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_chargeThenSpawnHelper_8105B84
-  result: 7 predictions held on every call that met their condition (15 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 1 2 61; scn_bx_dust 61; scn_c11_1 1 2 61; scn_w4b_bxa_dustf3 1 2; scn_w4p_cs2 1 2
-    61; scn_w4p_cs5 1 2 61
+  result: 7 predictions held on every call that met their condition (15 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 1 2 61; scn_bx_dust 61; scn_c11_1 1 2 61; scn_w4b_bxa_dustf3 1 2; scn_w4p_cs2 1 2 61; scn_w4p_cs5
+    1 2 61
   predictions:
   - when: AIAttackVars(r7).AttackElement == 0
     then: after(AIAttackVars(r7).AttackElement) == 4 and after(BattleObject(r5).CurAnim) == 0x19
@@ -85,8 +82,8 @@ evidence:
     then: after(AIAttackVars(r7).HitElement) == 0x10 and after(AIAttackVars(r7).AttackElement) == 0
     round: 2
 open_questions:
-- The exact meaning of animation 0x19 and the sound ID, and what the spawned type 0x41 helper represents
-  in game, are not shown in the context.
+- The exact meaning of animation 0x19 and the sound ID, and what the spawned type 0x41 helper represents in game,
+  are not shown in the context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -108,12 +105,16 @@ changes:
   where: bn6f 27d9d42e
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_chargeThenSpawnHelper_8105B84. On its first call it sets the
-    attack element to 4, sets the animation to 0x19, plays a sound effect and starts a 60-frame wind-up
-    timer. When the timer runs out it sets the animation to 0x18, spawns a linked type-0x41 helper, stores
-    its pointer in the scratch variable, and sets HitElement to 0x10.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_chargeThenSpawnHelper_8105B84. On its first call it sets the attack element to
+    4, sets the animation to 0x19, plays a sound effect and starts a 60-frame wind-up timer. When the timer runs
+    out it sets the animation to 0x18, spawns a linked type-0x41 helper, stores its pointer in the scratch variable,
+    and sets HitElement to 0x10.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8105B84

@@ -4,15 +4,15 @@ kind: function
 previous_names:
 - sub_80F9000
 status: confirmed
-summary: 'Proposed name: ai_tenguChooseTurnAction_80F9000. TenguMan''s turn AI: picks the next attack
-  and starts it through exactly one of four Tengu attack routines (panel attack, attack init, variant
-  roll, or targeted setup). The panel attack choice involves an RNG roll.'
+summary: 'Proposed name: ai_tenguChooseTurnAction_80F9000. TenguMan''s turn AI: picks the next attack and starts
+  it through exactly one of four Tengu attack routines (panel attack, attack init, variant roll, or targeted setup).
+  The panel attack choice involves an RNG roll.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_tenguChooseTurnAction_80F9000.
   TenguMan AI step: GetPositiveSignedRNG & 0xF < 0xE gates the branch (a second roll follows).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the attack init choice is
-  preceded by an RNG roll.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the attack init choice is preceded by
+  an RNG roll.
 
   '
 evidence:
@@ -20,39 +20,38 @@ evidence:
   date: '2026-10-13'
   detail: Body lines checked.
   reproduce: awk 'index($0,"sub_80F9000:")==1{f=1} f{print} f&&/thumb_func_end/{exit}' bn6f/asm/asm31.s
-  result: bge loc_80F9052, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe; second roll
-    at body line 55
+  result: bge loc_80F9052, bl GetPositiveSignedRNG / mov r1,#0xf / and r0,r1 / cmp r0,#0xe; second roll at body
+    line 55
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The caller ai_tenguRunScriptStateStep_80F8FE0 reads the script state and calls the matching
-    TenguMan state handler, so this function is the turn chooser behind that state.
+  detail: The caller ai_tenguRunScriptStateStep_80F8FE0 reads the script state and calls the matching TenguMan state
+    handler, so this function is the turn chooser behind that state.
   refs:
   - cport/src/game/asm31_80EBE00.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9000|ai_tenguChooseTurnAction_80F9000'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F9000|ai_tenguChooseTurnAction_80F9000' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-19'
-  detail: It compares MaxHP/2 with HP to select thresholds (5 or 3 for turns, 7 or 4 for attacks). It
-    then branches to ai_tenguStartPanelAttack, ai_tenguInitAttack, sub_80F91A2, or ai_tenguSetupAttackAndTarget_80F91F6.
+  detail: It compares MaxHP/2 with HP to select thresholds (5 or 3 for turns, 7 or 4 for attacks). It then branches
+    to ai_tenguStartPanelAttack, ai_tenguInitAttack, sub_80F91A2, or ai_tenguSetupAttackAndTarget_80F91F6.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
   date: '2026-12-19'
-  detail: It uses the StepCounter and an RNG roll below 0xE to advance counters, and it resets the TurnCounter
-    and AttackCounter when the limits are reached.
+  detail: It uses the StepCounter and an RNG roll below 0xE to advance counters, and it resets the TurnCounter and
+    AttackCounter when the limits are reached.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_tenguChooseTurnAction_80F9000
-  result: 2 predictions held on every call that met their condition (24 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 2 predictions held on every call that met their condition (24 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2 6 7 8 9 13 17 20 27 38 50 64; scn_n_r11_ai8 1 2 3 4 5 9 10 14 18 23 45
   predictions:
   - when: '1'
@@ -83,8 +82,12 @@ changes:
   where: bn6f d1c840f8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_tenguChooseTurnAction_80F9000. TenguMan AI step: GetPositiveSignedRNG
-    & 0xF < 0xE gates the branch (a second roll follows).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_tenguChooseTurnAction_80F9000. TenguMan AI step: GetPositiveSignedRNG & 0xF < 0xE gates
+    the branch (a second roll follows).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

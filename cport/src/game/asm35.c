@@ -224,7 +224,7 @@ Next submenu_initEntryTable(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812EB92 ── */
+/* ── battle_spawnTable812DAC4IfSlot0Free_812EB92 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { bool z, n; } call_getStructFrom2008450_result;
 /* register form: generated wrapper: getStructFrom2008450 has no typed C interface yet */
@@ -242,7 +242,7 @@ static inline void call_e_spawnFromTableAndPlaceByAltY_sub_812EB92(u32 r0, u32 r
     GUEST_CALL(e_spawnFromTableAndPlaceByAltY);
 }
 
-/* sub_812EB92 and loc_812EB9A share one body. Spawn the table entry for `slot`
+/* battle_spawnTable812DAC4IfSlot0Free_812EB92 and loc_812EB9A share one body. Spawn the table entry for `slot`
  * unless getStructFrom2008450(slot) returns with Z clear (the original's bne exit). */
 void spawn_slot_if_free(u32 table, u32 slot, u32 count) {
     if (!call_getStructFrom2008450_sub_812EB92(slot).z)
@@ -250,8 +250,8 @@ void spawn_slot_if_free(u32 table, u32 slot, u32 count) {
     call_e_spawnFromTableAndPlaceByAltY_sub_812EB92(table, slot, count);
 }
 
-/* Head of sub_812EB92: slot 0 of the byte_812DAC4 table, count 0x3C. */
-Next sub_812EB92(void) {
+/* Head of battle_spawnTable812DAC4IfSlot0Free_812EB92: slot 0 of the byte_812DAC4 table, count 0x3C. */
+Next battle_spawnTable812DAC4IfSlot0Free_812EB92(void) {
     spawn_slot_if_free(A_byte_812DAC4, 0, 0x3C);
     RETURN_TO_CALLER();
 }
@@ -410,7 +410,7 @@ Next battleSetSelectedWindow(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812ECAC ── */
+/* ── submenu_handleCursorAndABInput_812ECAC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 Rec_unk_2037780 *submenu_state_address(void);
 /* generated wrapper: submenu_getStatePtr calls its typed function submenu_state_address directly (C values, no guest registers) */
@@ -459,7 +459,7 @@ static inline void call_PlaySoundEffect(u32 sound_id, u32 sound_param) {
     play_sound_effect(sound_id, sound_param);
 }
 
-/* sub_812ECAC (0812ECAC): submenu tick. Latches the cursor, applies cursor/value
+/* submenu_handleCursorAndABInput_812ECAC (0812ECAC): submenu tick. Latches the cursor, applies cursor/value
  * input while the menu is open, then handles B (cancel) and A (confirm). */
 
 /* Low-sensitivity held buttons, read through the toolkit (r10 is always A_eToolkit). */
@@ -537,9 +537,9 @@ void submenu_tick_sub_812ECAC(u32 input_r2, SubMenu *item) {
     call_PlaySoundEffect(result == 4 ? 0x81 : 0x83, r2);
 }
 
-/* sub_812ECAC: r2 = input, r5 = item. The original pops r4-r7 back to their entry values
+/* submenu_handleCursorAndABInput_812ECAC: r2 = input, r5 = item. The original pops r4-r7 back to their entry values
  * on every return path, so the adapter restores them. No register results. */
-Next sub_812ECAC(void) {
+Next submenu_handleCursorAndABInput_812ECAC(void) {
     u32 r4 = R4, item = R5, r6 = R6, r7 = R7;
     submenu_tick_sub_812ECAC(R2, G(SubMenu, item));
     R4 = r4;
@@ -596,7 +596,7 @@ Next submenu_getSelectedTile(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812ED58 ── */
+/* ── submenu_setState1cAndRunScript_812ED58 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 ScreenFadeBytes read_screen_fade_bytes(void);
 /* generated wrapper: screenFade_80062C8 calls its typed function read_screen_fade_bytes directly (C values, no guest registers) */
@@ -666,7 +666,7 @@ static ChatboxTransitionResult advance_chatbox_state(u32 context, SubMenu *state
     return (ChatboxTransitionResult){ result.r0, result.r1 };
 }
 
-Next sub_812ED58(void) {
+Next submenu_setState1cAndRunScript_812ED58(void) {
     ChatboxTransitionResult result = advance_chatbox_state(R4, G(SubMenu, R5));
     R0 = result.value;
     R1 = result.options;
@@ -703,13 +703,13 @@ static inline call_CopyBackgroundTiles_result_battle_restoreMapBackground call_C
 }
 
 typedef struct { Rec_restore_map_background_battle *r5; } call_sub_812EB92_result;
-/* register form: generated wrapper: sub_812EB92 has no typed C interface yet */
+/* register form: generated wrapper: battle_spawnTable812DAC4IfSlot0Free_812EB92 has no typed C interface yet */
 static inline call_sub_812EB92_result call_sub_812EB92(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_812EB92);
+    GUEST_CALL(battle_spawnTable812DAC4IfSlot0Free_812EB92);
     return (call_sub_812EB92_result){ G(Rec_restore_map_background_battle, R5) };
 }
 
@@ -755,7 +755,7 @@ static void call_loc_812ee38(u32 arg) { /* register form: calls loc_812EE38, whi
 
 /* Rebuild the battle screen: clear the graphics, redraw the 30x20 map tilemap,
  * reopen the selected window with its text and respawn the scene objects.
- * state is the caller's r5 structure; r6 is only handed on to sub_812EB92. */
+ * state is the caller's r5 structure; r6 is only handed on to battle_spawnTable812DAC4IfSlot0Free_812EB92. */
 /* register form: guest calls below still take registers; this function sets them from its parameters (close_interfaces.py) */
 static void restore_map_background(u32 state, u32 r6, u32 entry_r5, u32 entry_r6) {
     u32 kept_r5 = R5, kept_r6 = R6;
@@ -956,7 +956,7 @@ Next loc_812EE38(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_812EE78 ── */
+/* ── bg_call3005EBAByIndex_812EE78 ── */
 u32 fill_background_rect(u32 x, u32 y, u32 background, u32 tile, u32 width, u32 height);
 
 enum {
@@ -977,9 +977,9 @@ TableRectFill draw_table_pair(u32 index) {
     return (TableRectFill){ row + FILL_HEIGHT, fill_result, FILL_TILE };
 }
 
-/* sub_812EE78(r0 = index) -> r1 = bottom row of the fill, r2 = result of the fill, r3 = tile.
+/* bg_call3005EBAByIndex_812EE78(r0 = index) -> r1 = bottom row of the fill, r2 = result of the fill, r3 = tile.
  * r4 and r5 keep their entry values. */
-Next sub_812EE78(void) {
+Next bg_call3005EBAByIndex_812EE78(void) {
     u32 saved_r4 = R4, saved_r5 = R5;
     TableRectFill fill = draw_table_pair(R0);
     R1 = fill.bottom;

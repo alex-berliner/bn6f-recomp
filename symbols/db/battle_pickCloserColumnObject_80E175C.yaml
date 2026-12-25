@@ -2,61 +2,58 @@ name: battle_pickCloserColumnObject_80E175C
 address: '0x080E175C'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_pickCloserColumnObject_80E175C. Returns whichever of two battle objects
-  (r0, r1) has its panel column nearer to that of a reference object (r2). If both share a column, it
-  calls the row picker.'
+summary: 'Proposed name: battle_pickCloserColumnObject_80E175C. Returns whichever of two battle objects (r0, r1)
+  has its panel column nearer to that of a reference object (r2). If both share a column, it calls the row picker.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_pickCloserColumnObject_80E175C.
-  Picks whichever of two battle objects has its panel column nearer to a reference object, using the row
-  picker when the columns tie.
+  Picks whichever of two battle objects has its panel column nearer to a reference object, using the row picker
+  when the columns tie.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the row picker decides (its
-  arguments and use of its result); if they are equally far in different columns, Alliance XOR DirectionFlip
-  picks the lower column when nonzero and the higher one when zero.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the row picker decides (its arguments
+  and use of its result); if they are equally far in different columns, Alliance XOR DirectionFlip picks the lower
+  column when nonzero and the higher one when zero.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp f8202096; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80E0F02.c, installed by recomp f8202096; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80E0F02.c
   reproduce: git log -1 --format=%h -S'Next sub_80E175C(' -- cport/src/game
   result: f8202096
 - method: caller-analysis
   date: '2026-12-09'
-  detail: Its only caller, battle_pickClosestPanelObject_80E1730, is described as returning whichever
-    of two battle objects is closer to a reference object, so this function is the column-distance step
-    of that picker.
+  detail: Its only caller, battle_pickClosestPanelObject_80E1730, is described as returning whichever of two battle
+    objects is closer to a reference object, so this function is the column-distance step of that picker.
   refs:
   - cport/src/game/asm31_80E0F02.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E175C|battle_pickCloserColumnObject_80E175C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80E175C|battle_pickCloserColumnObject_80E175C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It compares the absolute PanelX column distance of objects a and b to the reference ref, returns
-    the closer one, and when both distance and column are equal it tail-calls battle_pickCloserRowObject
-    to break the tie by row.
+  detail: It compares the absolute PanelX column distance of objects a and b to the reference ref, returns the closer
+    one, and when both distance and column are equal it tail-calls battle_pickCloserRowObject to break the tie by
+    row.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: assembly-reading
   date: '2026-12-09'
-  detail: When the columns are equal but the distances tie in another way, it uses the reference Alliance
-    and DirectionFlip bits to choose a side, which is a left or right preference rather than a row comparison.
+  detail: When the columns are equal but the distances tie in another way, it uses the reference Alliance and DirectionFlip
+    bits to choose a side, which is a left or right preference rather than a row comparison.
   refs:
   - cport/src/game/asm31_80E0F02.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_pickCloserColumnObject_80E175C
-  result: 3 predictions held on every call that met their condition (9 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (9 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 14; beastsp_r2a 1 909 912 913; beastsp_r2b 44 273; beastsp_r4 1
   predictions:
   - when: abs(BattleObject(r0).PanelX - BattleObject(r2).PanelX) < abs(BattleObject(r1).PanelX - BattleObject(r2).PanelX)
@@ -83,10 +80,14 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_pickCloserColumnObject_80E175C. Picks whichever of two battle objects
-    has its panel column nearer to a reference object, using the row picker when the columns tie.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_pickCloserColumnObject_80E175C. Picks whichever of two battle objects has its panel
+    column nearer to a reference object, using the row picker when the columns tie.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E175C

@@ -2,91 +2,87 @@ name: ai_swordyTryChipElseRunVersionHandler_810B36C
 address: '0x0810B36C'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_swordyTryChipElseRunVersionHandler_810B36C. Swordy AI turn step: clears the
-  object''s halfword at +0x6C and tries to use the selected chip. When no chip is used, it runs the handler
-  for the AI version (versions 0 and 3: sub_810B3E4; 1 and 4: ai_swordyTryStartAttack; 2 and 5: aiSwordy_selectTurnAction_810B49C),
+summary: 'Proposed name: ai_swordyTryChipElseRunVersionHandler_810B36C. Swordy AI turn step: clears the object''s
+  halfword at +0x6C and tries to use the selected chip. When no chip is used, it runs the handler for the AI version
+  (versions 0 and 3: sub_810B3E4; 1 and 4: ai_swordyTryStartAttack; 2 and 5: aiSwordy_selectTurnAction_810B49C),
   and if the word at +0x64 is then still 0 it checks the object''s flags.'
-details: 'Earlier reading by a model, judged not quite right: Each tick, uses the selected chip if possible,
-  otherwise runs the attack handler picked by AI version, then sets the AI script to state 4 when a flag
-  check passes.
+details: 'Earlier reading by a model, judged not quite right: Each tick, uses the selected chip if possible, otherwise
+  runs the attack handler picked by AI version, then sets the AI script to state 4 when a flag check passes.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: ai_swordyTryChipElseRunVersionHandler_810B36C.
-  Clears the halfword at object+0x6C and the word at ExtraVars+4, then tries the selected chip and returns
-  if that reports nonzero. Otherwise it runs the AI Version handler from off_810B3B4, and if ExtraVars+4
-  is still 0 and the object flag test passes (mask 0x8000 in the C), it writes 4 to the AI state ScriptId.
+  Clears the halfword at object+0x6C and the word at ExtraVars+4, then tries the selected chip and returns if that
+  reports nonzero. Otherwise it runs the AI Version handler from off_810B3B4, and if ExtraVars+4 is still 0 and
+  the object flag test passes (mask 0x8000 in the C), it writes 4 to the AI state ScriptId.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: clears the word at +0x64;
-  the handlers run only when no chip is used (the chip-used case never occurred); the flag check decides
-  whether to change the AI script.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: clears the word at +0x64; the handlers
+  run only when no chip is used (the chip-used case never occurred); the flag check decides whether to change the
+  AI script.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function first calls battle_tryUseSelectedChip and returns early if it reports success.
-    Otherwise it indexes a table by the AI data version byte and calls one of sub_810B3E4, ai_swordyTryStartAttack,
-    or sub_810B49C.
+  detail: The function first calls battle_tryUseSelectedChip and returns early if it reports success. Otherwise
+    it indexes a table by the AI data version byte and calls one of sub_810B3E4, ai_swordyTryStartAttack, or sub_810B49C.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: After the dispatched handler, it checks an extra variable and an object flag word. If both allow
-    it, it writes 4 to the AI state script id.
+  detail: After the dispatched handler, it checks an extra variable and an object flag word. If both allow it, it
+    writes 4 to the AI state script id.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller, sub_810B350, is unnamed. The callees are all Swordy-family attack or step handlers,
-    which places this function in the Swordy AI attack logic.
+  detail: The only caller, sub_810B350, is unnamed. The callees are all Swordy-family attack or step handlers, which
+    places this function in the Swordy AI attack logic.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B36C|ai_swordyTickChipOrAttackDispatch_810B36C'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: strh of 0 at [r5,#0x6c] and str of 0 at ExtraVars+4 come before bl battle_tryUseSelectedChip.
-    bne locret_810B3A0 returns when r0 is nonzero. ldrb of oAIData_Version_16, times 4, indexes off_810B3B4,
-    then bx r1. The table holds sub_810B3E4, ai_swordyTryStartAttack and aiSwordy_selectTurnAction_810B49C,
-    repeated twice. After the handler, a nonzero ExtraVars+4 returns. Otherwise object_getFlag is tested
-    against byte_810B758 (0x8000 in the tested C), and strb writes 4 to [r6,#oAIState_ScriptId].
+  detail: strh of 0 at [r5,#0x6c] and str of 0 at ExtraVars+4 come before bl battle_tryUseSelectedChip. bne locret_810B3A0
+    returns when r0 is nonzero. ldrb of oAIData_Version_16, times 4, indexes off_810B3B4, then bx r1. The table
+    holds sub_810B3E4, ai_swordyTryStartAttack and aiSwordy_selectTurnAction_810B49C, repeated twice. After the
+    handler, a nonzero ExtraVars+4 returns. Otherwise object_getFlag is tested against byte_810B758 (0x8000 in the
+    tested C), and strb writes 4 to [r6,#oAIState_ScriptId].
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly does strh to object+0x6C and str to ExtraVars+4, calls battle_tryUseSelectedChip,
-    and returns early on a nonzero result.
+  detail: The assembly does strh to object+0x6C and str to ExtraVars+4, calls battle_tryUseSelectedChip, and returns
+    early on a nonzero result.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810B36C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It indexes off_810B3B4 by oAIData_Version_16 and calls the entry. The six entries are three
-    Swordy-related handlers repeated twice.
+  detail: It indexes off_810B3B4 by oAIData_Version_16 and calls the entry. The six entries are three Swordy-related
+    handlers repeated twice.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: If ExtraVars+4 is 0 and object_getFlag passes the mask, it stores 4 in oAIState_ScriptId. The
-    mask value 0x8000 comes from the C, and what script 4 does is not shown here.
+  detail: If ExtraVars+4 is 0 and object_getFlag passes the mask, it stores 4 in oAIState_ScriptId. The mask value
+    0x8000 comes from the C, and what script 4 does is not shown here.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_swordyTryChipElseRunVersionHandler_810B36C
-  result: 8 predictions held on every call that met their condition (22 different calls from 9 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r1 1; beastsp_r2a 1 3; beastsp_r2b 1; beastsp_r6 1 2 3 4; beastsp_r9 1 7; scn_nv_r2_tom2
-    1 2; scn_st2_r11_sw 1 2 4; scn_st_r11_gs 1 2 9 10; scn_w5b_r11_life 2 3 20
+  result: 8 predictions held on every call that met their condition (22 different calls from 9 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r1 1; beastsp_r2a 1 3; beastsp_r2b 1; beastsp_r6 1 2 3 4; beastsp_r9 1 7; scn_nv_r2_tom2 1 2; scn_st2_r11_sw
+    1 2 4; scn_st_r11_gs 1 2 9 10; scn_w5b_r11_life 2 3 20
   predictions:
   - when: '1'
     then: calls(battle_tryUseSelectedChip) == 1
     round: 2
   - when: result(battle_tryUseSelectedChip, 0) == 0
-    then: calls(sub_810B3E4) + calls(ai_swordyTryStartAttack) + calls(aiSwordy_selectTurnAction_810B49C)
-      >= 1
+    then: calls(sub_810B3E4) + calls(ai_swordyTryStartAttack) + calls(aiSwordy_selectTurnAction_810B49C) >= 1
     round: 2
   - when: '1'
     then: after(u16(r5 + 0x6c)) == 0
@@ -107,8 +103,8 @@ evidence:
     then: calls(object_getFlag) >= 1
     round: 2
 open_questions:
-- The context does not show what flag 0x8000 or script id 4 stand for. The assembly comment shows byte_810B758
-  as 0x0, while the C uses 0x8000.
+- The context does not show what flag 0x8000 or script id 4 stand for. The assembly comment shows byte_810B758 as
+  0x0, while the C uses 0x8000.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -133,12 +129,16 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_swordyTryChipElseRunVersionHandler_810B36C. Clears the halfword at
-    object+0x6C and the word at ExtraVars+4, then tries the selected chip and returns if that reports
-    nonzero. Otherwise it runs the AI Version handler from off_810B3B4, and if ExtraVars+4 is still 0
-    and the object flag test passes (mask 0x8000 in the C), it writes 4 to the AI state ScriptId.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_swordyTryChipElseRunVersionHandler_810B36C. Clears the halfword at object+0x6C and the
+    word at ExtraVars+4, then tries the selected chip and returns if that reports nonzero. Otherwise it runs the
+    AI Version handler from off_810B3B4, and if ExtraVars+4 is still 0 and the object flag test passes (mask 0x8000
+    in the C), it writes 4 to the AI state ScriptId.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_810B36C

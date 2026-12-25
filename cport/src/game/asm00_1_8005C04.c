@@ -329,13 +329,13 @@ Next subsystem_launchShop(void) {
 /* ── subsystem_launchChipTrader ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 typedef struct { u32 LibraryChipsA, LibraryChipsB, Out2, LibraryChipsC, RequiredChips, Out5, Out6, Out7; } call_sub_8120A38_result;
-/* register form: generated wrapper: sub_8120A38 has no typed C interface yet */
+/* register form: generated wrapper: pack_countCategoriesWithoutFolderChips_8120A38 has no typed C interface yet */
 static inline call_sub_8120A38_result call_sub_8120A38(u32 r4, u32 r5, u32 r6, u32 r7) {
     R4 = r4;
     R5 = r5;
     R6 = r6;
     R7 = r7;
-    GUEST_CALL(sub_8120A38);
+    GUEST_CALL(pack_countCategoriesWithoutFolderChips_8120A38);
     return (call_sub_8120A38_result){ R0, R1, R2, R3, R4, R5, R6, R7 };
 }
 
@@ -1324,7 +1324,7 @@ Next runSetupStepAndClearWorkArea_8005F6C(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_8005F78 ── */
+/* ── battle_resetSpritePoolAndClearWorkBuffer_8005F78 ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 void clear_work_buffers(void);
 /* generated wrapper: cleareMemory_802FF2C calls its typed function clear_work_buffers directly (C values, no guest registers) */
@@ -1346,8 +1346,8 @@ static void run_sub_8005F78(void) {
     call_cleareMemory_802FF2C_sub_8005F78();
 }
 
-/* sub_8005F78: no results. Outputs r5-r7 are left unchanged; lr and the flags are clobbered. */
-Next sub_8005F78(void) {
+/* battle_resetSpritePoolAndClearWorkBuffer_8005F78: no results. Outputs r5-r7 are left unchanged; lr and the flags are clobbered. */
+Next battle_resetSpritePoolAndClearWorkBuffer_8005F78(void) {
     run_sub_8005F78();
     RETURN_TO_CALLER();
 }
@@ -1503,8 +1503,8 @@ Next screenFade_80062C8(void) {
     RETURN_TO_CALLER();
 }
 
-/* ── sub_80062D0 ── */
-/* register form: sub_80062D0 is only an entry stub. It pushes {r5, lr} and
+/* ── screenFade_enterSub80062DAWithZero_80062D0 ── */
+/* register form: screenFade_enterSub80062DAWithZero_80062D0 is only an entry stub. It pushes {r5, lr} and
  * branches into the body at loc_80062DA, which pops that frame itself, so the
  * guest stack frame has to be built here. No generated wrapper covers the body.
  * Untested assumption: GUEST_CALL returns correctly when the body pops the
@@ -1526,8 +1526,8 @@ u32 run_shared_body_with_mode(u32 mode, u32 entry_r5) {
     return R5;
 }
 
-/* sub_80062D0(r5): run the shared routine at loc_80062DA with mode 0 */
-Next sub_80062D0(void) {
+/* screenFade_enterSub80062DAWithZero_80062D0(r5): run the shared routine at loc_80062DA with mode 0 */
+Next screenFade_enterSub80062DAWithZero_80062D0(void) {
     R5 = run_shared_body_with_mode(0, R5);
     RETURN_TO_CALLER();
 }
@@ -1577,7 +1577,7 @@ Next loc_80062DA(void) {
 /* ── screenFade_resetSecondSlot_80062EC ── */
 /* generated wrappers of the game functions it calls (tools/abi/gen.py) */
 u32 run_shared_body_with_mode(u32 mode, u32 entry_r5);
-/* generated wrapper: sub_80062D0 calls its typed function run_shared_body_with_mode directly (C values, no guest registers) */
+/* generated wrapper: screenFade_enterSub80062DAWithZero_80062D0 calls its typed function run_shared_body_with_mode directly (C values, no guest registers) */
 static inline u32 call_sub_80062D0(u32 r5) {
     return run_shared_body_with_mode(0, r5);
 }
@@ -1590,7 +1590,7 @@ static inline call_sub_80062D6_result call_sub_80062D6(u32 r5) {
     return (call_sub_80062D6_result){ R2, R5 };
 }
 
-/* screenFade_resetSecondSlot_80062EC: run the shared step on the slot (sub_80062D0), then reset
+/* screenFade_resetSecondSlot_80062EC: run the shared step on the slot (screenFade_enterSub80062DAWithZero_80062D0), then reset
  * the second screen-fade slot (sub_80062D6). Returns the reset status and slot that sub_80062D6
  * leaves behind. */
 
@@ -6443,7 +6443,7 @@ static inline u32 call_GetBattlePanelColumnPattern(void) {
 }
 
 void init_player_panel_tables(u32 arg0, u32 arg1);
-/* generated wrapper: sub_800BF88 calls its typed function init_player_panel_tables directly (C values, no guest registers) */
+/* generated wrapper: battle_buildPanelGridAndInitPairTable_800BF88 calls its typed function init_player_panel_tables directly (C values, no guest registers) */
 static inline void call_sub_800BF88(u32 arg0, u32 arg1) {
     init_player_panel_tables(arg0, arg1);
 }

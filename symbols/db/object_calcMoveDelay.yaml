@@ -2,22 +2,22 @@ name: object_calcMoveDelay
 address: '0x080DE3B0'
 kind: function
 status: confirmed
-summary: 'Computes the movement step delay of a battle object: a distance constant (0x100000 when the
-  byte at object+0x62 is 1) is divided by the absolute Y velocity. The quotient is returned in r0 and
-  its low byte is stored as the delay timer at object+0x60.'
-interface: (r5 = battle object ptr) -> r0 = delay byte written to obj+0x60; uses obj+0x62 (direction index)
-  and obj+0x44 (signed speed), destroys r0-r1
-details: 'Reads the byte at obj+0x62 and doubles... (uses it *4) as a word index into byte_80DE3D0, whose
-  entries are 0, 0x40, 0, 0x10. Loads the signed 32-bit field obj+0x44 and negates it if negative, then
-  calls SWI 6 (Div) with the table word as dividend and |speed| as divisor, storing the quotient as a
-  byte at obj+0x60. The caller object_moveStepTick advances movement and switches state based on a direction/side
-  check, so this looks like a per-direction duration/interval recomputed from the current speed. Note
-  the object pointer arrives in r5 rather than r0, matching the caller''s register convention.
+summary: 'Computes the movement step delay of a battle object: a distance constant (0x100000 when the byte at object+0x62
+  is 1) is divided by the absolute Y velocity. The quotient is returned in r0 and its low byte is stored as the
+  delay timer at object+0x60.'
+interface: (r5 = battle object ptr) -> r0 = delay byte written to obj+0x60; uses obj+0x62 (direction index) and
+  obj+0x44 (signed speed), destroys r0-r1
+details: 'Reads the byte at obj+0x62 and doubles... (uses it *4) as a word index into byte_80DE3D0, whose entries
+  are 0, 0x40, 0, 0x10. Loads the signed 32-bit field obj+0x44 and negates it if negative, then calls SWI 6 (Div)
+  with the table word as dividend and |speed| as divisor, storing the quotient as a byte at obj+0x60. The caller
+  object_moveStepTick advances movement and switches state based on a direction/side check, so this looks like a
+  per-direction duration/interval recomputed from the current speed. Note the object pointer arrives in r5 rather
+  than r0, matching the caller''s register convention.
 
 
-  The summary before the check on recorded calls (2026-12-25): Computes a movement step delay for a battle
-  object: a constant selected by its direction/side value is divided by the absolute speed, and the result
-  is stored as a byte timer on the object.
+  The summary before the check on recorded calls (2026-12-25): Computes a movement step delay for a battle object:
+  a constant selected by its direction/side value is divided by the absolute speed, and the result is stored as
+  a byte timer on the object.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: 0x400000 for 0.
@@ -26,26 +26,25 @@ details: 'Reads the byte at obj+0x62 and doubles... (uses it *4) as a word index
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r5,#0x62]; lsl r0,r0,#2; ldr r0,[table,r0] — direction-indexed word table 0/0x40/0/0x10;
-    ldr r1,[r5,#0x44]; neg if negative; svc 6 — SWI 6 is Div, dividend=table word, divisor=abs(speed);
-    strb r0,[r5,#0x60] — result stored back as a byte field on the same object; only caller is object_moveStepTick,
-    a per-frame movement step that switches state on a direction/side check
+  detail: ldrb r0,[r5,#0x62]; lsl r0,r0,#2; ldr r0,[table,r0] — direction-indexed word table 0/0x40/0/0x10; ldr
+    r1,[r5,#0x44]; neg if negative; svc 6 — SWI 6 is Div, dividend=table word, divisor=abs(speed); strb r0,[r5,#0x60]
+    — result stored back as a byte field on the same object; only caller is object_moveStepTick, a per-frame movement
+    step that switches state on a direction/side check
   refs:
   - bn6f/asm/asm31.s:83780
   - 0x080DE21A object_moveStepTick
   reproduce: python3 tools/asmcat.py 0x080DE3B0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_calcMoveDelay
-  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2; scn_c11_3 2; scn_w4b_r9_c113 1
   predictions:
   - when: u8(r5 + 0x62) == 1 and BattleObject(r5).YVelocity != 0
@@ -63,8 +62,8 @@ evidence:
     round: 2
 open_questions:
 - exact meaning of fields 0x44, 0x60 and 0x62 in the battle object struct
-- what the quotient counts (frames until a state change vs. a step interval) — would need to see where
-  obj+0x60 is read
+- what the quotient counts (frames until a state change vs. a step interval) — would need to see where obj+0x60
+  is read
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -77,10 +76,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Computes a movement step delay for a battle object: a constant selected by its direction/side
-    value is divided by the absolute speed, and the result is stored as a byte timer on the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Computes a movement step delay for a battle object: a constant selected by its direction/side value is
+    divided by the absolute speed, and the result is stored as a byte timer on the object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80DE3B0

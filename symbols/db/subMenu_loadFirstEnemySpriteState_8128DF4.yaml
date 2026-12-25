@@ -1,0 +1,131 @@
+name: subMenu_loadFirstEnemySpriteState_8128DF4
+address: '0x08128DF4'
+kind: function
+status: confirmed
+summary: 'Proposed name: subMenu_loadFirstEnemySpriteState_8128DF4. Step of a screen that shows an enemy:
+  on its first visit (byte r5+3 is zero) it loads the sprite of the enemy named by the first halfword
+  of byte_201BDB8 and marks the visit, and on every visit it draws the chatbox window and a fixed OAM
+  piece. It also checks whether a screen fade is active, and leaves the screen state (r5+2) unchanged
+  while one is.'
+details: 'Earlier reading by a model, judged not quite right: Per-frame state step that loads the enemy
+  sprite for the selected entry once, then moves to the next state after the screen fade ends.
+
+
+  The summary before the check on recorded calls (2026-12-25): Proposed name: subMenu_loadFirstEnemySpriteState_8128DF4.
+  Screen state step: once (flag [r5+3]) loads the enemy sprite for the first halfword of byte_201BDB8,
+  sets state [r5+2] to 4 when IsScreenFadeActive returns Z clear (fade apparently over), then draws the
+  chatbox window and a fixed OAM piece.
+
+
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: moves the screen state (r5+2)
+  to 4 once the screen fade check allows it.
+
+  '
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: On first entry (byte [r5,#3] is zero) it reads the u16 selection at byte_201BDB8, calls sub_811C2A8,
+    then battle_loadEnemySprite with r1=1, and sets the done flag at [r5,#3]. It also writes state 4 to
+    [r5,#2] once IsScreenFadeActive reports no fade.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: It is dispatched from battle_tickStateAndEntities through the state jump table, so it is one
+    state of a screen state machine. The same screen draws the chatbox and calls sub_812907C each frame,
+    like the sibling state handler sub_8128E2C.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128DF4|battle_chipSelectEnterTick_8128DF4'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: tst [r5,#3]; bne skips the load. Otherwise ldrh from byte_201BDB8, then sub_811C2A8(id, 0),
+    battle_loadEnemySprite(id, 1) and strb 1 to [r5,#3]. bl IsScreenFadeActive; beq skips the store of
+    4 to [r5,#2]. It always ends with chatbox_drawWindow and sprite_queueFixedOamPieceAtObj_812907C.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: When [r5,#3] is 0, the halfword at byte_201BDB8 is passed to sub_811C2A8 (r1=0) and battle_loadEnemySprite
+    (r1=1), then [r5,#3] is set to 1.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8128DF4' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The beq after IsScreenFadeActive skips the store, so [r5,#2]=4 only when Z is clear. The callee
+    compares the active flag with 1, so this should mean the fade has ended. The C function comment that
+    says 'fade is running' looks wrong.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: Both the chatbox_drawWindow and OAM piece calls run on every path.
+  refs:
+  - cport/src/game/asm33_81263D0.c
+- method: runtime
+  date: '2026-12-25'
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
+    which failed or did not test the main point; with the assembly and half of the calls in view the model
+    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
+    calls of the original game; a second reader checked that they cover the summary, a third compared
+    the summary with the assembly.
+  reproduce: python3 tools/func_claims.py check sub_8128DF4
+  result: 5 predictions held on every call that met their condition (4 different calls from 1 routes or
+    scenarios); the set passes for 0 of 24 other functions
+  calls: scn_w4m_bc 1 2 3 17
+  predictions:
+  - when: '1'
+    then: calls(chatbox_drawWindow) == 1 and calls(sprite_queueFixedOamPieceAtObj_812907C) == 1
+    round: 2
+  - when: '1'
+    then: calls(battle_loadEnemySprite) == (u8(r5 + 3) == 0)
+    round: 2
+  - when: u8(r5 + 3) == 0
+    then: arg(battle_loadEnemySprite, 0) == u16(0x201BDB8) and after(u8(r5 + 3)) == 1
+    round: 2
+  - when: '1'
+    then: calls(IsScreenFadeActive) == 1 and after(u8(r5 + 2)) in [u8(r5 + 2), 4]
+    round: 2
+  - when: result(IsScreenFadeActive, 0) != 0
+    then: unchanged(u8(r5 + 2))
+    round: 2
+open_questions:
+- The context does not clearly show whether Z clear from IsScreenFadeActive means the fade is running
+  or finished.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
+    summary was: Proposed name: subMenu_loadFirstEnemySpriteState_8128DF4. Screen state step: once (flag
+    [r5+3]) loads the enemy sprite for the first halfword of byte_201BDB8, sets state [r5+2] to 4 when
+    IsScreenFadeActive returns Z clear (fade apparently over), then draws the chatbox window and a fixed
+    OAM piece.'
+  where: recomp
+  tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8128DF4 -> subMenu_loadFirstEnemySpriteState_8128DF4
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+previous_names:
+- sub_8128DF4

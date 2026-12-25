@@ -2,55 +2,54 @@ name: object_waitTimerThenFree
 address: '0x080E7756'
 kind: function
 status: confirmed
-summary: Battle-object update step that counts the object's Timer down and, once it has expired, releases
-  the object's memory.
-interface: (r0 unused; r5 = battle object pointer) -> void; frees the object via object_freeMemory when
-  Timer runs out
-details: 'Standard per-object script step using r5 as the object. On first invocation (PhaseInitialized
-  == 0) it copies Param1 into Timer as the lifetime and sets PhaseInitialized to 4 so initialization runs
-  only once. Each call thereafter decrements Timer; while the result stays >= 0 the object keeps running.
-  Once the countdown goes negative, it calls object_freeMemory to release the object''s slot, flags, bitmap,
-  and list linkage. Param1 thus acts as a frame-count delay before despawn.
+summary: Battle-object update step that counts the object's Timer down and, once it has expired, releases the object's
+  memory.
+interface: (r0 unused; r5 = battle object pointer) -> void; frees the object via object_freeMemory when Timer runs
+  out
+details: 'Standard per-object script step using r5 as the object. On first invocation (PhaseInitialized == 0) it
+  copies Param1 into Timer as the lifetime and sets PhaseInitialized to 4 so initialization runs only once. Each
+  call thereafter decrements Timer; while the result stays >= 0 the object keeps running. Once the countdown goes
+  negative, it calls object_freeMemory to release the object''s slot, flags, bitmap, and list linkage. Param1 thus
+  acts as a frame-count delay before despawn.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: waits a configured delay (where
-  the delay is set or loaded from is not tested).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: waits a configured delay (where the
+  delay is set or loaded from is not tested).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb PhaseInitialized + tst/bne guard makes the Param1->Timer copy a one-time init (asm lines
-    2-7); strh r0,[r5,#oBattleObject_Timer] seeds the countdown from oBattleObject_Param1; ldrh/sub/strh
-    on oBattleObject_Timer with bge keeps the object alive while the countdown is non-negative; bl object_freeMemory
-    fires only when the timer underflows, matching the callee's documented slot-release behavior
+  detail: ldrb PhaseInitialized + tst/bne guard makes the Param1->Timer copy a one-time init (asm lines 2-7); strh
+    r0,[r5,#oBattleObject_Timer] seeds the countdown from oBattleObject_Param1; ldrh/sub/strh on oBattleObject_Timer
+    with bge keeps the object alive while the countdown is non-negative; bl object_freeMemory fires only when the
+    timer underflows, matching the callee's documented slot-release behavior
   refs:
   - bn6f/asm/asm31.s:104221
   - 0x080E7718 sub_80E7718
   - 0x08003458 object_freeMemory
   reproduce: python3 tools/asmcat.py 0x080E7756
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values).
-    They were run on recorded calls of the original game; a second reader checked that they cover the
-    summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values). They
+    were run on recorded calls of the original game; a second reader checked that they cover the summary, a third
+    compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_waitTimerThenFree
-  result: 2 predictions held on every call that met their condition (6 different calls from 1 routes or
-    scenarios); the set passes for 3 of 24 other functions
+  result: 2 predictions held on every call that met their condition (6 different calls from 1 routes or scenarios);
+    the set passes for 3 of 24 other functions
   calls: scn_w5b_r11_life 1 2 3 5 1305 1322
   predictions:
   - when: BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_freeMemory) ==
-      0
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and calls(object_freeMemory) == 0
     round: 1
   - when: calls(object_freeMemory) == 1
     then: BattleObject(r5).Timer <= 1
     round: 1
 open_questions:
-- Which objects/scripts use this step (Param1 values and resulting lifetimes) is unknown without finding
-  script tables referencing it
+- Which objects/scripts use this step (Param1 values and resulting lifetimes) is unknown without finding script
+  tables referencing it
 sources:
 - wf investigate investigate-20261019-022109
 changes:
@@ -63,10 +62,14 @@ changes:
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object update step that waits a configured delay, then releases the object''s
-    memory when the timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object update step that waits a configured delay, then releases the object''s memory when the timer
+    expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E7756

@@ -2,33 +2,32 @@ name: battle_objectStatePendingCommit
 address: '0x08016B36'
 kind: function
 status: confirmed
-summary: Battle-object state handler that on its first frame clears an object flag, runs the AI handler,
-  resets the collision state, clears RelatedObject1Ptr and plays sound 0x118. It waits while object flag
-  0x10000 is set, then makes the pending state action the current state and clears the pending value.
+summary: Battle-object state handler that on its first frame clears an object flag, runs the AI handler, resets
+  the collision state, clears RelatedObject1Ptr and plays sound 0x118. It waits while object flag 0x10000 is set,
+  then makes the pending state action the current state and clears the pending value.
 interface: (r4/r5 = battle object ptr, no args) -> void; no meaningful return value
-details: 'On first invocation (oBattleObject_PhaseInitialized == 0) it clears ObjectFlags bit 0x100000
-  via object_clearFlag, calls sub_800F3B0, resets the object''s collision state, zeroes oBattleObject_RelatedObject1Ptr,
-  plays sound effect 0x18 (0x19-1), and stores 4 into oBattleObject_PhaseInitialized. On every call afterwards
-  it reads the object''s flags via object_getFlag and, while bit 0x10000 (r1 = 1<<16) is set, returns
-  without doing anything. Once that bit is clear, it copies oBattleObject_PendingStateAction into oBattleObject_CurStateActionPhaseAndPhaseInitialized
-  and zeroes the pending field, i.e. it commits a queued state/phase transition. r5 is the battle object
-  base pointer throughout; the function relies on the caller having pre-filled PendingStateAction.
+details: 'On first invocation (oBattleObject_PhaseInitialized == 0) it clears ObjectFlags bit 0x100000 via object_clearFlag,
+  calls sub_800F3B0, resets the object''s collision state, zeroes oBattleObject_RelatedObject1Ptr, plays sound effect
+  0x18 (0x19-1), and stores 4 into oBattleObject_PhaseInitialized. On every call afterwards it reads the object''s
+  flags via object_getFlag and, while bit 0x10000 (r1 = 1<<16) is set, returns without doing anything. Once that
+  bit is clear, it copies oBattleObject_PendingStateAction into oBattleObject_CurStateActionPhaseAndPhaseInitialized
+  and zeroes the pending field, i.e. it commits a queued state/phase transition. r5 is the battle object base pointer
+  throughout; the function relies on the caller having pre-filled PendingStateAction.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object state handler: initializes
-  a phase once (sound 0x18, reset collision), then waits for object flag 0x10000 to clear before committing
-  the pending state action.
+  The summary before the check on recorded calls (2026-12-25): Battle-object state handler: initializes a phase
+  once (sound 0x18, reset collision), then waits for object flag 0x10000 to clear before committing the pending
+  state action.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb [r5,#oBattleObject_PhaseInitialized] + bne guards the one-time init block (lines 2-4);
-    init block: object_clearFlag(0x100000), battle_resetCollisionState, RelatedObject1Ptr=0, PlaySoundEffect(0x18),
-    PhaseInitialized=4; object_getFlag then tst with 1<<16 and bne locret = busy-wait while flag 0x10000
-    is set; PendingStateAction is copied into CurStateActionPhaseAndPhaseInitialized and cleared only
-    after the flag check passes; five callers in the 0x08109xx-0x08113xxx battle-object code region all
-    reuse it as a state handler'
+  detail: 'ldrb [r5,#oBattleObject_PhaseInitialized] + bne guards the one-time init block (lines 2-4); init block:
+    object_clearFlag(0x100000), battle_resetCollisionState, RelatedObject1Ptr=0, PlaySoundEffect(0x18), PhaseInitialized=4;
+    object_getFlag then tst with 1<<16 and bne locret = busy-wait while flag 0x10000 is set; PendingStateAction
+    is copied into CurStateActionPhaseAndPhaseInitialized and cleared only after the flag check passes; five callers
+    in the 0x08109xx-0x08113xxx battle-object code region all reuse it as a state handler'
   refs:
   - bn6f/asm/asm00_2.s:17919
   - 0x08109F8A sub_8109F8A
@@ -38,21 +37,20 @@ evidence:
   - 0x080101C4 battle_resetCollisionState_80101C4
   - 0x0801A15C object_clearFlag
   reproduce: python3 tools/asmcat.py 0x08016B36
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-230610; its name was fixed mechanically by tools/investigate_land.py
-    style-fix (the run''s proposal broke the naming style)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-230610; its name was fixed mechanically by tools/investigate_land.py style-fix (the run''s
+    proposal broke the naming style)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectStatePendingCommit
-  result: 7 predictions held on every call that met their condition (16 different calls from 4 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: scn_st2_r11_ed 1 2 150; scn_st_r11_ed 1 2 150 151 393; scn_st_r11_gs 1 3 20 403 441; scn_st_r11_ke
-    1 2 248
+  result: 7 predictions held on every call that met their condition (16 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: scn_st2_r11_ed 1 2 150; scn_st_r11_ed 1 2 150 151 393; scn_st_r11_gs 1 3 20 403 441; scn_st_r11_ke 1 2
+    248
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1
       & 0x10000 == 0
@@ -82,10 +80,9 @@ evidence:
     then: after(BattleObject(r5).RelatedObject1Ptr) == 0
     round: 2
 open_questions:
-- Exact meaning of object flag 0x10000 (probably an animation/flash-in-progress bit) and what sub_800F3B0
-  does
-- Which state/action IDs callers store into PendingStateAction before invoking this, to give it a more
-  specific game-terms name
+- Exact meaning of object flag 0x10000 (probably an animation/flash-in-progress bit) and what sub_800F3B0 does
+- Which state/action IDs callers store into PendingStateAction before invoking this, to give it a more specific
+  game-terms name
 sources:
 - wf investigate investigate-20261018-230610
 changes:
@@ -98,10 +95,14 @@ changes:
   where: bn6f 014443cc
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object state handler: initializes a phase once (sound 0x18, reset collision),
-    then waits for object flag 0x10000 to clear before committing the pending state action.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object state handler: initializes a phase once (sound 0x18, reset collision), then waits for object
+    flag 0x10000 to clear before committing the pending state action.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8016B36

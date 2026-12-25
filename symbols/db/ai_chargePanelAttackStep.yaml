@@ -2,36 +2,36 @@ name: ai_chargePanelAttackStep
 address: '0x080FA22A'
 kind: function
 status: confirmed
-summary: 'AI attack step that charges an attack on the target object''s panel: the first tick locks that
-  panel and loads the timer from AttackBoost2, later ticks blink the panel highlight (4 ticks on, 4 off)
-  and count the timer down, then fire at the panel through sub_80FAB2C and set HitElement to 8.'
-interface: (r0 unused; r7 = attack vars struct) -> updates oAIAttackVars fields, sets HitElement = 8 (fired)
-  or 0x10 (invalid target); flags clobbered by calls
-details: 'On entry, if oAIAttackVars_AttackElement is 0 it is initialized to 4 (attack kind), and the
-  target object''s panel coords (offsets 0x12/0x13) are validated with object_isValidPanel; if valid they''re
-  copied into TargetPanelX/Y, StepTimer is loaded from AttackBoost2 and ChargeCycles zeroed. On subsequent
-  ticks ChargeCycles increments and every 8th tick (bit 3 carry) the target panel is re-highlighted via
-  object_highlightPanel while StepTimer counts down. When StepTimer reaches 0 the attack itself is launched
-  by calling sub_80FAB2C with the stored panel coords and HitElement is set to 8. If the target panel
-  was out of the 6x3 grid, HitElement is set to 0x10 instead, aborting without attacking.
+summary: 'AI attack step that charges an attack on the target object''s panel: the first tick locks that panel and
+  loads the timer from AttackBoost2, later ticks blink the panel highlight (4 ticks on, 4 off) and count the timer
+  down, then fire at the panel through sub_80FAB2C and set HitElement to 8.'
+interface: (r0 unused; r7 = attack vars struct) -> updates oAIAttackVars fields, sets HitElement = 8 (fired) or
+  0x10 (invalid target); flags clobbered by calls
+details: 'On entry, if oAIAttackVars_AttackElement is 0 it is initialized to 4 (attack kind), and the target object''s
+  panel coords (offsets 0x12/0x13) are validated with object_isValidPanel; if valid they''re copied into TargetPanelX/Y,
+  StepTimer is loaded from AttackBoost2 and ChargeCycles zeroed. On subsequent ticks ChargeCycles increments and
+  every 8th tick (bit 3 carry) the target panel is re-highlighted via object_highlightPanel while StepTimer counts
+  down. When StepTimer reaches 0 the attack itself is launched by calling sub_80FAB2C with the stored panel coords
+  and HitElement is set to 8. If the target panel was out of the 6x3 grid, HitElement is set to 0x10 instead, aborting
+  without attacking.
 
 
-  The summary before the check on recorded calls (2026-12-25): AI attack state: on first tick locks the
-  target panel and charges, periodically highlighting it, then fires the attack when the timer expires.
+  The summary before the check on recorded calls (2026-12-25): AI attack state: on first tick locks the target panel
+  and charges, periodically highlighting it, then fires the attack when the timer expires.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: If the target''s panel is
-  invalid on the first tick, it sets HitElement to 0x10.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: If the target''s panel is invalid on
+  the first tick, it sets HitElement to 0x10.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement] / tst / bne: init-once branch stores element 4 and
-    latches TargetPanelX/Y from target obj +0x12/+0x13; bl object_isValidPanel; beq loc_80FA27E sets HitElement=0x10
-    on invalid panel; lsr r0,#3 / bcs around object_highlightPanel: panel highlighted only every 8 charge
-    ticks; sub r0,#1 on oAIAttackVars_StepTimer; when <=0 calls sub_80FAB2C(TargetPanelX,TargetPanelY)
-    and sets HitElement=8; Fields oAIAttackVars_AttackElement/TargetObjectPtr/TargetPanelX/Y/StepTimer/ChargeCycles/AttackBoost2/HitElement
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackElement] / tst / bne: init-once branch stores element 4 and latches
+    TargetPanelX/Y from target obj +0x12/+0x13; bl object_isValidPanel; beq loc_80FA27E sets HitElement=0x10 on
+    invalid panel; lsr r0,#3 / bcs around object_highlightPanel: panel highlighted only every 8 charge ticks; sub
+    r0,#1 on oAIAttackVars_StepTimer; when <=0 calls sub_80FAB2C(TargetPanelX,TargetPanelY) and sets HitElement=8;
+    Fields oAIAttackVars_AttackElement/TargetObjectPtr/TargetPanelX/Y/StepTimer/ChargeCycles/AttackBoost2/HitElement
     mark r7 as the AI attack-vars struct'
   refs:
   - bn6f/asm/asm31.s:140918
@@ -39,28 +39,27 @@ evidence:
   - 0x0800CC72 object_isValidPanel
   - 0x080FAB2C sub_80FAB2C
   reproduce: python3 tools/asmcat.py 0x080FA22A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_chargePanelAttackStep
-  result: 6 predictions held on every call that met their condition (17 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (17 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1 2 3 5 6 25 26 50 146 167 248; scn_battles1_virus 1 2 3 5 6 21
   predictions:
-  - when: AIAttackVars(r7).AttackElement == 0 and BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX
-      in [1,2,3,4,5,6] and BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY in [1,2,3]
-    then: after(AIAttackVars(r7).TargetPanelX) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX
-      and after(AIAttackVars(r7).TargetPanelY) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY
-      and after(AIAttackVars(r7).AttackElement) == 4 and after(AIAttackVars(r7).ChargeCycles) == 0
+  - when: AIAttackVars(r7).AttackElement == 0 and BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX in [1,2,3,4,5,6]
+      and BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY in [1,2,3]
+    then: after(AIAttackVars(r7).TargetPanelX) == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX and after(AIAttackVars(r7).TargetPanelY)
+      == BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY and after(AIAttackVars(r7).AttackElement) == 4 and
+      after(AIAttackVars(r7).ChargeCycles) == 0
     round: 2
-  - when: AIAttackVars(r7).AttackElement == 0 and BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX
-      in [1,2,3,4,5,6] and BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY in [1,2,3]
+  - when: AIAttackVars(r7).AttackElement == 0 and BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelX in [1,2,3,4,5,6]
+      and BattleObject(AIAttackVars(r7).TargetObjectPtr).PanelY in [1,2,3]
     then: after(AIAttackVars(r7).StepTimer) == AIAttackVars(r7).AttackBoost2
     round: 2
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer > 1
@@ -96,10 +95,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: AI attack state: on first tick locks the target panel and charges, periodically highlighting
-    it, then fires the attack when the timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: AI attack state: on first tick locks the target panel and charges, periodically highlighting it, then fires
+    the attack when the timer expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FA22A

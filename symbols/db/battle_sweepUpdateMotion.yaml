@@ -2,39 +2,38 @@ name: battle_sweepUpdateMotion
 address: '0x080C1320'
 kind: function
 status: confirmed
-summary: 'Per-frame motion of a panel-row sweep, run after its linked-object check and sprite update when
-  the can-act check returns nonzero: it counts frames at +0x61 and, until the count equals the limit at
-  +0x65, adds XVelocity to X and updates the sine hover Y and panel position. At the limit it ends the
-  pass: decrements the count at +0x63, toggles the flag at +0x64, negates YVelocity, snaps X to the current
-  panel''s coordinate, clears the frame counter and sets CurAction 4, CurPhase 0.'
+summary: 'Per-frame motion of a panel-row sweep, run after its linked-object check and sprite update when the can-act
+  check returns nonzero: it counts frames at +0x61 and, until the count equals the limit at +0x65, adds XVelocity
+  to X and updates the sine hover Y and panel position. At the limit it ends the pass: decrements the count at +0x63,
+  toggles the flag at +0x64, negates YVelocity, snaps X to the current panel''s coordinate, clears the frame counter
+  and sets CurAction 4, CurPhase 0.'
 interface: (r5 = battle object pointer) -> void; r0-r3 scratch
-details: 'Runs on a battle object in r5. Three guard checks (sub_80C1492, sub_80C1466, sub_80C14EC) must
-  all pass, otherwise nothing happens. It increments a frame counter at offset 0x61; while below the limit
-  at 0x65 it adds oBattleObject_XVelocity to oBattleObject_X, calls sub_80C14B2, and recomputes PanelX/PanelY
-  via object_setPanelsFromCoordinates. When the counter reaches the limit it decrements a counter at 0x63,
-  toggles a flag at 0x64, negates oBattleObject_YVelocity, snaps oBattleObject_X back to the panel-column
-  screen coordinate from object_getCoordinatesForPanels(PanelX, PanelY), zeroes the counter, and sets
-  CurAction=4 with CurPhase=0.
+details: 'Runs on a battle object in r5. Three guard checks (sub_80C1492, sub_80C1466, sub_80C14EC) must all pass,
+  otherwise nothing happens. It increments a frame counter at offset 0x61; while below the limit at 0x65 it adds
+  oBattleObject_XVelocity to oBattleObject_X, calls sub_80C14B2, and recomputes PanelX/PanelY via object_setPanelsFromCoordinates.
+  When the counter reaches the limit it decrements a counter at 0x63, toggles a flag at 0x64, negates oBattleObject_YVelocity,
+  snaps oBattleObject_X back to the panel-column screen coordinate from object_getCoordinatesForPanels(PanelX, PanelY),
+  zeroes the counter, and sets CurAction=4 with CurPhase=0.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame panel-row sweep: while a 0x61
-  frame counter is below the 0x65 limit, advance oBattleObject_X by oBattleObject_XVelocity and call sub_80C14B2
-  + object_setPanelsFromCoordinates; when the limit is reached, decrement a count at 0x63, toggle flag
-  at 0x64, negate oBattleObject_YVelocity, snap oBattleObject_X to the screen coordinate from object_getCoordinatesForPanels(PanelX,PanelY),
-  reset 0x61, and set CurAction=4/CurPhase=0 (gated by sub_80C1492/sub_80C1466/sub_80C14EC).
+  The summary before the check on recorded calls (2026-12-25): Per-frame panel-row sweep: while a 0x61 frame counter
+  is below the 0x65 limit, advance oBattleObject_X by oBattleObject_XVelocity and call sub_80C14B2 + object_setPanelsFromCoordinates;
+  when the limit is reached, decrement a count at 0x63, toggle flag at 0x64, negate oBattleObject_YVelocity, snap
+  oBattleObject_X to the screen coordinate from object_getCoordinatesForPanels(PanelX,PanelY), reset 0x61, and set
+  CurAction=4/CurPhase=0 (gated by sub_80C1492/sub_80C1466/sub_80C14EC).
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: motion is run only while the
-  sprite update returns nonzero (the zero-return case).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: motion is run only while the sprite
+  update returns nonzero (the zero-return case).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb [r5,#0x61] incremented each call and compared to limit [r5,#0x65]; X += XVelocity while
-    below; on limit: toggle bit of [r5,#0x64], neg oBattleObject_YVelocity — a direction reversal; object_getCoordinatesForPanels(PanelX,PanelY)
-    result stored to oBattleObject_X snaps X to the panel column; ends by writing oBattleObject_CurAction=4
-    and oBattleObject_CurPhase=0, i.e. entering/looping the sweep action; three early-out tests via sub_80C1492/sub_80C1466/sub_80C14EC
+  detail: 'ldrb [r5,#0x61] incremented each call and compared to limit [r5,#0x65]; X += XVelocity while below; on
+    limit: toggle bit of [r5,#0x64], neg oBattleObject_YVelocity — a direction reversal; object_getCoordinatesForPanels(PanelX,PanelY)
+    result stored to oBattleObject_X snaps X to the panel column; ends by writing oBattleObject_CurAction=4 and
+    oBattleObject_CurPhase=0, i.e. entering/looping the sweep action; three early-out tests via sub_80C1492/sub_80C1466/sub_80C14EC
     gate the whole update'
   refs:
   - bn6f/asm/asm31.s:20097
@@ -42,70 +41,67 @@ evidence:
   - 0x0800E2AC object_setPanelsFromCoordinates
   - 0x080C1466 sub_80C1466
   reproduce: python3 tools/asmcat.py 0x080C1320
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary mostly matches the code: the three guard checks, the counter at 0x61 advanced and compared
-    against 0x65, X advanced by XVelocity, sub_80C14B2 and object_setPanelsFromCoordinates called, then
-    on hitting the limit the 0x63 counter is decremented, 0x64 flag XORed with 1, YVelocity negated, X
-    snapped via object_getCoordinatesForPanels, 0x61 zeroed, CurAction=4/CurPhase=0. However the name
-    is misleading: it mentions ''horizontal sweep'' but only X velocity is used in the per-frame update;
-    YVelocity negation and panel-X snap (panelX is x-column, not ''panel-column snap back'') suggest this
-    is a vertical/panel-bound movement. Also the route tag is ''battlesweep''. The summary also says ''Y
-    velocity'' but the code negates oBattleObject_YVelocity (which may be the Y/z velocity field) – the
-    ''snap back to panel column'' wording is imprecise since PanelX is the column itself, not a screen
-    coord.; run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised by
-    MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    mostly matches the code: the three guard checks, the counter at 0x61 advanced and compared against 0x65, X advanced
+    by XVelocity, sub_80C14B2 and object_setPanelsFromCoordinates called, then on hitting the limit the 0x63 counter
+    is decremented, 0x64 flag XORed with 1, YVelocity negated, X snapped via object_getCoordinatesForPanels, 0x61
+    zeroed, CurAction=4/CurPhase=0. However the name is misleading: it mentions ''horizontal sweep'' but only X
+    velocity is used in the per-frame update; YVelocity negation and panel-X snap (panelX is x-column, not ''panel-column
+    snap back'') suggest this is a vertical/panel-bound movement. Also the route tag is ''battlesweep''. The summary
+    also says ''Y velocity'' but the code negates oBattleObject_YVelocity (which may be the Y/z velocity field)
+    – the ''snap back to panel column'' wording is imprecise since PanelX is the column itself, not a screen coord.;
+    run wf investigate investigate-20261018-200615; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted
+    by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_sweepUpdateMotion
-  result: 12 predictions held on every call that met their condition (13 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 12 predictions held on every call that met their condition (13 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2 12 22 53; scn_st2_r11_ed 1 2 12 22; scn_st_r11_ed 1 2 12 22
   predictions:
-  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) +
-      1) % 256 != u8(r5 + 0x65)
+  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) + 1) % 256
+      != u8(r5 + 0x65)
     then: after(BattleObject(r5).XCoord) == (BattleObject(r5).XCoord + BattleObject(r5).XVelocity) % 0x100000000
     round: 2
-  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) +
-      1) % 256 != u8(r5 + 0x65)
+  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) + 1) % 256
+      != u8(r5 + 0x65)
     then: after(u8(r5 + 0x61)) == (u8(r5 + 0x61) + 1) % 256 and unchanged(u8(r5 + 0x63), u8(r5 + 0x64))
     round: 2
-  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) +
-      1) % 256 != u8(r5 + 0x65)
+  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) + 1) % 256
+      != u8(r5 + 0x65)
     then: calls(battle_updateSineHoverY) == 1 and calls(object_setPanelsFromCoordinates) >= 1
     round: 2
-  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) +
-      1) % 256 == u8(r5 + 0x65)
+  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) + 1) % 256
+      == u8(r5 + 0x65)
     then: after(u8(r5 + 0x63)) == (u8(r5 + 0x63) - 1) % 256
     round: 2
-  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) +
-      1) % 256 == u8(r5 + 0x65)
+  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) + 1) % 256
+      == u8(r5 + 0x65)
     then: after(u8(r5 + 0x64)) == u8(r5 + 0x64) ^ 1
     round: 2
-  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) +
-      1) % 256 == u8(r5 + 0x65)
+  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) + 1) % 256
+      == u8(r5 + 0x65)
     then: after(BattleObject(r5).YVelocity) == (-BattleObject(r5).YVelocity) % 0x100000000
     round: 2
-  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) +
-      1) % 256 == u8(r5 + 0x65)
+  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) + 1) % 256
+      == u8(r5 + 0x65)
     then: after(BattleObject(r5).XCoord) == result(object_getCoordinatesForPanels, 0) and arg(object_getCoordinatesForPanels,
       0) == BattleObject(r5).PanelX and arg(object_getCoordinatesForPanels, 1) == BattleObject(r5).PanelY
     round: 2
-  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) +
-      1) % 256 == u8(r5 + 0x65)
+  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) + 1) % 256
+      == u8(r5 + 0x65)
     then: after(u8(r5 + 0x61)) == 0
     round: 2
-  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) +
-      1) % 256 == u8(r5 + 0x65)
+  - when: calls(battle_canObjectAct) == 1 and result(battle_canObjectAct, 0) != 0 and (u8(r5 + 0x61) + 1) % 256
+      == u8(r5 + 0x65)
     then: after(BattleObject(r5).CurAction) == 4 and after(BattleObject(r5).CurPhase) == 0
     round: 2
   - when: calls(battle_canObjectAct) == 0 or result(battle_canObjectAct, 0) == 0
-    then: unchanged(u8(r5 + 0x61), u8(r5 + 0x63), u8(r5 + 0x64)) and calls(battle_updateSineHoverY) ==
-      0
+    then: unchanged(u8(r5 + 0x61), u8(r5 + 0x63), u8(r5 + 0x64)) and calls(battle_updateSineHoverY) == 0
     round: 2
   - when: calls(battle_canObjectAct) > 0
     then: calls(sprite_update) >= 1 and result(sprite_update, 0) != 0
@@ -120,15 +116,14 @@ open_questions:
 - what entity/action 4 this belongs to (guards sub_80C1492/1466/14EC and sub_80C14B2 are unknown)
 - meaning of the 0x63 pass counter and 0x64 flag (direction vs. state)
 - why Y velocity is negated while only X is snapped to the panel
-- 'The summary mostly matches the code: the three guard checks, the counter at 0x61 advanced and compared
-  against 0x65, X advanced by XVelocity, sub_80C14B2 and object_setPanelsFromCoordinates called, then
-  on hitting the limit the 0x63 counter is decremented, 0x64 flag XORed with 1, YVelocity negated, X snapped
-  via object_getCoordinatesForPanels, 0x61 zeroed, CurAction=4/CurPhase=0. However the name is misleading:
-  it mentions ''horizontal sweep'' but only X velocity is used in the per-frame update; YVelocity negation
-  and panel-X snap (panelX is x-column, not ''panel-column snap back'') suggest this is a vertical/panel-bound
-  movement. Also the route tag is ''battlesweep''. The summary also says ''Y velocity'' but the code negates
-  oBattleObject_YVelocity (which may be the Y/z velocity field) – the ''snap back to panel column'' wording
-  is imprecise since PanelX is the column itself, not a screen coord.'
+- 'The summary mostly matches the code: the three guard checks, the counter at 0x61 advanced and compared against
+  0x65, X advanced by XVelocity, sub_80C14B2 and object_setPanelsFromCoordinates called, then on hitting the limit
+  the 0x63 counter is decremented, 0x64 flag XORed with 1, YVelocity negated, X snapped via object_getCoordinatesForPanels,
+  0x61 zeroed, CurAction=4/CurPhase=0. However the name is misleading: it mentions ''horizontal sweep'' but only
+  X velocity is used in the per-frame update; YVelocity negation and panel-X snap (panelX is x-column, not ''panel-column
+  snap back'') suggest this is a vertical/panel-bound movement. Also the route tag is ''battlesweep''. The summary
+  also says ''Y velocity'' but the code negates oBattleObject_YVelocity (which may be the Y/z velocity field) –
+  the ''snap back to panel column'' wording is imprecise since PanelX is the column itself, not a screen coord.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -153,13 +148,17 @@ changes:
   where: bn6f 7a075eb4
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame panel-row sweep: while a 0x61 frame counter is below the 0x65 limit, advance
-    oBattleObject_X by oBattleObject_XVelocity and call sub_80C14B2 + object_setPanelsFromCoordinates;
-    when the limit is reached, decrement a count at 0x63, toggle flag at 0x64, negate oBattleObject_YVelocity,
-    snap oBattleObject_X to the screen coordinate from object_getCoordinatesForPanels(PanelX,PanelY),
-    reset 0x61, and set CurAction=4/CurPhase=0 (gated by sub_80C1492/sub_80C1466/sub_80C14EC).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame panel-row sweep: while a 0x61 frame counter is below the 0x65 limit, advance oBattleObject_X
+    by oBattleObject_XVelocity and call sub_80C14B2 + object_setPanelsFromCoordinates; when the limit is reached,
+    decrement a count at 0x63, toggle flag at 0x64, negate oBattleObject_YVelocity, snap oBattleObject_X to the
+    screen coordinate from object_getCoordinatesForPanels(PanelX,PanelY), reset 0x61, and set CurAction=4/CurPhase=0
+    (gated by sub_80C1492/sub_80C1466/sub_80C14EC).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C1320

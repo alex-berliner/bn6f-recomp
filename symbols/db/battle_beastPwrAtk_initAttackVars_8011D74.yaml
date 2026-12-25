@@ -2,28 +2,28 @@ name: battle_beastPwrAtk_initAttackVars_8011D74
 address: '0x08011D74'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_beastPwrAtk_initAttackVars_8011D74. Sets up the attack variables (r7)
-  for a Beast Out B+power attack: Damage is what battle_beastPwrAtk_addScaledBase_8012642 returns for
-  the values 10 and 10, ExtraDamage is 0x94, HitElementFlags 0x10 and TimerOrCycles 0x18, while ChargeReadyFlag,
-  ChipUseDelay, AttackBoost, AttackBoost2 and the step indices are cleared. Returns 0x4D.'
+summary: 'Proposed name: battle_beastPwrAtk_initAttackVars_8011D74. Sets up the attack variables (r7) for a Beast
+  Out B+power attack: Damage is what battle_beastPwrAtk_addScaledBase_8012642 returns for the values 10 and 10,
+  ExtraDamage is 0x94, HitElementFlags 0x10 and TimerOrCycles 0x18, while ChargeReadyFlag, ChipUseDelay, AttackBoost,
+  AttackBoost2 and the step indices are cleared. Returns 0x4D.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_beastPwrAtk_initAttackVars_8011D74.
-  Sets up the attack variables for the B+power attack, with damage scaled from a base value of 10 by the
-  attacking object''s beast-out multiplier.
+  Sets up the attack variables for the B+power attack, with damage scaled from a base value of 10 by the attacking
+  object''s beast-out multiplier.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm00_2.c, installed by recomp 99d6513c1; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm00_2.c
   reproduce: git log -1 --format=%h -S'Next sub_8011D74(' -- cport/src/game
   result: 99d6513c1
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_dispatchBPwrAtkHandler calls this function as one of its per-step handlers for the B+power
-    attack, so it is the setup step for that attack.
+  detail: battle_dispatchBPwrAtkHandler calls this function as one of its per-step handlers for the B+power attack,
+    so it is the setup step for that attack.
   refs:
   - cport/src/game/asm00_2.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8011D74|battle_beastPwrAtk_initAttackVars_8011D74'
@@ -31,21 +31,20 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm00_2.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It passes base values 10 and 10 to battle_beastPwrAtk_addScaledBase_8012642, which adds a beast-out
-    scaled base to a running total, and then stores the result as Damage. It also writes fixed values
-    to ExtraDamage, InitFlag, ChargeReadyFlag, AttackBoost, ChipUseDelay and AttackBoost2.
+  detail: It passes base values 10 and 10 to battle_beastPwrAtk_addScaledBase_8012642, which adds a beast-out scaled
+    base to a running total, and then stores the result as Damage. It also writes fixed values to ExtraDamage, InitFlag,
+    ChargeReadyFlag, AttackBoost, ChipUseDelay and AttackBoost2.
   refs:
   - cport/src/game/asm00_2.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_beastPwrAtk_initAttackVars_8011D74
-  result: 8 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r4 1; beastsp_r5 1; beastsp_r6 1; scn_dc_5 1
   predictions:
   - when: '1'
@@ -65,20 +64,19 @@ evidence:
     then: after(AIAttackVars(r7).TimerOrCycles) == 0x18
     round: 2
   - when: '1'
-    then: after(AIAttackVars(r7).ChargeReadyFlag) == 0 and after(AIAttackVars(r7).ChipUseDelay) == 0 and
-      after(AIAttackVars(r7).AttackBoost) == 0
+    then: after(AIAttackVars(r7).ChargeReadyFlag) == 0 and after(AIAttackVars(r7).ChipUseDelay) == 0 and after(AIAttackVars(r7).AttackBoost)
+      == 0
     round: 2
   - when: '1'
-    then: after(AIAttackVars(r7).AttackBoost2) == 0 and after(AIAttackVars(r7).SubStepIndex) == 0 and
-      after(AIAttackVars(r7).AttackStepIndex) == 0
+    then: after(AIAttackVars(r7).AttackBoost2) == 0 and after(AIAttackVars(r7).SubStepIndex) == 0 and after(AIAttackVars(r7).AttackStepIndex)
+      == 0
     round: 2
   - when: '1'
     then: out(r0) == 0x4d
     round: 2
 readable_c: cport/src/game/asm00_2.c
 open_questions:
-- The exact meaning of the fixed ExtraDamage, InitFlag and AttackBoost2 values is not known from this
-  context.
+- The exact meaning of the fixed ExtraDamage, InitFlag and AttackBoost2 values is not known from this context.
 sources:
 - tools/name_data.py functions 20261211-145818 (claude haiku; nothing run, so at most probable)
 changes:
@@ -91,11 +89,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_beastPwrAtk_initAttackVars_8011D74. Sets up the attack variables
-    for the B+power attack, with damage scaled from a base value of 10 by the attacking object''s beast-out
-    multiplier.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_beastPwrAtk_initAttackVars_8011D74. Sets up the attack variables for the B+power
+    attack, with damage scaled from a base value of 10 by the attacking object''s beast-out multiplier.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8011D74

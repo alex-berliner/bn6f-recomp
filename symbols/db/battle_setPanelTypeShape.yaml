@@ -2,47 +2,46 @@ name: battle_setPanelTypeShape
 address: '0x080CE424'
 kind: function
 status: confirmed
-summary: Sets a given panel type over a pattern of panels, offset from a base tile and selected by shape
-  id, by calling object_setPanelType for panels of the pattern. It returns 0x7F, the value that ends the
-  pattern's offset list.
+summary: Sets a given panel type over a pattern of panels, offset from a base tile and selected by shape id, by
+  calling object_setPanelType for panels of the pattern. It returns 0x7F, the value that ends the pattern's offset
+  list.
 interface: (r0 = base panel x, r1 = base panel y, r2 = panel type, r3 = shape/variant id into PanelOffsetListsPointerTable)
   -> r0 = result of last object_setPanelType call
-details: 'Reads a pointer table (PanelOffsetListsPointerTable) with r3*4 as index and iterates over a
-  list of signed-byte coordinate offsets. Each entry is a pair (dx, dy); the loop terminates when dx ==
-  0x7F. For each entry it calls object_setPanelType(baseX+dx, baseY+dy, r2), so one call paints a whole
-  multi-tile shape (e.g. an object''s footprint) with a panel type. r4-r7 are saved/restored; r5/r6/r7
-  hold panel type and base coords across the loop. The 0x7F sentinel rather than a count means the shape
-  lists are variable length in ROM.
+details: 'Reads a pointer table (PanelOffsetListsPointerTable) with r3*4 as index and iterates over a list of signed-byte
+  coordinate offsets. Each entry is a pair (dx, dy); the loop terminates when dx == 0x7F. For each entry it calls
+  object_setPanelType(baseX+dx, baseY+dy, r2), so one call paints a whole multi-tile shape (e.g. an object''s footprint)
+  with a panel type. r4-r7 are saved/restored; r5/r6/r7 hold panel type and base coords across the loop. The 0x7F
+  sentinel rather than a count means the shape lists are variable length in ROM.
 
 
-  The summary before the check on recorded calls (2026-12-25): Sets a given panel type over a pattern
-  of panels, offset from a base tile, selected by shape id
+  The summary before the check on recorded calls (2026-12-25): Sets a given panel type over a pattern of panels,
+  offset from a base tile, selected by shape id
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'ldr r4, off_80CE524 / ldr r4,[r4,r3,lsl#2] — shape id selects an offset list from PanelOffsetListsPointerTable;
-    ldrsb pairs from [r4] and [r4,1] with cmp r0,#0x7F beq — list of (dx,dy) s8 pairs terminated by 0x7F;
-    add r0,r0,r6 / add r1,r1,r7 / bl object_setPanelType — applies panel type r2 at each offset position;
-    caller battle_objDestroyWithPanelEffect: 3-variant object destroy spawns timed panel effects and plays
-    a per-variant sound — this call stamps the matching panel-type shape'
+    ldrsb pairs from [r4] and [r4,1] with cmp r0,#0x7F beq — list of (dx,dy) s8 pairs terminated by 0x7F; add r0,r0,r6
+    / add r1,r1,r7 / bl object_setPanelType — applies panel type r2 at each offset position; caller battle_objDestroyWithPanelEffect:
+    3-variant object destroy spawns timed panel effects and plays a per-variant sound — this call stamps the matching
+    panel-type shape'
   refs:
   - bn6f/asm/asm31.s:48904
   - 0x080CE3C4 battle_objDestroyWithPanelEffect
   - 0x0800CC0A object_setPanelType
   reproduce: python3 tools/asmcat.py 0x080CE424
-  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-022109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 4; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-022109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    saw where they failed on half of the calls, corrected the summary, and the new set counts on the other
-    half only. They were run on recorded calls of the original game; a second reader checked that they
-    cover the summary, a third compared the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), saw
+    where they failed on half of the calls, corrected the summary, and the new set counts on the other half only.
+    They were run on recorded calls of the original game; a second reader checked that they cover the summary, a
+    third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_setPanelTypeShape
-  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r8 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_st_r11_gs 1
   predictions:
   - when: '1'
@@ -52,8 +51,8 @@ evidence:
     then: arg(object_setPanelType, 2) == r2
     round: 2
   - when: calls(object_setPanelType) >= 1
-    then: abs(signed(arg(object_setPanelType, 0), 32) - r0) <= 6 and abs(signed(arg(object_setPanelType,
-      1), 32) - r1) <= 3
+    then: abs(signed(arg(object_setPanelType, 0), 32) - r0) <= 6 and abs(signed(arg(object_setPanelType, 1), 32)
+      - r1) <= 3
     round: 2
   - when: '1'
     then: out(r0) == 0x7f
@@ -62,9 +61,8 @@ evidence:
     then: calls(object_setPanelType) >= 2
     round: 2
   - when: calls(object_setPanelType) >= 1
-    then: signed(arg(object_setPanelType, 0), 32) == r0 + s8(u32(PanelOffsetListsPointerTable + r3 * 4))
-      and signed(arg(object_setPanelType, 1), 32) == r1 + s8(u32(PanelOffsetListsPointerTable + r3 * 4)
-      + 1)
+    then: signed(arg(object_setPanelType, 0), 32) == r0 + s8(u32(PanelOffsetListsPointerTable + r3 * 4)) and signed(arg(object_setPanelType,
+      1), 32) == r1 + s8(u32(PanelOffsetListsPointerTable + r3 * 4) + 1)
     round: 2
   - when: '1'
     then: u8(u32(PanelOffsetListsPointerTable + r3 * 4) + 2 * calls(object_setPanelType)) == 0x7f
@@ -85,10 +83,13 @@ changes:
   where: bn6f 138f60e2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Sets a given panel type over a pattern of panels, offset from a base tile, selected by
-    shape id'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Sets a given panel type over a pattern of panels, offset from a base tile, selected by shape id'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80CE424

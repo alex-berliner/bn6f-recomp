@@ -2,48 +2,44 @@ name: battle_objDispatchCurAction
 address: '0x080B9FA6'
 kind: function
 status: confirmed
-summary: Runs the handler for a battle object's current action, chosen by CurAction from a set of per-action
-  handlers.
-interface: (r5 = battle object) -> tail-calls handler for [r5+oBattleObject_CurAction]; returns handler's
-  result
+summary: Runs the handler for a battle object's current action, chosen by CurAction from a set of per-action handlers.
+interface: (r5 = battle object) -> tail-calls handler for [r5+oBattleObject_CurAction]; returns handler's result
 details: 'Reads the object''s CurAction byte and uses it to index an 8-entry table of Thumb handlers (off_80B9FB8),
-  then jumps to the selected routine via bx with lr set to pc so the callee can return straight to this
-  function''s caller (pop {pc}). The object pointer stays in r5, so the handlers operate on the same battle
-  object. Entries include battle_stepAdvanceColumn and battle_objMoveToPanelPhase alongside six unnamed
-  handlers, indicating this object''s actions are movement/attack behaviors dispatched once per update
-  step.
+  then jumps to the selected routine via bx with lr set to pc so the callee can return straight to this function''s
+  caller (pop {pc}). The object pointer stays in r5, so the handlers operate on the same battle object. Entries
+  include battle_stepAdvanceColumn and battle_objMoveToPanelPhase alongside six unnamed handlers, indicating this
+  object''s actions are movement/attack behaviors dispatched once per update step.
 
 
-  The summary before the check on recorded calls (2026-12-25): Calls the per-action handler for a battle
-  object, selected by its current action id.
+  The summary before the check on recorded calls (2026-12-25): Calls the per-action handler for a battle object,
+  selected by its current action id.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the handlers chosen for CurAction
-  8, 0xC and 0x18; returns that handler''s result.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the handlers chosen for CurAction 8,
+  0xC and 0x18; returns that handler''s result.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r5,#oBattleObject_CurAction]; ldr r1,[r1,r0]; bx r1 — dispatch on the object's current
-    action field; table off_80B9FB8 holds 8 Thumb code pointers (Thumb bit set via +1) including battle_stepAdvanceColumn
-    and battle_objMoveToPanelPhase; mov lr,pc / bx r1 / pop {pc} makes this a transparent tail-dispatch
-    preserving the caller's return path
+  detail: ldrb r0,[r5,#oBattleObject_CurAction]; ldr r1,[r1,r0]; bx r1 — dispatch on the object's current action
+    field; table off_80B9FB8 holds 8 Thumb code pointers (Thumb bit set via +1) including battle_stepAdvanceColumn
+    and battle_objMoveToPanelPhase; mov lr,pc / bx r1 / pop {pc} makes this a transparent tail-dispatch preserving
+    the caller's return path
   refs:
   - bn6f/asm/asm31.s:4108
   reproduce: python3 tools/asmcat.py 0x080B9FA6
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objDispatchCurAction
-  result: 5 predictions held on every call that met their condition (15 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (15 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_6 1 2 5 6 16 17 27 28 29 89 90 106 107 137 138
   predictions:
   - when: BattleObject(r5).CurAction == 0
@@ -76,9 +72,13 @@ changes:
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Calls the per-action handler for a battle object, selected by its current action id.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Calls the per-action handler for a battle object, selected by its current action id.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B9FA6

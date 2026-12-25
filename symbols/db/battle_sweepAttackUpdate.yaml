@@ -2,50 +2,47 @@ name: battle_sweepAttackUpdate
 address: '0x0810324E'
 kind: function
 status: confirmed
-summary: 'Per-tick update for the AI battlesweep attack: the first tick sets animation 6 and loads the
-  step timer; later ticks count the timer down while highlighting the sweep panels in alternating 4-tick
-  periods. When the timer expires it writes the halfword 0x10 to HitElement/AttackElement to move on to
-  the hit step.'
-interface: (r7 = AI attack vars struct, r5 = battle object) -> r0 = destroyed; updates oAIAttackVars fields
-  and object CurAnim
-details: 'On first run (AttackElement == 0) it sets AttackElement to 4, plays object animation 6 on the
-  battle object, copies TimerOrCycles into StepTimer and clears ChargeCycles. On subsequent ticks it increments
-  ChargeCycles and, when bit 3 of the counter is clear (i.e., during 8 of every 16 ticks), calls battle_highlightSweepPanel
-  with AttackBoost2 (the panel column/argument for the sweep highlight). Each tick it decrements StepTimer,
-  and when it reaches 0 it stores 0x10 into HitElement, which appears to be the state flag telling the
-  attack framework to apply the sweep''s hit. Uses oAIAttackVars fields AttackElement, TimerOrCycles,
-  StepTimer, ChargeCycles, AttackBoost2, HitElement and oBattleObject_CurAnim.
+summary: 'Per-tick update for the AI battlesweep attack: the first tick sets animation 6 and loads the step timer;
+  later ticks count the timer down while highlighting the sweep panels in alternating 4-tick periods. When the timer
+  expires it writes the halfword 0x10 to HitElement/AttackElement to move on to the hit step.'
+interface: (r7 = AI attack vars struct, r5 = battle object) -> r0 = destroyed; updates oAIAttackVars fields and
+  object CurAnim
+details: 'On first run (AttackElement == 0) it sets AttackElement to 4, plays object animation 6 on the battle object,
+  copies TimerOrCycles into StepTimer and clears ChargeCycles. On subsequent ticks it increments ChargeCycles and,
+  when bit 3 of the counter is clear (i.e., during 8 of every 16 ticks), calls battle_highlightSweepPanel with AttackBoost2
+  (the panel column/argument for the sweep highlight). Each tick it decrements StepTimer, and when it reaches 0
+  it stores 0x10 into HitElement, which appears to be the state flag telling the attack framework to apply the sweep''s
+  hit. Uses oAIAttackVars fields AttackElement, TimerOrCycles, StepTimer, ChargeCycles, AttackBoost2, HitElement
+  and oBattleObject_CurAnim.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-tick update for the AI battlesweep
-  attack: initializes its state, periodically highlights the next panel to sweep, and signals the hit
-  phase when the step timer expires.
+  The summary before the check on recorded calls (2026-12-25): Per-tick update for the AI battlesweep attack: initializes
+  its state, periodically highlights the next panel to sweep, and signals the hit phase when the step timer expires.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne — one-time init branch sets element 4 and
-    anim 6 (asm lines 2-9); bl battle_highlightSweepPanel with r0 = AttackBoost2, gated by lsr r0,#3 /
-    bcs — periodic panel highlight every other 8-tick window; sub r0,#1 on StepTimer; on zero stores 0x10
-    into HitElement, the attack-hit handoff value; callee battle_highlightSweepPanel is documented as
-    the battlesweep panel highlighter, confirming the attack identity
+  detail: ldrb r0,[r7,#oAIAttackVars_AttackElement]; tst/bne — one-time init branch sets element 4 and anim 6 (asm
+    lines 2-9); bl battle_highlightSweepPanel with r0 = AttackBoost2, gated by lsr r0,#3 / bcs — periodic panel
+    highlight every other 8-tick window; sub r0,#1 on StepTimer; on zero stores 0x10 into HitElement, the attack-hit
+    handoff value; callee battle_highlightSweepPanel is documented as the battlesweep panel highlighter, confirming
+    the attack identity
   refs:
   - bn6f/asm/asm31.s:160692
   - 0x081039D8 battle_highlightSweepPanel
   reproduce: python3 tools/asmcat.py 0x0810324E
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-222121'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-222121'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_sweepAttackUpdate
-  result: 6 predictions held on every call that met their condition (12 different calls from 4 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; beastsp_r4 1 2; beastsp_r5 2 5 31 56; beastsp_r6 3 5 31 32 112
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0 and AIAttackVars(r7).StepTimer <= 1
@@ -72,8 +69,8 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- Exact meaning of AttackElement value 4 and HitElement 0x10 (element IDs vs phase flags) would be confirmed
-  by the attack framework's consumer of HitElement
+- Exact meaning of AttackElement value 4 and HitElement 0x10 (element IDs vs phase flags) would be confirmed by
+  the attack framework's consumer of HitElement
 - Whether AttackBoost2 is a column index or a boost-modified value for highlightSweepPanel
 sources:
 - wf investigate investigate-20261018-222121
@@ -87,10 +84,14 @@ changes:
   where: bn6f 2b224b6a
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-tick update for the AI battlesweep attack: initializes its state, periodically highlights
-    the next panel to sweep, and signals the hit phase when the step timer expires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-tick update for the AI battlesweep attack: initializes its state, periodically highlights the next
+    panel to sweep, and signals the hit phase when the step timer expires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_810324E

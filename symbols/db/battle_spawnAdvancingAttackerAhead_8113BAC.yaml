@@ -1,0 +1,75 @@
+name: battle_spawnAdvancingAttackerAhead_8113BAC
+address: '0x08113BAC'
+kind: function
+status: probable
+summary: 'Proposed name: battle_spawnAdvancingAttackerAhead_8113BAC. Spawns an advancing attacker at the
+  panel one step in front of object r5, passing the attack''s damage and extra damage, AI version, alliance,
+  direction flip, init flag, target object and the constant 0x1C0000.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: ai_windupTimerTick calls this when the wind-up timer expires and the attack launches, which
+    fits a launch step.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113BAC|aiAttack_launchAdvancingAttacker_8113BAC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It reads the attack damage fields from the AI attack vars, finds the front panel with object_getFrontDirection
+    and object_getCoordinatesForPanels, then calls battle_spawnAdvancingAttacker.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: object_getFrontDirection's result is added to PanelX. That and PanelY go to object_getCoordinatesForPanels,
+    whose r0 and r1 are passed on to the spawn. r6 = Damage | ExtraDamage<<16. r4 = Version_16 byte |
+    Alliance<<8 | DirectionFlip<<16. r2 = 0x1C0000, r3 = InitFlag, r5 = TargetObjectPtr, then bl battle_spawnAdvancingAttacker.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The front direction is added to PanelX, PanelY is kept, and the panel is turned into coordinates
+    in r0 and r1 for battle_spawnAdvancingAttacker.
+  refs:
+  - cport/src/game/asm32.c
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8113BAC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm32.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r6 is Damage with ExtraDamage in the high half. r4 packs Version_16, Alliance shifted by 8 and
+    DirectionFlip shifted by 16. r2 is 0x1C0000, r3 is InitFlag and r5 is TargetObjectPtr.
+  refs:
+  - cport/src/game/asm32.c
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller ai_windupTimerTick is described as launching the enemy's attack when its wind-up
+    timer expires, which fits this spawn.
+  refs:
+  - cport/src/game/asm32.c
+open_questions:
+- The context does not show what the 0x1C0000 argument means to the spawned object.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8113BAC -> battle_spawnAdvancingAttackerAhead_8113BAC
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Launches the enemy''s advancing attack from
+  the panel in front of the object, using its damage and alliance values.'
+previous_names:
+- sub_8113BAC

@@ -2,69 +2,63 @@ name: battle_objectDispatchAction
 address: '0x080BF7BC'
 kind: function
 status: confirmed
-summary: 'Runs a battle object''s current action handler and returns that handler''s r0. Param1 selects
-  the jump table (zero: phase-frame, attack, animation, wait-or-destroy handlers; nonzero: lunge, dimming-region
-  attack, fade-out-and-destroy handlers) and CurAction, in steps of 4, selects the entry.'
-interface: (r5 = battle object ptr) -> calls handler via mov lr,pc; bx r1; returns handler's r0; no flags
-  used by caller
-details: 'Reads oBattleObject_Param1 from the object at r5; if it is 0 it uses table off_80BF7E4, otherwise
-  off_80BF7F4. It then reads oBattleObject_CurAction and indexes the chosen table to get a function pointer,
-  and calls it with the Thumb ''mov lr, pc; bx r1'' long-call idiom, passing CurAction in r0. Each table
-  has exactly 4 entries, so only CurAction values 0-3 are valid. This is a two-variant action dispatcher:
-  the same action indices map to different handler sets (sub_80BF800/888/97C/9B0 vs sub_80BFA1C/AD8/BC28)
-  depending on the object''s Param1 type. Called from battle_setupObjectSpriteAtRelated, which places
-  the object''s sprite from a resource table indexed by Param1, suggesting this drives the sprite''s ongoing
-  action behavior after placement.
+summary: 'Runs a battle object''s current action handler and returns that handler''s r0. Param1 selects the jump
+  table (zero: phase-frame, attack, animation, wait-or-destroy handlers; nonzero: lunge, dimming-region attack,
+  fade-out-and-destroy handlers) and CurAction, in steps of 4, selects the entry.'
+interface: (r5 = battle object ptr) -> calls handler via mov lr,pc; bx r1; returns handler's r0; no flags used by
+  caller
+details: 'Reads oBattleObject_Param1 from the object at r5; if it is 0 it uses table off_80BF7E4, otherwise off_80BF7F4.
+  It then reads oBattleObject_CurAction and indexes the chosen table to get a function pointer, and calls it with
+  the Thumb ''mov lr, pc; bx r1'' long-call idiom, passing CurAction in r0. Each table has exactly 4 entries, so
+  only CurAction values 0-3 are valid. This is a two-variant action dispatcher: the same action indices map to different
+  handler sets (sub_80BF800/888/97C/9B0 vs sub_80BFA1C/AD8/BC28) depending on the object''s Param1 type. Called
+  from battle_setupObjectSpriteAtRelated, which places the object''s sprite from a resource table indexed by Param1,
+  suggesting this drives the sprite''s ongoing action behavior after placement.
 
 
-  The summary before the check on recorded calls (2026-12-25): Dispatches a battle object''s per-action
-  handler by indexing a Param1-selected jump table (4 entries each) with CurAction, using a Thumb long-call
-  (mov lr,pc; bx r1).
+  The summary before the check on recorded calls (2026-12-25): Dispatches a battle object''s per-action handler
+  by indexing a Param1-selected jump table (4 entries each) with CurAction, using a Thumb long-call (mov lr,pc;
+  bx r1).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb r0,[r5,#oBattleObject_Param1]; cmp #0; bne selects between off_80BF7E4 and off_80BF7F4
-    tables; ldrb r0,[r5,#oBattleObject_CurAction]; ldr r1,[r1,r0] indexes the table by current action;
-    mov lr, pc; bx r1; pop {pc} performs the call with CurAction in r0 and returns to caller; both tables
-    hold 4 thumb pointers (sub_80BF800..sub_80BF9B0, sub_80BFA1C..sub_80BFC28), limiting CurAction to
-    0-3; sole caller battle_setupObjectSpriteAtRelated places the object''s sprite using Param1, tying
-    this to object sprite behavior'
+  detail: 'ldrb r0,[r5,#oBattleObject_Param1]; cmp #0; bne selects between off_80BF7E4 and off_80BF7F4 tables; ldrb
+    r0,[r5,#oBattleObject_CurAction]; ldr r1,[r1,r0] indexes the table by current action; mov lr, pc; bx r1; pop
+    {pc} performs the call with CurAction in r0 and returns to caller; both tables hold 4 thumb pointers (sub_80BF800..sub_80BF9B0,
+    sub_80BFA1C..sub_80BFC28), limiting CurAction to 0-3; sole caller battle_setupObjectSpriteAtRelated places the
+    object''s sprite using Param1, tying this to object sprite behavior'
   refs:
   - bn6f/asm/asm31.s:16320
   - 0x080BF710 battle_setupObjectSpriteAtRelated
   reproduce: python3 tools/asmcat.py 0x080BF7BC
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary accurately describes the dispatch logic: two jump tables indexed by CurAction, chosen
-    by Param1, called via mov lr,pc/bx r1, with 4 entries each. However, the caller''s role is misstated:
-    battle_setupObjectSpriteAtRelated sets up the sprite before this dispatcher runs, not that this function
-    ''drives ongoing action behavior'' from there - actually it''s called once after sprite placement
-    to set up something specific to the action. The callees listed also appear truncated/wrong (sub_80BFC28
-    is the last in table 2, not sub_80BF...). Name ''battle_objectDispatchActionHandler'' is reasonable
-    but a bit verbose; ''battle_objectDispatchAction'' would be tighter.; run wf investigate investigate-20261019-030611;
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary
+    accurately describes the dispatch logic: two jump tables indexed by CurAction, chosen by Param1, called via
+    mov lr,pc/bx r1, with 4 entries each. However, the caller''s role is misstated: battle_setupObjectSpriteAtRelated
+    sets up the sprite before this dispatcher runs, not that this function ''drives ongoing action behavior'' from
+    there - actually it''s called once after sprite placement to set up something specific to the action. The callees
+    listed also appear truncated/wrong (sub_80BFC28 is the last in table 2, not sub_80BF...). Name ''battle_objectDispatchActionHandler''
+    is reasonable but a bit verbose; ''battle_objectDispatchAction'' would be tighter.; run wf investigate investigate-20261019-030611;
     proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
     reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectDispatchAction
-  result: 9 predictions held on every call that met their condition (24 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c11_1 1 2 64 231 234 235 237 257 459 461; scn_w4b_r9_c111 1 2 64 65 231 232 234 235 236 237
-    257 259 459 461
+  result: 9 predictions held on every call that met their condition (24 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c11_1 1 2 64 231 234 235 237 257 459 461; scn_w4b_r9_c111 1 2 64 65 231 232 234 235 236 237 257 259
+    459 461
   predictions:
   - when: BattleObject(r5).Param1 == 0 and BattleObject(r5).CurAction == 0
-    then: calls(battleObject_dispatchCurPhaseFrame_80BF800) == 1 and calls(battle_lungePhaseDispatch)
-      == 0
+    then: calls(battleObject_dispatchCurPhaseFrame_80BF800) == 1 and calls(battle_lungePhaseDispatch) == 0
     round: 2
   - when: BattleObject(r5).Param1 != 0 and BattleObject(r5).CurAction == 0
-    then: calls(battle_lungePhaseDispatch) == 1 and calls(battleObject_dispatchCurPhaseFrame_80BF800)
-      == 0
+    then: calls(battle_lungePhaseDispatch) == 1 and calls(battleObject_dispatchCurPhaseFrame_80BF800) == 0
     round: 2
   - when: BattleObject(r5).Param1 == 0 and BattleObject(r5).CurAction == 4
     then: calls(battleObject_dispatchAttackPhase_80BF888) == 1 and calls(battleObject_runDimmingRegionAttackPhase_80BFAD8)
@@ -75,12 +69,10 @@ evidence:
       == 0
     round: 2
   - when: BattleObject(r5).Param1 == 0 and BattleObject(r5).CurAction == 8
-    then: calls(battle_objectAnimPhase) == 1 and calls(battleObject_runFadeOutAndDestroyPhase_80BFC28)
-      == 0
+    then: calls(battle_objectAnimPhase) == 1 and calls(battleObject_runFadeOutAndDestroyPhase_80BFC28) == 0
     round: 2
   - when: BattleObject(r5).Param1 != 0 and BattleObject(r5).CurAction == 8
-    then: calls(battleObject_runFadeOutAndDestroyPhase_80BFC28) == 1 and calls(battle_objectAnimPhase)
-      == 0
+    then: calls(battleObject_runFadeOutAndDestroyPhase_80BFC28) == 1 and calls(battle_objectAnimPhase) == 0
     round: 2
   - when: BattleObject(r5).Param1 == 0 and BattleObject(r5).CurAction == 12
     then: calls(battleObject_dispatchWaitOrDestroyPhase_80BF9B0) == 1
@@ -95,13 +87,12 @@ open_questions:
 - what the eight handlers (sub_80BF800 etc.) actually do would confirm whether this is sprite animation/behavior
   update per action
 - the meaning of Param1 (variant vs flag) and which objects use each table
-- 'The summary accurately describes the dispatch logic: two jump tables indexed by CurAction, chosen by
-  Param1, called via mov lr,pc/bx r1, with 4 entries each. However, the caller''s role is misstated: battle_setupObjectSpriteAtRelated
-  sets up the sprite before this dispatcher runs, not that this function ''drives ongoing action behavior''
-  from there - actually it''s called once after sprite placement to set up something specific to the action.
-  The callees listed also appear truncated/wrong (sub_80BFC28 is the last in table 2, not sub_80BF...).
-  Name ''battle_objectDispatchActionHandler'' is reasonable but a bit verbose; ''battle_objectDispatchAction''
-  would be tighter.'
+- 'The summary accurately describes the dispatch logic: two jump tables indexed by CurAction, chosen by Param1,
+  called via mov lr,pc/bx r1, with 4 entries each. However, the caller''s role is misstated: battle_setupObjectSpriteAtRelated
+  sets up the sprite before this dispatcher runs, not that this function ''drives ongoing action behavior'' from
+  there - actually it''s called once after sprite placement to set up something specific to the action. The callees
+  listed also appear truncated/wrong (sub_80BFC28 is the last in table 2, not sub_80BF...). Name ''battle_objectDispatchActionHandler''
+  is reasonable but a bit verbose; ''battle_objectDispatchAction'' would be tighter.'
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -114,10 +105,14 @@ changes:
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Dispatches a battle object''s per-action handler by indexing a Param1-selected jump table
-    (4 entries each) with CurAction, using a Thumb long-call (mov lr,pc; bx r1).'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Dispatches a battle object''s per-action handler by indexing a Param1-selected jump table (4 entries each)
+    with CurAction, using a Thumb long-call (mov lr,pc; bx r1).'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BF7BC

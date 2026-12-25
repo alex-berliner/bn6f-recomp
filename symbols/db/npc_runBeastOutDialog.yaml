@@ -3,56 +3,52 @@ address: '0x08124660'
 kind: function
 status: confirmed
 summary: Menu step that shows chatbox script 7 for the given text id when no SneakRun is active (SneakRunStepsLeft
-  is 0). It stores the id at r5+0x10 and in chatbox+0x4C and sets the menu's next state bytes r5+2 = 0xC
-  and r5+3 = 8.
-interface: (r0 = text/dialog id byte, r5 = dialog state object) -> r0 = chatbox_runScript result; sets
-  [r5+0x10]=id, [r5+2]/[r5+3] state bytes, chatbox+0x4C=id
-details: 'The byte in r0 is saved to [r5+0x10] and later copied into chatbox+0x4C, which the chatbox script
-  runner presumably uses as the current text id. It reads oToolkit_S2001c04_Ptr (Beast-out scenario state);
-  a nonzero word at +0x24 selects the second branch ([r5+2]=8, script 0xB) over the first ([r5+2]=0xC,
-  [r5+3]=8, script 7). Both branches then fetch oToolkit_ChatboxPtr, store the id at +0x4C, and call chatbox_runScript201C100
-  with index 7 or 0xB. r5 is not set up here, so it must be an object/NPC struct supplied by an unseen
-  caller.
+  is 0). It stores the id at r5+0x10 and in chatbox+0x4C and sets the menu's next state bytes r5+2 = 0xC and r5+3
+  = 8.
+interface: (r0 = text/dialog id byte, r5 = dialog state object) -> r0 = chatbox_runScript result; sets [r5+0x10]=id,
+  [r5+2]/[r5+3] state bytes, chatbox+0x4C=id
+details: 'The byte in r0 is saved to [r5+0x10] and later copied into chatbox+0x4C, which the chatbox script runner
+  presumably uses as the current text id. It reads oToolkit_S2001c04_Ptr (Beast-out scenario state); a nonzero word
+  at +0x24 selects the second branch ([r5+2]=8, script 0xB) over the first ([r5+2]=0xC, [r5+3]=8, script 7). Both
+  branches then fetch oToolkit_ChatboxPtr, store the id at +0x4C, and call chatbox_runScript201C100 with index 7
+  or 0xB. r5 is not set up here, so it must be an object/NPC struct supplied by an unseen caller.
 
 
-  The summary before the check on recorded calls (2026-12-25): Displays one of two chatbox texts (script
-  7 or 11) depending on a Beast-out scenario flag, storing the chosen text id in a state object and the
-  chatbox.
+  The summary before the check on recorded calls (2026-12-25): Displays one of two chatbox texts (script 7 or 11)
+  depending on a Beast-out scenario flag, storing the chosen text id in a state object and the chatbox.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: script 11 if a SneakRun is
-  active; r5+2 = 8 for script 11.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: script 11 if a SneakRun is active; r5+2
+  = 8 for script 11.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r5,#0x10] then ldrb r0,[r5,#0x10] reloaded for both chatbox stores — r0 is an id kept
-    in the state object; ldr r0,[r4,#0x24]; tst r0,r0; bne — selects between the two script variants;
-    mov r0,#7 / mov r0,#0xb followed by bl chatbox_runScript201C100_812474C — the two chatbox texts; ldr
-    r4,[r10,#oToolkit_S2001c04_Ptr] and oToolkit_ChatboxPtr — beast-out scenario flag and chatbox are
-    the touched subsystems
+  detail: strb r0,[r5,#0x10] then ldrb r0,[r5,#0x10] reloaded for both chatbox stores — r0 is an id kept in the
+    state object; ldr r0,[r4,#0x24]; tst r0,r0; bne — selects between the two script variants; mov r0,#7 / mov r0,#0xb
+    followed by bl chatbox_runScript201C100_812474C — the two chatbox texts; ldr r4,[r10,#oToolkit_S2001c04_Ptr]
+    and oToolkit_ChatboxPtr — beast-out scenario flag and chatbox are the touched subsystems
   refs:
   - bn6f/asm/asm33.s:2871
   - 0x0812474C chatbox_runScript201C100_812474C
   reproduce: python3 tools/asmcat.py 0x08124660
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-203615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-203615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check npc_runBeastOutDialog
-  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2a 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1; scn_w4m_unl 1
   predictions:
   - when: '1'
-    then: calls(chatbox_runScript201C100_812474C) == 1 and arg(chatbox_runScript201C100_812474C, 0) ==
-      (7 if S2001c04.SneakRunStepsLeft == 0 else 11)
+    then: calls(chatbox_runScript201C100_812474C) == 1 and arg(chatbox_runScript201C100_812474C, 0) == (7 if S2001c04.SneakRunStepsLeft
+      == 0 else 11)
     round: 2
   - when: '1'
     then: after(SubMenu(r5).TextParam) == (r0 & 0xFF)
@@ -81,10 +77,14 @@ changes:
   where: bn6f 4619f7d4
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Displays one of two chatbox texts (script 7 or 11) depending on a Beast-out scenario
-    flag, storing the chosen text id in a state object and the chatbox.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Displays one of two chatbox texts (script 7 or 11) depending on a Beast-out scenario flag, storing the
+    chosen text id in a state object and the chatbox.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8124660

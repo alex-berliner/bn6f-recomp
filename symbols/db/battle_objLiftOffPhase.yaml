@@ -2,46 +2,44 @@ name: battle_objLiftOffPhase
 address: '0x080B9D36'
 kind: function
 status: confirmed
-summary: 'Battle-object lift-off handler: on first entry it sets CurPhase and CurAnim to 4 and Timer to
-  0x17, then counts Timer down. When Timer reaches 0x14 the object lifts off (Z16 set to 0xFF, shadow
-  removed), and when the countdown runs out it switches to action 0xC with the phase cleared.'
+summary: 'Battle-object lift-off handler: on first entry it sets CurPhase and CurAnim to 4 and Timer to 0x17, then
+  counts Timer down. When Timer reaches 0x14 the object lifts off (Z16 set to 0xFF, shadow removed), and when the
+  countdown runs out it switches to action 0xC with the phase cleared.'
 interface: (r0 = phase byte read, r5 = battle object) -> void; sets CurPhase/CurAnim/Timer, Z16, CurAction
-details: 'Runs once per frame for some battle object. On entry phase 0 it latches phase 4, anim 4 and
-  a 23-frame timer. While the timer runs it decrements; when it hits 20 it stores 0xFF into the object''s
-  16-bit Z (height) and calls sprite_noShadow so the sprite stops drawing a shadow — i.e. the object rises
-  into the air. When the timer reaches 0 it sets CurAction = 0xC and resets CurPhaseAndPhaseInitialized,
-  handing control to the next action handler.
+details: 'Runs once per frame for some battle object. On entry phase 0 it latches phase 4, anim 4 and a 23-frame
+  timer. While the timer runs it decrements; when it hits 20 it stores 0xFF into the object''s 16-bit Z (height)
+  and calls sprite_noShadow so the sprite stops drawing a shadow — i.e. the object rises into the air. When the
+  timer reaches 0 it sets CurAction = 0xC and resets CurPhaseAndPhaseInitialized, handing control to the next action
+  handler.
 
 
-  The summary before the check on recorded calls (2026-12-25): Battle-object state handler: brief countdown,
-  then the object lifts off (Z raised, shadow removed) and switches to action 0xC.
+  The summary before the check on recorded calls (2026-12-25): Battle-object state handler: brief countdown, then
+  the object lifts off (Z raised, shadow removed) and switches to action 0xC.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb [r5,#oBattleObject_CurPhase]; branch on 0 sets CurPhase=4, CurAnim=4, Timer=0x17 (asm
-    2-9); Timer decrement path: sub r0,#1; cmp #0x14 triggers the Z/noShadow block (asm 11-21); mov r0,#0xff;
-    strh [r5,#oBattleObject_Z16] then bl sprite_noShadow — object rises and loses its shadow (asm 20-22);
-    Timer<=0 path: CurAction=0xC and CurPhaseAndPhaseInitialized=0, standard phase-to-action handoff (asm
-    23-26); Callee sprite_noShadow ''sets sprite flags so the sprite renders without a shadow'', consistent
-    with a takeoff/fly state'
+  detail: 'ldrb [r5,#oBattleObject_CurPhase]; branch on 0 sets CurPhase=4, CurAnim=4, Timer=0x17 (asm 2-9); Timer
+    decrement path: sub r0,#1; cmp #0x14 triggers the Z/noShadow block (asm 11-21); mov r0,#0xff; strh [r5,#oBattleObject_Z16]
+    then bl sprite_noShadow — object rises and loses its shadow (asm 20-22); Timer<=0 path: CurAction=0xC and CurPhaseAndPhaseInitialized=0,
+    standard phase-to-action handoff (asm 23-26); Callee sprite_noShadow ''sets sprite flags so the sprite renders
+    without a shadow'', consistent with a takeoff/fly state'
   refs:
   - bn6f/asm/asm31.s:3739
   - 0x08002F90 sprite_noShadow
   reproduce: python3 tools/asmcat.py 0x080B9D36
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-030611'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-030611'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objLiftOffPhase
-  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_2 1 2 3 4 24; scn_x_r11_2 25 28 48
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer == 0x15
@@ -65,8 +63,8 @@ evidence:
     then: unchanged(BattleObject(r5).CurAction, BattleObject(r5).CurPhase)
     round: 2
 open_questions:
-- Which object/enemy uses this action and what action 0xC does next is unknown (no callers found); knowing
-  the object would give a more specific name
+- Which object/enemy uses this action and what action 0xC does next is unknown (no callers found); knowing the object
+  would give a more specific name
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -79,10 +77,14 @@ changes:
   where: bn6f 20e8d3f2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object state handler: brief countdown, then the object lifts off (Z raised, shadow
-    removed) and switches to action 0xC.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object state handler: brief countdown, then the object lifts off (Z raised, shadow removed) and
+    switches to action 0xC.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80B9D36

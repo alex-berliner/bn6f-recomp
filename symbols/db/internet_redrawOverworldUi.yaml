@@ -2,58 +2,54 @@ name: internet_redrawOverworldUi
 address: '0x08033B46'
 kind: function
 status: confirmed
-summary: 'Per-redraw update of the Internet-overworld HUD: draws the PET HP digits, calls the battle-start
-  overlay drawer with argument 1, ticks the alert sound timer and renders the current map name.'
-interface: (no register args; callee set uses r5 = self * S2011E30) -> no return value; r0 clobbered by
-  callees
-details: 'A pure composition/sequencing routine: it calls the four drawing steps of the overworld UI in
-  order with no logic of its own. First internet_drawHpDigits renders the navi''s HP as four OAM digits,
-  then battle_drawBattleStartOverlay is invoked with r0=1 (a forced/one-shot variant) which conditionally
-  DMA-loads the battle-start overlay and queues an OAM entry, then sub_8033D88 (still unnamed) adds another
-  UI element, and finally RenderMapName draws the zone name. All callees operate on the shared self pointer
-  in r5 (struct S2011E30, the overworld screen state), so no arguments are passed through r0-r3 except
-  the literal flag to the overlay call.
+summary: 'Per-redraw update of the Internet-overworld HUD: draws the PET HP digits, calls the battle-start overlay
+  drawer with argument 1, ticks the alert sound timer and renders the current map name.'
+interface: (no register args; callee set uses r5 = self * S2011E30) -> no return value; r0 clobbered by callees
+details: 'A pure composition/sequencing routine: it calls the four drawing steps of the overworld UI in order with
+  no logic of its own. First internet_drawHpDigits renders the navi''s HP as four OAM digits, then battle_drawBattleStartOverlay
+  is invoked with r0=1 (a forced/one-shot variant) which conditionally DMA-loads the battle-start overlay and queues
+  an OAM entry, then sub_8033D88 (still unnamed) adds another UI element, and finally RenderMapName draws the zone
+  name. All callees operate on the shared self pointer in r5 (struct S2011E30, the overworld screen state), so no
+  arguments are passed through r0-r3 except the literal flag to the overlay call.
 
 
-  The summary before the check on recorded calls (2026-12-25): Redraws the Internet-overworld HUD: PET
-  HP digits, battle-start overlay state, an extra UI layer, and the current map name.
+  The summary before the check on recorded calls (2026-12-25): Redraws the Internet-overworld HUD: PET HP digits,
+  battle-start overlay state, an extra UI layer, and the current map name.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'body is only four bl''s and no arg setup except mov r0,#1 before battle_drawBattleStartOverlay_8033F80;
-    callee internet_drawHpDigits_8033E0C ''Draws the PET navi''s current HP as 4 OAM digits in the Internet
-    overworld UI''; callee battle_drawBattleStartOverlay_8033F80 ''DMA-loads the battle-start overlay
-    tilemap/sprite frame and queues a battle-start OAM entry''; callee RenderMapName_8033EE8 draws the
-    map/zone name; comment ''(self: * S2011E30 $r5)'' shows the whole callee set shares the overworld
-    state struct via r5'
+    callee internet_drawHpDigits_8033E0C ''Draws the PET navi''s current HP as 4 OAM digits in the Internet overworld
+    UI''; callee battle_drawBattleStartOverlay_8033F80 ''DMA-loads the battle-start overlay tilemap/sprite frame
+    and queues a battle-start OAM entry''; callee RenderMapName_8033EE8 draws the map/zone name; comment ''(self:
+    * S2011E30 $r5)'' shows the whole callee set shares the overworld state struct via r5'
   refs:
   - bn6f/asm/asm03_1_0.s:493
   - 0x08033F80 battle_drawBattleStartOverlay_8033F80
   - 0x08033E0C internet_drawHpDigits_8033E0C
   - 0x08033EE8 RenderMapName_8033EE8
   reproduce: python3 tools/asmcat.py 0x08033B46
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check internet_redrawOverworldUi
-  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2; beastsp_r2b 1 2
   predictions:
   - when: '1'
     then: calls(internet_drawHpDigits_8033E0C) == 1
     round: 2
   - when: '1'
-    then: calls(battle_drawBattleStartOverlay_8033F80) == 1 and arg(battle_drawBattleStartOverlay_8033F80,
-      0) == 1
+    then: calls(battle_drawBattleStartOverlay_8033F80) == 1 and arg(battle_drawBattleStartOverlay_8033F80, 0) ==
+      1
     round: 2
   - when: '1'
     then: calls(internet_tickAlertSoundTimer) == 1
@@ -64,8 +60,8 @@ evidence:
 coverage:
 - beastsp
 open_questions:
-- what sub_8033D88 draws (unnamed callee, no summary) — it likely draws the remaining HUD element (e.g.
-  Zenny/counter frame or jack-in UI)
+- what sub_8033D88 draws (unnamed callee, no summary) — it likely draws the remaining HUD element (e.g. Zenny/counter
+  frame or jack-in UI)
 - which caller invokes this and when (no caller known; only observed in the beastsp recorded route)
 sources:
 - wf investigate investigate-20261018-182231
@@ -79,10 +75,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Redraws the Internet-overworld HUD: PET HP digits, battle-start overlay state, an extra
-    UI layer, and the current map name.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Redraws the Internet-overworld HUD: PET HP digits, battle-start overlay state, an extra UI layer, and the
+    current map name.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8033B46

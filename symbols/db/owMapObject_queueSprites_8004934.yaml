@@ -4,33 +4,31 @@ kind: function
 previous_names:
 - sub_8004934
 status: confirmed
-summary: 'Draw step for the overworld map objects: projects and culls them, makes the graphics of visible
-  ones resident and queues their sprite pieces. It then records the sprite palette count in group slot
-  5.'
-details: 'Loops r0 = 0x38 (56) entries at eOverworldMapObjects, stride 0x78 (sizeof OverworldMapObject).
-  Per entry, on the flags byte at +0: bit 0x02 (visible) -> sprite_projectAndCull(obj+0xC coords), sprite_ensureGfxResident(5,
-  obj), then sprite_queueFramePieces(2, 0x60, obj+0x40 SpriteData); only bit 0x01 (active) -> zero the
-  word at obj+0x40+0x24 (queued-piece count) and, when bit 0 is set, still run sprite_projectAndCull so
-  culling stays fresh. All sprite calls use the mov lr,pc / bx long-call pattern. After the loop sub_80028C0(5)
-  records dword_200F340''s palette count into slot 5 of byte_200F389 (the same bookkeeping as the player
-  draw step''s slot 0).
+summary: 'Draw step for the overworld map objects: projects and culls them, makes the graphics of visible ones resident
+  and queues their sprite pieces. It then records the sprite palette count in group slot 5.'
+details: 'Loops r0 = 0x38 (56) entries at eOverworldMapObjects, stride 0x78 (sizeof OverworldMapObject). Per entry,
+  on the flags byte at +0: bit 0x02 (visible) -> sprite_projectAndCull(obj+0xC coords), sprite_ensureGfxResident(5,
+  obj), then sprite_queueFramePieces(2, 0x60, obj+0x40 SpriteData); only bit 0x01 (active) -> zero the word at obj+0x40+0x24
+  (queued-piece count) and, when bit 0 is set, still run sprite_projectAndCull so culling stays fresh. All sprite
+  calls use the mov lr,pc / bx long-call pattern. After the loop sub_80028C0(5) records dword_200F340''s palette
+  count into slot 5 of byte_200F389 (the same bookkeeping as the player draw step''s slot 0).
 
 
   The summary before the check on recorded calls (2026-12-25): Per-frame draw step for the overworld map-object
-  table: for each of the 56 entries projects/culls, ensures gfx resident, queues OAM pieces when visible
-  (or clears the queued count when hidden), then records the sprite-group palette count in slot 5.
+  table: for each of the 56 entries projects/culls, ensures gfx resident, queues OAM pieces when visible (or clears
+  the queued count when hidden), then records the sprite-group palette count in slot 5.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: Per-frame; 56-entry table
-  (only an upper bound of 56 on projection calls was tested); entries in use.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: Per-frame; 56-entry table (only an upper
+  bound of 56 on projection calls was tested); entries in use.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: 'Body read line by line: the 0x38-iteration loop over eOverworldMapObjects with 0x78 stride,
-    the visible/active flag branches, the long-calls to sprite_projectAndCull/sprite_ensureGfxResident/sprite_queueFramePieces,
-    and sub_80028C0(5).'
+  detail: 'Body read line by line: the 0x38-iteration loop over eOverworldMapObjects with 0x78 stride, the visible/active
+    flag branches, the long-calls to sprite_projectAndCull/sprite_ensureGfxResident/sprite_queueFramePieces, and
+    sub_80028C0(5).'
   refs:
   - bn6f/asm/asm00_1.s
   reproduce: 'python3 tools/asmcat.py 0x08004934
@@ -39,26 +37,25 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story1, story2, story3, story4, story5, story6, story7, story8, story9, wander'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander'
   reproduce: 'grep -l ''^08004934 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9, wander
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9, wander
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check owMapObject_queueSprites_8004934
-  result: 4 predictions held on every call that met their condition (21 different calls from 11 routes
-    or scenarios); the set passes for 1 of 24 other functions
-  calls: beastsp_r2b 1 42672 319543 319546; beastsp_r6 605 1680; beastsp_r8 4154; scn_battles1_virus 1320;
-    scn_n_r11_ai3 1; scn_vm_1 1; scn_w4b_bxa_dustf3 1 20 142 212; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1 2;
-    scn_w4m_unl 1; story8 112 1664 4196
+  result: 4 predictions held on every call that met their condition (21 different calls from 11 routes or scenarios);
+    the set passes for 1 of 24 other functions
+  calls: beastsp_r2b 1 42672 319543 319546; beastsp_r6 605 1680; beastsp_r8 4154; scn_battles1_virus 1320; scn_n_r11_ai3
+    1; scn_vm_1 1; scn_w4b_bxa_dustf3 1 20 142 212; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1 2; scn_w4m_unl 1; story8
+    112 1664 4196
   predictions:
   - when: '1'
     then: calls(sprite_queueFramePieces) == calls(sprite_ensureGfxResident)
@@ -68,8 +65,7 @@ evidence:
       0) == 5
     round: 2
   - when: '1'
-    then: calls(sprite_projectAndCull) >= calls(sprite_queueFramePieces) and calls(sprite_projectAndCull)
-      <= 56
+    then: calls(sprite_projectAndCull) >= calls(sprite_queueFramePieces) and calls(sprite_projectAndCull) <= 56
     round: 2
   - when: '1'
     then: calls(sprite_recordPaletteCountToGroupSlot_80028C0) == 1 and arg(sprite_recordPaletteCountToGroupSlot_80028C0,
@@ -92,9 +88,13 @@ changes:
   where: bn6f 4daef61b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame draw step for the overworld map-object table: for each of the 56 entries projects/culls,
-    ensures gfx resident, queues OAM pieces when visible (or clears the queued count when hidden), then
-    records the sprite-group palette count in slot 5.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame draw step for the overworld map-object table: for each of the 56 entries projects/culls, ensures
+    gfx resident, queues OAM pieces when visible (or clears the queued count when hidden), then records the sprite-group
+    palette count in slot 5.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

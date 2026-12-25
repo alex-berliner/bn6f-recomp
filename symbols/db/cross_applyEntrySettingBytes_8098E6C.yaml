@@ -2,32 +2,29 @@ name: cross_applyEntrySettingBytes_8098E6C
 address: '0x08098E6C'
 kind: function
 status: confirmed
-summary: 'Proposed name: cross_applyEntrySettingBytes_8098E6C. Applies a table entry''s settings to the
-  game state: using the entry index in byte +4 of the object in r5, it copies bytes +0x18 and +0x19 of
-  that 0x1C-byte entry of off_8098CFC into GameState''s GameProgress and MapSubArea, skipping a byte equal
-  to 0xFF, and leaves ChatboxMessageSlot unchanged when byte +0x1A is 0xFF. It returns 0, with r1 = the
-  index and r2 = 0x1C * index.'
-interface: 'int sub_8098E6C(void) /* in: r5 = source object/entry struct, r10 = context whose +0x3C holds
-  the destination struct pointer; out: r0 = 0, r1 = entry index, r2 = 0x1C*index, NZ set from r0 */'
-details: 'Reads the entry selector byte at [R5+4] and indexes the fixed table off_8098CFC with a 0x1C-byte
-  stride. For each of the three table bytes at entry+0x18, +0x19 and +0x1A, if the value is not 0xFF it
-  is stored to destination bytes 6, 7 and 8 respectively of the struct pointer loaded from [R10+0x3C];
-  a table byte of 0xFF leaves the destination byte untouched, so the table acts as "defaults to apply,
-  or leave as-is". Always returns 0 with the NZ flags reflecting that zero. The destination bytes 6-8
-  look like a small triple of settings (possibly colours/IDs/flags) belonging to whatever actor or system
-  object the R10 context represents; the exact meaning of the table (off_8098CFC) and of the copied bytes
-  is not visible from this function alone. Quirk: R1 and R2 are left holding the index and the byte offset
-  (0x1C*index) from the addressing math — they look like scratch leftovers rather than intended results,
+summary: 'Proposed name: cross_applyEntrySettingBytes_8098E6C. Applies a table entry''s settings to the game state:
+  using the entry index in byte +4 of the object in r5, it copies bytes +0x18 and +0x19 of that 0x1C-byte entry
+  of off_8098CFC into GameState''s GameProgress and MapSubArea, skipping a byte equal to 0xFF, and leaves ChatboxMessageSlot
+  unchanged when byte +0x1A is 0xFF. It returns 0, with r1 = the index and r2 = 0x1C * index.'
+interface: 'int sub_8098E6C(void) /* in: r5 = source object/entry struct, r10 = context whose +0x3C holds the destination
+  struct pointer; out: r0 = 0, r1 = entry index, r2 = 0x1C*index, NZ set from r0 */'
+details: 'Reads the entry selector byte at [R5+4] and indexes the fixed table off_8098CFC with a 0x1C-byte stride.
+  For each of the three table bytes at entry+0x18, +0x19 and +0x1A, if the value is not 0xFF it is stored to destination
+  bytes 6, 7 and 8 respectively of the struct pointer loaded from [R10+0x3C]; a table byte of 0xFF leaves the destination
+  byte untouched, so the table acts as "defaults to apply, or leave as-is". Always returns 0 with the NZ flags reflecting
+  that zero. The destination bytes 6-8 look like a small triple of settings (possibly colours/IDs/flags) belonging
+  to whatever actor or system object the R10 context represents; the exact meaning of the table (off_8098CFC) and
+  of the copied bytes is not visible from this function alone. Quirk: R1 and R2 are left holding the index and the
+  byte offset (0x1C*index) from the addressing math — they look like scratch leftovers rather than intended results,
   but the register contract shows callers see them.
 
-  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed;
-  tools/abi/retype_queue.tsv).
+  Register form, old prompt; queued for retype (the farm''s prompt 6505961c4798, register-form C allowed; tools/abi/retype_queue.tsv).
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: cross_applyEntrySettingBytes_8098E6C.
-  Reads the entry index from byte +4 of the object in r5, looks up the 0x1C-byte entry in off_8098CFC,
-  and copies each of its three bytes at +0x18 to +0x1A into bytes 6 to 8 of the struct at R10+0x3C, skipping
-  any byte equal to 0xFF. Returns 0 with r1 = index and r2 = 0x1C * index.
+  Reads the entry index from byte +4 of the object in r5, looks up the 0x1C-byte entry in off_8098CFC, and copies
+  each of its three bytes at +0x18 to +0x1A into bytes 6 to 8 of the struct at R10+0x3C, skipping any byte equal
+  to 0xFF. Returns 0 with r1 = index and r2 = 0x1C * index.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: copies byte +0x1A into ChatboxMessageSlot
@@ -49,8 +46,8 @@ evidence:
   reproduce: './wf capture --function sub_8098E6C
 
     ./wf verify --function sub_8098E6C --snapshots build-snapshots'
-  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures,
-    296 out of domain (verify run convert-20261012-121255-verify-2)'
+  result: 'captured calls: 1 runs, 0 failures, 0 out of domain; random inputs: 300 trials, 0 failures, 296 out of
+    domain (verify run convert-20261012-121255-verify-2)'
 - method: cpu-oracle
   date: '2026-10-12'
   detail: The original (mGBA, real BIOS) and the readable version from the same real states.
@@ -71,80 +68,77 @@ evidence:
   reproduce: grep -l '^08098e6c ' tools/traces/coverage/*.prof
 - method: caller-analysis
   date: '2026-12-09'
-  detail: It shares the caller cross_loadEntryFields_8098CCC with chipApplyNaviEntry, which reads the
-    same off_8098CFC table, so the cross prefix fits. The listed callees ow_cutsceneLoadEntry and camera_setUnk0314
-    are not clearly related to it.
+  detail: It shares the caller cross_loadEntryFields_8098CCC with chipApplyNaviEntry, which reads the same off_8098CFC
+    table, so the cross prefix fits. The listed callees ow_cutsceneLoadEntry and camera_setUnk0314 are not clearly
+    related to it.
   refs:
   - cport/src/game/asm28_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098E6C|cross_applyEntrySettingBytes_8098E6C'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098E6C|cross_applyEntrySettingBytes_8098E6C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It indexes off_8098CFC with the 0x1C stride from the byte at R5+4. Table bytes at +0x18, +0x19
-    and +0x1A are stored to struct bytes 6, 7 and 8 unless they equal 0xFF. It returns 0 with NZ flags
-    set.
+  detail: It indexes off_8098CFC with the 0x1C stride from the byte at R5+4. Table bytes at +0x18, +0x19 and +0x1A
+    are stored to struct bytes 6, 7 and 8 unless they equal 0xFF. It returns 0 with NZ flags set.
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The assembly loads [r5, #4] into r1, computes 0x1C * index, and adds it to the table base.
-    It reads entry bytes 0x18, 0x19 and 0x1A and compares each to 0xFF with beq before storing to [r7,
-    #6], [r7, #7] and [r7, #8]. The C matches this exactly.'
+  detail: 'The assembly loads [r5, #4] into r1, computes 0x1C * index, and adds it to the table base. It reads entry
+    bytes 0x18, 0x19 and 0x1A and compares each to 0xFF with beq before storing to [r7, #6], [r7, #7] and [r7, #8].
+    The C matches this exactly.'
   refs:
   - cport/src/game/asm28_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8098E6C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm28_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: 'The function returns with pop {r4-r7, pc} after mov r0, #0. This matches the C''s preservation
-    of r4 to r7 and its return of 0.'
+  detail: 'The function returns with pop {r4-r7, pc} after mov r0, #0. This matches the C''s preservation of r4
+    to r7 and its return of 0.'
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The listed callees loc_8098E84, loc_8098E8C and loc_8098E94 are local labels inside this function,
-    not separate calls. The listed callees start_battle_809913C, ow_cutsceneLoadEntry and camera_setUnk0314
-    do not appear as bl calls in the assembly, so the function appears to be a leaf. These callee entries
-    look wrong and do not support the meaning either way.
+  detail: The listed callees loc_8098E84, loc_8098E8C and loc_8098E94 are local labels inside this function, not
+    separate calls. The listed callees start_battle_809913C, ow_cutsceneLoadEntry and camera_setUnk0314 do not appear
+    as bl calls in the assembly, so the function appears to be a leaf. These callee entries look wrong and do not
+    support the meaning either way.
   refs:
   - cport/src/game/asm28_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only confirmed caller is cross_loadEntryFields_8098CCC, which loads a Cross System entry's
-    fixed fields. This fits a routine that applies per-entry settings to the work struct.
+  detail: The only confirmed caller is cross_loadEntryFields_8098CCC, which loads a Cross System entry's fixed fields.
+    This fits a routine that applies per-entry settings to the work struct.
   refs:
   - cport/src/game/asm28_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check cross_applyEntrySettingBytes_8098E6C
-  result: 6 predictions held on every call that met their condition (6 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (6 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 4 6; beastsp_r2b 1 2
   predictions:
   - when: '1'
-    then: after(GameState.GameProgress) == (GameState.GameProgress if u8(off_8098CFC + 28*u8(r5+4) + 0x18)
-      == 0xFF else u8(off_8098CFC + 28*u8(r5+4) + 0x18))
+    then: after(GameState.GameProgress) == (GameState.GameProgress if u8(off_8098CFC + 28*u8(r5+4) + 0x18) == 0xFF
+      else u8(off_8098CFC + 28*u8(r5+4) + 0x18))
     round: 2
   - when: '1'
-    then: after(GameState.MapSubArea) == (GameState.MapSubArea if u8(off_8098CFC + 28*u8(r5+4) + 0x19)
-      == 0xFF else u8(off_8098CFC + 28*u8(r5+4) + 0x19))
+    then: after(GameState.MapSubArea) == (GameState.MapSubArea if u8(off_8098CFC + 28*u8(r5+4) + 0x19) == 0xFF else
+      u8(off_8098CFC + 28*u8(r5+4) + 0x19))
     round: 2
   - when: '1'
-    then: after(GameState.ChatboxMessageSlot) == (GameState.ChatboxMessageSlot if u8(off_8098CFC + 28*u8(r5+4)
-      + 0x1a) == 0xFF else u8(off_8098CFC + 28*u8(r5+4) + 0x1a))
+    then: after(GameState.ChatboxMessageSlot) == (GameState.ChatboxMessageSlot if u8(off_8098CFC + 28*u8(r5+4) +
+      0x1a) == 0xFF else u8(off_8098CFC + 28*u8(r5+4) + 0x1a))
     round: 2
   - when: u8(off_8098CFC + 28*u8(r5+4) + 0x1a) == 0xFF
     then: unchanged(GameState.ChatboxMessageSlot)
     round: 2
   - when: '1'
-    then: only(GameState(u32(r10+0x3c)), GameProgress, MapSubArea, ChatboxMessageSlot) and stores() <=
-      3
+    then: only(GameState(u32(r10+0x3c)), GameProgress, MapSubArea, ChatboxMessageSlot) and stores() <= 3
     round: 2
   - when: '1'
     then: out(r0) == 0 and out(r1) == u8(r5+4) and out(r2) == 28*u8(r5+4)
@@ -179,27 +173,31 @@ changes:
   where: bn6f 85f30ff3
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: cross_applyEntrySettingBytes_8098E6C. Reads the entry index from byte
-    +4 of the object in r5, looks up the 0x1C-byte entry in off_8098CFC, and copies each of its three
-    bytes at +0x18 to +0x1A into bytes 6 to 8 of the struct at R10+0x3C, skipping any byte equal to 0xFF.
-    Returns 0 with r1 = index and r2 = 0x1C * index.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: cross_applyEntrySettingBytes_8098E6C. Reads the entry index from byte +4 of the object in
+    r5, looks up the 0x1C-byte entry in off_8098CFC, and copies each of its three bytes at +0x18 to +0x1A into bytes
+    6 to 8 of the struct at R10+0x3C, skipping any byte equal to 0xFF. Returns 0 with r1 = index and r2 = 0x1C *
+    index.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm28_0.c
 coverage:
 - story2
 - story9
 open_questions:
-- What the table off_8098CFC contains (its entries' other 0x18 bytes are unused here) and what game feature
-  indexes it
+- What the table off_8098CFC contains (its entries' other 0x18 bytes are unused here) and what game feature indexes
+  it
 - What structure sits at R10+0x3C and what its bytes 6-8 control
 - Whether R1/R2 being live with index/offset values is meaningful to callers or just scratch
-- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted
-  again as typed C (stages S3/S4)'
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Says
-  only the first two bytes are skipped when 0xFF. The third byte (+0x1A) is also compared with 0xFF and
-  is not stored to byte 8 if equal.'
+- 'Retype: register form, old prompt; queued for retype (tools/abi/retype_queue.tsv), to be converted again as typed
+  C (stages S3/S4)'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): Says only the first
+  two bytes are skipped when 0xFF. The third byte (+0x1A) is also compared with 0xFF and is not stored to byte 8
+  if equal.'
 sources:
 - tools/wf run convert-20261012-121255
 - recomp 8b15962
@@ -224,8 +222,8 @@ signature:
   - 'r5: captures: 1 calls, struct eCutsceneState'
   - 'result: contract: callers test flag:z'
   - 'model minimax/MiniMax-M3: Only r5 is read as an argument; r10 is the toolkit, not an argument.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'
 stamp:
   rom: rom:64a145beb835ab52

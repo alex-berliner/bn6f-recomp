@@ -865,14 +865,14 @@ static inline call_sprite_setPalette_result_sub_80E121C call_sprite_setPalette_s
 }
 
 typedef struct { u32 r5, r6, r7, r8, r9, r10, r11, r12; } call_sub_8011420_result;
-/* register form: generated wrapper: sub_8011420 has no typed C interface yet */
+/* register form: generated wrapper: battle_dispatchModeOrCategory2Spawn_8011420 has no typed C interface yet */
 static inline call_sub_8011420_result call_sub_8011420(u32 r0, u32 r1, u32 r2, u32 r3, u32 r5) {
     R0 = r0;
     R1 = r1;
     R2 = r2;
     R3 = r3;
     R5 = r5;
-    GUEST_CALL(sub_8011420);
+    GUEST_CALL(battle_dispatchModeOrCategory2Spawn_8011420);
     return (call_sub_8011420_result){ R5, R6, R7, R8, R9, R10, R11, R12 };
 }
 
@@ -918,7 +918,7 @@ static bool navicopy_is_navi(BattleObject *object) {
 
 /* Give this object a copy of its related navi's sprite: same position, palette,
  * facing and form, with the animation picked by Param4.
- * Returns the object pointer as left by sub_8011420. */
+ * Returns the object pointer as left by battle_dispatchModeOrCategory2Spawn_8011420. */
 static BattleObject *navicopy_load_sprite(BattleObject *object, BattleObject *navi) {
     BattleObject *source = G(BattleObject, object)->RelatedObject1Ptr;
     u32 stat2c = call_GetBattleNaviStatsByte_AllianceFromBattleObject_sub_80E121C(NAVICOPY_STAT_2C, source).r0;

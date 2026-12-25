@@ -4,48 +4,44 @@ kind: function
 previous_names:
 - sub_8123300
 status: confirmed
-summary: 'Loads the tile grid for the current PET navi: picks the compressed blob from the current navi''s
-  entry in the table in r0, LZ77-decompresses it into the staging buffer r2, and copies the payload after
-  the 4-byte header (decompressed size minus 4 bytes) into the buffer r1 with a byte, halfword or word
-  copy routine according to the size. Returns r2+4.'
-interface: (r0 = *LZ77-table *, r1 = *outBuffer, r2 = *stagingBufferWithHeader) -> r0 = ptr just past
-  staging header (r2+4)
-details: "- On entry, r0 is a small array of LZ77 source pointers (one per supported state).\n  - r7 is\
-  \ initialised to 0x30 (the default byte offset into that table) and the function asks\n    sub_8123360\
-  \ (`battle_isCurPETNaviPresent_8123360`) which of two PET-navi slots is \"active\";\n    if it returns\
-  \ non-zero, r7 is replaced by `(GetCurPETNavi() * 4)`, picking the alternate slot.\n    This matches\
-  \ r1 in the captured call @0x0201bf20 holding slot data and the routine's\n    \"PET-navi variant\"\
-  \ behaviour.\n  - `ldr r0, [r1, r7]` then loads the compressed blob pointer from that table slot.\n\
-  \  - `SWI_LZ77UnCompReadNormalWrite8bit(decompressed_into_staging_buffer, r2+0..)` fills r2\n    in\
-  \ place; the LZ77 header has a 4-byte \"decompressed size\" word, so the function reads\n    `[r1]`\
-  \ (the header), shifts it right by 8 (dropping the low byte), subtracts 4, and uses\n    the remaining\
-  \ word as the payload byte count to memcpy from `r2+4` into `r1` (the\n    caller's destination buffer).\n\
-  \  - The function then picks CopyBytes / CopyHalfwords / CopyWords / CopyByEightWords based\n    on\
-  \ the payload alignment (`&1`, `&2`, `&0x1F`), the same progressive-fast-path ladder\n    the BIOS mem-copy\
-  \ wrappers expose.\n  - After copy the function returns `r0 = r2+4` (staging payload base), which is\
-  \ the value\n    observed in the captured-call exit (`r0 = 0x02013a04` while staging = 0x02013a00).\n\
-  \  - The eight callers (`battle_setupSceneTiles`, `chipFolder_initGfx`,\n    `initTitleScreens`, `saveMenu_config_textscript`,\
-  \ `sub_8133EC0`, `sub_8137ACC`,\n    `subchip_initGfx`, `textScript_loadAndRunEmbeddedArchive`) all\
-  \ match the established\n    pattern of \"build a tile-descriptor array, decompress scene graphics,\
-  \ then blit a\n    30×20 background grid into tile block 1\"; this routine provides the actual grid\n\
-  \    contents (a per-navi variant of the empty/background tile grid).\n  - Likely side effect: writes\
-  \ destination buffer (`r1` caller arg) of size header>>8 - 4\n    bytes; staging buffer (r2) is completely\
-  \ overwritten by the LZ77 SWI.\n\nThe summary before the check on recorded calls (2026-12-25): Picks\
-  \ the per-PET-navi tile grid blob from a small table, LZ77-decompresses it into a staging buffer, then\
-  \ copies the post-header payload into a destination buffer using the fastest legal width.\n\nRead from\
-  \ the code, not shown by the recorded calls tested on 2026-12-25: the entry at offset 0x30 when no PET\
-  \ navi is present; the eight-word copy for sizes divisible by 32.\n"
+summary: 'Loads the tile grid for the current PET navi: picks the compressed blob from the current navi''s entry
+  in the table in r0, LZ77-decompresses it into the staging buffer r2, and copies the payload after the 4-byte header
+  (decompressed size minus 4 bytes) into the buffer r1 with a byte, halfword or word copy routine according to the
+  size. Returns r2+4.'
+interface: (r0 = *LZ77-table *, r1 = *outBuffer, r2 = *stagingBufferWithHeader) -> r0 = ptr just past staging header
+  (r2+4)
+details: "- On entry, r0 is a small array of LZ77 source pointers (one per supported state).\n  - r7 is initialised\
+  \ to 0x30 (the default byte offset into that table) and the function asks\n    sub_8123360 (`battle_isCurPETNaviPresent_8123360`)\
+  \ which of two PET-navi slots is \"active\";\n    if it returns non-zero, r7 is replaced by `(GetCurPETNavi()\
+  \ * 4)`, picking the alternate slot.\n    This matches r1 in the captured call @0x0201bf20 holding slot data and\
+  \ the routine's\n    \"PET-navi variant\" behaviour.\n  - `ldr r0, [r1, r7]` then loads the compressed blob pointer\
+  \ from that table slot.\n  - `SWI_LZ77UnCompReadNormalWrite8bit(decompressed_into_staging_buffer, r2+0..)` fills\
+  \ r2\n    in place; the LZ77 header has a 4-byte \"decompressed size\" word, so the function reads\n    `[r1]`\
+  \ (the header), shifts it right by 8 (dropping the low byte), subtracts 4, and uses\n    the remaining word as\
+  \ the payload byte count to memcpy from `r2+4` into `r1` (the\n    caller's destination buffer).\n  - The function\
+  \ then picks CopyBytes / CopyHalfwords / CopyWords / CopyByEightWords based\n    on the payload alignment (`&1`,\
+  \ `&2`, `&0x1F`), the same progressive-fast-path ladder\n    the BIOS mem-copy wrappers expose.\n  - After copy\
+  \ the function returns `r0 = r2+4` (staging payload base), which is the value\n    observed in the captured-call\
+  \ exit (`r0 = 0x02013a04` while staging = 0x02013a00).\n  - The eight callers (`battle_setupSceneTiles`, `chipFolder_initGfx`,\n\
+  \    `initTitleScreens`, `saveMenu_config_textscript`, `sub_8133EC0`, `sub_8137ACC`,\n    `subchip_initGfx`, `textScript_loadAndRunEmbeddedArchive`)\
+  \ all match the established\n    pattern of \"build a tile-descriptor array, decompress scene graphics, then blit\
+  \ a\n    30×20 background grid into tile block 1\"; this routine provides the actual grid\n    contents (a per-navi\
+  \ variant of the empty/background tile grid).\n  - Likely side effect: writes destination buffer (`r1` caller\
+  \ arg) of size header>>8 - 4\n    bytes; staging buffer (r2) is completely overwritten by the LZ77 SWI.\n\nThe\
+  \ summary before the check on recorded calls (2026-12-25): Picks the per-PET-navi tile grid blob from a small\
+  \ table, LZ77-decompresses it into a staging buffer, then copies the post-header payload into a destination buffer\
+  \ using the fastest legal width.\n\nRead from the code, not shown by the recorded calls tested on 2026-12-25:\
+  \ the entry at offset 0x30 when no PET navi is present; the eight-word copy for sizes divisible by 32.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: "- `mov r7, #0x30` -> default table slot offset; `lsl r7, r0, #2` (after GetCurPETNavi) is\n\
-    \  the alternate slot offset.\n- `bl sub_8123360` -> \"is current PET navi present\"; gate for the\
-    \ alternate slot. - `bl SWI_LZ77UnCompReadNormalWrite8bit` with `(decompressed, r2)` shows blob goes\
-    \ to staging. - `lsr r2, r2, #8; sub r2, #4` -> payload size = (header>>8) - 4 = standard EX-BN6\n\
-    \  LZ77 wrapper layout (size in header bits 8..31).\n- The `tst r3, r2` ladder against `#1`, `#2`/`#3`,\
-    \ `#0x1F` selects Copy* variants with\n  increasing transfer widths.\n- Captured-call exit r0 = 0x02013a04\
-    \ = r2+4 with r2=0x02013a00 confirms \"returns payload pointer\". - All eight named callers use this\
-    \ routine immediately before blitting a 30x20 grid into\n  tile block 1, matching the function's role\
+  detail: "- `mov r7, #0x30` -> default table slot offset; `lsl r7, r0, #2` (after GetCurPETNavi) is\n  the alternate\
+    \ slot offset.\n- `bl sub_8123360` -> \"is current PET navi present\"; gate for the alternate slot. - `bl SWI_LZ77UnCompReadNormalWrite8bit`\
+    \ with `(decompressed, r2)` shows blob goes to staging. - `lsr r2, r2, #8; sub r2, #4` -> payload size = (header>>8)\
+    \ - 4 = standard EX-BN6\n  LZ77 wrapper layout (size in header bits 8..31).\n- The `tst r3, r2` ladder against\
+    \ `#1`, `#2`/`#3`, `#0x1F` selects Copy* variants with\n  increasing transfer widths.\n- Captured-call exit\
+    \ r0 = 0x02013a04 = r2+4 with r2=0x02013a00 confirms \"returns payload pointer\". - All eight named callers\
+    \ use this routine immediately before blitting a 30x20 grid into\n  tile block 1, matching the function's role\
     \ as the grid source."
   refs:
   - bn6f/asm/asm33.s
@@ -58,47 +54,44 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_loadTileGridByNavi_8123300
-  result: 7 predictions held on every call that met their condition (15 different calls from 8 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 2 8; beastsp_r2b 1 2 4 5; beastsp_r5 4; beastsp_r6 1 2; beastsp_r8 1 4; scn_n_r11_ai3
-    1; scn_w4m_unl 1; story8 1 4
+  result: 7 predictions held on every call that met their condition (15 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 2 8; beastsp_r2b 1 2 4 5; beastsp_r5 4; beastsp_r6 1 2; beastsp_r8 1 4; scn_n_r11_ai3 1; scn_w4m_unl
+    1; story8 1 4
   predictions:
   - when: '1'
-    then: calls(SWI_LZ77UnCompReadNormalWrite8bit) == 1 and arg(SWI_LZ77UnCompReadNormalWrite8bit, 1)
-      == r2
+    then: calls(SWI_LZ77UnCompReadNormalWrite8bit) == 1 and arg(SWI_LZ77UnCompReadNormalWrite8bit, 1) == r2
     round: 2
   - when: result(isPetNaviPresent_8123360, 0) != 0
     then: arg(SWI_LZ77UnCompReadNormalWrite8bit, 0) == u32(r0 + 4 * result(GetCurPETNavi, 0))
     round: 2
   - when: '1'
-    then: after(u8(r1)) == after(u8(r2 + 4)) and after(u8(r1 + (after(u32(r2)) >> 8) - 5)) == after(u8(r2
-      + (after(u32(r2)) >> 8) - 1))
+    then: after(u8(r1)) == after(u8(r2 + 4)) and after(u8(r1 + (after(u32(r2)) >> 8) - 5)) == after(u8(r2 + (after(u32(r2))
+      >> 8) - 1))
     round: 2
   - when: ((after(u32(r2)) >> 8) - 4) % 2 == 1
-    then: calls(CopyBytes) == 1 and arg(CopyBytes, 0) == r2 + 4 and arg(CopyBytes, 1) == r1 and arg(CopyBytes,
-      2) == (after(u32(r2)) >> 8) - 4
+    then: calls(CopyBytes) == 1 and arg(CopyBytes, 0) == r2 + 4 and arg(CopyBytes, 1) == r1 and arg(CopyBytes, 2)
+      == (after(u32(r2)) >> 8) - 4
     round: 2
   - when: ((after(u32(r2)) >> 8) - 4) % 4 == 2
     then: calls(CopyHalfwords) == 1 and arg(CopyHalfwords, 1) == r1 and arg(CopyHalfwords, 2) == (after(u32(r2))
       >> 8) - 4
     round: 2
   - when: ((after(u32(r2)) >> 8) - 4) % 4 == 0 and ((after(u32(r2)) >> 8) - 4) % 32 != 0
-    then: calls(CopyWords) == 1 and arg(CopyWords, 1) == r1 and arg(CopyWords, 2) == (after(u32(r2)) >>
-      8) - 4
+    then: calls(CopyWords) == 1 and arg(CopyWords, 1) == r1 and arg(CopyWords, 2) == (after(u32(r2)) >> 8) - 4
     round: 2
   - when: '1'
     then: out(r0) == r2 + 4
     round: 2
 open_questions:
-- Exact form of the r1 table on entry (r0 in caller is the table base, but the `ldr r1, [sp]` reload +
-  `[r1, r7]` indirection suggests the table sits inside a wider record pointed to by r1 at the caller;
-  the 0x40B of memory dumped at *r1 looks like a descriptor rather than the table itself).
+- Exact form of the r1 table on entry (r0 in caller is the table base, but the `ldr r1, [sp]` reload + `[r1, r7]`
+  indirection suggests the table sits inside a wider record pointed to by r1 at the caller; the 0x40B of memory
+  dumped at *r1 looks like a descriptor rather than the table itself).
 - What `sub_8123360` actually checks (only the callee name is known, not its semantics beyond "navi present").
 sources:
 - discovery session 2026-10-14 batch 39 (outside model minimax/MiniMax-M3)
@@ -112,12 +105,15 @@ changes:
   where: bn6f 0d61d225
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Picks the per-PET-navi tile grid blob from a small table, LZ77-decompresses it into a
-    staging buffer, then copies the post-header payload into a destination buffer using the fastest legal
-    width.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Picks the per-PET-navi tile grid blob from a small table, LZ77-decompresses it into a staging buffer, then
+    copies the post-header payload into a destination buffer using the fastest legal width.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 stamp:
   rom: rom:2a5378f1d49e0c15
   range: 0x08123300-0x08123360

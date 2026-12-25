@@ -3,65 +3,61 @@ address: '0x0810E854'
 kind: function
 status: confirmed
 summary: 'Per-frame update of a regenerating enemy object: it restores 1 HP every 4th frame. Unless ExtraWord7c
-  is set, it then picks the animation by HP (above 0x50: 0, removing the attached effect object; 0x1F
-  to 0x50: 1, effect animation 6; 1 to 0x1E: 2, effect animation 7), spawning the effect object if it
-  is needed and missing.'
+  is set, it then picks the animation by HP (above 0x50: 0, removing the attached effect object; 0x1F to 0x50: 1,
+  effect animation 6; 1 to 0x1E: 2, effect animation 7), spawning the effect object if it is needed and missing.'
 interface: (r5 = battle object) -> void; no return value, flags clobbered
 details: 'Every frame, unless the battle is paused or time-stopped, it increments a frame counter at ExtraVars+0x10;
-  once it passes 4 it heals the object: if HP>0 and HP<MaxHP it does HP+=1 (roughly +1 HP every 4 frames,
-  counter is stored without being reset to 0). It then returns early if a flag at ExtraVars+0x1c is set.
-  Otherwise it picks an animation index from HP: >0x50 -> index 0, <=0x50 -> 1, <=0x1e -> 2, and returns
-  immediately if HP==0. Table byte_810E8D4 maps index {0,1,2} to {anim 0/no extra (0xFF), anim 1 + extra
-  6, anim 2 + extra 7}: the anim byte goes into oBattleObject_CurAnim, and for a non-0xFF extra it writes
-  it to ExtraVars+4 object''s field +0x10, or calls sub_810EB42 if no child object exists; on 0xFF it
-  resets the child timer (battle_ResetObjectTimerTo8) and NULLs the ExtraVars+4 pointer.
+  once it passes 4 it heals the object: if HP>0 and HP<MaxHP it does HP+=1 (roughly +1 HP every 4 frames, counter
+  is stored without being reset to 0). It then returns early if a flag at ExtraVars+0x1c is set. Otherwise it picks
+  an animation index from HP: >0x50 -> index 0, <=0x50 -> 1, <=0x1e -> 2, and returns immediately if HP==0. Table
+  byte_810E8D4 maps index {0,1,2} to {anim 0/no extra (0xFF), anim 1 + extra 6, anim 2 + extra 7}: the anim byte
+  goes into oBattleObject_CurAnim, and for a non-0xFF extra it writes it to ExtraVars+4 object''s field +0x10, or
+  calls sub_810EB42 if no child object exists; on 0xFF it resets the child timer (battle_ResetObjectTimerTo8) and
+  NULLs the ExtraVars+4 pointer.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object that
-  regenerates HP and switches its (and an attached child object''s) animation based on remaining HP.
+  The summary before the check on recorded calls (2026-12-25): Per-frame update for a battle object that regenerates
+  HP and switches its (and an attached child object''s) animation based on remaining HP.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: outside pause and time stop
-  (no prediction shows that pause or time stop blocks the update); up to MaxHP; not once HP is 0.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: outside pause and time stop (no prediction
+  shows that pause or time stop blocks the update); up to MaxHP; not once HP is 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: bl battle_isPaused / battle_isTimeStop with early-out branch skips all per-frame work (sub_810E854+2..+8);
-    counter at ExtraVars+0x10 compared to 4 gates 'ldrh HP; HP<MaxHP -> strh HP+1', i.e. periodic HP regen;
-    HP thresholds 0x50/0x1e select r1=0/1/2 indexing byte_810E8D4 ({0,0xFF},{1,6},{2,7}); ldrb result
-    stored to oBattleObject_CurAnim; extra byte stored to [ExtraVars+4 object +0x10] or sub_810EB42 spawned
-    when pointer NULL; extra==0xFF path calls battle_ResetObjectTimerTo8_80C4072 and clears ExtraVars+4,
-    ending the child-object anim
+    counter at ExtraVars+0x10 compared to 4 gates 'ldrh HP; HP<MaxHP -> strh HP+1', i.e. periodic HP regen; HP thresholds
+    0x50/0x1e select r1=0/1/2 indexing byte_810E8D4 ({0,0xFF},{1,6},{2,7}); ldrb result stored to oBattleObject_CurAnim;
+    extra byte stored to [ExtraVars+4 object +0x10] or sub_810EB42 spawned when pointer NULL; extra==0xFF path calls
+    battle_ResetObjectTimerTo8_80C4072 and clears ExtraVars+4, ending the child-object anim
   refs:
   - bn6f/asm/asm32.s:1790
   - 0x080C4072 battle_ResetObjectTimerTo8_80C4072
   - 0x0800A03C battle_isPaused
   - 0x0800A098 battle_isTimeStop
   reproduce: python3 tools/asmcat.py 0x0810E854
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_regenEnemyUpdate
-  result: 7 predictions held on every call that met their condition (24 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 543 1210; beastsp_r4 2302; beastsp_r6 1 402 405 473 474 477 483 484 485 556 557 711
-    793 797 921 1415 1457 1981 1982 5432 6621
+  result: 7 predictions held on every call that met their condition (24 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 543 1210; beastsp_r4 2302; beastsp_r6 1 402 405 473 474 477 483 484 485 556 557 711 793 797
+    921 1415 1457 1981 1982 5432 6621
   predictions:
-  - when: calls(battle_isTimeStop) == 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).ExtraWord70
-      == 3 and BattleObject(r5).HP > 0 and BattleObject(r5).HP < BattleObject(r5).MaxHP
-    then: after(BattleObject(r5).HP) == BattleObject(r5).HP + 1 and after(BattleObject(r5).ExtraWord70)
-      == 0
+  - when: calls(battle_isTimeStop) == 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).ExtraWord70 ==
+      3 and BattleObject(r5).HP > 0 and BattleObject(r5).HP < BattleObject(r5).MaxHP
+    then: after(BattleObject(r5).HP) == BattleObject(r5).HP + 1 and after(BattleObject(r5).ExtraWord70) == 0
     round: 2
-  - when: calls(battle_isTimeStop) == 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).ExtraWord70
-      < 3
+  - when: calls(battle_isTimeStop) == 1 and result(battle_isTimeStop, 0) == 0 and BattleObject(r5).ExtraWord70 <
+      3
     then: after(BattleObject(r5).ExtraWord70) == BattleObject(r5).ExtraWord70 + 1 and unchanged(BattleObject(r5).HP)
     round: 2
   - when: BattleObject(r5).ExtraWord7c != 0
@@ -77,8 +73,8 @@ evidence:
     round: 2
   - when: BattleObject(r5).ExtraWord7c == 0 and BattleObject(r5).ExtraWord64 != 0 and after(BattleObject(r5).HP)
       > 0 and after(BattleObject(r5).HP) <= 0x50
-    then: after(BattleObject(BattleObject(r5).ExtraWord64).CurAnim) == (6 if after(BattleObject(r5).HP)
-      > 0x1E else 7)
+    then: after(BattleObject(BattleObject(r5).ExtraWord64).CurAnim) == (6 if after(BattleObject(r5).HP) > 0x1E else
+      7)
     round: 2
   - when: BattleObject(r5).ExtraWord7c == 0 and BattleObject(r5).ExtraWord64 != 0 and after(BattleObject(r5).HP)
       > 0x50
@@ -102,10 +98,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-frame update for a battle object that regenerates HP and switches its (and an attached
-    child object''s) animation based on remaining HP.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-frame update for a battle object that regenerates HP and switches its (and an attached child object''s)
+    animation based on remaining HP.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_810E854

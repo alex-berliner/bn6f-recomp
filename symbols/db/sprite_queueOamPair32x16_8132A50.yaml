@@ -1,0 +1,72 @@
+name: sprite_queueOamPair32x16_8132A50
+address: '0x08132A50'
+kind: function
+status: probable
+summary: 'Proposed name: sprite_queueOamPair32x16_8132A50. Queues two side-by-side 32x16 OAM entries at
+  x=r0, y=r1, with attribute value r3 ORed with palette r2 and 0x400 (priority 1), stepping x by 32 and
+  the tile by 8 for the second. The mosaic bit is also set.'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: A loop counter in r6 starts at 2 and the body runs twice. Each pass packs the x and y arguments
+    into a 0x80005000-based OAM attribute word, ORs in a fixed 0x0400 flag, and calls sprite_queueOamEntryThunk_802FE28
+    with size and shape values 2 and 7.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After each pass the first argument advances by 0x20 and the third argument advances by 8, so
+    the two entries are placed side by side at fixed offsets.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: submenu_queueSlotIcons calls it to draw slot icons, and sprite_drawMarkerForObject calls it
+    to draw a small marker at a fixed offset from a sprite. Both are sprite-drawing uses that fit a paired
+    OAM draw.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132A50|sprite_queueOamPairAtOffset_8132A50'
+    bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm36.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: '`mov r6,#2` with `sub r6,#1; bgt` runs the body twice. r0 = ((x<<16)|y) + 0x80005000 and r1
+    = (r3 | (r2<<12)) | 0x400 are passed to sprite_queueOamEntryThunk_802FE28 with r2=2 and r3=7. After
+    each call, the saved x gets `add r0,#0x20` and the saved r3 gets `add r5,#8`.'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: r6 starts at 2, so the loop calls the OAM queue thunk exactly twice, with r2=2 and r3=7.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8132A50' bn6f | grep -v '// symdb:'
+  result: '5 lines in 3 files: bn6f/asm/asm03_2.s, bn6f/asm/asm32.s, bn6f/asm/asm36.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: 0x80005000 plus the packed position gives horizontal shape, size 2 (32x16) and mosaic on. 0x400
+    is ORed into the second argument, not added.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After each entry, x grows by 0x20 and the r3 value by 8.
+open_questions:
+- The context does not show what the constant arguments 2 and 7 select. Bit 0x1000 is also set in the
+  first OAM halfword (the mosaic bit in hardware terms).
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8132A50 -> sprite_queueOamPair32x16_8132A50
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Queues two OAM entries in a row, stepping
+  the position and tile offset each time, using the packed x and y arguments and a fixed sprite size.'
+previous_names:
+- sub_8132A50

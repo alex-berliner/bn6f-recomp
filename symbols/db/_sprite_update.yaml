@@ -2,73 +2,67 @@ name: _sprite_update
 address: '0x03006792'
 kind: function
 status: confirmed
-summary: 'Per-frame sprite animation tick: it counts the frame timer down and, once the timer has run
-  out, advances to the next animation sub-frame, or holds the last one of a non-looping animation. It
-  then sets the sprite''s palette row from the current frame''s data.'
-details: 'The summary before the check on recorded calls (2026-12-25): Steps a sprite''s animation timer
-  and frame pointer forward, and refreshes the sprite''s palette row from the current frame data.
+summary: 'Per-frame sprite animation tick: it counts the frame timer down and, once the timer has run out, advances
+  to the next animation sub-frame, or holds the last one of a non-looping animation. It then sets the sprite''s
+  palette row from the current frame''s data.'
+details: 'The summary before the check on recorded calls (2026-12-25): Steps a sprite''s animation timer and frame
+  pointer forward, and refreshes the sprite''s palette row from the current frame data.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: advancing to the next animation
-  frame (the r5+3 bit 0x80 case); restarting a looping animation.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: advancing to the next animation frame
+  (the r5+3 bit 0x80 case); restarting a looping animation.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-09'
-  detail: It decrements the frame duration byte on the sprite struct. When the duration goes below zero,
-    it advances the frame data pointer by 3 bytes and copies the new duration and attribute flags. The
-    end-of-animation bits (0x80 and 0x40) decide whether it holds the frame, resets to a one-frame duration,
-    or calls _sprite_loadAnimationData.
+  detail: It decrements the frame duration byte on the sprite struct. When the duration goes below zero, it advances
+    the frame data pointer by 3 bytes and copies the new duration and attribute flags. The end-of-animation bits
+    (0x80 and 0x40) decide whether it holds the frame, resets to a one-frame duration, or calls _sprite_loadAnimationData.
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Every path that reaches the end of the routine reads a byte from the current frame data and
-    stores its high nibble into PaletteRowIndex. So the palette row is refreshed each time the routine
-    runs.
+  detail: Every path that reaches the end of the routine reads a byte from the current frame data and stores its
+    high nibble into PaletteRowIndex. So the palette row is refreshed each time the routine runs.
 - method: assembly-reading
   date: '2026-12-09'
   detail: When SpriteFlags2 bit 0x80 is set, the routine uses a second frame table reached through AnimationSubFramePtr
     instead of AnimFrameDataPtr. This is a separate animation path.
 - method: caller-analysis
   date: '2026-12-09'
-  detail: sprite_update runs this routine on the object's sprite struct. sprite_chatbox_80026D6 tail-jumps
-    into it, so it is the shared per-sprite update used from more than one place.
+  detail: sprite_update runs this routine on the object's sprite struct. sprite_chatbox_80026D6 tail-jumps into
+    it, so it is the shared per-sprite update used from more than one place.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' '_sprite_update' bn6f | grep -v '// symdb:'
   result: '6 lines in 2 files: bn6f/asm/asm38.s, bn6f/asm/sprite.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check _sprite_update
-  result: 4 predictions held on every call that met their condition (19 different calls from 9 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 276903 279923; beastsp_r6 67353; scn_n_r11_ai3 1 444 762 825; scn_st_r11_gs 440 6211;
-    scn_vm_1 2545; scn_w4b_bxa_dustf3 2066 14246; scn_w4b_r9_c122 28867; scn_w4m_unl 1 2 3 13 312; story8
-    56312
+  result: 4 predictions held on every call that met their condition (19 different calls from 9 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 276903 279923; beastsp_r6 67353; scn_n_r11_ai3 1 444 762 825; scn_st_r11_gs 440 6211; scn_vm_1
+    2545; scn_w4b_bxa_dustf3 2066 14246; scn_w4b_r9_c122 28867; scn_w4m_unl 1 2 3 13 312; story8 56312
   predictions:
   - when: u8(r5 + 1) >= 1
     then: after(u8(r5 + 1)) == u8(r5 + 1) - 1 and unchanged(u32(r5 + 0x1c), u32(r5 + 0x20)) and calls(_sprite_loadAnimationData)
       == 0
     round: 2
-  - when: u8(r5 + 1) == 0 and u8(r5 + 3) & 0x80 == 0 and u8(u32(r5 + 0x20) + 2) & 0x80 == 0 and u8(u32(r5
-      + 0x20) + 4) > 0
-    then: after(u32(r5 + 0x20)) == u32(r5 + 0x20) + 3 and after(u8(r5 + 1)) == u8(u32(r5 + 0x20) + 4)
-      - 1 and after(u8(r5 + 2)) == u8(u32(r5 + 0x20) + 5)
+  - when: u8(r5 + 1) == 0 and u8(r5 + 3) & 0x80 == 0 and u8(u32(r5 + 0x20) + 2) & 0x80 == 0 and u8(u32(r5 + 0x20)
+      + 4) > 0
+    then: after(u32(r5 + 0x20)) == u32(r5 + 0x20) + 3 and after(u8(r5 + 1)) == u8(u32(r5 + 0x20) + 4) - 1 and after(u8(r5
+      + 2)) == u8(u32(r5 + 0x20) + 5)
     round: 2
   - when: u8(r5 + 1) == 0 and u8(r5 + 3) & 0x80 == 0 and u8(u32(r5 + 0x20) + 2) & 0xC0 == 0x80
-    then: after(u8(r5 + 1)) == 0 and unchanged(u32(r5 + 0x20)) and calls(_sprite_loadAnimationData) ==
-      0
+    then: after(u8(r5 + 1)) == 0 and unchanged(u32(r5 + 0x20)) and calls(_sprite_loadAnimationData) == 0
     round: 2
   - when: '1'
-    then: after(u8(r5 + 5)) == after(u8(u32(r5 + 0x18) + u32(u32(r5 + 0x1c) + 0xc) + u32(u32(r5 + 0x18)
-      + u32(u32(r5 + 0x1c) + 0xc) + u8(u32(r5 + 0x20)) * 4) + 4) >> 4)
+    then: after(u8(r5 + 5)) == after(u8(u32(r5 + 0x18) + u32(u32(r5 + 0x1c) + 0xc) + u32(u32(r5 + 0x18) + u32(u32(r5
+      + 0x1c) + 0xc) + u8(u32(r5 + 0x20)) * 4) + 4) >> 4)
     round: 2
 open_questions:
-- What the second frame table (SpriteFlags2 bit 0x80) represents, and exactly what _sprite_loadAnimationData
-  loads.
+- What the second frame table (SpriteFlags2 bit 0x80) represents, and exactly what _sprite_loadAnimationData loads.
 sources:
 - tools/name_data.py document 20261209-230630 (claude haiku; nothing run, so at most probable)
 changes:
@@ -77,8 +71,12 @@ changes:
   where: bn6f a6934fdd
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Steps a sprite''s animation timer and frame pointer forward, and refreshes the sprite''s
-    palette row from the current frame data.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Steps a sprite''s animation timer and frame pointer forward, and refreshes the sprite''s palette row from
+    the current frame data.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

@@ -16,7 +16,7 @@ typedef struct {
 } Relocatable;
 
 static const Relocatable kRelocatable[] = {
-    { 0x0814D8CCu, 0x24, copyBytes },   /* ReadSram core   (copied by sub_814D8F0) */
+    { 0x0814D8CCu, 0x24, copyBytes },   /* ReadSram core   (copied by save_readSramViaStackCopy_814D8F0) */
     { 0x0814D994u, 0x30, copy_compareToFirstMismatch },   /* VerifySram core (copied by save_runCompareRoutineFromStack_814D9C4) */
 };
 

@@ -2,70 +2,66 @@ name: ai_pickTargetPanel_80F6154
 address: '0x080F6154'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_pickTargetPanel_80F6154. Picks a target panel with the filter masks in r2/r3:
-  for a current object without any flag in 0xA000 it is the panel in the row of the object in r0, 2 columns
-  from that object against the current object''s front direction. Returns its column in r0 (0 if it fails
-  the filter) and its row in r1.'
-details: 'Earlier reading by a model, judged not quite right: Chooses a target panel for an attack: a
-  random eligible panel when one flag is set, otherwise the panel directly in front of the object if it
-  passes a check.
+summary: 'Proposed name: ai_pickTargetPanel_80F6154. Picks a target panel with the filter masks in r2/r3: for a
+  current object without any flag in 0xA000 it is the panel in the row of the object in r0, 2 columns from that
+  object against the current object''s front direction. Returns its column in r0 (0 if it fails the filter) and
+  its row in r1.'
+details: 'Earlier reading by a model, judged not quite right: Chooses a target panel for an attack: a random eligible
+  panel when one flag is set, otherwise the panel directly in front of the object if it passes a check.
 
 
-  The summary before the check on recorded calls (2026-12-25): Proposed name: ai_pickTargetPanel_80F6154.
-  Picks a panel using the filter masks in r2/r3: if the current object has any flag in 0xA000, a random
-  matching panel other than its own; otherwise the panel in the same row as the object in r0, 2 columns
-  from it against the current object''s front direction, if it passes the filter. Returns X in r0 (0 if
-  none) and Y in r1.
+  The summary before the check on recorded calls (2026-12-25): Proposed name: ai_pickTargetPanel_80F6154. Picks
+  a panel using the filter masks in r2/r3: if the current object has any flag in 0xA000, a random matching panel
+  other than its own; otherwise the panel in the same row as the object in r0, 2 columns from it against the current
+  object''s front direction, if it passes the filter. Returns X in r0 (0 if none) and Y in r1.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: ai_decideAttackPattern is a boss attack chooser that switches between attack routines, so this
-    function is probably the panel selection step that such an attack needs. ai_getVersionedParamPair
-    is listed as a second referrer.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6154|ai_pickAttackTargetPanel_80F6154'
-    bn6f | grep -v '// symdb:'
+  detail: ai_decideAttackPattern is a boss attack chooser that switches between attack routines, so this function
+    is probably the panel selection step that such an attack needs. ai_getVersionedParamPair is listed as a second
+    referrer.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6154|ai_pickAttackTargetPanel_80F6154' bn6f |
+    grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
   detail: If object_getFlag(0xa000) is set, it collects candidate panels with object_getPanelsExceptCurrentFiltered,
-    draws a random index with GetPositiveSignedRNG and returns the chosen entry. Otherwise it computes
-    a panel position from object_getFrontDirection plus the object's stored coordinates at offsets 0x12
-    and 0x13, and returns it only if object_checkPanelParameters accepts it, else 0.
+    draws a random index with GetPositiveSignedRNG and returns the chosen entry. Otherwise it computes a panel position
+    from object_getFrontDirection plus the object's stored coordinates at offsets 0x12 and 0x13, and returns it
+    only if object_checkPanelParameters accepts it, else 0.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: 'object_getFlag result is tested with 0xA000; bne goes to loc_80F6190. Fixed path: X = byte
-    [r0+0x12] plus (negated object_getFrontDirection times 2), Y = byte [r0+0x13]. object_checkPanelParameters
-    returning 0 sets r0 to 0. Random path: object_getPanelsExceptCurrentFiltered fills a list on the stack.
-    GetPositiveSignedRNG modulo the count (svc 6) picks a byte, split into X = low 3 bits and Y = high
-    nibble. A count of 0 returns 0.'
+  detail: 'object_getFlag result is tested with 0xA000; bne goes to loc_80F6190. Fixed path: X = byte [r0+0x12]
+    plus (negated object_getFrontDirection times 2), Y = byte [r0+0x13]. object_checkPanelParameters returning 0
+    sets r0 to 0. Random path: object_getPanelsExceptCurrentFiltered fills a list on the stack. GetPositiveSignedRNG
+    modulo the count (svc 6) picks a byte, split into X = low 3 bits and Y = high nibble. A count of 0 returns 0.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: object_getFlag masked with 0xA000 selects the random path. It collects filtered panels, takes
-    the RNG value modulo the count, and unpacks X from the low 3 bits and Y from the high nibble.
+  detail: object_getFlag masked with 0xA000 selects the random path. It collects filtered panels, takes the RNG
+    value modulo the count, and unpacks X from the low 3 bits and Y from the high nibble.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F6154' bn6f | grep -v '// symdb:'
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The other path computes X as PanelX of the r0 object minus 2 times the front direction, with
-    Y as its PanelY. It returns X 0 if object_checkPanelParameters fails or if the random list is empty.
+  detail: The other path computes X as PanelX of the r0 object minus 2 times the front direction, with Y as its
+    PanelY. It returns X 0 if object_checkPanelParameters fails or if the random list is empty.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_pickTargetPanel_80F6154
-  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_n_r11_ai4 1 2 3 4; scn_w4b_r11_erase 1 2 5 6
   predictions:
   - when: (CollisionData(BattleObject(r5).CollisionDataPtr).ObjectFlags1 & 0xA000) == 0
@@ -115,12 +111,16 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_pickTargetPanel_80F6154. Picks a panel using the filter masks in r2/r3:
-    if the current object has any flag in 0xA000, a random matching panel other than its own; otherwise
-    the panel in the same row as the object in r0, 2 columns from it against the current object''s front
-    direction, if it passes the filter. Returns X in r0 (0 if none) and Y in r1.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_pickTargetPanel_80F6154. Picks a panel using the filter masks in r2/r3: if the current
+    object has any flag in 0xA000, a random matching panel other than its own; otherwise the panel in the same row
+    as the object in r0, 2 columns from it against the current object''s front direction, if it passes the filter.
+    Returns X in r0 (0 if none) and Y in r1.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80F6154

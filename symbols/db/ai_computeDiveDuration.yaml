@@ -2,48 +2,46 @@ name: ai_computeDiveDuration
 address: '0x0810FCA2'
 kind: function
 status: confirmed
-summary: Computes a dive attack's flight duration in frames as a distance divided by the absolute value
-  of the object's Y velocity, the distance being taken from a ROM table at 0x0810FCC4 indexed by the byte
-  at object+0x74. It returns the duration in r0 and stores its low byte at object+0x6E.
-interface: (r5 = battle object ptr, r0-r4/r6-r7 scratch) -> r0 = duration stored to obj+0x6E; clobbers
-  r0-r1 (SWI Div also r1,r3)
-details: 'Reads the variant byte at obj+0x74, scales it by 4, and indexes table byte_810FCC4 to get a
-  32-bit distance constant (entries 0x00400000 and 0x00100000 in fixed point; index 0/1 select 0 or these
-  values). It takes the absolute value of obj YVelocity and performs SWI 6 (Div) to get frames = distance
-  / |YVel|, then writes the quotient byte to obj+0x6E, which acts as a timer/delay field. Because it operates
-  on r5 without setting it up, it expects the caller (ai_diveToBackRowUpdate) to have r5 pointing at the
-  battle object. The 0 entries for indices 0-1 would yield duration 0, so those variants presumably never
-  reach this path or skip movement.
+summary: Computes a dive attack's flight duration in frames as a distance divided by the absolute value of the object's
+  Y velocity, the distance being taken from a ROM table at 0x0810FCC4 indexed by the byte at object+0x74. It returns
+  the duration in r0 and stores its low byte at object+0x6E.
+interface: (r5 = battle object ptr, r0-r4/r6-r7 scratch) -> r0 = duration stored to obj+0x6E; clobbers r0-r1 (SWI
+  Div also r1,r3)
+details: 'Reads the variant byte at obj+0x74, scales it by 4, and indexes table byte_810FCC4 to get a 32-bit distance
+  constant (entries 0x00400000 and 0x00100000 in fixed point; index 0/1 select 0 or these values). It takes the
+  absolute value of obj YVelocity and performs SWI 6 (Div) to get frames = distance / |YVel|, then writes the quotient
+  byte to obj+0x6E, which acts as a timer/delay field. Because it operates on r5 without setting it up, it expects
+  the caller (ai_diveToBackRowUpdate) to have r5 pointing at the battle object. The 0 entries for indices 0-1 would
+  yield duration 0, so those variants presumably never reach this path or skip movement.
 
 
-  The summary before the check on recorded calls (2026-12-25): Computes the dive attack''s flight duration
-  in frames from the object''s Y velocity and stores it in the object.
+  The summary before the check on recorded calls (2026-12-25): Computes the dive attack''s flight duration in frames
+  from the object''s Y velocity and stores it in the object.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: ldrb r0,[r5,#0x74]; lsl r0,r0,#2; ldr r0,[r1,r0] — variant byte indexes the dword table byte_810FCC4
-    (bytes 00 00 40 00 / 00 00 10 00); ldr r1,[r5,#oBattleObject_YVelocity]; cmp/neg — takes |YVel| before
-    SWI 6 (GBA Div) divides the table constant by it; mov r1,#0x6E; strb r0,[r5,r1] — result stored as
-    a byte-sized counter at object offset 0x6E; Caller 0x0810F770 ai_diveToBackRowUpdate moves the attacker
-    down by its Y velocity, consistent with distance/velocity = frame count
+  detail: ldrb r0,[r5,#0x74]; lsl r0,r0,#2; ldr r0,[r1,r0] — variant byte indexes the dword table byte_810FCC4 (bytes
+    00 00 40 00 / 00 00 10 00); ldr r1,[r5,#oBattleObject_YVelocity]; cmp/neg — takes |YVel| before SWI 6 (GBA Div)
+    divides the table constant by it; mov r1,#0x6E; strb r0,[r5,r1] — result stored as a byte-sized counter at object
+    offset 0x6E; Caller 0x0810F770 ai_diveToBackRowUpdate moves the attacker down by its Y velocity, consistent
+    with distance/velocity = frame count
   refs:
   - bn6f/asm/asm32.s:4170
   - 0x0810F770 ai_diveToBackRowUpdate
   reproduce: python3 tools/asmcat.py 0x0810FCA2
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_computeDiveDuration
-  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2; scn_st2_r11_ed 1 2; scn_st_r11_ed 1 2
   predictions:
   - when: BattleObject(r5).YVelocity != 0
@@ -72,10 +70,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Computes the dive attack''s flight duration in frames from the object''s Y velocity and
-    stores it in the object.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Computes the dive attack''s flight duration in frames from the object''s Y velocity and stores it in the
+    object.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_810FCA2

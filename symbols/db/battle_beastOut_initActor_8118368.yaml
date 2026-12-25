@@ -4,58 +4,55 @@ kind: function
 previous_names:
 - sub_8118368
 status: confirmed
-summary: 'Initializes the on-screen Beast Out actor: attaches GUI sprite 0x12 with animation 0, no shadow,
-  priority 3 and palette bank 8, moves it to state 4, and places it at x 0xE6, y 0x1B plus 0x14 times
-  the halfword at r6+0x20. It then runs the first Beast Out battle step.'
+summary: 'Initializes the on-screen Beast Out actor: attaches GUI sprite 0x12 with animation 0, no shadow, priority
+  3 and palette bank 8, moves it to state 4, and places it at x 0xE6, y 0x1B plus 0x14 times the halfword at r6+0x20.
+  It then runs the first Beast Out battle step.'
 interface: 'in = (r5 = BattleObject*, r6 = BattleState*, r10 = Toolkit*) -> flags set by battle_beastOut_runBattleStep
   (Z on exit); side effects: object + sprite state written via the sprite_* helpers, plus AIData.TotalDamageTaken
   (0x20) read to position the actor.'
-details: '1) Sets the actor object''s state byte (+0) to 0x23 (`strb r0,[r5]` after `mov r0,#0x23`), so
-  the object''s CurState lands on 0x23 (UPDATE branch — see `CUR_STATE_UPDATE = 0x04` union; 0x23 is its
-  computed-state variant).
+details: '1) Sets the actor object''s state byte (+0) to 0x23 (`strb r0,[r5]` after `mov r0,#0x23`), so the object''s
+  CurState lands on 0x23 (UPDATE branch — see `CUR_STATE_UPDATE = 0x04` union; 0x23 is its computed-state variant).
 
   2) Initializes the sprite resource with `initGuiSprite_8002770(r0=0x12, r1=&unk_201F6F0)`, then `sprite_setAnimation(0)`
   and `sprite_loadAnimationData()` to bring up the first frame.
 
   3) Calls `sprite_noShadow`, `sprite_setPriority_8002E14(3)`, `slotList_storeHalfwordAndClearField_800306C(0x1C0)`
-  (writes 0x1C0 into the object''s slot, clearing a neighbour), `sprite_setSubRecordFieldA_8003060(1)`,
-  `sprite_setSubEntryPaletteBank_800304A(8)` to dress the rendered OAM.
+  (writes 0x1C0 into the object''s slot, clearing a neighbour), `sprite_setSubRecordFieldA_8003060(1)`, `sprite_setSubEntryPaletteBank_800304A(8)`
+  to dress the rendered OAM.
 
-  4) Sets `object[+8] = 4` (written with `strb r0,[r5,#8]`; per BattleObject that is Params/CurState low
-  byte, here interpreted as a sprite/hitbox flag the routine treats as 4).
+  4) Sets `object[+8] = 4` (written with `strb r0,[r5,#8]`; per BattleObject that is Params/CurState low byte, here
+  interpreted as a sprite/hitbox flag the routine treats as 4).
 
-  5) Computes coordinates from `AIData.TotalDamageTaken` at `[r6+0x20]` (u16, multiplied by 0x14) and
-  adds 0x1B as the X base, then `sprite_setCoordinates(r0=0xE6, r1=0x1B + (r6+0x20)*0x14)`.
+  5) Computes coordinates from `AIData.TotalDamageTaken` at `[r6+0x20]` (u16, multiplied by 0x14) and adds 0x1B
+  as the X base, then `sprite_setCoordinates(r0=0xE6, r1=0x1B + (r6+0x20)*0x14)`.
 
-  6) `strb r0,[r5,#0xC] = 0` to clear `Unk_0c`, then `b battle_beastOut_runBattleStep_81183C4`, which
-  performs the per-frame Logic/AI/animation loop and returns alive-enemy-row count via `TST r0,r0` (Z
-  set in capture: `0x1C60` which is alive-enemy count with Z=1).
+  6) `strb r0,[r5,#0xC] = 0` to clear `Unk_0c`, then `b battle_beastOut_runBattleStep_81183C4`, which performs the
+  per-frame Logic/AI/animation loop and returns alive-enemy-row count via `TST r0,r0` (Z set in capture: `0x1C60`
+  which is alive-enemy count with Z=1).
 
-  7) The function is void-like — its "return" comes from the inner step''s Z flag — but the contract shows
-  `out=[r2,r3,r5]`, so the inner step actually surfaces those to callers of this object.
+  7) The function is void-like — its "return" comes from the inner step''s Z flag — but the contract shows `out=[r2,r3,r5]`,
+  so the inner step actually surfaces those to callers of this object.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes a Beast-out / Program-Advance
-  actor battle object: sets state 0x23, attaches a sprite from unk_201F6F0, configures animation/priority/palette,
-  places it on the field by panel column (r6+0x20), zero-fills two fields, and hands off to the per-frame
-  Battle step.
+  The summary before the check on recorded calls (2026-12-25): Initializes a Beast-out / Program-Advance actor battle
+  object: sets state 0x23, attaches a sprite from unk_201F6F0, configures animation/priority/palette, places it
+  on the field by panel column (r6+0x20), zero-fills two fields, and hands off to the per-frame Battle step.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
   detail: '- `strb r0,[r5]` with `mov r0,#0x23` sets CurState byte to 0x23 (lines just past `battle_beastOut_initActor_8118368:`).
-    - `bl initGuiSprite_8002770` uses `r1=&unk_201F6F0` (off_81183C0), the shared 0x12 sprite header for
-    the Beast-out / Program-Advance overlay. - `ldrh r2,[r6,#0x20]` reads BattleState (r6) +0x20 — matches
-    `BattleState.Unk_20` rather than AIData; the multiplier `*0x14` looks like a column stride for the
-    panel grid (3 panels per column * 0x08 stride, or panel-row spacing). - `sprite_setCoordinates(r0=0xE6,
-    r1=0x1B + computed)` hard-codes X=0xE6 and uses the running actor column to drive Y, consistent with
-    placing an overlay actor relative to a fixed pivot on the field. - Tail call to `battle_beastOut_runBattleStep_81183C4`
-    matches the dispatcher summary (Lib/AI + sprite updates, returns enemy-alive count). - Capture''s
-    exit `r0=0x1C60, Z=1` is exactly an alive-enemy-bitmask count of 7 with zero carry, matching the dispatcher''s
-    "alive-enemy-row count" return semantics. - Out-contract lists only `r2,r3,r5` — those are the BattleState
-    fields the inner step updates, not values exposed to upper callers, so this function itself is effectively
-    void-like.'
+    - `bl initGuiSprite_8002770` uses `r1=&unk_201F6F0` (off_81183C0), the shared 0x12 sprite header for the Beast-out
+    / Program-Advance overlay. - `ldrh r2,[r6,#0x20]` reads BattleState (r6) +0x20 — matches `BattleState.Unk_20`
+    rather than AIData; the multiplier `*0x14` looks like a column stride for the panel grid (3 panels per column
+    * 0x08 stride, or panel-row spacing). - `sprite_setCoordinates(r0=0xE6, r1=0x1B + computed)` hard-codes X=0xE6
+    and uses the running actor column to drive Y, consistent with placing an overlay actor relative to a fixed pivot
+    on the field. - Tail call to `battle_beastOut_runBattleStep_81183C4` matches the dispatcher summary (Lib/AI
+    + sprite updates, returns enemy-alive count). - Capture''s exit `r0=0x1C60, Z=1` is exactly an alive-enemy-bitmask
+    count of 7 with zero carry, matching the dispatcher''s "alive-enemy-row count" return semantics. - Out-contract
+    lists only `r2,r3,r5` — those are the BattleState fields the inner step updates, not values exposed to upper
+    callers, so this function itself is effectively void-like.'
   refs:
   - bn6f/asm/asm32.s
   reproduce: 'python3 tools/asmcat.py 0x08118368
@@ -67,22 +64,21 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_beastOut_initActor_8118368
-  result: 7 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r6 1; beastsp_r8 1
   predictions:
   - when: '1'
     then: calls(initGuiSprite_8002770) == 1 and arg(initGuiSprite_8002770, 0) == 0x12
     round: 2
   - when: '1'
-    then: arg(sprite_setAnimation, 0) == 0 and calls(sprite_loadAnimationData) >= 1 and calls(sprite_noShadow)
-      >= 1
+    then: arg(sprite_setAnimation, 0) == 0 and calls(sprite_loadAnimationData) >= 1 and calls(sprite_noShadow) >=
+      1
     round: 2
   - when: '1'
     then: arg(sprite_setPriority_8002E14, 0) == 3
@@ -94,18 +90,18 @@ evidence:
     then: after(u8(r5 + 8)) == 4
     round: 2
   - when: '1'
-    then: arg(sprite_setCoordinates, 0) == 0xE6 and (arg(sprite_setCoordinates, 1) & 0xFFFF) == ((0x1B
-      + 0x14 * u16(r6 + 0x20)) & 0xFFFF)
+    then: arg(sprite_setCoordinates, 0) == 0xE6 and (arg(sprite_setCoordinates, 1) & 0xFFFF) == ((0x1B + 0x14 *
+      u16(r6 + 0x20)) & 0xFFFF)
     round: 2
   - when: '1'
     then: calls(battle_beastOut_runBattleStep_81183C4) == 1
     round: 2
 open_questions:
-- The 0x1B offset (after multiplying `BattleState[0x20] * 0x14`) places the actor on a panel column but
-  the exact panel formula (rows vs columns) is inferred; comparison with sibling beast-out helpers would
-  confirm whether 0x14 is per-row or per-column stride.
-- Whether `r5[+8] = 4` is `CurState` (initialization sub-state for the overlay) or another overlay flag
-  is ambiguous from the struct union alone.
+- The 0x1B offset (after multiplying `BattleState[0x20] * 0x14`) places the actor on a panel column but the exact
+  panel formula (rows vs columns) is inferred; comparison with sibling beast-out helpers would confirm whether 0x14
+  is per-row or per-column stride.
+- Whether `r5[+8] = 4` is `CurState` (initialization sub-state for the overlay) or another overlay flag is ambiguous
+  from the struct union alone.
 sources:
 - discovery session 2026-10-14 batch 41 (outside model minimax/MiniMax-M3)
 changes:
@@ -118,9 +114,13 @@ changes:
   where: bn6f ce204b1d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes a Beast-out / Program-Advance actor battle object: sets state 0x23, attaches
-    a sprite from unk_201F6F0, configures animation/priority/palette, places it on the field by panel
-    column (r6+0x20), zero-fills two fields, and hands off to the per-frame Battle step.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes a Beast-out / Program-Advance actor battle object: sets state 0x23, attaches a sprite from
+    unk_201F6F0, configures animation/priority/palette, places it on the field by panel column (r6+0x20), zero-fills
+    two fields, and hands off to the per-frame Battle step.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

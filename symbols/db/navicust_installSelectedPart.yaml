@@ -2,38 +2,38 @@ name: navicust_installSelectedPart
 address: '0x081364E8'
 kind: function
 status: confirmed
-summary: 'Navi Customizer: installs the selected program (id in r0) on the customization board at the
-  cursor position, by adding its placement entry and stamping its shape, then rebuilds the list and moves
-  the screen on (+0xC = 0x10, +2 = 8).'
-interface: (r0 = program/flag id used with flag base 0x2660; r5 = NaviCust screen-state struct) -> r0
-  = undefined; sets [r5+0xc]=0x10, [r5+2]=8, saves cursor [r5+0x24]->[r5+0x3a], [r5+0x20]->[r5+0x38]
-details: 'Tests event flag 0x2660 + r0 (the flag range looks like per-program ''installed'' state for
-  the Navi Customizer), though the result (r4) is stored but never used — a likely leftover. It then calls
-  sub_813BA08 with r0=id and the selected cell coordinates [r5+0x28]/[r5+0x2c] and byte [r5+0xe] (probably
-  grid X/Y and part color or slot data), then sub_813B950 with the same struct and coordinates, both presumably
-  updating the board/occupancy. It rebuilds the key-item/program list via submenu_rebuildKeyItemList,
-  then sets state bytes [r5+0xc]=0x10 and [r5+2]=8 (screen/phase and cursor step), and stashes the list
-  cursor and scroll offsets into [r5+0x3a]/[r5+0x38] so the redraw preserves position. Called from navicust_confirmPartPlacement,
-  this is the branch that actually applies a confirmed placement.
+summary: 'Navi Customizer: installs the selected program (id in r0) on the customization board at the cursor position,
+  by adding its placement entry and stamping its shape, then rebuilds the list and moves the screen on (+0xC = 0x10,
+  +2 = 8).'
+interface: (r0 = program/flag id used with flag base 0x2660; r5 = NaviCust screen-state struct) -> r0 = undefined;
+  sets [r5+0xc]=0x10, [r5+2]=8, saves cursor [r5+0x24]->[r5+0x3a], [r5+0x20]->[r5+0x38]
+details: 'Tests event flag 0x2660 + r0 (the flag range looks like per-program ''installed'' state for the Navi Customizer),
+  though the result (r4) is stored but never used — a likely leftover. It then calls sub_813BA08 with r0=id and
+  the selected cell coordinates [r5+0x28]/[r5+0x2c] and byte [r5+0xe] (probably grid X/Y and part color or slot
+  data), then sub_813B950 with the same struct and coordinates, both presumably updating the board/occupancy. It
+  rebuilds the key-item/program list via submenu_rebuildKeyItemList, then sets state bytes [r5+0xc]=0x10 and [r5+2]=8
+  (screen/phase and cursor step), and stashes the list cursor and scroll offsets into [r5+0x3a]/[r5+0x38] so the
+  redraw preserves position. Called from navicust_confirmPartPlacement, this is the branch that actually applies
+  a confirmed placement.
 
 
-  The summary before the check on recorded calls (2026-12-25): Navi Customizer: commits the currently
-  selected program placement onto the customization board and refreshes the affected UI state.
+  The summary before the check on recorded calls (2026-12-25): Navi Customizer: commits the currently selected program
+  placement onto the customization board and refreshes the affected UI state.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: saving the halfwords at +0x24
-  and +0x20 to +0x3A and +0x38 (only weak equality checks).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: saving the halfwords at +0x24 and +0x20
+  to +0x3A and +0x38 (only weak equality checks).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'bl TestEventFlag with r1 = 0x2660 + r0: per-program installed-flag check keyed by the selected
-    program id; bl sub_813BA08/sub_813B950 receive [r5+0x28],[r5+0x2c],[r5+0xe] — the selected board cell
-    coordinates and part attribute; bl submenu_rebuildKeyItemList immediately after, consistent with the
-    installed-program list changing; stores [r5+0xc]=0x10, [r5+2]=8 and copies cursor/scroll [r5+0x24],[r5+0x20]
-    to [r5+0x3a],[r5+0x38] — state transition plus cursor save; sole caller navicust_confirmPartPlacement:
-    this runs on the confirm path of part placement'
+  detail: 'bl TestEventFlag with r1 = 0x2660 + r0: per-program installed-flag check keyed by the selected program
+    id; bl sub_813BA08/sub_813B950 receive [r5+0x28],[r5+0x2c],[r5+0xe] — the selected board cell coordinates and
+    part attribute; bl submenu_rebuildKeyItemList immediately after, consistent with the installed-program list
+    changing; stores [r5+0xc]=0x10, [r5+2]=8 and copies cursor/scroll [r5+0x24],[r5+0x20] to [r5+0x3a],[r5+0x38]
+    — state transition plus cursor save; sole caller navicust_confirmPartPlacement: this runs on the confirm path
+    of part placement'
   refs:
   - bn6f/asm/asm36.s:13140
   - 0x08136450 navicust_confirmPartPlacement
@@ -41,29 +41,27 @@ evidence:
   - 0x08135D9C submenu_rebuildKeyItemList
   - 0x0813B950 sub_813B950
   reproduce: python3 tools/asmcat.py 0x081364E8
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check navicust_installSelectedPart
-  result: 8 predictions held on every call that met their condition (12 different calls from 8 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r1 1 4; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 23
-    28; beastsp_r8 1; beastsp_r9 1
+  result: 8 predictions held on every call that met their condition (12 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r1 1 4; beastsp_r11 1; beastsp_r2a 1; beastsp_r2b 1 2; beastsp_r4 1; beastsp_r6 1 23 28; beastsp_r8
+    1; beastsp_r9 1
   predictions:
   - when: '1'
-    then: calls(req_queueAddEntry) == 1 and arg(req_queueAddEntry, 0) == r0 and arg(req_queueAddEntry,
-      1) == u16(r5 + 0x28) and arg(req_queueAddEntry, 2) == u16(r5 + 0x2C) and arg(req_queueAddEntry,
-      3) == u8(r5 + 0xE)
+    then: calls(req_queueAddEntry) == 1 and arg(req_queueAddEntry, 0) == r0 and arg(req_queueAddEntry, 1) == u16(r5
+      + 0x28) and arg(req_queueAddEntry, 2) == u16(r5 + 0x2C) and arg(req_queueAddEntry, 3) == u8(r5 + 0xE)
     round: 2
   - when: '1'
-    then: calls(ai_stampAreaPattern) == 1 and arg(ai_stampAreaPattern, 1) == r0 and arg(ai_stampAreaPattern,
-      2) == u16(r5 + 0x28) and arg(ai_stampAreaPattern, 3) == u16(r5 + 0x2C)
+    then: calls(ai_stampAreaPattern) == 1 and arg(ai_stampAreaPattern, 1) == r0 and arg(ai_stampAreaPattern, 2)
+      == u16(r5 + 0x28) and arg(ai_stampAreaPattern, 3) == u16(r5 + 0x2C)
     round: 2
   - when: '1'
     then: arg(TestEventFlag, 0) == 0x2660 + r0
@@ -102,10 +100,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Navi Customizer: commits the currently selected program placement onto the customization
-    board and refreshes the affected UI state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Navi Customizer: commits the currently selected program placement onto the customization board and refreshes
+    the affected UI state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_81364E8

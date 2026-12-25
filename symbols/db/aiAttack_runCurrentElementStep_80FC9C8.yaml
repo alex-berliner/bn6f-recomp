@@ -2,61 +2,58 @@ name: aiAttack_runCurrentElementStep_80FC9C8
 address: '0x080FC9C8'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_runCurrentElementStep_80FC9C8. Runs this frame''s step of the current
-  attack by calling the handler that the HitElement byte (0 to 24 in steps of 4) selects from a 7-entry
-  table: spawn effect and pick target panel, charge and arm the strike, advance to target, sub_80FCB64,
-  wait out the attack duration, element charge, and commit the future panel move.'
+summary: 'Proposed name: aiAttack_runCurrentElementStep_80FC9C8. Runs this frame''s step of the current attack by
+  calling the handler that the HitElement byte (0 to 24 in steps of 4) selects from a 7-entry table: spawn effect
+  and pick target panel, charge and arm the strike, advance to target, sub_80FCB64, wait out the attack duration,
+  element charge, and commit the future panel move.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_runCurrentElementStep_80FC9C8.
-  Runs the per-frame step handler for the attack''s current HitElement by calling the matching entry in
-  a 7-entry function table.
+  Runs the per-frame step handler for the attack''s current HitElement by calling the matching entry in a 7-entry
+  function table.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-15'
-  detail: The function loads the byte at oAIAttackVars_HitElement, uses it as an offset into a table of
-    seven handler pointers, and calls the selected handler with a blx-style call. It does nothing else.
+  detail: The function loads the byte at oAIAttackVars_HitElement, uses it as an offset into a table of seven handler
+    pointers, and calls the selected handler with a blx-style call. It does nothing else.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The only caller, sub_80FB886, is described as an AI target check for the attacker's panel. The
-    callees are all AI attack step functions that move, charge, wait, or commit a panel move, so this
-    is the per-frame dispatcher for the attack sequence.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC9C8|aiAttack_runCurrentElementStep_80FC9C8'
-    bn6f | grep -v '// symdb:'
+  detail: The only caller, sub_80FB886, is described as an AI target check for the attacker's panel. The callees
+    are all AI attack step functions that move, charge, wait, or commit a panel move, so this is the per-frame dispatcher
+    for the attack sequence.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC9C8|aiAttack_runCurrentElementStep_80FC9C8' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It loads HitElement with ldrb and uses that value directly as a byte offset into the table at
-    off_80FC9DC. The entries are 4 bytes apart, so HitElement values are 0, 4, 8, ... 0x18, not plain
-    indices.
+  detail: It loads HitElement with ldrb and uses that value directly as a byte offset into the table at off_80FC9DC.
+    The entries are 4 bytes apart, so HitElement values are 0, 4, 8, ... 0x18, not plain indices.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC9C8' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: It calls the selected handler with mov lr, pc / bx r1 and then returns, so it is a per-frame
-    dispatcher with no state of its own.
+  detail: It calls the selected handler with mov lr, pc / bx r1 and then returns, so it is a per-frame dispatcher
+    with no state of its own.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The neighbours agree with the table. sub_80FC9F8 sets HitElement to 4 (chargeAndArmStrike),
-    and aiAttack_waitAttackDurationStep_80FCC02 sets it to 0x14 (ai_attackElementChargeStep), which is
-    the table entry at offset 0x14.
+  detail: The neighbours agree with the table. sub_80FC9F8 sets HitElement to 4 (chargeAndArmStrike), and aiAttack_waitAttackDurationStep_80FCC02
+    sets it to 0x14 (ai_attackElementChargeStep), which is the table entry at offset 0x14.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_runCurrentElementStep_80FC9C8
-  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_n_r11_aib 1 22 43 50 69 90 94; scn_w4b_r9_c121 1 22 43 50 69 90 94; scn_w4b_r9_c122 1 2 43
-    64 65 71 90 91 111 115
+  result: 8 predictions held on every call that met their condition (24 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_n_r11_aib 1 22 43 50 69 90 94; scn_w4b_r9_c121 1 22 43 50 69 90 94; scn_w4b_r9_c122 1 2 43 64 65 71
+    90 91 111 115
   predictions:
   - when: '1'
-    then: calls(aiAttack_spawnEffectThenPickTargetPanel_80FC9F8) + calls(aiAttack_chargeAndArmStrike_80FCA4E)
-      + calls(ai_advanceToTargetStep) + calls(sub_80FCB64) + calls(aiAttack_waitAttackDurationStep_80FCC02)
-      + calls(ai_attackElementChargeStep) + calls(aiAttack_commitFuturePanelMoveTick_80FCC4C) == 1
+    then: calls(aiAttack_spawnEffectThenPickTargetPanel_80FC9F8) + calls(aiAttack_chargeAndArmStrike_80FCA4E) +
+      calls(ai_advanceToTargetStep) + calls(sub_80FCB64) + calls(aiAttack_waitAttackDurationStep_80FCC02) + calls(ai_attackElementChargeStep)
+      + calls(aiAttack_commitFuturePanelMoveTick_80FCC4C) == 1
     round: 2
   - when: AIAttackVars(r7).HitElement == 0
     then: calls(aiAttack_spawnEffectThenPickTargetPanel_80FC9F8) == 1
@@ -80,8 +77,8 @@ evidence:
     then: calls(aiAttack_commitFuturePanelMoveTick_80FCC4C) == 1
     round: 2
 open_questions:
-- It is not clear whether this is the same dispatch as aiAttack_dispatchHitElementHandler_8102588, which
-  is already named. The handler order and the exact role of sub_80FB886 are not fully confirmed.
+- It is not clear whether this is the same dispatch as aiAttack_dispatchHitElementHandler_8102588, which is already
+  named. The handler order and the exact role of sub_80FB886 are not fully confirmed.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-113142 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -103,10 +100,14 @@ changes:
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_runCurrentElementStep_80FC9C8. Runs the per-frame step handler
-    for the attack''s current HitElement by calling the matching entry in a 7-entry function table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_runCurrentElementStep_80FC9C8. Runs the per-frame step handler for the attack''s
+    current HitElement by calling the matching entry in a 7-entry function table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FC9C8

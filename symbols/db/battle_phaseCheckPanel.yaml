@@ -2,63 +2,59 @@ name: battle_phaseCheckPanel
 address: '0x080BA7A0'
 kind: function
 status: confirmed
-summary: 'A battle object''s phase step that checks the panel it is on: phase 0 sets animation 3, plays
-  sound 0x94, sets object flag 2 and arms a 2-tick wait. When the wait expires it reads its panel''s flags
-  and, with the bits of 0x10010 set, switches to action 4 with the phase reset.'
-interface: (r0 = phase 0 flag, ignored in asm; r5 = battle object pointer) -> r0 = clobbered; updates
-  oBattleObject_CurPhase/CurAnim/CurAction/Timer and oObjectHeader_Flags
-details: 'Standard per-object phase dispatcher. On phase 0 it sets CurPhase=4, plays sound effect 0x94,
-  sets the animation to 3, ORs bit 1 into oObjectHeader_Flags (marks something active/visible), stores
-  2 into the Timer word, and returns. On subsequent calls it decrements oBattleObject_Timer; when it hits
-  0 it reads the panel status flags for the object''s PanelX/PanelY via object_getPanelParameters and
-  masks with 0x10010. If both bits match (panel is in that specific state, e.g. a hole/broken panel combination)
-  it switches to CurAction=4, otherwise CurAction=0x18; both paths reset CurPhase/PhaseInitialized to
-  0 so the new action starts fresh.
+summary: 'A battle object''s phase step that checks the panel it is on: phase 0 sets animation 3, plays sound 0x94,
+  sets object flag 2 and arms a 2-tick wait. When the wait expires it reads its panel''s flags and, with the bits
+  of 0x10010 set, switches to action 4 with the phase reset.'
+interface: (r0 = phase 0 flag, ignored in asm; r5 = battle object pointer) -> r0 = clobbered; updates oBattleObject_CurPhase/CurAnim/CurAction/Timer
+  and oObjectHeader_Flags
+details: 'Standard per-object phase dispatcher. On phase 0 it sets CurPhase=4, plays sound effect 0x94, sets the
+  animation to 3, ORs bit 1 into oObjectHeader_Flags (marks something active/visible), stores 2 into the Timer word,
+  and returns. On subsequent calls it decrements oBattleObject_Timer; when it hits 0 it reads the panel status flags
+  for the object''s PanelX/PanelY via object_getPanelParameters and masks with 0x10010. If both bits match (panel
+  is in that specific state, e.g. a hole/broken panel combination) it switches to CurAction=4, otherwise CurAction=0x18;
+  both paths reset CurPhase/PhaseInitialized to 0 so the new action starts fresh.
 
 
-  The summary before the check on recorded calls (2026-12-25): Per-object battle phase that on phase 0
-  sets up anim/sound/flags and arms a 2-tick wait, then on expiry reads the underlying panel status and
-  branches CurAction to 4 or 0x18 based on a 0x10010 mask match.
+  The summary before the check on recorded calls (2026-12-25): Per-object battle phase that on phase 0 sets up anim/sound/flags
+  and arms a 2-tick wait, then on expiry reads the underlying panel status and branches CurAction to 4 or 0x18 based
+  on a 0x10010 mask match.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: switches to action 4 only
-  if all bits of 0x10010 are set (no expiry without them was checked).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: switches to action 4 only if all bits
+  of 0x10010 are set (no expiry without them was checked).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: Phase 0 branch writes CurPhase=4, CurAnim=3 and calls PlaySoundEffect(0x94) then sets a header
-    flag bit; Timer word at oBattleObject_Timer is decremented and gates all later logic (bgt locret);
-    object_getPanelParameters is called with the object's own PanelX/PanelY and result masked against
-    0x10010; Branch on the masked panel state selects CurAction 4 vs 0x18, each resetting CurPhaseAndPhaseInitialized
-    to 0; Callers unknown, so the object identity (and thus the meaning of sound 0x94 / actions 4 and
-    0x18) is inferred only from structure
+  detail: Phase 0 branch writes CurPhase=4, CurAnim=3 and calls PlaySoundEffect(0x94) then sets a header flag bit;
+    Timer word at oBattleObject_Timer is decremented and gates all later logic (bgt locret); object_getPanelParameters
+    is called with the object's own PanelX/PanelY and result masked against 0x10010; Branch on the masked panel
+    state selects CurAction 4 vs 0x18, each resetting CurPhaseAndPhaseInitialized to 0; Callers unknown, so the
+    object identity (and thus the meaning of sound 0x94 / actions 4 and 0x18) is inferred only from structure
   refs:
   - bn6f/asm/asm31.s:5174
   - 0x080005CC PlaySoundEffect
   - 0x0800C8F8 object_getPanelParameters
   reproduce: python3 tools/asmcat.py 0x080BA7A0
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The phase-0 path matches (sets CurPhase=4, CurAnim=3, plays 0x94, ORs 0x2 into flags, stores 2 to
-    Timer), and the panel branch correctly masks with 0x10010 and routes CurAction to 4 vs 0x18, resetting
-    CurPhase/PhaseInitialized. The only nit is that r0 on entry is the CurPhase byte, not a ''phase 0
-    flag'' — it''s just read for the tst. Name ''battle_phaseWaitCheckPanel'' is fine but slightly awkward;
-    ''battle_phaseCheckPanel'' better reflects that the wait is incidental.; run wf investigate investigate-20261019-010606;
-    proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The phase-0
+    path matches (sets CurPhase=4, CurAnim=3, plays 0x94, ORs 0x2 into flags, stores 2 to Timer), and the panel
+    branch correctly masks with 0x10010 and routes CurAction to 4 vs 0x18, resetting CurPhase/PhaseInitialized.
+    The only nit is that r0 on entry is the CurPhase byte, not a ''phase 0 flag'' — it''s just read for the tst.
+    Name ''battle_phaseWaitCheckPanel'' is fine but slightly awkward; ''battle_phaseCheckPanel'' better reflects
+    that the wait is incidental.; run wf investigate investigate-20261019-010606; proposed by Hyper glm-5.3-flash,
+    revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_phaseCheckPanel
-  result: 5 predictions held on every call that met their condition (14 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_c12_1 1 2 3; scn_n_r11_ai3 2 3; scn_n_r11_ai5 3; scn_n_r11_aib 1 2 3; scn_n_r11_aie 1 2 3;
-    scn_w4b_r9_c121 1 3
+  result: 5 predictions held on every call that met their condition (14 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_c12_1 1 2 3; scn_n_r11_ai3 2 3; scn_n_r11_ai5 3; scn_n_r11_aib 1 2 3; scn_n_r11_aie 1 2 3; scn_w4b_r9_c121
+    1 3
   predictions:
   - when: BattleObject(r5).CurPhase != 0 and BattleObject(r5).Timer <= 1
     then: calls(object_getPanelParameters) == 1 and (arg(object_getPanelParameters, 0) & 0xff) == BattleObject(r5).PanelX
@@ -82,13 +78,12 @@ evidence:
     round: 2
 open_questions:
 - Which battle object uses this handler — no caller or action-table reference is known
-- Exact meaning of panel-flag mask 0x10010 (likely hole-related bits) and what actions 4 and 0x18 do for
-  this object
-- The phase-0 path matches (sets CurPhase=4, CurAnim=3, plays 0x94, ORs 0x2 into flags, stores 2 to Timer),
-  and the panel branch correctly masks with 0x10010 and routes CurAction to 4 vs 0x18, resetting CurPhase/PhaseInitialized.
-  The only nit is that r0 on entry is the CurPhase byte, not a 'phase 0 flag' — it's just read for the
-  tst. Name 'battle_phaseWaitCheckPanel' is fine but slightly awkward; 'battle_phaseCheckPanel' better
-  reflects that the wait is incidental.
+- Exact meaning of panel-flag mask 0x10010 (likely hole-related bits) and what actions 4 and 0x18 do for this object
+- The phase-0 path matches (sets CurPhase=4, CurAnim=3, plays 0x94, ORs 0x2 into flags, stores 2 to Timer), and
+  the panel branch correctly masks with 0x10010 and routes CurAction to 4 vs 0x18, resetting CurPhase/PhaseInitialized.
+  The only nit is that r0 on entry is the CurPhase byte, not a 'phase 0 flag' — it's just read for the tst. Name
+  'battle_phaseWaitCheckPanel' is fine but slightly awkward; 'battle_phaseCheckPanel' better reflects that the wait
+  is incidental.
 sources:
 - wf investigate investigate-20261019-010606
 changes:
@@ -101,11 +96,14 @@ changes:
   where: bn6f 54bc3514
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Per-object battle phase that on phase 0 sets up anim/sound/flags and arms a 2-tick wait,
-    then on expiry reads the underlying panel status and branches CurAction to 4 or 0x18 based on a 0x10010
-    mask match.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Per-object battle phase that on phase 0 sets up anim/sound/flags and arms a 2-tick wait, then on expiry
+    reads the underlying panel status and branches CurAction to 4 or 0x18 based on a 0x10010 mask match.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BA7A0

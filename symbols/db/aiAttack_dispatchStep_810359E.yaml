@@ -2,73 +2,71 @@ name: aiAttack_dispatchStep_810359E
 address: '0x0810359E'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_dispatchStep_810359E. Runs the current step of an AI attack: it uses
-  the HitElement byte of the attack variables as a byte offset into a table of step handlers (move to
-  chosen panel, arrive, timer end, hold, move and charge and so on) and calls that handler.'
-details: 'Earlier reading by a model, judged not quite right: Looks up the current hit element in a table
-  of ten attack step handlers and calls the matching one each frame.
+summary: 'Proposed name: aiAttack_dispatchStep_810359E. Runs the current step of an AI attack: it uses the HitElement
+  byte of the attack variables as a byte offset into a table of step handlers (move to chosen panel, arrive, timer
+  end, hold, move and charge and so on) and calls that handler.'
+details: 'Earlier reading by a model, judged not quite right: Looks up the current hit element in a table of ten
+  attack step handlers and calls the matching one each frame.
 
 
-  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchStep_810359E.
-  Runs the current AI attack step: uses the byte at attack vars +HitElement as a byte offset into the
-  ten-entry handler table off_81035B0 and calls that handler.
+  The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_dispatchStep_810359E. Runs
+  the current AI attack step: uses the byte at attack vars +HitElement as a byte offset into the ten-entry handler
+  table off_81035B0 and calls that handler.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the step at offset 16 spawns
-  the attack; the table has ten entries.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the step at offset 16 spawns the attack;
+  the table has ten entries.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It reads oAIAttackVars_HitElement, indexes a pointer table at off_81035B0 with it, and calls
-    the selected routine through bx r1.
+  detail: It reads oAIAttackVars_HitElement, indexes a pointer table at off_81035B0 with it, and calls the selected
+    routine through bx r1.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The table holds the named attack step functions (move to chosen panel, arrive, timer end, spawn
-    on facing tile, element 4, move and charge, boost and seed exit), so this is the central per-step
-    dispatcher for the AI attack state.
+  detail: The table holds the named attack step functions (move to chosen panel, arrive, timer end, spawn on facing
+    tile, element 4, move and charge, boost and seed exit), so this is the central per-step dispatcher for the AI
+    attack state.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810359E|ai_attackStepDispatchByHitElement_810359E'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; mov lr, pc; bx r1, with r1 first loaded
-    as off_81035B0. off_81035B0 holds ten Thumb step handlers, from ai_attackMoveToChosenPanel to ai_attackStepBoost2SeedExit.
-    sub_81036F0 is the entry at offset 0x14.
+  detail: ldrb r0, [r7,#oAIAttackVars_HitElement]; ldr r1, [r1,r0]; mov lr, pc; bx r1, with r1 first loaded as off_81035B0.
+    off_81035B0 holds ten Thumb step handlers, from ai_attackMoveToChosenPanel to ai_attackStepBoost2SeedExit. sub_81036F0
+    is the entry at offset 0x14.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The assembly loads off_81035B0, reads the byte at oAIAttackVars_HitElement, loads the word at
-    that offset and branches to it with lr set.
+  detail: The assembly loads off_81035B0, reads the byte at oAIAttackVars_HitElement, loads the word at that offset
+    and branches to it with lr set.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810359E' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The table has ten Thumb entries, and most are probable AI attack step handlers. The field is
-    named HitElement but is used here as a step offset.
+  detail: The table has ten Thumb entries, and most are probable AI attack step handlers. The field is named HitElement
+    but is used here as a step offset.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_dispatchStep_810359E
-  result: 9 predictions held on every call that met their condition (24 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 9 predictions held on every call that met their condition (24 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r5 1 2 5 8 43 49 56 83 87 140; beastsp_r6 1 2 5 8 9 25 31 38 39 65 69 70 73 86
   predictions:
   - when: '1'
-    then: calls(ai_attackMoveToChosenPanel) + calls(ai_stepAttackArrive) + calls(ai_attackTimerEnd) +
-      calls(ai_attackStepHoldForDuration_8103682) + calls(ai_spawnAttackOnFacingTile) + calls(sub_81036F0)
-      + calls(aiAttack_tickWaitTimerStep_8103754) + calls(ai_attackStepElem4) + calls(ai_attackStepMoveAndCharge)
-      + calls(ai_attackStepBoost2SeedExit) >= 1
+    then: calls(ai_attackMoveToChosenPanel) + calls(ai_stepAttackArrive) + calls(ai_attackTimerEnd) + calls(ai_attackStepHoldForDuration_8103682)
+      + calls(ai_spawnAttackOnFacingTile) + calls(sub_81036F0) + calls(aiAttack_tickWaitTimerStep_8103754) + calls(ai_attackStepElem4)
+      + calls(ai_attackStepMoveAndCharge) + calls(ai_attackStepBoost2SeedExit) >= 1
     round: 2
   - when: AIAttackVars(r7).HitElement == 4
     then: calls(ai_stepAttackArrive) >= 1
@@ -120,11 +118,14 @@ changes:
   where: bn6f e130869b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_dispatchStep_810359E. Runs the current AI attack step: uses the
-    byte at attack vars +HitElement as a byte offset into the ten-entry handler table off_81035B0 and
-    calls that handler.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_dispatchStep_810359E. Runs the current AI attack step: uses the byte at attack
+    vars +HitElement as a byte offset into the ten-entry handler table off_81035B0 and calls that handler.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_810359E

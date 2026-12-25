@@ -4,15 +4,15 @@ kind: function
 previous_names:
 - sub_80F9992
 status: confirmed
-summary: 'Proposed name: ai_tenguPickRandomBackPanelOffTargetRow_80F9992. Panel picker: gathers the candidate
-  panels of one edge column (1 for alliance 0, else 6), leaving out the row given at r0+0x13, and picks
-  one at random, returning its column in r0 and row in r1.'
+summary: 'Proposed name: ai_tenguPickRandomBackPanelOffTargetRow_80F9992. Panel picker: gathers the candidate panels
+  of one edge column (1 for alliance 0, else 6), leaving out the row given at r0+0x13, and picks one at random,
+  returning its column in r0 and row in r1.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_tenguPickRandomBackPanelOffTargetRow_80F9992.
   TenguMan picker (second): GetPositiveSignedRNG % count (svc 6) over the candidates.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: TenguMan''s; or r0 = 0 if
-  there is no candidate.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: TenguMan''s; or r0 = 0 if there is no
+  candidate.
 
   '
 evidence:
@@ -23,8 +23,8 @@ evidence:
   result: bl GetPositiveSignedRNG / svc 6 at body lines 17-19
 - method: assembly-reading
   date: '2026-12-16'
-  detail: The alliance determines whether the search uses column 1 or 6. The search excludes the target's
-    row at offset 0x13.
+  detail: The alliance determines whether the search uses column 1 or 6. The search excludes the target's row at
+    offset 0x13.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: assembly-reading
@@ -42,14 +42,13 @@ evidence:
   result: '4 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_tenguPickRandomBackPanelOffTargetRow_80F9992
-  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 5 predictions held on every call that met their condition (4 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1 2; scn_n_r11_ai8 1 2
   predictions:
   - when: result(object_getPanelsInColumnIgnoreRowFiltered,0) != 0
@@ -89,8 +88,12 @@ changes:
   where: bn6f 71c7054c
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_tenguPickRandomBackPanelOffTargetRow_80F9992. TenguMan picker (second):
-    GetPositiveSignedRNG % count (svc 6) over the candidates.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_tenguPickRandomBackPanelOffTargetRow_80F9992. TenguMan picker (second): GetPositiveSignedRNG
+    % count (svc 6) over the candidates.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

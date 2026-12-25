@@ -4,19 +4,17 @@ kind: function
 previous_names:
 - sub_8002694
 status: confirmed
-summary: Thumb veneer that calls sprite_queueFramePieces in IWRAM to queue OAM for the current animation
-  frame. It forwards its arguments except r2, which holds the jump address, and returns what sprite_queueFramePieces
-  returns.
+summary: Thumb veneer that calls sprite_queueFramePieces in IWRAM to queue OAM for the current animation frame.
+  It forwards its arguments except r2, which holds the jump address, and returns what sprite_queueFramePieces returns.
 interface: '(r0 = sprite param, r1 = chatbox mugshot?, r2/r3/.. = preserved) -> returns whatever sprite_queueFramePieces
   returns; side effects: queues OAM for the current animation frame'
-details: 'Pushes lr, loads the address `sprite_queueFramePieces+1` (Thumb bit set) into r2, moves pc into
-  lr, and bx''s r2 — i.e. an ARM↔Thumb trampoline. The single byte of real work is the bx. pop {pc} restores
-  lr into pc, so the function is `bx` to sprite_queueFramePieces, not a normal bl. Registers r0/r1 are
-  passed through; r2/r3 and r5 are unchanged on entry (callee treats r5 as a callee-saved param per its
-  contract). The exit r0 = 0x80000000 with Z+C set just reflects sprite_queueFramePieces''s return; the
-  captured calls all show r1=0, with r2=0x480 then r2 = EWRAM addresses (0x086cc0ef/0x086cc0f9/...) consistent
-  with chatbox state. Callers (chatbox_8040B8C and two unnamed chatbox subsystem sites 0x080465f8, 0x08046854)
-  use this as the per-tick mugshot sprite OAM submit.
+details: 'Pushes lr, loads the address `sprite_queueFramePieces+1` (Thumb bit set) into r2, moves pc into lr, and
+  bx''s r2 — i.e. an ARM↔Thumb trampoline. The single byte of real work is the bx. pop {pc} restores lr into pc,
+  so the function is `bx` to sprite_queueFramePieces, not a normal bl. Registers r0/r1 are passed through; r2/r3
+  and r5 are unchanged on entry (callee treats r5 as a callee-saved param per its contract). The exit r0 = 0x80000000
+  with Z+C set just reflects sprite_queueFramePieces''s return; the captured calls all show r1=0, with r2=0x480
+  then r2 = EWRAM addresses (0x086cc0ef/0x086cc0f9/...) consistent with chatbox state. Callers (chatbox_8040B8C
+  and two unnamed chatbox subsystem sites 0x080465f8, 0x08046854) use this as the per-tick mugshot sprite OAM submit.
 
 
   The summary before the check on recorded calls (2026-12-25): Thumb↔ARM veneer that tail-calls sprite_queueFramePieces
@@ -26,13 +24,13 @@ details: 'Pushes lr, loads the address `sprite_queueFramePieces+1` (Thumb bit se
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: '- The only Thumb instructions in the body are `push {lr}; ldr r2, [off_80026A0]; mov lr, pc;
-    bx r2; pop {pc}` (asm00_0.s:5605), which is a textbook ARM/Thumb interworking trampoline. - `off_80026A0`
-    holds exactly `sprite_queueFramePieces+1` (assembly comment), confirming the tail-call target. - Contract
-    in registers `r0, r1, r5, lr` matches what `sprite_queueFramePieces` lists in its own contract. -
-    All three callers (`chatbox_8040B8C`, `0x080465f8`, `0x08046854`) sit in chatbox rendering code, consistent
-    with submitting OAM pieces for a mugshot sprite. - Captured-call r1=0 across all six samples plus
-    exit r0=0x80000000 -ZC- matches sprite_queueFramePieces''s known behaviour.'
+  detail: '- The only Thumb instructions in the body are `push {lr}; ldr r2, [off_80026A0]; mov lr, pc; bx r2; pop
+    {pc}` (asm00_0.s:5605), which is a textbook ARM/Thumb interworking trampoline. - `off_80026A0` holds exactly
+    `sprite_queueFramePieces+1` (assembly comment), confirming the tail-call target. - Contract in registers `r0,
+    r1, r5, lr` matches what `sprite_queueFramePieces` lists in its own contract. - All three callers (`chatbox_8040B8C`,
+    `0x080465f8`, `0x08046854`) sit in chatbox rendering code, consistent with submitting OAM pieces for a mugshot
+    sprite. - Captured-call r1=0 across all six samples plus exit r0=0x80000000 -ZC- matches sprite_queueFramePieces''s
+    known behaviour.'
   refs:
   - bn6f/asm/asm00_2.s
   reproduce: 'python3 tools/asmcat.py 0x08002694
@@ -41,25 +39,24 @@ evidence:
   result: the body read as described above
 - method: coverage
   date: '2026-10-14'
-  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3,
-    story1, story2, story3, story4, story5, story6, story7, story8, story9, wander'
+  detail: 'Executed by: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
+    story2, story3, story4, story5, story6, story7, story8, story9, wander'
   reproduce: 'grep -l ''^08002694 '' tools/traces/coverage/*.prof
 
     '
-  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1,
-    story2, story3, story4, story5, story6, story7, story8, story9, wander
+  result: battle, battles1, battles2, battlesweep, beastsp, chips, fuzz, maps, menus2, menus3, story1, story2, story3,
+    story4, story5, story6, story7, story8, story9, wander
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sprite_queueFramePiecesViaSub_8002694
-  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r2b 2541; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1;
-    scn_w4m_unl 1
+  result: 4 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r2b 2541; scn_n_r11_ai3 1; scn_w4b_bxa_dustf3 1; scn_w4b_r9_c122 1; scn_w4m_cs_ug 1; scn_w4m_unl
+    1
   predictions:
   - when: '1'
     then: calls(sprite_queueFramePieces) == 1
@@ -75,8 +72,8 @@ evidence:
     then: out(r0) == result(sprite_queueFramePieces, 0)
     round: 2
 open_questions:
-- Nothing material; the function is just a veneer. The exact sprite that lives behind r0 (chatbox mugshot
-  vs another sprite) would be settled by reading the call sites' r0 setter.
+- Nothing material; the function is just a veneer. The exact sprite that lives behind r0 (chatbox mugshot vs another
+  sprite) would be settled by reading the call sites' r0 setter.
 sources:
 - discovery session 2026-10-14 (outside model minimax/MiniMax-M3, build/repro/discover3)
 changes:
@@ -89,7 +86,11 @@ changes:
   where: bn6f 4ab63ce3
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Thumb↔ARM veneer that tail-calls sprite_queueFramePieces on the IWRAM sprite'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Thumb↔ARM veneer that tail-calls sprite_queueFramePieces on the IWRAM sprite'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

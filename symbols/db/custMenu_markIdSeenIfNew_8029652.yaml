@@ -2,85 +2,80 @@ name: custMenu_markIdSeenIfNew_8029652
 address: '0x08029652'
 kind: function
 status: confirmed
-summary: 'Proposed name: custMenu_markIdSeenIfNew_8029652. Marks id r0 as seen in the bitfield starting
-  at word r1 of dword_203CA48, with bit 0 standing for id 0x140. Returns the id when it is newly marked.'
+summary: 'Proposed name: custMenu_markIdSeenIfNew_8029652. Marks id r0 as seen in the bitfield starting at word
+  r1 of dword_203CA48, with bit 0 standing for id 0x140. Returns the id when it is newly marked.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: custMenu_markIdSeenIfNew_8029652.
-  Marks an id as seen in a bitfield and returns the id if the bit was newly set, or 0 if it was already
-  set. The bitfield starts at word index r1 of dword_203CA48 and ids are offset from 0x140.
+  Marks an id as seen in a bitfield and returns the id if the bit was newly set, or 0 if it was already set. The
+  bitfield starts at word index r1 of dword_203CA48 and ids are offset from 0x140.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 0 if the id had already
-  been seen.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 0 if the id had already been
+  seen.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm03_0.c, installed by recomp 0cfcd2565; that batch's commit says 123 of
+    123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm03_0.c
   reproduce: git log -1 --format=%h -S'Next sub_8029652(' -- cport/src/game
   result: 0cfcd2565
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function subtracts 0x140 from the id, uses the result as a bit number in the bitfield at
-    dword_203CA48, tests the bit, and sets it. It returns the id when the bit was clear and 0 when it
-    was already set.
+  detail: The function subtracts 0x140 from the id, uses the result as a bit number in the bitfield at dword_203CA48,
+    tests the bit, and sets it. It returns the id when the bit was clear and 0 when it was already set.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is custMenu_matchChipComboPattern, which checks chip combination patterns.
-    That fits a one-time check that a combination has not been recorded yet, though the caller does not
-    confirm this.
+  detail: Its only listed caller is custMenu_matchChipComboPattern, which checks chip combination patterns. That
+    fits a one-time check that a combination has not been recorded yet, though the caller does not confirm this.
   refs:
   - cport/src/game/asm03_0.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029652|custMenu_markIdSeenIfNew_8029652'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029652|custMenu_markIdSeenIfNew_8029652' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The C and the assembly agree. bitNumber = id - 0x140, the byte is at dword_203CA48 + index*4
-    + (bitNumber >> 3), and the mask is 1 << (bitNumber & 7).
+  detail: The C and the assembly agree. bitNumber = id - 0x140, the byte is at dword_203CA48 + index*4 + (bitNumber
+    >> 3), and the mask is 1 << (bitNumber & 7).
   refs:
   - cport/src/game/asm03_0.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8029652' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm03_0.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: If the masked bit is already set, the function returns 0. Otherwise it ORs the bit in, stores
-    the byte back and returns the id, which matches the summary.
+  detail: If the masked bit is already set, the function returns 0. Otherwise it ORs the bit in, stores the byte
+    back and returns the id, which matches the summary.
   refs:
   - cport/src/game/asm03_0.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: The only caller, custMenu_matchChipComboPattern (probable), works on the selected-chip command
-    queue. That is consistent with a seen-id tracker, but the caller does not itself show what the ids
-    are.
+  detail: The only caller, custMenu_matchChipComboPattern (probable), works on the selected-chip command queue.
+    That is consistent with a seen-id tracker, but the caller does not itself show what the ids are.
   refs:
   - cport/src/game/asm03_0.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check custMenu_markIdSeenIfNew_8029652
-  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 1 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: beastsp_r2b 1; scn_c11_1 1; scn_co_r11_own 1; scn_w4b_r9_c121 1
   predictions:
   - when: r0 >= 0x140
-    then: after(u8(dword_203CA48 + 4 * r1 + (r0 - 0x140) // 8)) == u8(dword_203CA48 + 4 * r1 + (r0 - 0x140)
-      // 8) | (1 << ((r0 - 0x140) % 8))
+    then: after(u8(dword_203CA48 + 4 * r1 + (r0 - 0x140) // 8)) == u8(dword_203CA48 + 4 * r1 + (r0 - 0x140) // 8)
+      | (1 << ((r0 - 0x140) % 8))
     round: 2
   - when: '1'
     then: stores() <= 1
     round: 2
-  - when: r0 >= 0x140 and (u8(dword_203CA48 + 4 * r1 + (r0 - 0x140) // 8) >> ((r0 - 0x140) % 8)) & 1 ==
-      0
+  - when: r0 >= 0x140 and (u8(dword_203CA48 + 4 * r1 + (r0 - 0x140) // 8) >> ((r0 - 0x140) % 8)) & 1 == 0
     then: out(r0) == r0 and stores() == 1
     round: 2
 changes:
@@ -97,16 +92,20 @@ changes:
   where: bn6f c13c4886
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: custMenu_markIdSeenIfNew_8029652. Marks an id as seen in a bitfield and
-    returns the id if the bit was newly set, or 0 if it was already set. The bitfield starts at word index
-    r1 of dword_203CA48 and ids are offset from 0x140.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: custMenu_markIdSeenIfNew_8029652. Marks an id as seen in a bitfield and returns the id if
+    the bit was newly set, or 0 if it was already set. The bitfield starts at word index r1 of dword_203CA48 and
+    ids are offset from 0x140.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 readable_c: cport/src/game/asm03_0.c
 open_questions:
-- What the tracked ids represent (combos, packs, or flags) and what the bitfield at dword_203CA48 stores
-  is not stated in the context.
+- What the tracked ids represent (combos, packs, or flags) and what the bitfield at dword_203CA48 stores is not
+  stated in the context.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 previous_names:

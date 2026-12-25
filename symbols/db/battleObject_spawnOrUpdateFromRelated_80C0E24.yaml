@@ -4,57 +4,54 @@ kind: function
 previous_names:
 - sub_80C0E24
 status: confirmed
-summary: 'Sets up a battle object as a visual copy of its related navi: when the related object''s NameID
-  gives actor type 2, it loads a sprite and animation data, takes over the navi''s position, sets the
-  palette picked for the navi and the sprite flip, and starts animation 3 + Param4. It then moves the
-  object to its update state and runs the timed teardown step.'
-interface: '(r5 = self, r10 = toolkit) -> r0 = 0x6c28 or 0x6b88 ; side effects: mutates *self (Anim, flags,
-  related-object2 ptr fields), loads sprite/palette/animation on self, calls sub_80C0EE2 to schedule self-destruct'
-details: "This is the per-frame \"create/update\" entry for a small battle object that mirrors\nanother\
-  \ (the \"related\") battle object. Steps:\n  1. Read related object pointer from `*self + oBattleObject_RelatedObject1Ptr`,\
-  \ fetch\n     its `NameID` (offset `oBattleObject_NameID = 0x28`) and unpack the\n     {version, actor\
-  \ type, AI index} via `unpackVerActorTyAndAIIdx_800F29C`, storing\n     the actor-type byte into `self\
-  \ + oBattleObject_ExtraVars` (offset `0x60`).\n  2. If actor type != ACTOR_TYPE_PLAYER (2), jumps straight\
-  \ to teardown at\n     `loc_80C0ED8`: set `CurState = CUR_STATE_UPDATE (4)` and tail-call\n     `sub_80C0EE2`\
-  \ (which waits 4 frames then triggers an effect tied to\n     related->NameID and queues self for destruction).\n\
-  \  3. Otherwise (actor type == PLAYER), does the sprite setup:\n     - With r5 = related-object, reads\
-  \ two NaviStats bytes (`0x2c` Transformation\n       and `0x29` NaviIndex) via `GetBattleNaviStatsByte_AllianceFromBattleObject`,\n\
-  \       combines them through `chip_class_lookup_800FC9E`, calls `sprite_load(0x80,...)`,\n       `sprite_loadAnimationData`,\
-  \ `sprite_hasShadow`, and sets flag bit 0x02 on\n       self's `oObjectHeader_Flags`.\n     - Copies\
-  \ 12 bytes (3 words) from related+0x34 into self+0x34 (the XYZ velocity\n       block) via ldmia/stmia.\n\
-  \     - Recomputes palette index with `battle_pickPaletteIndexForNavi_801002C`\n       applied to related,\
-  \ then `sprite_setPalette` on self.\n     - Repeats the same two NaviStats reads + a `sub_8011420` call\
-  \ with r2=1 to\n       push a menu/UI control value (the function's contract says it dispatches one\n\
-  \       of two UI subroutines based on r0 vs r1).\n     - If `related->NaviStats[0x2c]` byte != 0, looks\
-  \ up `RelatedObject2Ptr`; if\n       non-null, sets its `Param3 = 1` and ORs `0x14` into its\n     \
-  \  `oObjectHeader_Flags`.\n  4. Finally: `object_getFlip()` -> `sprite_setFlip(...)`; sets `CurAnim\
-  \ =\n     3 + self->Param4` and writes `0xff` to `CurAnimCopy` (forces anim refresh);\n     then transitions\
-  \ to CUR_STATE_UPDATE and tail-calls `sub_80C0EE2`.\nThe captured exit values (`r0=0x6c28` vs `0x6b88`)\
-  \ look like scratch/NaviStats\npointers leaked through callee-save r5..r12 chain (the function itself\
-  \ returns\nnothing to callers — only r4/r5/r8..r12 survive in `out`).\n\nThe summary before the check\
-  \ on recorded calls (2026-12-25): Battle-object sub-state that initialises/swaps its sprite from the\
-  \ related object's Navi palette, fires off dependent UI/effects tied to the related object's NameID,\
-  \ then hands off to the destroy-after-delay sub-state.\n\nRead from the code, not shown by the recorded\
-  \ calls tested on 2026-12-25: loads that navi's sprite (which sprite is loaded is not checked); if the\
-  \ navi is transformed, flags the object in RelatedObject2Ptr (Param3 = 1, Flags |= 0x14); In every case\
-  \ (only actor type 2 was shown); later removes it.\n"
+summary: 'Sets up a battle object as a visual copy of its related navi: when the related object''s NameID gives
+  actor type 2, it loads a sprite and animation data, takes over the navi''s position, sets the palette picked for
+  the navi and the sprite flip, and starts animation 3 + Param4. It then moves the object to its update state and
+  runs the timed teardown step.'
+interface: '(r5 = self, r10 = toolkit) -> r0 = 0x6c28 or 0x6b88 ; side effects: mutates *self (Anim, flags, related-object2
+  ptr fields), loads sprite/palette/animation on self, calls sub_80C0EE2 to schedule self-destruct'
+details: "This is the per-frame \"create/update\" entry for a small battle object that mirrors\nanother (the \"\
+  related\") battle object. Steps:\n  1. Read related object pointer from `*self + oBattleObject_RelatedObject1Ptr`,\
+  \ fetch\n     its `NameID` (offset `oBattleObject_NameID = 0x28`) and unpack the\n     {version, actor type, AI\
+  \ index} via `unpackVerActorTyAndAIIdx_800F29C`, storing\n     the actor-type byte into `self + oBattleObject_ExtraVars`\
+  \ (offset `0x60`).\n  2. If actor type != ACTOR_TYPE_PLAYER (2), jumps straight to teardown at\n     `loc_80C0ED8`:\
+  \ set `CurState = CUR_STATE_UPDATE (4)` and tail-call\n     `sub_80C0EE2` (which waits 4 frames then triggers\
+  \ an effect tied to\n     related->NameID and queues self for destruction).\n  3. Otherwise (actor type == PLAYER),\
+  \ does the sprite setup:\n     - With r5 = related-object, reads two NaviStats bytes (`0x2c` Transformation\n\
+  \       and `0x29` NaviIndex) via `GetBattleNaviStatsByte_AllianceFromBattleObject`,\n       combines them through\
+  \ `chip_class_lookup_800FC9E`, calls `sprite_load(0x80,...)`,\n       `sprite_loadAnimationData`, `sprite_hasShadow`,\
+  \ and sets flag bit 0x02 on\n       self's `oObjectHeader_Flags`.\n     - Copies 12 bytes (3 words) from related+0x34\
+  \ into self+0x34 (the XYZ velocity\n       block) via ldmia/stmia.\n     - Recomputes palette index with `battle_pickPaletteIndexForNavi_801002C`\n\
+  \       applied to related, then `sprite_setPalette` on self.\n     - Repeats the same two NaviStats reads + a\
+  \ `sub_8011420` call with r2=1 to\n       push a menu/UI control value (the function's contract says it dispatches\
+  \ one\n       of two UI subroutines based on r0 vs r1).\n     - If `related->NaviStats[0x2c]` byte != 0, looks\
+  \ up `RelatedObject2Ptr`; if\n       non-null, sets its `Param3 = 1` and ORs `0x14` into its\n       `oObjectHeader_Flags`.\n\
+  \  4. Finally: `object_getFlip()` -> `sprite_setFlip(...)`; sets `CurAnim =\n     3 + self->Param4` and writes\
+  \ `0xff` to `CurAnimCopy` (forces anim refresh);\n     then transitions to CUR_STATE_UPDATE and tail-calls `sub_80C0EE2`.\n\
+  The captured exit values (`r0=0x6c28` vs `0x6b88`) look like scratch/NaviStats\npointers leaked through callee-save\
+  \ r5..r12 chain (the function itself returns\nnothing to callers — only r4/r5/r8..r12 survive in `out`).\n\nThe\
+  \ summary before the check on recorded calls (2026-12-25): Battle-object sub-state that initialises/swaps its\
+  \ sprite from the related object's Navi palette, fires off dependent UI/effects tied to the related object's NameID,\
+  \ then hands off to the destroy-after-delay sub-state.\n\nRead from the code, not shown by the recorded calls\
+  \ tested on 2026-12-25: loads that navi's sprite (which sprite is loaded is not checked); if the navi is transformed,\
+  \ flags the object in RelatedObject2Ptr (Param3 = 1, Flags |= 0x14); In every case (only actor type 2 was shown);\
+  \ later removes it.\n"
 evidence:
 - method: assembly-reading
   date: '2026-10-14'
-  detail: "- `cmp r0, #2 / bne loc_80C0ED8` shows the only conditional bypass path; the\n  `r0` came from\
-    \ `unpackVerActorTyAndAIIdx_800F29C` whose first byte is the\n  actor type, and 2 == ACTOR_TYPE_PLAYER\
-    \ in the AIData enum.\n- `ldr r4, [r5,#oBattleObject_RelatedObject1Ptr]; ldrh r0, [r4,#oBattleObject_NameID];`\n\
-    \  shows reading the related object and pulling its NameID (0x28).\n- Two adjacent `GetBattleNaviStatsByte_AllianceFromBattleObject`\
-    \ calls with\n  r1=0x2c and r1=0x29, with values pushed/popped across `chip_class_lookup_800FC9E`,\n\
-    \  reproduce the standard \"use chip code + navi index to load a sprite\" idiom.\n- `mov r0, #0x80;\
-    \ bl sprite_load` then `bl sprite_loadAnimationData` then\n  `bl sprite_hasShadow` is the standard\
-    \ sprite setup trio.\n- The LDM block `ldmia r0!,{r1-r3}` over `r3 = RelatedObject1Ptr + 0x34` then\n\
-    \  `stmia r0!,{r1-r3}` into `self + 0x34` copies three words verbatim (XYZ\n  velocities).\n- `orr\
-    \ r0, r1` with `r1 = #2` sets `OBJECT_FLAG_VISIBLE` (or bit 1) on\n  self's header.\n- `ldrb r0, [r5,#oBattleObject_Param4]`\
-    \ then `add r0, r0, #3 / strb r0,\n  [r5,#oBattleObject_CurAnim]` and `mov r0, #0xff / strb r0,\n\
-    \  [r5,#oBattleObject_CurAnimCopy]` is the documented \"force next-anim,\n  refresh copy\" tail used\
-    \ by other battle-object sub-states.\n- `bl sub_80C0EE2` right before `pop {r4,pc}` with `CUR_STATE_UPDATE`\
-    \ previously\n  written shows this hands off to the wait-4-frames-then-destroy phase."
+  detail: "- `cmp r0, #2 / bne loc_80C0ED8` shows the only conditional bypass path; the\n  `r0` came from `unpackVerActorTyAndAIIdx_800F29C`\
+    \ whose first byte is the\n  actor type, and 2 == ACTOR_TYPE_PLAYER in the AIData enum.\n- `ldr r4, [r5,#oBattleObject_RelatedObject1Ptr];\
+    \ ldrh r0, [r4,#oBattleObject_NameID];`\n  shows reading the related object and pulling its NameID (0x28).\n\
+    - Two adjacent `GetBattleNaviStatsByte_AllianceFromBattleObject` calls with\n  r1=0x2c and r1=0x29, with values\
+    \ pushed/popped across `chip_class_lookup_800FC9E`,\n  reproduce the standard \"use chip code + navi index to\
+    \ load a sprite\" idiom.\n- `mov r0, #0x80; bl sprite_load` then `bl sprite_loadAnimationData` then\n  `bl sprite_hasShadow`\
+    \ is the standard sprite setup trio.\n- The LDM block `ldmia r0!,{r1-r3}` over `r3 = RelatedObject1Ptr + 0x34`\
+    \ then\n  `stmia r0!,{r1-r3}` into `self + 0x34` copies three words verbatim (XYZ\n  velocities).\n- `orr r0,\
+    \ r1` with `r1 = #2` sets `OBJECT_FLAG_VISIBLE` (or bit 1) on\n  self's header.\n- `ldrb r0, [r5,#oBattleObject_Param4]`\
+    \ then `add r0, r0, #3 / strb r0,\n  [r5,#oBattleObject_CurAnim]` and `mov r0, #0xff / strb r0,\n  [r5,#oBattleObject_CurAnimCopy]`\
+    \ is the documented \"force next-anim,\n  refresh copy\" tail used by other battle-object sub-states.\n- `bl\
+    \ sub_80C0EE2` right before `pop {r4,pc}` with `CUR_STATE_UPDATE` previously\n  written shows this hands off\
+    \ to the wait-4-frames-then-destroy phase."
   refs:
   - bn6f/asm/asm31.s
   reproduce: 'python3 tools/asmcat.py 0x080C0E24
@@ -66,29 +63,27 @@ evidence:
     '
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_spawnOrUpdateFromRelated_80C0E24
-  result: 6 predictions held on every call that met their condition (12 different calls from 10 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 6 predictions held on every call that met their condition (12 different calls from 10 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1 2; beastsp_r6 1 2; scn_c11_1 1; scn_dc_5 1; scn_n_r11_ai3 1; scn_n_r11_ai5 1; scn_w4b_r9_c111
     1; scn_w4b_r9_c121 1; scn_w4b_r9_c122 1; scn_x_r11_2 1
   predictions:
   - when: result(unpackVerActorTyAndAIIdx_800F29C, 0) == 2
-    then: calls(sprite_load) >= 1 and arg(sprite_load, 0) == 0x80 and calls(sprite_loadAnimationData)
-      >= 1 and after(BattleObject(r5).Flags) & 2 == 2
+    then: calls(sprite_load) >= 1 and arg(sprite_load, 0) == 0x80 and calls(sprite_loadAnimationData) >= 1 and after(BattleObject(r5).Flags)
+      & 2 == 2
     round: 2
   - when: '1'
-    then: arg(unpackVerActorTyAndAIIdx_800F29C, 0) == BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID
-      and after(BattleObject(r5).ExtraWord60) == result(unpackVerActorTyAndAIIdx_800F29C, 0)
+    then: arg(unpackVerActorTyAndAIIdx_800F29C, 0) == BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID and
+      after(BattleObject(r5).ExtraWord60) == result(unpackVerActorTyAndAIIdx_800F29C, 0)
     round: 2
   - when: result(unpackVerActorTyAndAIIdx_800F29C, 0) == 2
-    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and
-      after(BattleObject(r5).YCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord and after(BattleObject(r5).ZCoord)
-      == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
+    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and after(BattleObject(r5).YCoord)
+      == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord and after(BattleObject(r5).ZCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).ZCoord
     round: 2
   - when: result(unpackVerActorTyAndAIIdx_800F29C, 0) == 2
     then: arg(sprite_setPalette, 0) == result(battle_pickPaletteIndexForNavi_801002C, 0) and calls(sprite_setFlip)
@@ -98,20 +93,19 @@ evidence:
     then: after(BattleObject(r5).CurAnim) == (3 + BattleObject(r5).Param4) % 256
     round: 2
   - when: '1'
-    then: calls(battleObject_timedTeardownState_80C0EE2) == 1 and after(BattleObject(r5).CurState) ==
-      4
+    then: calls(battleObject_timedTeardownState_80C0EE2) == 1 and after(BattleObject(r5).CurState) == 4
     round: 2
 open_questions:
-- The exact identity of this object (e.g. is it the "Cross Fusion"/beast-out helper object, a transformation
-  FX, an ally summoned entity, etc.). Without a NameID-equality check or matching against the related
-  object more concretely, the precise battle feature it backs is guesswork; the assembly only proves "mirrors
-  related object's PLAYER-state sprite into self, then expires in 4 frames".
-- What `sub_8011420` is being told to do here (the r2=1, r1 = navi-index byte sequence) is opaque without
-  that callee's higher-level contract.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The sprite
-  load and setup with the related object''s palette is stated as unconditional. It only happens when unpackVerActorTyAndAIIdx
-  of the related object''s NameID returns 2. Otherwise the code skips straight to setting the update state
-  and calling the timed teardown.'
+- The exact identity of this object (e.g. is it the "Cross Fusion"/beast-out helper object, a transformation FX,
+  an ally summoned entity, etc.). Without a NameID-equality check or matching against the related object more concretely,
+  the precise battle feature it backs is guesswork; the assembly only proves "mirrors related object's PLAYER-state
+  sprite into self, then expires in 4 frames".
+- What `sub_8011420` is being told to do here (the r2=1, r1 = navi-index byte sequence) is opaque without that callee's
+  higher-level contract.
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The sprite load
+  and setup with the related object''s palette is stated as unconditional. It only happens when unpackVerActorTyAndAIIdx
+  of the related object''s NameID returns 2. Otherwise the code skips straight to setting the update state and calling
+  the timed teardown.'
 sources:
 - discovery session 2026-10-14 batch 41 (outside model minimax/MiniMax-M3)
 changes:
@@ -128,13 +122,16 @@ changes:
   where: bn6f bfc4d430
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Battle-object sub-state that initialises/swaps its sprite from the related object''s
-    Navi palette, fires off dependent UI/effects tied to the related object''s NameID, then hands off
-    to the destroy-after-delay sub-state.; taken out as wrong against the assembly: facing taken over
-    from the navi (only that sprite_setFlip is called)'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Battle-object sub-state that initialises/swaps its sprite from the related object''s Navi palette, fires
+    off dependent UI/effects tied to the related object''s NameID, then hands off to the destroy-after-delay sub-state.;
+    taken out as wrong against the assembly: facing taken over from the navi (only that sprite_setFlip is called)'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 stamp:
   rom: rom:c8755c046b394e22
   range: 0x080C0E24-0x080C0EE2

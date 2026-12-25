@@ -2,70 +2,68 @@ name: ai_readFalzarAttackTierParams_810565C
 address: '0x0810565C'
 kind: function
 status: confirmed
-summary: 'Proposed name: ai_readFalzarAttackTierParams_810565C. Reads four attack parameters from the
-  table byte_8105694 (four rows of four tiers), taking each row''s entry for the AI difficulty tier through
-  sub_800FE28. Returns the four values in r0 to r3.'
+summary: 'Proposed name: ai_readFalzarAttackTierParams_810565C. Reads four attack parameters from the table byte_8105694
+  (four rows of four tiers), taking each row''s entry for the AI difficulty tier through sub_800FE28. Returns the
+  four values in r0 to r3.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: ai_readFalzarAttackTierParams_810565C.
-  Reads four tier values for a Falzar attack from the AI difficulty table (byte_8105694, entries 4 bytes
-  apart) using the tier index in r5, and returns them in r0 to r3.
+  Reads four tier values for a Falzar attack from the AI difficulty table (byte_8105694, entries 4 bytes apart)
+  using the tier index in r5, and returns them in r0 to r3.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: of a Falzar attack; for the
-  battle object in r5.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: of a Falzar attack; for the battle object
+  in r5.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_falzarInitAttack0A uses this function to fill the attack vars for Falzar attack 0xA with
-    duration, boost, timer and substep values. The four results here match that set of four fields.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810565C|ai_readFalzarAttackTierParams_810565C'
-    bn6f | grep -v '// symdb:'
+  detail: battle_falzarInitAttack0A uses this function to fill the attack vars for Falzar attack 0xA with duration,
+    boost, timer and substep values. The four results here match that set of four fields.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810565C|ai_readFalzarAttackTierParams_810565C' bn6f
+    | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function calls sub_800FE28 four times on the same table at offsets 0, 4, 8 and 0xC, then
-    returns the four results in r0 to r3. It has no other logic.
+  detail: The function calls sub_800FE28 four times on the same table at offsets 0, 4, 8 and 0xC, then returns the
+    four results in r0 to r3. It has no other logic.
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The assembly calls sub_800FE28 four times with the table base plus offsets 0, 4, 8 and 0xC.
-    It keeps the results in r0, r1, r2 and r3 and returns them, which matches the C Quad struct and the
-    comment that r5 is passed unchanged to every call.
+  detail: The assembly calls sub_800FE28 four times with the table base plus offsets 0, 4, 8 and 0xC. It keeps the
+    results in r0, r1, r2 and r3 and returns them, which matches the C Quad struct and the comment that r5 is passed
+    unchanged to every call.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_810565C' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-19'
-  detail: The table bytes (0x1E, 0x18, 0x14, 0x12 at the start) match the four separate values the caller
-    reads as duration, boost, timer and substep. The difficulty-table reading depends on sub_800FE28,
-    which is still only a hypothesis.
+  detail: The table bytes (0x1E, 0x18, 0x14, 0x12 at the start) match the four separate values the caller reads
+    as duration, boost, timer and substep. The difficulty-table reading depends on sub_800FE28, which is still only
+    a hypothesis.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_readFalzarAttackTierParams_810565C
-  result: 8 predictions held on every call that met their condition (4 different calls from 4 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (4 different calls from 4 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2b 1; scn_c11_1 1; scn_w4b_bxa_dustf3 1; scn_w4p_cs5 1
   predictions:
   - when: '1'
-    then: (out(r0) == 0x1E and out(r1) == 0x1E and out(r2) == 0x10 and out(r3) == 0x8) or (out(r0) ==
-      0x18 and out(r1) == 0x18 and out(r2) == 0x10 and out(r3) == 0x10) or (out(r0) == 0x14 and out(r1)
-      == 0x14 and out(r2) == 0x10 and out(r3) == 0x14) or (out(r0) == 0x12 and out(r1) == 0x12 and out(r2)
-      == 0x10 and out(r3) == 0x1E)
+    then: (out(r0) == 0x1E and out(r1) == 0x1E and out(r2) == 0x10 and out(r3) == 0x8) or (out(r0) == 0x18 and out(r1)
+      == 0x18 and out(r2) == 0x10 and out(r3) == 0x10) or (out(r0) == 0x14 and out(r1) == 0x14 and out(r2) == 0x10
+      and out(r3) == 0x14) or (out(r0) == 0x12 and out(r1) == 0x12 and out(r2) == 0x10 and out(r3) == 0x1E)
     round: 2
   - when: '1'
     then: calls(sub_800FE28) == 4 and arg(sub_800FE28, 0) == byte_8105694
     round: 2
   - when: '1'
-    then: any_arg(sub_800FE28, 0, byte_8105694 + 4) and any_arg(sub_800FE28, 0, byte_8105694 + 8) and
-      any_arg(sub_800FE28, 0, byte_8105694 + 12)
+    then: any_arg(sub_800FE28, 0, byte_8105694 + 4) and any_arg(sub_800FE28, 0, byte_8105694 + 8) and any_arg(sub_800FE28,
+      0, byte_8105694 + 12)
     round: 2
   - when: '1'
     then: out(r0) == result(sub_800FE28, 0)
@@ -81,12 +79,12 @@ evidence:
       + 4 + result(battle_getAiDifficultyTier_800FE36, 0))
     round: 2
   - when: '1'
-    then: out(r2) == u8(byte_8105694 + 8 + result(battle_getAiDifficultyTier_800FE36, 0)) and out(r3)
-      == u8(byte_8105694 + 12 + result(battle_getAiDifficultyTier_800FE36, 0))
+    then: out(r2) == u8(byte_8105694 + 8 + result(battle_getAiDifficultyTier_800FE36, 0)) and out(r3) == u8(byte_8105694
+      + 12 + result(battle_getAiDifficultyTier_800FE36, 0))
     round: 2
 open_questions:
-- The exact meaning of each of the four values is only inferred from the caller. The table index used
-  by sub_800FE28 is not shown here.
+- The exact meaning of each of the four values is only inferred from the caller. The table index used by sub_800FE28
+  is not shown here.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -108,11 +106,15 @@ changes:
   where: bn6f bf6a4c7b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: ai_readFalzarAttackTierParams_810565C. Reads four tier values for a Falzar
-    attack from the AI difficulty table (byte_8105694, entries 4 bytes apart) using the tier index in
-    r5, and returns them in r0 to r3.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: ai_readFalzarAttackTierParams_810565C. Reads four tier values for a Falzar attack from the
+    AI difficulty table (byte_8105694, entries 4 bytes apart) using the tier index in r5, and returns them in r0
+    to r3.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_810565C

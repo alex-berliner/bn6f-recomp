@@ -628,7 +628,7 @@ EventFlagByte story_flag_clear(u32 flag);
 EventFlagByte story_flag_clear_from_immediate(u32 high, u32 low);
 
 void run_both_steps(void);
-/* generated wrapper: sub_814189A calls its typed function run_both_steps directly (C values, no guest registers) */
+/* generated wrapper: story_initStateAndSumFlagGroups_814189A calls its typed function run_both_steps directly (C values, no guest registers) */
 static inline void call_sub_814189A(void) {
     run_both_steps();
 }

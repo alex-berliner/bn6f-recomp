@@ -2,33 +2,32 @@ name: battle_aiInitAttack0
 address: '0x08108014'
 kind: function
 status: confirmed
-summary: 'Initializes an enemy AI''s attack: stores the AI difficulty tier as the attack variant, sets
-  the hit element flags to 2, loads the attack parameters, duration and boost, and targets the opposing
-  player. It then puts the object into attack 0xA.'
-interface: (r0 = enemy BattleObject passed via callee convention, r5/r7 = object and AI attack vars) ->
-  r0 = destroyed; sets oAIAttackVars fields
-details: 'This is a per-object AI attack initializer. It calls battle_getAiDifficultyTier_800FE36 and
-  stores the resulting tier (0-2) into oAIAttackVars_AttackVariant, then writes 2 to oAIAttackVars_HitElementFlags.
-  It calls sub_8108124 with r0=0 (some reset, argument 0), then sub_8107EE8/sub_8107EFC to fetch the attack
-  duration and a boost value into oAIAttackVars_AttackDuration and oAIAttackVars_AttackBoost2. It computes
-  the opposing alliance (Alliance EOR 1), resolves that object via battle_findPlayer, and stores it as
-  oAIAttackVars_TargetObjectPtr. Finally it starts the object''s attack 0 via object_setAttack0 with duration
-  0xa (10 frames?). The four callers (sub_8107C94/CF0/D62/DD4) look like a jump-table of AI attack-case
-  handlers all sharing this common init path.
+summary: 'Initializes an enemy AI''s attack: stores the AI difficulty tier as the attack variant, sets the hit element
+  flags to 2, loads the attack parameters, duration and boost, and targets the opposing player. It then puts the
+  object into attack 0xA.'
+interface: (r0 = enemy BattleObject passed via callee convention, r5/r7 = object and AI attack vars) -> r0 = destroyed;
+  sets oAIAttackVars fields
+details: 'This is a per-object AI attack initializer. It calls battle_getAiDifficultyTier_800FE36 and stores the
+  resulting tier (0-2) into oAIAttackVars_AttackVariant, then writes 2 to oAIAttackVars_HitElementFlags. It calls
+  sub_8108124 with r0=0 (some reset, argument 0), then sub_8107EE8/sub_8107EFC to fetch the attack duration and
+  a boost value into oAIAttackVars_AttackDuration and oAIAttackVars_AttackBoost2. It computes the opposing alliance
+  (Alliance EOR 1), resolves that object via battle_findPlayer, and stores it as oAIAttackVars_TargetObjectPtr.
+  Finally it starts the object''s attack 0 via object_setAttack0 with duration 0xa (10 frames?). The four callers
+  (sub_8107C94/CF0/D62/DD4) look like a jump-table of AI attack-case handlers all sharing this common init path.
 
 
-  The summary before the check on recorded calls (2026-12-25): Initializes an enemy AI''s attack routine:
-  reads AI difficulty tier, sets up attack state, targets the opposing player, and starts attack 0.
+  The summary before the check on recorded calls (2026-12-25): Initializes an enemy AI''s attack routine: reads
+  AI difficulty tier, sets up attack state, targets the opposing player, and starts attack 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after bl battle_getAiDifficultyTier_800FE36 stores
-    the AI tier; mov r0,#2; strb r0,[r7,#oAIAttackVars_HitElementFlags] marks the attack vars as initialized;
-    eor r0,r1 with Alliance then bl battle_findPlayer; str r0,[r7,#oAIAttackVars_TargetObjectPtr] selects
-    the opposing player as target; mov r0,#0xa; bl object_setAttack0 at the tail actually starts the attack;
-    four sibling callers sub_8107C94/CF0/D62/DD4 all funnel into this common attack init
+  detail: strb r0,[r7,#oAIAttackVars_AttackVariant] after bl battle_getAiDifficultyTier_800FE36 stores the AI tier;
+    mov r0,#2; strb r0,[r7,#oAIAttackVars_HitElementFlags] marks the attack vars as initialized; eor r0,r1 with
+    Alliance then bl battle_findPlayer; str r0,[r7,#oAIAttackVars_TargetObjectPtr] selects the opposing player as
+    target; mov r0,#0xa; bl object_setAttack0 at the tail actually starts the attack; four sibling callers sub_8107C94/CF0/D62/DD4
+    all funnel into this common attack init
   refs:
   - bn6f/asm/asm31.s:169577
   - 0x08107C94 sub_8107C94
@@ -38,18 +37,17 @@ evidence:
   - 0x080103BC battle_findPlayer
   - 0x08011680 object_setAttack0
   reproduce: python3 tools/asmcat.py 0x08108014
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-182231'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-182231'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_aiInitAttack0
-  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (5 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r10 1; beastsp_r11 1; beastsp_r2b 1; scn_n_r11_ai18 1; scn_n_r4_ai18 1
   predictions:
   - when: '1'
@@ -77,10 +75,10 @@ evidence:
 coverage:
 - battlesweep
 open_questions:
-- what sub_8108124, sub_8107EE8 and sub_8107EFC compute (attack duration/boost sources), and which AI
-  attack types the four callers correspond to
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does
-  not start attack 0: it calls object_setAttack0 with r0 = 0xA, so the attack set is 0xA.'
+- what sub_8108124, sub_8107EE8 and sub_8107EFC compute (attack duration/boost sources), and which AI attack types
+  the four callers correspond to
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): It does not start
+  attack 0: it calls object_setAttack0 with r0 = 0xA, so the attack set is 0xA.'
 sources:
 - wf investigate investigate-20261018-182231
 changes:
@@ -93,10 +91,14 @@ changes:
   where: bn6f 5155625d
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Initializes an enemy AI''s attack routine: reads AI difficulty tier, sets up attack state,
-    targets the opposing player, and starts attack 0.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Initializes an enemy AI''s attack routine: reads AI difficulty tier, sets up attack state, targets the
+    opposing player, and starts attack 0.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_8108014

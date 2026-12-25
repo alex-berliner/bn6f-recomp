@@ -2,61 +2,59 @@ name: object_wobbleTelegraph
 address: '0x080C2B3C'
 kind: function
 status: confirmed
-summary: 'Blink telegraph for a battle object: the first call plays sound 0x94. On later calls while the
-  countdown runs, the object''s header flag 0x02 is cleared and set on alternate frames. When the countdown
-  ends, the flag is left set, the object goes to phase 4 and r0 returns 4.'
-interface: (r0 = unused/trashed, r5 = battle object pointer) -> r0 = next phase value (4) on completion;
-  no meaningful return otherwise
-details: 'First invocation (PhaseInitialized == 0) initializes WobbleOrEffectTimer to 0x1F, plays sound
-  effect 0x94, zeroes oBattleObject_Timer, and sets PhaseInitialized to 4. On subsequent runs it sets
-  bit 2 (0x2) of oObjectHeader_Flags — likely an invisible/blink rendering flag — every other frame (Timer/1
-  halfword incremented, bit 0 of Timer>>1 clears the flag), while decrementing WobbleOrEffectTimer by
-  2 per frame. When the counter reaches 0 it re-sets flag bit 2, clears the counter, and writes phase
-  4 into oBattleObject_CurPhaseAndPhaseInitialized. The function never touches r0''s incoming value; the
-  object is addressed via r5, i.e. it is called as a phase/state handler with r5 preloaded.
+summary: 'Blink telegraph for a battle object: the first call plays sound 0x94. On later calls while the countdown
+  runs, the object''s header flag 0x02 is cleared and set on alternate frames. When the countdown ends, the flag
+  is left set, the object goes to phase 4 and r0 returns 4.'
+interface: (r0 = unused/trashed, r5 = battle object pointer) -> r0 = next phase value (4) on completion; no meaningful
+  return otherwise
+details: 'First invocation (PhaseInitialized == 0) initializes WobbleOrEffectTimer to 0x1F, plays sound effect 0x94,
+  zeroes oBattleObject_Timer, and sets PhaseInitialized to 4. On subsequent runs it sets bit 2 (0x2) of oObjectHeader_Flags
+  — likely an invisible/blink rendering flag — every other frame (Timer/1 halfword incremented, bit 0 of Timer>>1
+  clears the flag), while decrementing WobbleOrEffectTimer by 2 per frame. When the counter reaches 0 it re-sets
+  flag bit 2, clears the counter, and writes phase 4 into oBattleObject_CurPhaseAndPhaseInitialized. The function
+  never touches r0''s incoming value; the object is addressed via r5, i.e. it is called as a phase/state handler
+  with r5 preloaded.
 
 
-  The summary before the check on recorded calls (2026-12-25): Plays SFX 0x94 once, then for ~31 frames
-  toggles oObjectHeader_Flags bit 2 every other frame (blink/wobble effect), finally advancing the battle
-  object to phase 4.
+  The summary before the check on recorded calls (2026-12-25): Plays SFX 0x94 once, then for ~31 frames toggles
+  oObjectHeader_Flags bit 2 every other frame (blink/wobble effect), finally advancing the battle object to phase
+  4.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: the first call starts a countdown;
-  over the next 16 calls (the countdown''s starting value and length).
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: the first call starts a countdown; over
+  the next 16 calls (the countdown''s starting value and length).
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
   detail: 'init branch: ''strb r0,[r5,#oBattleObject_WobbleOrEffectTimer]'' with r0=0x1F and PlaySoundEffect(0x94)
-    only when PhaseInitialized==0; blink loop: ''lsr r0,r0,#1 / bcc'' clears flags bit 2 on odd frames,
-    giving a 1-frame-on/1-frame-off flicker; termination: ''sub r0,#2 / strb ... / bgt'' counts 0x1F down
-    by 2 each frame, then ''mov r0,#4 / strh [oBattleObject_CurPhaseAndPhaseInitialized]'' moves to phase
-    4; callee PlaySoundEffect(0x94) fires only once at phase start, implying an alarm/telegraph sound'
+    only when PhaseInitialized==0; blink loop: ''lsr r0,r0,#1 / bcc'' clears flags bit 2 on odd frames, giving a
+    1-frame-on/1-frame-off flicker; termination: ''sub r0,#2 / strb ... / bgt'' counts 0x1F down by 2 each frame,
+    then ''mov r0,#4 / strh [oBattleObject_CurPhaseAndPhaseInitialized]'' moves to phase 4; callee PlaySoundEffect(0x94)
+    fires only once at phase start, implying an alarm/telegraph sound'
   refs:
   - bn6f/asm/asm31.s:23667
   - 0x080005CC PlaySoundEffect
   reproduce: python3 tools/asmcat.py 0x080C2B3C
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise
-    — The summary''s mechanics match: init sets WobbleOrEffectTimer=0x1F, plays SFX 0x94, zeros Timer,
-    sets PhaseInitialized=4; the loop ORs bit2 into oObjectHeader_Flags every frame, then conditionally
-    clears it when (Timer>>1) bit0 is set (toggling every other frame), decrements WobbleOrEffectTimer
-    by 2, and on reaching 0 re-sets bit2 and writes phase 4. However, the proposed name ''object_updateBlinkTelegraph''
-    implies generic blink handling; the dedicated WobbleOrEffectTimer and only-once SFX 0x94 strongly
-    indicate this is a phase-3→4 ''warp/wobble'' telegraph specific to this battle object, so ''object_wobbleTelegraph''
-    better reflects the timer field and SFX.; run wf investigate investigate-20261019-030611; proposed
-    by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash (tools/investigate_land.py
-    reconcile)'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: revise — The summary''s
+    mechanics match: init sets WobbleOrEffectTimer=0x1F, plays SFX 0x94, zeros Timer, sets PhaseInitialized=4; the
+    loop ORs bit2 into oObjectHeader_Flags every frame, then conditionally clears it when (Timer>>1) bit0 is set
+    (toggling every other frame), decrements WobbleOrEffectTimer by 2, and on reaching 0 re-sets bit2 and writes
+    phase 4. However, the proposed name ''object_updateBlinkTelegraph'' implies generic blink handling; the dedicated
+    WobbleOrEffectTimer and only-once SFX 0x94 strongly indicate this is a phase-3→4 ''warp/wobble'' telegraph specific
+    to this battle object, so ''object_wobbleTelegraph'' better reflects the timer field and SFX.; run wf investigate
+    investigate-20261019-030611; proposed by Hyper glm-5.3-flash, revised by MiniMax-M3, accepted by glm-5.3-flash
+    (tools/investigate_land.py reconcile)'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_wobbleTelegraph
-  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes
-    or scenarios); the set passes for 1 of 24 other functions
+  result: 7 predictions held on every call that met their condition (12 different calls from 2 routes or scenarios);
+    the set passes for 1 of 24 other functions
   calls: scn_c12_2 1 2 3 4 5 17; scn_w4b_r9_c122 1 2 3 4 5 17
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).WobbleOrEffectTimer > 2
@@ -69,13 +67,11 @@ evidence:
     then: any_arg(PlaySoundEffect, 0, 0x94) == (BattleObject(r5).PhaseInitialized == 0)
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).WobbleOrEffectTimer > 2
-    then: after(BattleObject(r5).WobbleOrEffectTimer) == BattleObject(r5).WobbleOrEffectTimer - 2 and
-      after(BattleObject(r5).Timer) == BattleObject(r5).Timer + 1 and after(BattleObject(r5).CurPhase)
-      == BattleObject(r5).CurPhase
+    then: after(BattleObject(r5).WobbleOrEffectTimer) == BattleObject(r5).WobbleOrEffectTimer - 2 and after(BattleObject(r5).Timer)
+      == BattleObject(r5).Timer + 1 and after(BattleObject(r5).CurPhase) == BattleObject(r5).CurPhase
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).WobbleOrEffectTimer <= 2
-    then: (after(BattleObject(r5).Flags) & 2) == 2 and after(BattleObject(r5).WobbleOrEffectTimer) ==
-      0
+    then: (after(BattleObject(r5).Flags) & 2) == 2 and after(BattleObject(r5).WobbleOrEffectTimer) == 0
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).WobbleOrEffectTimer <= 2
     then: after(BattleObject(r5).CurPhase) == 4 and after(BattleObject(r5).PhaseInitialized) == 0
@@ -84,17 +80,16 @@ evidence:
     then: out(r0) == 4
     round: 2
 open_questions:
-- which battle object(s) use this as a phase handler (no callers known), so what the blink telegraphs
-  (e.g. bomb fuse, spawn/despawn flash)
+- which battle object(s) use this as a phase handler (no callers known), so what the blink telegraphs (e.g. bomb
+  fuse, spawn/despawn flash)
 - what flag bit 2 in oObjectHeader_Flags renders as (blink vs. flash vs. invulnerable)
 - what phase 4 does for this object afterwards
-- 'The summary''s mechanics match: init sets WobbleOrEffectTimer=0x1F, plays SFX 0x94, zeros Timer, sets
-  PhaseInitialized=4; the loop ORs bit2 into oObjectHeader_Flags every frame, then conditionally clears
-  it when (Timer>>1) bit0 is set (toggling every other frame), decrements WobbleOrEffectTimer by 2, and
-  on reaching 0 re-sets bit2 and writes phase 4. However, the proposed name ''object_updateBlinkTelegraph''
-  implies generic blink handling; the dedicated WobbleOrEffectTimer and only-once SFX 0x94 strongly indicate
-  this is a phase-3→4 ''warp/wobble'' telegraph specific to this battle object, so ''object_wobbleTelegraph''
-  better reflects the timer field and SFX.'
+- 'The summary''s mechanics match: init sets WobbleOrEffectTimer=0x1F, plays SFX 0x94, zeros Timer, sets PhaseInitialized=4;
+  the loop ORs bit2 into oObjectHeader_Flags every frame, then conditionally clears it when (Timer>>1) bit0 is set
+  (toggling every other frame), decrements WobbleOrEffectTimer by 2, and on reaching 0 re-sets bit2 and writes phase
+  4. However, the proposed name ''object_updateBlinkTelegraph'' implies generic blink handling; the dedicated WobbleOrEffectTimer
+  and only-once SFX 0x94 strongly indicate this is a phase-3→4 ''warp/wobble'' telegraph specific to this battle
+  object, so ''object_wobbleTelegraph'' better reflects the timer field and SFX.'
 sources:
 - wf investigate investigate-20261019-030611
 changes:
@@ -107,10 +102,14 @@ changes:
   where: bn6f 101226a8
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Plays SFX 0x94 once, then for ~31 frames toggles oObjectHeader_Flags bit 2 every other
-    frame (blink/wobble effect), finally advancing the battle object to phase 4.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Plays SFX 0x94 once, then for ~31 frames toggles oObjectHeader_Flags bit 2 every other frame (blink/wobble
+    effect), finally advancing the battle object to phase 4.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C2B3C

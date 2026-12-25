@@ -1,0 +1,72 @@
+name: rfu_checkSlotStatesAndAdvance_814713C
+address: '0x0814713C'
+kind: function
+status: probable
+summary: 'Proposed name: rfu_checkSlotStatesAndAdvance_814713C. For slots 0-3 whose bit (2<<slot) is set
+  in byte_2010292, clears a slot whose halfword at +0x34 is 0x46, 0x47 or 0x48 (0x47 and 0x48 also write
+  2 to arg0[1]); if the 0x46 bits plus bit 0 cover the whole mask, writes 1 to arg0[1] and calls t1StepSequence(arg1
+  + byte_2010328*4).'
+evidence:
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: The loop runs over slots 0 to 3, tests a connection bitmask at byte_2010290 and reads a status
+    halfword at slot offset 0x34. Values 0x46, 0x47 and 0x48 each lead to rfu_clearSlot with slot-related
+    writes.
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: After the loop it sets bit 0 of the mask and compares it with the mask byte. When every required
+    slot is present it writes 1 to [r0,#1] and calls t1StepSequence on the entry from byte_2010328.
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its only caller, sub_8146F90, is an RFU-side routine, which fits a periodic check of link state.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814713C|rfu_checkSlotStatesAndAdvance_814713C'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: The loop loads the pointer rfuConnectionSlots[i] and compares the halfword at +0x34 with 0x47,
+    0x46 and 0x48. Each match calls rfu_clearSlot(8, i). Only the 0x46 path does orr r6, r5. The 0x47
+    and 0x48 path stores r8, which is 2, to [r7,#1]. After the loop r6 is ORed with 1 and ANDed with byte_2010292.
+    If it equals that byte, 1 is stored to [r7,#1] and t1StepSequence is called with r9 + byte_2010328*4.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: All three values lead to rfu_clearSlot with 8. Only the 0x46 path ORs the slot bit into r6,
+    and only the 0x47 and 0x48 path stores 2 to arg0[1].
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_814713C' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/libs.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After the loop, r6 is ORed with 1, ANDed with byte_2010292 and compared with it. On a match
+    it stores 1 and calls t1StepSequence.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: The caller sub_8146F90 passes byte_200AF80 as arg0 and its own second argument as arg1.
+open_questions:
+- What the slot state values 0x46 to 0x48 and the byte at arg0[1] mean.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-032416, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032613)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_814713C -> rfu_checkSlotStatesAndAdvance_814713C
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Polls the four wireless link slots, clears
+  those in a closing or closed state, and steps the link sequence once every active slot is ready'
+previous_names:
+- sub_814713C

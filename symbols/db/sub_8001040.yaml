@@ -2,64 +2,60 @@ name: sub_8001040
 address: '0x08001040'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_queueScriptOamEntry_8001040. Queues one sprite OAM entry built from r0-r3,
-  adding 4 to the r3 attribute value during every other 16-frame period so the sprite alternates between
-  two frames. When r4 is nonzero it also plays sound effect 0x91 every 16th frame.'
+summary: 'Proposed name: battle_queueScriptOamEntry_8001040. Queues one sprite OAM entry built from r0-r3, adding
+  4 to the r3 attribute value during every other 16-frame period so the sprite alternates between two frames. When
+  r4 is nonzero it also plays sound effect 0x91 every 16th frame.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_queueScriptOamEntry_8001040.
-  Queues one sprite OAM entry for a battle script batch item and optionally plays a sound effect on a
-  timed frame interval.
+  Queues one sprite OAM entry for a battle script batch item and optionally plays a sound effect on a timed frame
+  interval.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_runScriptBatchAndWait_8027332 calls this function once per 3-byte batch entry, which
-    fits a script batch spawning sprite entries.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001040|battle_queueScriptOamEntry_8001040'
-    bn6f | grep -v '// symdb:'
+  detail: battle_runScriptBatchAndWait_8027332 calls this function once per 3-byte batch entry, which fits a script
+    batch spawning sprite entries.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8001040|battle_queueScriptOamEntry_8001040' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm00_0.s, bn6f/asm/asm03_0.s'
 - method: assembly-reading
   date: '2026-12-11'
-  detail: The function forwards its arguments to sprite_queueOamEntryThunk_802FE28, then if r4 is set
-    and a frame counter masked by 0xF is zero, it calls PlaySoundEffect with ID 0x91.
+  detail: The function forwards its arguments to sprite_queueOamEntryThunk_802FE28, then if r4 is set and a frame
+    counter masked by 0xF is zero, it calls PlaySoundEffect with ID 0x91.
 - method: runtime
   date: '2026-12-15'
-  detail: 'interventions on menus2 (first executed at game frame 10791; null deterministic): return:0:
-    oam@10793 x30, display_io@10793 x816, sound_io@10793 x136, screen@42 x15; return:1: oam@10793 x30,
-    display_io@10793 x816, sound_io@10793 x136, screen@42 x15; skip: oam@10793 x30, display_io@10793 x1068,
-    sound_io@10793 x178, screen@42 x15. Screenshots: Chip select screen (Cannon card, Here are the chips
-    dialog). Baseline and patched match except a small sprite near the top-left chip cell, marked red
-    in the diff at frames 42 and 52 for return:0, return:1 and skip; frames 72 and 102 differ little.
-    Verdict probable: One small sprite changing fits a function that queues one OAM entry. The screen
-    is a menu, not a battle script, and generic sprite code would look the same, so the meaning is not
-    singled out.'
+  detail: 'interventions on menus2 (first executed at game frame 10791; null deterministic): return:0: oam@10793
+    x30, display_io@10793 x816, sound_io@10793 x136, screen@42 x15; return:1: oam@10793 x30, display_io@10793 x816,
+    sound_io@10793 x136, screen@42 x15; skip: oam@10793 x30, display_io@10793 x1068, sound_io@10793 x178, screen@42
+    x15. Screenshots: Chip select screen (Cannon card, Here are the chips dialog). Baseline and patched match except
+    a small sprite near the top-left chip cell, marked red in the diff at frames 42 and 52 for return:0, return:1
+    and skip; frames 72 and 102 differ little. Verdict probable: One small sprite changing fits a function that
+    queues one OAM entry. The screen is a menu, not a battle script, and generic sprite code would look the same,
+    so the meaning is not singled out.'
   refs:
   - build-wf-runs/intervene-pilot-20261215-151505 (spare)
   reproduce: ./wf intervene --function sub_8001040 --intervention skip --route menus2 --frames 120
   result: 'skip: oam@10793 x30, display_io@10793 x1068, sound_io@10793 x178, screen@42 x15'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check sub_8001040
-  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1 2 7 23; menus2 1 2 9 25
   predictions:
   - when: '1'
-    then: calls(sprite_queueOamEntryThunk_802FE28) == 1 and arg(sprite_queueOamEntryThunk_802FE28, 0)
-      == (((r0 << 16) | r1 | r2) & 0xFFFFFFFF)
+    then: calls(sprite_queueOamEntryThunk_802FE28) == 1 and arg(sprite_queueOamEntryThunk_802FE28, 0) == (((r0 <<
+      16) | r1 | r2) & 0xFFFFFFFF)
     round: 2
   - when: '1'
-    then: arg(sprite_queueOamEntryThunk_802FE28, 1) == ((r3 + ((u16(Toolkit.CurFramePtr) & 0x10) >> 2))
-      & 0xFFFFFFFF)
+    then: arg(sprite_queueOamEntryThunk_802FE28, 1) == ((r3 + ((u16(Toolkit.CurFramePtr) & 0x10) >> 2)) & 0xFFFFFFFF)
     round: 2
   - when: '1'
-    then: arg(sprite_queueOamEntryThunk_802FE28, 2) == 1 and arg(sprite_queueOamEntryThunk_802FE28, 3)
-      == 0
+    then: arg(sprite_queueOamEntryThunk_802FE28, 2) == 1 and arg(sprite_queueOamEntryThunk_802FE28, 3) == 0
     round: 2
   - when: '1'
     then: calls(PlaySoundEffect) == (1 if (r4 != 0 and (u16(Toolkit.CurFramePtr) & 0xF) == 0) else 0)
@@ -83,8 +79,12 @@ changes:
   where: bn6f 4045d948
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_queueScriptOamEntry_8001040. Queues one sprite OAM entry for a
-    battle script batch item and optionally plays a sound effect on a timed frame interval.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_queueScriptOamEntry_8001040. Queues one sprite OAM entry for a battle script batch
+    item and optionally plays a sound effect on a timed frame interval.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py

@@ -2,69 +2,67 @@ name: object_bombCheckOverHole
 address: '0x080D146A'
 kind: function
 status: confirmed
-summary: 'Tells the caller whether a bomb object is over a hole: returns 1 if its collision region is
-  0; otherwise looks up the panel parameters of its own tile (and also of the tile at PanelY-1 when Param1
-  is nonzero) and returns 0x10 when its own tile''s flags have bit 0x10 set.'
-interface: (r0 = unused, r5 = battle object) -> r0 = nonzero if the bomb is above a hole panel (or region
-  is 0); flags clobbered
-details: 'Reads the object''s collision data ''Region'' byte; if it is 0 it immediately returns 1. Otherwise
-  it reads the object''s PanelX/PanelY and calls object_getPanelParameters, masking the status word with
-  0x10 (the hole/broken-panel bit); if Param1 is 0 it returns that result as-is. When Param1 is nonzero
-  it repeats the query at PanelY-1 (one panel toward the player''s side) and ORs the two 0x10 bits together,
-  so the bomb counts as ''over a hole'' if either tile is one. Only fields of the battle object and its
-  CollisionData struct are touched; r4 is used as scratch despite only being pushed for alignment.
+summary: 'Tells the caller whether a bomb object is over a hole: returns 1 if its collision region is 0; otherwise
+  looks up the panel parameters of its own tile (and also of the tile at PanelY-1 when Param1 is nonzero) and returns
+  0x10 when its own tile''s flags have bit 0x10 set.'
+interface: (r0 = unused, r5 = battle object) -> r0 = nonzero if the bomb is above a hole panel (or region is 0);
+  flags clobbered
+details: 'Reads the object''s collision data ''Region'' byte; if it is 0 it immediately returns 1. Otherwise it
+  reads the object''s PanelX/PanelY and calls object_getPanelParameters, masking the status word with 0x10 (the
+  hole/broken-panel bit); if Param1 is 0 it returns that result as-is. When Param1 is nonzero it repeats the query
+  at PanelY-1 (one panel toward the player''s side) and ORs the two 0x10 bits together, so the bomb counts as ''over
+  a hole'' if either tile is one. Only fields of the battle object and its CollisionData struct are touched; r4
+  is used as scratch despite only being pushed for alignment.
 
 
-  The summary before the check on recorded calls (2026-12-25): Returns whether the bomb object is over
-  a hole (bit 0x10 of the panel status) at its own tile or the tile one row toward the player, so the
-  caller can make it drop/explode accordingly.
+  The summary before the check on recorded calls (2026-12-25): Returns whether the bomb object is over a hole (bit
+  0x10 of the panel status) at its own tile or the tile one row toward the player, so the caller can make it drop/explode
+  accordingly.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 0 when the looked-up
-  bit 0x10 is clear; the bit for the tile at PanelY-1 is OR''ed into the result (only the lookup is shown);
-  behaviour when Param1 is zero.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: returns 0 when the looked-up bit 0x10
+  is clear; the bit for the tile at PanelY-1 is OR''ed into the result (only the lookup is shown); behaviour when
+  Param1 is zero.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r0,#oCollisionData_Region]; cmp #0; mov r0,#1 — early ''true'' return when collision
-    region is 0 (80D146E-80D1476); bl object_getPanelParameters on the object''s own PanelX/PanelY, then
-    and r0,#0x10 — tests the hole bit of the current tile; second getPanelParameters call with sub r1,#1
-    and orr r0,r4 — ORs in the hole bit of the tile one row toward the player; guard ldrb r1,[r5,#oBattleObject_Param1];
-    beq — skips the second panel check when Param1 is zero; sole caller object_bombUpdate_80D12CA is the
-    type-1 bomb object''s per-frame update, so the hole check gates bomb behavior'
+  detail: 'ldrb r0,[r0,#oCollisionData_Region]; cmp #0; mov r0,#1 — early ''true'' return when collision region
+    is 0 (80D146E-80D1476); bl object_getPanelParameters on the object''s own PanelX/PanelY, then and r0,#0x10 —
+    tests the hole bit of the current tile; second getPanelParameters call with sub r1,#1 and orr r0,r4 — ORs in
+    the hole bit of the tile one row toward the player; guard ldrb r1,[r5,#oBattleObject_Param1]; beq — skips the
+    second panel check when Param1 is zero; sole caller object_bombUpdate_80D12CA is the type-1 bomb object''s per-frame
+    update, so the hole check gates bomb behavior'
   refs:
   - bn6f/asm/asm31.s:54653
   - 0x080D12CA object_bombUpdate_80D12CA
   - 0x0800C8F8 object_getPanelParameters
   reproduce: python3 tools/asmcat.py 0x080D146A
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-200615'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-200615'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check object_bombCheckOverHole
-  result: 4 predictions held on every call that met their condition (11 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 4 predictions held on every call that met their condition (11 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r2a 1; scn_battles1_virus4 1 5; scn_c11_2 1 14; scn_c11_3 1 14; scn_c11_4 1 14; scn_w4b_r9_c114
     1 14
   predictions:
   - when: CollisionData(BattleObject(r5).CollisionDataPtr).Region != 0
-    then: arg(object_getPanelParameters, 0) == BattleObject(r5).PanelX and arg(object_getPanelParameters,
-      1) == BattleObject(r5).PanelY and out(r0) in [0, 0x10]
+    then: arg(object_getPanelParameters, 0) == BattleObject(r5).PanelX and arg(object_getPanelParameters, 1) ==
+      BattleObject(r5).PanelY and out(r0) in [0, 0x10]
     round: 2
-  - when: CollisionData(BattleObject(r5).CollisionDataPtr).Region != 0 and BattleObject(r5).Param1 !=
-      0
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).Region != 0 and BattleObject(r5).Param1 != 0
     then: calls(object_getPanelParameters) == 2 and any_arg(object_getPanelParameters, 1, BattleObject(r5).PanelY
       - 1)
     round: 2
-  - when: CollisionData(BattleObject(r5).CollisionDataPtr).Region != 0 and result(object_getPanelParameters,
-      0) & 0x10
+  - when: CollisionData(BattleObject(r5).CollisionDataPtr).Region != 0 and result(object_getPanelParameters, 0)
+      & 0x10
     then: out(r0) == 0x10
     round: 2
   - when: CollisionData(BattleObject(r5).CollisionDataPtr).Region == 0
@@ -74,14 +72,12 @@ coverage:
 - battlesweep
 - beastsp
 open_questions:
-- exact meaning of collision Region==0 (why it counts as 'over hole') and of Param1 gating the second
-  tile
+- exact meaning of collision Region==0 (why it counts as 'over hole') and of Param1 gating the second tile
 - which action in object_bombUpdate consumes the return value (fall into hole vs. trigger)
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The second
-  tile is checked only when Param1 is nonzero. When Param1 is 0, only the object''s own tile is tested.;
-  If the collision data''s Region is 0, it returns 1 without checking any panel.; The second tile is always
-  PanelY-1 (same X), a fixed row offset with no dependence on where the player is, so ''toward the player''
-  is not shown by the code.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): The second tile
+  is checked only when Param1 is nonzero. When Param1 is 0, only the object''s own tile is tested.; If the collision
+  data''s Region is 0, it returns 1 without checking any panel.; The second tile is always PanelY-1 (same X), a
+  fixed row offset with no dependence on where the player is, so ''toward the player'' is not shown by the code.'
 sources:
 - wf investigate investigate-20261018-200615
 changes:
@@ -94,10 +90,14 @@ changes:
   where: bn6f 35a9b5b5
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Returns whether the bomb object is over a hole (bit 0x10 of the panel status) at its
-    own tile or the tile one row toward the player, so the caller can make it drop/explode accordingly.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Returns whether the bomb object is over a hole (bit 0x10 of the panel status) at its own tile or the tile
+    one row toward the player, so the caller can make it drop/explode accordingly.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D146A

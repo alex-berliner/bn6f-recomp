@@ -4,20 +4,20 @@ kind: function
 previous_names:
 - sub_801BF64
 status: confirmed
-summary: Runs the battle display and HUD update routines selected by the flag word at eStruct2035280+0x44,
-  such as bit 0 the end-battle request, bit 1 the chip counts, bit 2 the HP overlays, bit 4 the timer
-  tiles and bit 7 the HP number.
+summary: Runs the battle display and HUD update routines selected by the flag word at eStruct2035280+0x44, such
+  as bit 0 the end-battle request, bit 1 the chip counts, bit 2 the HP overlays, bit 4 the timer tiles and bit 7
+  the HP number.
 interface: '(r10) -> for each set bit k of [eStruct2035280 + 0x44]: call off_801BF88[k]; r5-r7 preserved'
-details: 'Its next instructions (add r6,#4; lsr r7,r7,#1) overwrite the flags the callbacks return, so
-  callbacks'' flags are dead.
+details: 'Its next instructions (add r6,#4; lsr r7,r7,#1) overwrite the flags the callbacks return, so callbacks''
+  flags are dead.
 
 
-  The summary before the check on recorded calls (2026-12-25): Run the callbacks whose bits are set in
-  eStruct2035280+0x44, lowest bit first.
+  The summary before the check on recorded calls (2026-12-25): Run the callbacks whose bits are set in eStruct2035280+0x44,
+  lowest bit first.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: With no bit set it runs nothing;
-  each set bit k calls entry k of off_801BF88, for bits other than 0, 1, 2, 4, 7, 10, 13, 14 and 15.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: With no bit set it runs nothing; each
+  set bit k calls entry k of off_801BF88, for bits other than 0, 1, 2, 4, 7, 10, 13, 14 and 15.
 
   '
 evidence:
@@ -29,36 +29,34 @@ evidence:
   reproduce: sed -n 25584,25603p bn6f/asm/asm00_2.s
 - method: caller-analysis
   date: '2026-12-05'
-  detail: 'Bit k of the flag words eStruct2035280+0x40 (this table) and +0x44 (off_801BF88) is set only
-    by eStruct2035280_SetRequestBits_801BECC / flagSetBits_eStruct2035280_801BEB8 (the only stores to
-    the two words besides the clear helpers); off_801DA6C[k] (dispatch_801DA48) sets +0x44 bit k. Every
-    bl to the three setters (109 sites, no other referrer) passes a constant mask (battle_runBeastOutIntro_801498E:
-    0x24080 or 0x4080 via r1). Bit 3 comes only from sprite_queueGfxBatchAndDispatch (excluded unreachable),
-    bit 0x12 only from sub_801EB9C (excluded unused), bit 0x16 from no mask at all, so their slots never
-    run (24 functions with off_801DA6C/off_801DAF0, excluded unreachable). Gates of the other never-run
-    bits: 5 = battle mode 1 (battle_customGauge_EndTurn_8027D78) or battle_customGaugeResetGfxAndRequest;
-    0xB = req_sendTextScriptGfx800 (sub_800AB7C); 0xC = battle_setHudVariant (battle effect bit 8, battle_endChipSelectionBeginTurn_8026DC4);
-    0x10 = submenu_refreshChipListLine (ai_useChipAttack, playerAI_sub_80F0354); 0x13-0x15 = sub_802E790,
-    battle_hudDrawTextScript, battle_hudQueueGfxLoadAndStartTimer (battle_processSelectedChip from battleObject_runAIScript_802DE5C;
-    pwrAtkRelated_readsFromJoypad_8012FC8): open.'
+  detail: 'Bit k of the flag words eStruct2035280+0x40 (this table) and +0x44 (off_801BF88) is set only by eStruct2035280_SetRequestBits_801BECC
+    / flagSetBits_eStruct2035280_801BEB8 (the only stores to the two words besides the clear helpers); off_801DA6C[k]
+    (dispatch_801DA48) sets +0x44 bit k. Every bl to the three setters (109 sites, no other referrer) passes a constant
+    mask (battle_runBeastOutIntro_801498E: 0x24080 or 0x4080 via r1). Bit 3 comes only from sprite_queueGfxBatchAndDispatch
+    (excluded unreachable), bit 0x12 only from sub_801EB9C (excluded unused), bit 0x16 from no mask at all, so their
+    slots never run (24 functions with off_801DA6C/off_801DAF0, excluded unreachable). Gates of the other never-run
+    bits: 5 = battle mode 1 (battle_customGauge_EndTurn_8027D78) or battle_customGaugeResetGfxAndRequest; 0xB =
+    req_sendTextScriptGfx800 (sub_800AB7C); 0xC = battle_setHudVariant (battle effect bit 8, battle_endChipSelectionBeginTurn_8026DC4);
+    0x10 = submenu_refreshChipListLine (ai_useChipAttack, playerAI_sub_80F0354); 0x13-0x15 = sub_802E790, battle_hudDrawTextScript,
+    battle_hudQueueGfxLoadAndStartTimer (battle_processSelectedChip from battleObject_runAIScript_802DE5C; pwrAtkRelated_readsFromJoypad_8012FC8):
+    open.'
   reproduce: grep -n -B4 'bl \(dispatch_801DA48\|eStruct2035280_SetRequestBits_801BECC\|flagSetBits_eStruct2035280_801BEB8\)'
-    bn6f/asm/*.s; python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3
-    tools/never_run_kill.py build/repro/status_hud_kill.json build/repro/never.tsv
-  result: 'bits 3, 0x12, 0x16: 24 functions dead (8, 10, 6); docs/reviews/never-run-roots.md "Status effects
-    and battle HUD bits"'
+    bn6f/asm/*.s; python3 tools/verify/coverage.py target --spare --list build/repro/never.tsv && python3 tools/never_run_kill.py
+    build/repro/status_hud_kill.json build/repro/never.tsv
+  result: 'bits 3, 0x12, 0x16: 24 functions dead (8, 10, 6); docs/reviews/never-run-roots.md "Status effects and
+    battle HUD bits"'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check runFlaggedCallbacks_801BF64
-  result: 5 predictions held on every call that met their condition (24 different calls from 8 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: beastsp_r4 18554; beastsp_r6 14268 14287 43806; scn_bo_r9_1 271 332 1022; scn_n_r11_ai3 1 2 52
-    64 214 265 271; scn_st_r11_gs 5782 5817; scn_vm_1 169 1735 1770; scn_w4b_bxa_dustf3 2659 2677 8876
-    8934; scn_w4b_r9_c121 6296
+  result: 5 predictions held on every call that met their condition (24 different calls from 8 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: beastsp_r4 18554; beastsp_r6 14268 14287 43806; scn_bo_r9_1 271 332 1022; scn_n_r11_ai3 1 2 52 64 214 265
+    271; scn_st_r11_gs 5782 5817; scn_vm_1 169 1735 1770; scn_w4b_bxa_dustf3 2659 2677 8876 8934; scn_w4b_r9_c121
+    6296
   predictions:
   - when: '1'
     then: calls(battle_renderHpOverlays_801C202) == (u32(eStruct2035280 + 0x44) >> 2) & 1 and calls(chatbox_drawHPNumber_801C906)
@@ -76,8 +74,8 @@ evidence:
       == (u32(eStruct2035280 + 0x44) >> 13) & 1
     round: 2
   - when: '1'
-    then: calls(palette_QueueObjectPalettePair_801CDEC) == (u32(eStruct2035280 + 0x44) >> 14) & 1 and
-      calls(state_dispatchHandler_801CF0E) == (u32(eStruct2035280 + 0x44) >> 15) & 1
+    then: calls(palette_QueueObjectPalettePair_801CDEC) == (u32(eStruct2035280 + 0x44) >> 14) & 1 and calls(state_dispatchHandler_801CF0E)
+      == (u32(eStruct2035280 + 0x44) >> 15) & 1
     round: 2
 coverage:
 - battle
@@ -104,10 +102,14 @@ changes:
   where: bn6f 13c00f01
   tool: tools/symdoc.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Run the callbacks whose bits are set in eStruct2035280+0x44, lowest bit first.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Run the callbacks whose bits are set in eStruct2035280+0x44, lowest bit first.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 signature:
   c: void runFlaggedCallbacks_801BF64(void)
   params: []
@@ -127,8 +129,8 @@ signature:
   - 'contract (lifter, refined): may read r4; result none'
   - 'liveness: nothing, but through a callee it could not narrow'
   - 'r4: captures: 40 calls, ram dword_2036728+0x8'
-  - 'model minimax/MiniMax-M3: r4 only appears in upper bound from call-site argument passing, never actually
-    used inside; function reads only global state.'
-  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run
-    && python3 tools/sig/ask.py merge
+  - 'model minimax/MiniMax-M3: r4 only appears in upper bound from call-site argument passing, never actually used
+    inside; function reads only global state.'
+  reproduce: python3 tools/sig/bounds.py && python3 tools/sig/derive.py && python3 tools/sig/ask.py run && python3
+    tools/sig/ask.py merge
   derived: '2026-10-12'

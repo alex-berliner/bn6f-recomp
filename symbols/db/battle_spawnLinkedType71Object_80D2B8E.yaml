@@ -2,51 +2,48 @@ name: battle_spawnLinkedType71Object_80D2B8E
 address: '0x080D2B8E'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnLinkedType71Object_80D2B8E. Spawns a type 3 battle object of index
-  0x71 linked to the calling object, with the caller''s alliance and direction, element from r2, damage
-  word from r6 and extra variable from r7. When r7 is nonzero, the new object''s address is also stored
-  at r7.'
+summary: 'Proposed name: battle_spawnLinkedType71Object_80D2B8E. Spawns a type 3 battle object of index 0x71 linked
+  to the calling object, with the caller''s alliance and direction, element from r2, damage word from r6 and extra
+  variable from r7. When r7 is nonzero, the new object''s address is also stored at r7.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnLinkedType71Object_80D2B8E.
-  Spawns a type 0x71 battle object and links it to a related object, copying its element, alliance and
-  direction, then stores the new object back through the extra-vars pointer.
+  Spawns a type 0x71 battle object and links it to a related object, copying its element, alliance and direction,
+  then stores the new object back through the extra-vars pointer.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-09'
-  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit
-    says 123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31_80C6CE4.c, installed by recomp f8202096; that batch's commit says 123
+    of 123 routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: git log -1 --format=%h -S'Next sub_80D2B8E(' -- cport/src/game
   result: f8202096
 - method: assembly-reading
   date: '2026-12-09'
-  detail: Loads 0x71 as the spawn type, calls object_spawnType3, then copies the element byte, the alliance
-    and direction halfword, and the related object pointer into the new object. It also writes the damage
-    disabler and extra-vars words.
+  detail: Loads 0x71 as the spawn type, calls object_spawnType3, then copies the element byte, the alliance and
+    direction halfword, and the related object pointer into the new object. It also writes the damage disabler and
+    extra-vars words.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-09'
-  detail: The callers battle_initSpawnObjectCollision, ai_windupAndFireAttack and sub_80ED3B6 are all
-    attack-object setup or AI attack steps, so this routine is the shared helper that creates a linked
-    attack object for them.
+  detail: The callers battle_initSpawnObjectCollision, ai_windupAndFireAttack and sub_80ED3B6 are all attack-object
+    setup or AI attack steps, so this routine is the shared helper that creates a linked attack object for them.
   refs:
   - cport/src/game/asm31_80C6CE4.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2B8E|battle_spawnLinkedType71Object_80D2B8E'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D2B8E|battle_spawnLinkedType71Object_80D2B8E' bn6f
+    | grep -v '// symdb:'
   result: '6 lines in 1 files: bn6f/asm/asm31.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnLinkedType71Object_80D2B8E
-  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (6 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r1 1; beastsp_r2b 1; beastsp_r5 1; beastsp_r6 1; scn_c11_1 1; scn_w4b_r9_c121 1
   predictions:
   - when: '1'
@@ -56,8 +53,8 @@ evidence:
     then: after(BattleObject(result(object_spawnType3, 5)).RelatedObject1Ptr) == r5
     round: 2
   - when: result(object_spawnType3, 5) != 0
-    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance and
-      after(BattleObject(result(object_spawnType3, 5)).DirectionFlip) == BattleObject(r5).DirectionFlip
+    then: after(BattleObject(result(object_spawnType3, 5)).Alliance) == BattleObject(r5).Alliance and after(BattleObject(result(object_spawnType3,
+      5)).DirectionFlip) == BattleObject(r5).DirectionFlip
     round: 2
   - when: result(object_spawnType3, 5) != 0
     then: after(BattleObject(result(object_spawnType3, 5)).Element) == (r2 & 0xFF)
@@ -73,8 +70,7 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31_80C6CE4.c
 open_questions:
-- The exact game meaning of object type 0x71 and of the extra-vars back-reference is not stated in the
-  context.
+- The exact game meaning of object type 0x71 and of the extra-vars back-reference is not stated in the context.
 sources:
 - tools/name_data.py functions 20261209-225545 (claude haiku; nothing run, so at most probable)
 changes:
@@ -87,11 +83,15 @@ changes:
   where: bn6f bc55e5ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_spawnLinkedType71Object_80D2B8E. Spawns a type 0x71 battle object
-    and links it to a related object, copying its element, alliance and direction, then stores the new
-    object back through the extra-vars pointer.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_spawnLinkedType71Object_80D2B8E. Spawns a type 0x71 battle object and links it to
+    a related object, copying its element, alliance and direction, then stores the new object back through the extra-vars
+    pointer.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D2B8E

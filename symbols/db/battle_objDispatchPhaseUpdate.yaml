@@ -2,19 +2,18 @@ name: battle_objDispatchPhaseUpdate
 address: '0x080E9354'
 kind: function
 status: confirmed
-summary: 'Runs a battle object''s update handler for its current phase, chosen by CurPhase from a table:
-  0 object_phaseSignalRelatedAndWait, 4 battle_obj33UpdateSpawnElementPair, 8 battleObject_waitPhaseTimerThenAdvance_80E93F2.'
+summary: 'Runs a battle object''s update handler for its current phase, chosen by CurPhase from a table: 0 object_phaseSignalRelatedAndWait,
+  4 battle_obj33UpdateSpawnElementPair, 8 battleObject_waitPhaseTimerThenAdvance_80E93F2.'
 interface: (r5 = battle object pointer; no args in r0-r3) -> runs handler for phase; no return value
-details: 'Loads the object''s current phase byte at [r5+oBattleObject_CurPhase], indexes off_80E9368 to
-  get a Thumb handler address, and does a long-bl call (mov lr,pc; bx r1) so the handler can return directly
-  to this function''s caller. The table has exactly 4 entries: phases 0 and 1 go to object_phaseSignalRelatedAndWait
-  and battle_obj33UpdateSpawnElementPair respectively, phases 2 and 3 to unknown subs 80E93F2/80E9412.
-  r0 passes through to the handler (garbage from the ldrb). r4, r6, r7 are saved but unused, suggesting
-  a compiler-generated stub.
+details: 'Loads the object''s current phase byte at [r5+oBattleObject_CurPhase], indexes off_80E9368 to get a Thumb
+  handler address, and does a long-bl call (mov lr,pc; bx r1) so the handler can return directly to this function''s
+  caller. The table has exactly 4 entries: phases 0 and 1 go to object_phaseSignalRelatedAndWait and battle_obj33UpdateSpawnElementPair
+  respectively, phases 2 and 3 to unknown subs 80E93F2/80E9412. r0 passes through to the handler (garbage from the
+  ldrb). r4, r6, r7 are saved but unused, suggesting a compiler-generated stub.
 
 
-  The summary before the check on recorded calls (2026-12-25): Runs the per-phase update handler for a
-  battle object by dispatching on oBattleObject_CurPhase through a 4-entry jump table.
+  The summary before the check on recorded calls (2026-12-25): Runs the per-phase update handler for a battle object
+  by dispatching on oBattleObject_CurPhase through a 4-entry jump table.
 
 
   Read from the code, not shown by the recorded calls tested on 2026-12-25: 12 sub_80E9412.
@@ -23,25 +22,23 @@ details: 'Loads the object''s current phase byte at [r5+oBattleObject_CurPhase],
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: ldrb r0,[r5,#oBattleObject_CurPhase]; ldr r1,[r1,r0]; bx r1 — dispatch on phase byte; table
-    off_80E9368 holds object_phaseSignalRelatedAndWait+1 and battle_obj33UpdateSpawnElementPair+1, both
-    battle-object phase handlers; mov lr,pc; bx r1 is a tail-callable Thumb bl, typical of phase-update
-    dispatchers in this codebase
+  detail: ldrb r0,[r5,#oBattleObject_CurPhase]; ldr r1,[r1,r0]; bx r1 — dispatch on phase byte; table off_80E9368
+    holds object_phaseSignalRelatedAndWait+1 and battle_obj33UpdateSpawnElementPair+1, both battle-object phase
+    handlers; mov lr,pc; bx r1 is a tail-callable Thumb bl, typical of phase-update dispatchers in this codebase
   refs:
   - bn6f/asm/asm31.s:109019
   reproduce: python3 tools/asmcat.py 0x080E9354
-  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 2; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objDispatchPhaseUpdate
-  result: 3 predictions held on every call that met their condition (11 different calls from 2 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (11 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c12_1 1 2 32 33 290 291 321 322; scn_w4b_r9_c121 1 32 321
   predictions:
   - when: BattleObject(r5).CurPhase == 0
@@ -71,10 +68,14 @@ changes:
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Runs the per-phase update handler for a battle object by dispatching on oBattleObject_CurPhase
-    through a 4-entry jump table.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Runs the per-phase update handler for a battle object by dispatching on oBattleObject_CurPhase through
+    a 4-entry jump table.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80E9354

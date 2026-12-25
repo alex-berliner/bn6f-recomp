@@ -2,61 +2,59 @@ name: ai_protoCheckOpponentOnMarkedPanels
 address: '0x080FBDF4'
 kind: function
 status: confirmed
-summary: 'AI helper: returns 1 if the opposing player stands on one of the middle-row panels chosen by
-  the caller''s alliance (columns 2 to 4 for alliance 1), else 0.'
-interface: (no args; r5 = caller's BattleObject) -> r0 = 1 if opposing player's PanelX/PanelY matches
-  a table entry, else 0; flags clobbered
-details: 'It calls battle_findPlayer with alliance XOR 1 to get the enemy-side player, then saves that
-  object''s oBattleObject_PanelX and oBattleObject_PanelY on the stack. It then loops r4 = 0..2 over three
-  (X,Y) pairs taken from byte_80FBE40 + alliance*6, comparing each pair against the player''s coordinates;
-  any match returns 1, otherwise 0 after the loop. The table holds two 6-byte sets: alliance 0 checks
-  (3,2),(4,2),(5,2) and alliance 1 checks (4,2),(3,2),(2,2), i.e. a mirrored three-panel strip (one specific
-  row, opposing side of the field). The caller-side RNG gate (& 0xF < 0xE in both ProtoMan AI steps) means
-  this check is used inside a probabilistic attack/move decision. Quirk: the function reads its object
-  from r5, not r0, so it follows the AI module''s r5-based object convention rather than a normal argument.
+summary: 'AI helper: returns 1 if the opposing player stands on one of the middle-row panels chosen by the caller''s
+  alliance (columns 2 to 4 for alliance 1), else 0.'
+interface: (no args; r5 = caller's BattleObject) -> r0 = 1 if opposing player's PanelX/PanelY matches a table entry,
+  else 0; flags clobbered
+details: 'It calls battle_findPlayer with alliance XOR 1 to get the enemy-side player, then saves that object''s
+  oBattleObject_PanelX and oBattleObject_PanelY on the stack. It then loops r4 = 0..2 over three (X,Y) pairs taken
+  from byte_80FBE40 + alliance*6, comparing each pair against the player''s coordinates; any match returns 1, otherwise
+  0 after the loop. The table holds two 6-byte sets: alliance 0 checks (3,2),(4,2),(5,2) and alliance 1 checks (4,2),(3,2),(2,2),
+  i.e. a mirrored three-panel strip (one specific row, opposing side of the field). The caller-side RNG gate (&
+  0xF < 0xE in both ProtoMan AI steps) means this check is used inside a probabilistic attack/move decision. Quirk:
+  the function reads its object from r5, not r0, so it follows the AI module''s r5-based object convention rather
+  than a normal argument.
 
 
-  The summary before the check on recorded calls (2026-12-25): ProtoMan AI helper: returns whether the
-  opposing battle object currently stands on one of three hardcoded panels assigned to the caller''s alliance.
+  The summary before the check on recorded calls (2026-12-25): ProtoMan AI helper: returns whether the opposing
+  battle object currently stands on one of three hardcoded panels assigned to the caller''s alliance.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: ProtoMan; a return of 1 for
-  columns 3 to 5 with alliance 0.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: ProtoMan; a return of 1 for columns
+  3 to 5 with alliance 0.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
   detail: 'eor r0,#1 + bl battle_findPlayer: it looks up the opposite-alliance player object; ldrb r1,[r0,#oBattleObject_PanelX]/ldrb
-    r2,[r0,#oBattleObject_PanelY]: the compared values are the player''s panel coords; ldr r1,off_80FBE3C
-    with mul by 6: per-alliance 3-entry (x,y) table at byte_80FBE40; loop cmp r0,r2 / cmp r1,r3 with early
-    mov r0,#1: boolean ''coords in table'' test over exactly 3 entries; both callers (0x080FBA9A, 0x080FBBCA)
-    are ProtoMan AI steps gated by GetPositiveSignedRNG & 0xF < 0xE before this check'
+    r2,[r0,#oBattleObject_PanelY]: the compared values are the player''s panel coords; ldr r1,off_80FBE3C with mul
+    by 6: per-alliance 3-entry (x,y) table at byte_80FBE40; loop cmp r0,r2 / cmp r1,r3 with early mov r0,#1: boolean
+    ''coords in table'' test over exactly 3 entries; both callers (0x080FBA9A, 0x080FBBCA) are ProtoMan AI steps
+    gated by GetPositiveSignedRNG & 0xF < 0xE before this check'
   refs:
   - bn6f/asm/asm31.s:145775
   - 0x080FBA9A sub_80FBA9A
   - 0x080FBBCA sub_80FBBCA
   - 0x080103BC battle_findPlayer
   reproduce: python3 tools/asmcat.py 0x080FBDF4
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-235109'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-235109'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check ai_protoCheckOpponentOnMarkedPanels
-  result: 4 predictions held on every call that met their condition (15 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_anti_r9_1 1; scn_n_r11_aib 1 9; scn_w4b_r9_c111 1 19 21; scn_w4b_r9_c113 1; scn_w4b_r9_c121
-    1 3 4 8; scn_w4b_r9_c122 2 12 22 23
+  result: 4 predictions held on every call that met their condition (15 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_anti_r9_1 1; scn_n_r11_aib 1 9; scn_w4b_r9_c111 1 19 21; scn_w4b_r9_c113 1; scn_w4b_r9_c121 1 3 4 8;
+    scn_w4b_r9_c122 2 12 22 23
   predictions:
   - when: '1'
     then: out(r0) == (BattleObject(result(battle_findPlayer, 0)).PanelY == 2 and BattleObject(result(battle_findPlayer,
-      0)).PanelX >= 3 - BattleObject(r5).Alliance and BattleObject(result(battle_findPlayer, 0)).PanelX
-      <= 5 - BattleObject(r5).Alliance)
+      0)).PanelX >= 3 - BattleObject(r5).Alliance and BattleObject(result(battle_findPlayer, 0)).PanelX <= 5 - BattleObject(r5).Alliance)
     round: 2
   - when: BattleObject(r5).Alliance == 1 and out(r0) == 1
     then: BattleObject(result(battle_findPlayer, 0)).PanelX in [2, 3, 4]
@@ -68,10 +66,10 @@ evidence:
     then: stores() == 0
     round: 2
 open_questions:
-- Which attack/behavior the two ProtoMan AI steps trigger when this returns true (callers' bodies beyond
-  the RNG gate not shown)
-- Exact meaning of the panel coordinates in the table (which field row/columns these are, and why the
-  two alliance sets are not perfectly mirrored)
+- Which attack/behavior the two ProtoMan AI steps trigger when this returns true (callers' bodies beyond the RNG
+  gate not shown)
+- Exact meaning of the panel coordinates in the table (which field row/columns these are, and why the two alliance
+  sets are not perfectly mirrored)
 sources:
 - wf investigate investigate-20261018-235109
 changes:
@@ -84,10 +82,14 @@ changes:
   where: bn6f dae34366
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: ProtoMan AI helper: returns whether the opposing battle object currently stands on one
-    of three hardcoded panels assigned to the caller''s alliance.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: ProtoMan AI helper: returns whether the opposing battle object currently stands on one of three hardcoded
+    panels assigned to the caller''s alliance.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FBDF4

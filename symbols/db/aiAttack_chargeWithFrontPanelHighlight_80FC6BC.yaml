@@ -2,69 +2,66 @@ name: aiAttack_chargeWithFrontPanelHighlight_80FC6BC
 address: '0x080FC6BC'
 kind: function
 status: confirmed
-summary: 'Proposed name: aiAttack_chargeWithFrontPanelHighlight_80FC6BC. Attack charge step: on its first
-  tick it sets the AttackElement byte to 4, sets animation 0x0F, loads StepTimer from AttackBoost2 and
-  clears ChargeCycles. Later ticks count cycles, blink a highlight on the panel in front of the attacker
-  (4 ticks on, 4 off) and count StepTimer down; when it runs out, HitElement is set to 0x10 and AttackElement
-  to 0, advancing the attack to its next step.'
+summary: 'Proposed name: aiAttack_chargeWithFrontPanelHighlight_80FC6BC. Attack charge step: on its first tick it
+  sets the AttackElement byte to 4, sets animation 0x0F, loads StepTimer from AttackBoost2 and clears ChargeCycles.
+  Later ticks count cycles, blink a highlight on the panel in front of the attacker (4 ticks on, 4 off) and count
+  StepTimer down; when it runs out, HitElement is set to 0x10 and AttackElement to 0, advancing the attack to its
+  next step.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: aiAttack_chargeWithFrontPanelHighlight_80FC6BC.
-  On its first tick it sets the attack element to 4, sets the charge animation and loads the step timer
-  from AttackBoost2. On later ticks it counts charge cycles, highlights the panel region one step in front
-  of the attacker on alternating cycles, and when the step timer runs out it sets the hit element to 0x10
-  so the attack fires.
+  On its first tick it sets the attack element to 4, sets the charge animation and loads the step timer from AttackBoost2.
+  On later ticks it counts charge cycles, highlights the panel region one step in front of the attacker on alternating
+  cycles, and when the step timer runs out it sets the hit element to 0x10 so the attack fires.
 
   '
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: ai_attackRunHitElementStep_80FC5FA dispatches the current step of an AI attack, and this function
-    is a step that runs once per frame while charging.
+  detail: ai_attackRunHitElementStep_80FC5FA dispatches the current step of an AI attack, and this function is a
+    step that runs once per frame while charging.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC6BC|aiAttack_chargeWithFrontPanelHighlight_80FC6BC'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
-  detail: On the first call it sets AttackElement to 4, sets the animation to 0xF, loads the step timer
-    from AttackBoost2 and clears ChargeCycles. On later calls it increments ChargeCycles and, on a periodic
-    test, calls object_highlightPanelRegion at the panel in front, using object_getFrontDirection.
+  detail: On the first call it sets AttackElement to 4, sets the animation to 0xF, loads the step timer from AttackBoost2
+    and clears ChargeCycles. On later calls it increments ChargeCycles and, on a periodic test, calls object_highlightPanelRegion
+    at the panel in front, using object_getFrontDirection.
 - method: assembly-reading
   date: '2026-12-15'
-  detail: When the step timer counts down to zero it writes 0x10 into HitElement, which marks the charge
-    as done and moves the attack on to the next hit element.
+  detail: When the step timer counts down to zero it writes 0x10 into HitElement, which marks the charge as done
+    and moves the attack on to the next hit element.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: 'The bcs after lsr r0, r0, #3 skips the highlight when bit 2 of ChargeCycles is set, so the
-    highlight runs on alternating four-tick blocks of the cycle.'
+  detail: 'The bcs after lsr r0, r0, #3 skips the highlight when bit 2 of ChargeCycles is set, so the highlight
+    runs on alternating four-tick blocks of the cycle.'
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80FC6BC' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The highlight origin is PanelX plus object_getFrontDirection, so it is the panel in front of
-    the attacker. object_highlightPanelRegion is called with shape value 4.
+  detail: The highlight origin is PanelX plus object_getFrontDirection, so it is the panel in front of the attacker.
+    object_highlightPanelRegion is called with shape value 4.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: StepTimer is decremented each tick. When it is no longer greater than zero, HitElement is set
-    to 0x10, which is the firing step.
+  detail: StepTimer is decremented each tick. When it is no longer greater than zero, HitElement is set to 0x10,
+    which is the firing step.
 - method: caller-analysis
   date: '2026-12-15'
-  detail: The first-tick branch is not in the summary but is consistent with it. It only sets up the charge
-    state and does not contradict the summary.
+  detail: The first-tick branch is not in the summary but is consistent with it. It only sets up the charge state
+    and does not contradict the summary.
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check aiAttack_chargeWithFrontPanelHighlight_80FC6BC
-  result: 7 predictions held on every call that met their condition (17 different calls from 6 routes
-    or scenarios); the set passes for 0 of 24 other functions
-  calls: scn_anti_r9_1 33; scn_pa_r9_2 1 2 5 17; scn_w4b_r9_c111 2 17; scn_w4b_r9_c121 2 17; scn_w4b_r9_c122
-    1 2 5 17; scn_w4b_r9_tier 1 2 5 17
+  result: 7 predictions held on every call that met their condition (17 different calls from 6 routes or scenarios);
+    the set passes for 0 of 24 other functions
+  calls: scn_anti_r9_1 33; scn_pa_r9_2 1 2 5 17; scn_w4b_r9_c111 2 17; scn_w4b_r9_c121 2 17; scn_w4b_r9_c122 1 2
+    5 17; scn_w4b_r9_tier 1 2 5 17
   predictions:
   - when: AIAttackVars(r7).AttackElement != 0
-    then: calls(object_highlightPanelRegion) == (1 if ((AIAttackVars(r7).ChargeCycles + 1) & 4) == 0 else
-      0)
+    then: calls(object_highlightPanelRegion) == (1 if ((AIAttackVars(r7).ChargeCycles + 1) & 4) == 0 else 0)
     round: 2
   - when: calls(object_highlightPanelRegion) > 0
     then: arg(object_highlightPanelRegion, 0) == BattleObject(r5).PanelX + signed(result(object_getFrontDirection,
@@ -89,8 +86,8 @@ evidence:
     then: unchanged(AIAttackVars(r7).HitElement, AIAttackVars(r7).AttackElement)
     round: 2
 open_questions:
-- The periodic test uses the carry from a shift, so the exact on-off cycle length is not confirmed, and
-  the meaning of the 0x10 hit element value is not known from this context.
+- The periodic test uses the carry from a shift, so the exact on-off cycle length is not confirmed, and the meaning
+  of the 0x10 hit element value is not known from this context.
 - 'No readable C yet: the meaning comes from the assembly and the neighbours only.'
 sources:
 - tools/name_data.py functions --lifted 20261215-101554 (claude haiku; nothing run, lifted only, so hypothesis)
@@ -112,13 +109,16 @@ changes:
   where: bn6f 0f5ca2a2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: aiAttack_chargeWithFrontPanelHighlight_80FC6BC. On its first tick it sets
-    the attack element to 4, sets the charge animation and loads the step timer from AttackBoost2. On
-    later ticks it counts charge cycles, highlights the panel region one step in front of the attacker
-    on alternating cycles, and when the step timer runs out it sets the hit element to 0x10 so the attack
-    fires.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: aiAttack_chargeWithFrontPanelHighlight_80FC6BC. On its first tick it sets the attack element
+    to 4, sets the charge animation and loads the step timer from AttackBoost2. On later ticks it counts charge
+    cycles, highlights the panel region one step in front of the attacker on alternating cycles, and when the step
+    timer runs out it sets the hit element to 0x10 so the attack fires.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80FC6BC

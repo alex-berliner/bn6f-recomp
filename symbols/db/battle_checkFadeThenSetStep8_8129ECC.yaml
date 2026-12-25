@@ -1,0 +1,66 @@
+name: battle_checkFadeThenSetStep8_8129ECC
+address: '0x08129ECC'
+kind: function
+status: probable
+summary: 'Proposed name: battle_checkFadeThenSetStep8_8129ECC. Calls IsScreenFadeActive and returns if
+  Z is set. Otherwise it sets the r5 object''s byte +3 to 8 and clears bit 0 of its byte +0x1B.'
+evidence:
+- method: caller-analysis
+  date: '2026-12-11'
+  detail: Its caller sub_8129C28 runs a per-step handler selected by the state byte at [r5+3], so this
+    function is one of those step handlers.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129ECC|battleObject_waitScreenFadeThenAdvance_8129ECC'
+    bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: assembly-reading
+  date: '2026-12-11'
+  detail: It calls IsScreenFadeActive, then writes 8 to the state byte at [r5+3] and clears bit 0 of the
+    flag byte at [r5+0x1b] only when the check passes.
+- method: assembly-reading
+  date: '2026-12-22'
+  detail: 'bl IsScreenFadeActive is followed by beq to the pop, so both writes are skipped when Z is set.
+    strb 8 to [r5,#3], then ldrb, bic #1 and strb on [r5,#0x1b].'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: After bl IsScreenFadeActive, beq goes straight to the return. The other path stores 8 to [r5,#3]
+    and clears bit 0 of [r5,#0x1b].
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_8129ECC' bn6f | grep -v '// symdb:'
+  result: '3 lines in 1 files: bn6f/asm/asm33.s'
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: sub_8129C28 refers to it and is described as dispatching per-step handlers on the byte at [r5+3],
+    which supports reading the store as a step change.
+- method: caller-analysis
+  date: '2026-12-22'
+  detail: IsScreenFadeActive is only probable and compares the slot's active flag with 1. On that description
+    this waits while the fade runs, but the callee body was not shown.
+open_questions:
+- IsScreenFadeActive compares the first fade slot's flag with 1. Its body is not shown here, so whether
+  the writes happen during or after the fade should be checked there.
+sources:
+- tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
+changes:
+- date: '2026-12-11'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 8622f93e
+  tool: tools/symdoc.py
+- date: '2026-12-22'
+  what: meaning rewritten from the code; status unchanged
+  where: recomp (the commit of tools/name_data.py rewrite 20261222-031931, sonnet)
+  tool: tools/name_data.py rewrite
+- date: '2026-12-22'
+  what: 'status hypothesis -> probable: the readable C and the neighbours'' entries agree with the meaning'
+  where: recomp (the commit of tools/name_data.py promote-functions 20261222-032154)
+  tool: tools/name_data.py promote-functions
+- date: '2026-12-22'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 4233118c
+  tool: tools/symdoc.py
+- date: '2026-12-25'
+  what: rename sub_8129ECC -> battle_checkFadeThenSetStep8_8129ECC
+  where: bn6f 07726bba
+  tool: tools/rename_symbol.py
+details: 'Earlier reading by a model, judged not quite right: Waits on a screen fade check and, when it
+  passes, moves the object to state 8 and clears a flag bit.'
+previous_names:
+- sub_8129ECC

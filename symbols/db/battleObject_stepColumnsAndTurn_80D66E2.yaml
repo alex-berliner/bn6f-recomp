@@ -2,95 +2,89 @@ name: battleObject_stepColumnsAndTurn_80D66E2
 address: '0x080D66E2'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_stepColumnsAndTurn_80D66E2. Waits out a countdown loaded from Param1,
-  then moves the object one column in the direction of its XVelocity and snaps it to that panel, raised.'
-details: 'Earlier reading by a model, judged not quite right: Moves the object one panel at a time in
-  its facing direction after a countdown, and turns it around when the next panel is blocked or invalid.
+summary: 'Proposed name: battleObject_stepColumnsAndTurn_80D66E2. Waits out a countdown loaded from Param1, then
+  moves the object one column in the direction of its XVelocity and snaps it to that panel, raised.'
+details: 'Earlier reading by a model, judged not quite right: Moves the object one panel at a time in its facing
+  direction after a countdown, and turns it around when the next panel is blocked or invalid.
 
 
   The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_stepColumnsAndTurn_80D66E2.
-  After a Param1 countdown, moves the object one column by its XVelocity and snaps it to that panel raised;
-  if the next column fails its checks, it negates XVelocity instead and zeroes the timer so the next call
-  tries again at once.
+  After a Param1 countdown, moves the object one column by its XVelocity and snaps it to that panel raised; if the
+  next column fails its checks, it negates XVelocity instead and zeroes the timer so the next call tries again at
+  once.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: If the next column fails its
-  checks, it reverses XVelocity; leaves the timer at zero so the next call tries again at once.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: If the next column fails its checks,
+  it reverses XVelocity; leaves the timer at zero so the next call tries again at once.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: On first entry the Timer is loaded from Param1. Each frame the Timer is decremented, and when
-    it goes negative the code checks the next panel along XVelocity. If that panel is valid and not blocked,
-    it stores the new panel X and Y and snaps the object onto it with object_snapToPanelRaised.
+  detail: On first entry the Timer is loaded from Param1. Each frame the Timer is decremented, and when it goes
+    negative the code checks the next panel along XVelocity. If that panel is valid and not blocked, it stores the
+    new panel X and Y and snaps the object onto it with object_snapToPanelRaised.
 - method: assembly-reading
   date: '2026-12-11'
-  detail: If the next panel is invalid, the column check fails, or the adjacent-foe count is zero in one
-    branch, the code negates XVelocity, resets Timer and CurPhase, and sets PhaseInitialized to 1. This
-    is a reverse-at-edge step.
+  detail: If the next panel is invalid, the column check fails, or the adjacent-foe count is zero in one branch,
+    the code negates XVelocity, resets Timer and CurPhase, and sets PhaseInitialized to 1. This is a reverse-at-edge
+    step.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: sub_80D65FC is a CircGun object step that runs the current phase handler, and this function
-    is one such phase. The callees are all panel and facing helpers, which points to panel-based movement.
+  detail: sub_80D65FC is a CircGun object step that runs the current phase handler, and this function is one such
+    phase. The callees are all panel and facing helpers, which points to panel-based movement.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D66E2|battleObject_patrolPanelsAndTurn_80D66E2'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: When PhaseInitialized is 0, Timer is set to Param1 and PhaseInitialized to 4. Timer is decremented
-    and nothing else happens while the result is not negative. It turns if XVelocity differs from the
-    front direction and battle_countAdjacentPanelsOfOtherAlliance_800D5F0(PanelX+XVelocity, Alliance)
-    returns 0, if object_isValidPanel fails, or if object_getPanelsInColumnFiltered (filters from byte_80D676C
-    by Alliance) returns 3. A step writes PanelX and PanelY, calls object_snapToPanelRaised and clears
-    PhaseInitialized. A turn negates XVelocity, clears Timer and CurPhase, and sets PhaseInitialized to
-    1.
+  detail: When PhaseInitialized is 0, Timer is set to Param1 and PhaseInitialized to 4. Timer is decremented and
+    nothing else happens while the result is not negative. It turns if XVelocity differs from the front direction
+    and battle_countAdjacentPanelsOfOtherAlliance_800D5F0(PanelX+XVelocity, Alliance) returns 0, if object_isValidPanel
+    fails, or if object_getPanelsInColumnFiltered (filters from byte_80D676C by Alliance) returns 3. A step writes
+    PanelX and PanelY, calls object_snapToPanelRaised and clears PhaseInitialized. A turn negates XVelocity, clears
+    Timer and CurPhase, and sets PhaseInitialized to 1.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The timer is loaded from Param1 and counted down. On success PanelX becomes PanelX plus XVelocity,
-    object_snapToPanelRaised runs and PhaseInitialized is cleared so the countdown restarts.
+  detail: The timer is loaded from Param1 and counted down. On success PanelX becomes PanelX plus XVelocity, object_snapToPanelRaised
+    runs and PhaseInitialized is cleared so the countdown restarts.
   refs:
   - cport/src/game/asm31_80C6CE4.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80D66E2' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: It turns around if the next panel is invalid, if the filtered column count is 3, or, when XVelocity
-    differs from the front direction, if the other-alliance count is 0. The turn path also clears CurPhase
-    and leaves the timer at 0 with PhaseInitialized at 1.
+  detail: It turns around if the next panel is invalid, if the filtered column count is 3, or, when XVelocity differs
+    from the front direction, if the other-alliance count is 0. The turn path also clears CurPhase and leaves the
+    timer at 0 with PhaseInitialized at 1.
   refs:
   - cport/src/game/asm31_80C6CE4.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_stepColumnsAndTurn_80D66E2
-  result: 5 predictions held on every call that met their condition (10 different calls from 1 routes
-    or scenarios); the set passes for 0 of 24 other functions
+  result: 5 predictions held on every call that met their condition (10 different calls from 1 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_5 1 2 3 4 5 6 7 8 11 14
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 0
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).PanelX,
-      BattleObject(r5).XVelocity)
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).PanelX, BattleObject(r5).XVelocity)
     round: 2
   - when: BattleObject(r5).PhaseInitialized == 0 and BattleObject(r5).Param1 > 0
     then: after(BattleObject(r5).Timer) == BattleObject(r5).Param1 - 1 and after(BattleObject(r5).PhaseInitialized)
       == 4
     round: 2
   - when: after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX
-    then: after(BattleObject(r5).PanelX) == (BattleObject(r5).PanelX + BattleObject(r5).XVelocity) & 0xff
-      and (BattleObject(r5).Timer if BattleObject(r5).PhaseInitialized != 0 else BattleObject(r5).Param1)
-      == 0
+    then: after(BattleObject(r5).PanelX) == (BattleObject(r5).PanelX + BattleObject(r5).XVelocity) & 0xff and (BattleObject(r5).Timer
+      if BattleObject(r5).PhaseInitialized != 0 else BattleObject(r5).Param1) == 0
     round: 2
-  - when: (BattleObject(r5).Timer if BattleObject(r5).PhaseInitialized != 0 else BattleObject(r5).Param1)
-      == 0
-    then: (after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX) != (after(BattleObject(r5).XVelocity)
-      != BattleObject(r5).XVelocity)
+  - when: (BattleObject(r5).Timer if BattleObject(r5).PhaseInitialized != 0 else BattleObject(r5).Param1) == 0
+    then: (after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX) != (after(BattleObject(r5).XVelocity) != BattleObject(r5).XVelocity)
     round: 2
   - when: after(BattleObject(r5).PanelX) != BattleObject(r5).PanelX
     then: calls(object_snapToPanelRaised) == 1 and after(BattleObject(r5).PhaseInitialized) == 0 and signed(after(BattleObject(r5).ZCoord),
@@ -98,9 +92,9 @@ evidence:
     round: 2
 open_questions:
 - The meaning of the 0x20 panel filter bit is not shown.
-- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Stays
-  put while its timer is above 1'' gives the wrong threshold: it also stays put when the timer is 1 (1-1=0
-  takes bge). It steps or reverses only when the decrement goes below 0, i.e. the timer was 0.'
+- 'The assembly does not fit this summary (a model read both, tools/func_claims.py, 2026-12-25): ''Stays put while
+  its timer is above 1'' gives the wrong threshold: it also stays put when the timer is 1 (1-1=0 takes bge). It
+  steps or reverses only when the decrement goes below 0, i.e. the timer was 0.'
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -125,11 +119,15 @@ changes:
   where: bn6f 53ad835f
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_stepColumnsAndTurn_80D66E2. After a Param1 countdown, moves
-    the object one column by its XVelocity and snaps it to that panel raised; if the next column fails
-    its checks, it negates XVelocity instead and zeroes the timer so the next call tries again at once.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_stepColumnsAndTurn_80D66E2. After a Param1 countdown, moves the object one
+    column by its XVelocity and snaps it to that panel raised; if the next column fails its checks, it negates XVelocity
+    instead and zeroes the timer so the next call tries again at once.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80D66E2

@@ -2,31 +2,29 @@ name: ai_runTurnCycleAttackStep_80F48E8
 address: '0x080F48E8'
 kind: function
 status: probable
-summary: 'Proposed name: ai_runTurnCycleAttackStep_80F48E8. AI step: while TurnCounter is below 5, increments
-  it, starts a random panel attack and increments ExtraVars+0x10; otherwise zeroes both, then if AttackCounter
-  is 4 or more resets it and calls battle_initAiAttack, else increments it and either adds 1 or 2 at random
-  to StepCounter and calls battle_startAiAttackA (StepCounter below 2) or zeroes StepCounter and calls
-  sub_80F4AFE.'
+summary: 'Proposed name: ai_runTurnCycleAttackStep_80F48E8. AI step: while TurnCounter is below 5, increments it,
+  starts a random panel attack and increments ExtraVars+0x10; otherwise zeroes both, then if AttackCounter is 4
+  or more resets it and calls battle_initAiAttack, else increments it and either adds 1 or 2 at random to StepCounter
+  and calls battle_startAiAttackA (StepCounter below 2) or zeroes StepCounter and calls sub_80F4AFE.'
 evidence:
 - method: caller-analysis
   date: '2026-12-15'
-  detail: sub_80F48C8 is listed as the state dispatcher that calls this function for the current AI script
-    state, so it is one state step of the enemy AI script.
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F48E8|ai_runTurnCycleAttackStep_80F48E8'
-    bn6f | grep -v '// symdb:'
+  detail: sub_80F48C8 is listed as the state dispatcher that calls this function for the current AI script state,
+    so it is one state step of the enemy AI script.
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F48E8|ai_runTurnCycleAttackStep_80F48E8' bn6f |
+    grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-15'
   detail: The function counts turns in oAIState_TurnCounter and, below five turns, calls ai_startRandomPanelAttack.
-    At five turns it resets the counter and either chooses a random step via battle_startAiAttackA, or
-    calls battle_initAiAttack when the attack counter reaches four.
+    At five turns it resets the counter and either chooses a random step via battle_startAiAttackA, or calls battle_initAiAttack
+    when the attack counter reaches four.
 - method: assembly-reading
   date: '2026-12-22'
-  detail: '''cmp r0, #5; blt loc_80F4936'' selects the path that increments oAIState_TurnCounter, calls
-    ai_startRandomPanelAttack, then adds 1 to oBattleObject_ExtraVars+0x10. The other path clears TurnCounter
-    and ExtraVars+0x10, then tests AttackCounter against 4 and StepCounter against 2. The StepCounter
-    increment comes from byte_80F494C indexed by GetPositiveSignedRNG & 0xF. The table has eight 2s and
-    eight 1s.'
+  detail: '''cmp r0, #5; blt loc_80F4936'' selects the path that increments oAIState_TurnCounter, calls ai_startRandomPanelAttack,
+    then adds 1 to oBattleObject_ExtraVars+0x10. The other path clears TurnCounter and ExtraVars+0x10, then tests
+    AttackCounter against 4 and StepCounter against 2. The StepCounter increment comes from byte_80F494C indexed
+    by GetPositiveSignedRNG & 0xF. The table has eight 2s and eight 1s.'
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
@@ -39,8 +37,8 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The other path tests AttackCounter against 4 and StepCounter against 2 as described. The table
-    at byte_80F494C has eight 2s and eight 1s, indexed by the RNG value masked with 0xF.
+  detail: The other path tests AttackCounter against 4 and StepCounter against 2 as described. The table at byte_80F494C
+    has eight 2s and eight 1s, indexed by the RNG value masked with 0xF.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
@@ -68,8 +66,11 @@ changes:
   what: rename sub_80F48E8 -> ai_runTurnCycleAttackStep_80F48E8
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Advances the AI turn counter and, every
-  fifth turn, either resets the attack cycle or moves to the next step, otherwise starts a random panel
-  attack.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Advances the AI turn counter and, every fifth turn,
+  either resets the attack cycle or moves to the next step, otherwise starts a random panel attack.'
 previous_names:
 - sub_80F48E8

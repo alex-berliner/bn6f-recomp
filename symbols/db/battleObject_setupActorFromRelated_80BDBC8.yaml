@@ -2,28 +2,28 @@ name: battleObject_setupActorFromRelated_80BDBC8
 address: '0x080BDBC8'
 kind: function
 status: confirmed
-summary: 'Proposed name: battleObject_setupActorFromRelated_80BDBC8. First-update setup of a battle actor.
-  With Param1 zero it takes over from its related object (NameID, replaced by 0x1A0 if it is neither 0x1A0
-  nor above 0x1AB, AI data, position and navi palette); otherwise it loads sprite 0xC/0xF; it then places
-  the actor on the panels and moves it to the update state (CurState 4).'
+summary: 'Proposed name: battleObject_setupActorFromRelated_80BDBC8. First-update setup of a battle actor. With
+  Param1 zero it takes over from its related object (NameID, replaced by 0x1A0 if it is neither 0x1A0 nor above
+  0x1AB, AI data, position and navi palette); otherwise it loads sprite 0xC/0xF; it then places the actor on the
+  panels and moves it to the update state (CurState 4).'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battleObject_setupActorFromRelated_80BDBC8.
-  Sets up a battle actor from its related object: copies its id and AI data, loads its sprite and palette,
-  places it on the panels, and moves it to the update state.
+  Sets up a battle actor from its related object: copies its id and AI data, loads its sprite and palette, places
+  it on the panels, and moves it to the update state.
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 524760e34; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80BDBC8(' -- cport/src/game
   result: 524760e34
 - method: caller-analysis
   date: '2026-12-11'
-  detail: t1_0x21_80BDBA4 is a per-frame state driver that runs the handler for the object's current state
-    (setup, action phase, or cleanup). This function fits the setup handler, and it ends by setting CurStateActionPhase
+  detail: t1_0x21_80BDBA4 is a per-frame state driver that runs the handler for the object's current state (setup,
+    action phase, or cleanup). This function fits the setup handler, and it ends by setting CurStateActionPhase
     to CUR_STATE_UPDATE.
   refs:
   - cport/src/game/asm31.c
@@ -32,42 +32,40 @@ evidence:
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-11'
-  detail: battle_objectCleanup is called first, which suggests the routine resets any old transient state
-    before the new actor is built.
+  detail: battle_objectCleanup is called first, which suggests the routine resets any old transient state before
+    the new actor is built.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It copies NameID and AIDataPtr from the related object (RelatedObject1Ptr), loads the sprite,
-    and calls object_setCoordinatesFromPanels and object_setPanelsFromCoordinates. It then sets the flip,
-    palette, and sets up a placement panel. The palette comes from GetBattleNaviStatsByte through naviPaletteIndexTable.
+  detail: It copies NameID and AIDataPtr from the related object (RelatedObject1Ptr), loads the sprite, and calls
+    object_setCoordinatesFromPanels and object_setPanelsFromCoordinates. It then sets the flip, palette, and sets
+    up a placement panel. The palette comes from GetBattleNaviStatsByte through naviPaletteIndexTable.
   refs:
   - cport/src/game/asm31.c
 - method: assembly-reading
   date: '2026-12-11'
-  detail: When the object is not a Param1 variant, it calls unpackVerActorTyAndAIIdx and enemy_getArmPosition
-    or chip_class_lookup. These look up the actor's stats and arm position from its id.
+  detail: When the object is not a Param1 variant, it calls unpackVerActorTyAndAIIdx and enemy_getArmPosition or
+    chip_class_lookup. These look up the actor's stats and arm position from its id.
   refs:
   - cport/src/game/asm31.c
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battleObject_setupActorFromRelated_80BDBC8
-  result: 8 predictions held on every call that met their condition (7 different calls from 5 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (7 different calls from 5 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_c11_1 1; scn_c12_1 1; scn_co_r11_own 1 2; scn_w4b_r9_c111 1 2; scn_w4b_r9_c121 1
   predictions:
   - when: '1'
     then: after(BattleObject(r5).CurState) == 4
     round: 2
   - when: BattleObject(r5).Param1 == 0
-    then: after(BattleObject(r5).NameID) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID if
-      (BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID == 0x1A0 or BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID
-      > 0x1AB) else 0x1A0)
+    then: after(BattleObject(r5).NameID) == (BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID if (BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID
+      == 0x1A0 or BattleObject(BattleObject(r5).RelatedObject1Ptr).NameID > 0x1AB) else 0x1A0)
     round: 2
   - when: BattleObject(r5).Param1 == 0
     then: after(BattleObject(r5).AIDataPtr) == BattleObject(BattleObject(r5).RelatedObject1Ptr).AIDataPtr
@@ -79,8 +77,8 @@ evidence:
     then: arg(sprite_load, 1) == 0xC and arg(sprite_load, 2) == 0xF
     round: 2
   - when: BattleObject(r5).Param1 == 0
-    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and
-      after(BattleObject(r5).YCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord
+    then: after(BattleObject(r5).XCoord) == BattleObject(BattleObject(r5).RelatedObject1Ptr).XCoord and after(BattleObject(r5).YCoord)
+      == BattleObject(BattleObject(r5).RelatedObject1Ptr).YCoord
     round: 2
   - when: BattleObject(r5).Param1 == 0
     then: calls(sprite_setPalette) >= 1 and any_arg(GetBattleNaviStatsByte, 1, 0x2C)
@@ -90,8 +88,8 @@ evidence:
     round: 2
 readable_c: cport/src/game/asm31.c
 open_questions:
-- The exact meaning of Param1 (a second sprite path using sprite_decompressTemp) and the role of the spawned
-  linked object from sub_80BE3E8 are not clear from this context.
+- The exact meaning of Param1 (a second sprite path using sprite_decompressTemp) and the role of the spawned linked
+  object from sub_80BE3E8 are not clear from this context.
 sources:
 - tools/name_data.py functions 20261211-145939 (claude haiku; nothing run, so at most probable)
 changes:
@@ -104,11 +102,15 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battleObject_setupActorFromRelated_80BDBC8. Sets up a battle actor from
-    its related object: copies its id and AI data, loads its sprite and palette, places it on the panels,
-    and moves it to the update state.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battleObject_setupActorFromRelated_80BDBC8. Sets up a battle actor from its related object:
+    copies its id and AI data, loads its sprite and palette, places it on the panels, and moves it to the update
+    state.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BDBC8

@@ -2,50 +2,46 @@ name: battle_spawnChildObjectType1_80C1400
 address: '0x080C1400'
 kind: function
 status: confirmed
-summary: 'Proposed name: battle_spawnChildObjectType1_80C1400. Spawns a type-1 battle object of index
-  0x2F as a child of the object in r5 and returns it in r0. The child gets a link to its parent, the parent''s
-  alliance, facing, X and Y velocity and X, Y, Z position, the r2 and r3 arguments at offsets 0x60 and
-  0x61, and the parent''s bytes 0x67 and 0x74-0x76 at offsets 0x63-0x66.'
+summary: 'Proposed name: battle_spawnChildObjectType1_80C1400. Spawns a type-1 battle object of index 0x2F as a
+  child of the object in r5 and returns it in r0. The child gets a link to its parent, the parent''s alliance, facing,
+  X and Y velocity and X, Y, Z position, the r2 and r3 arguments at offsets 0x60 and 0x61, and the parent''s bytes
+  0x67 and 0x74-0x76 at offsets 0x63-0x66.'
 details: 'The summary before the check on recorded calls (2026-12-25): Proposed name: battle_spawnChildObjectType1_80C1400.
-  Spawns a type-1 battle object as a child of a parent object and copies its side, facing, velocity and
-  position
+  Spawns a type-1 battle object as a child of a parent object and copies its side, facing, velocity and position
 
   '
 evidence:
 - method: readable-c
   date: '2026-12-11'
-  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says
-    123 of 123 routes passed (route suite) and its functions passed farm.py's test
+  detail: Readable C in cport/src/game/asm31.c, installed by recomp 86fb34c85; that batch's commit says 123 of 123
+    routes passed (route suite) and its functions passed farm.py's test
   refs:
   - cport/src/game/asm31.c
   reproduce: git log -1 --format=%h -S'Next sub_80C1400(' -- cport/src/game
   result: 86fb34c85
 - method: assembly-reading
   date: '2026-12-11'
-  detail: Calls object_spawnType1 with object index 0x2F, then if a child was returned, links it to the
-    parent through RelatedObject1Ptr and copies AllianceAndDirectionFlip, sprite bytes, velocities and
-    X/Y/Z from the parent.
+  detail: Calls object_spawnType1 with object index 0x2F, then if a child was returned, links it to the parent through
+    RelatedObject1Ptr and copies AllianceAndDirectionFlip, sprite bytes, velocities and X/Y/Z from the parent.
   refs:
   - cport/src/game/asm31.c
 - method: caller-analysis
   date: '2026-12-11'
-  detail: Its only listed caller is sub_810FAA0, which is also unnamed, so the calling context is not
-    yet clear.
+  detail: Its only listed caller is sub_810FAA0, which is also unnamed, so the calling context is not yet clear.
   refs:
   - cport/src/game/asm31.c
-  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1400|battle_spawnChildObjectType1_80C1400'
-    bn6f | grep -v '// symdb:'
+  reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80C1400|battle_spawnChildObjectType1_80C1400' bn6f
+    | grep -v '// symdb:'
   result: '4 lines in 2 files: bn6f/asm/asm31.s, bn6f/asm/asm32.s'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_spawnChildObjectType1_80C1400
-  result: 8 predictions held on every call that met their condition (6 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 8 predictions held on every call that met their condition (6 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1 2; scn_st2_r11_ed 1 2; scn_st_r11_ed 1 2
   predictions:
   - when: '1'
@@ -70,8 +66,8 @@ evidence:
     then: after(u8(out(r0) + 0x60)) == r2 & 0xFF and after(u8(out(r0) + 0x61)) == r3 & 0xFF
     round: 2
   - when: out(r0) != 0
-    then: after(u8(out(r0) + 0x63)) == u8(r5 + 0x67) and after(u8(out(r0) + 0x64)) == u8(r5 + 0x74) and
-      after(u8(out(r0) + 0x65)) == u8(r5 + 0x75) and after(u8(out(r0) + 0x66)) == u8(r5 + 0x76)
+    then: after(u8(out(r0) + 0x63)) == u8(r5 + 0x67) and after(u8(out(r0) + 0x64)) == u8(r5 + 0x74) and after(u8(out(r0)
+      + 0x65)) == u8(r5 + 0x75) and after(u8(out(r0) + 0x66)) == u8(r5 + 0x76)
     round: 2
   - when: out(r0) != 0
     then: after(u8(out(r0) + 0x62)) == 0 and after(u8(out(r0) + 0x67)) == 0
@@ -91,10 +87,14 @@ changes:
   where: bn6f 10b8d7d2
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Proposed name: battle_spawnChildObjectType1_80C1400. Spawns a type-1 battle object as
-    a child of a parent object and copies its side, facing, velocity and position'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Proposed name: battle_spawnChildObjectType1_80C1400. Spawns a type-1 battle object as a child of a parent
+    object and copies its side, facing, velocity and position'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80C1400

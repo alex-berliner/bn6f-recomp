@@ -2,51 +2,49 @@ name: battle_setAnimFromAttackBoost
 address: '0x0810BA28'
 kind: function
 status: confirmed
-summary: Sets the battle object's animation from the AI attack variable AttackBoost2 (1 gives animation
-  0, 2 gives 5), changing nothing else in the object.
-interface: (r5 = battle object, r7 = oAIAttackVars) -> r0 destroyed; sets [r5+oBattleObject_CurAnim] unless
-  table lookup yields 0xFF
-details: 'Reads oAIAttackVars_AttackBoost2 from the r7 AI attack-variables struct and uses it as an index
-  into a 4-byte inline table at dword_810BA3C (bytes: 0x02, 0x00, 0x05, 0xFF). A result of 0xFF means
-  "no change" and the routine returns without touching the object; otherwise the byte is written to the
-  object''s oBattleObject_CurAnim field. So boost state 0 -> anim 2, state 1 -> anim 0, state 2 -> anim
-  5, any other value -> keep current animation. It is a tiny mapping helper shared by two nearby routines
-  in the battle AI/object update path (routes recorded under battlesweep).
+summary: Sets the battle object's animation from the AI attack variable AttackBoost2 (1 gives animation 0, 2 gives
+  5), changing nothing else in the object.
+interface: (r5 = battle object, r7 = oAIAttackVars) -> r0 destroyed; sets [r5+oBattleObject_CurAnim] unless table
+  lookup yields 0xFF
+details: 'Reads oAIAttackVars_AttackBoost2 from the r7 AI attack-variables struct and uses it as an index into a
+  4-byte inline table at dword_810BA3C (bytes: 0x02, 0x00, 0x05, 0xFF). A result of 0xFF means "no change" and the
+  routine returns without touching the object; otherwise the byte is written to the object''s oBattleObject_CurAnim
+  field. So boost state 0 -> anim 2, state 1 -> anim 0, state 2 -> anim 5, any other value -> keep current animation.
+  It is a tiny mapping helper shared by two nearby routines in the battle AI/object update path (routes recorded
+  under battlesweep).
 
 
-  The summary before the check on recorded calls (2026-12-25): Picks the battle object''s current animation
-  from an AI attack-state variable via a lookup table, or leaves it unchanged when the state is 0xFF.
+  The summary before the check on recorded calls (2026-12-25): Picks the battle object''s current animation from
+  an AI attack-state variable via a lookup table, or leaves it unchanged when the state is 0xFF.
 
 
-  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 gives animation 2; A table
-  entry of 0xFF (index 3) leaves the animation as it is.
+  Read from the code, not shown by the recorded calls tested on 2026-12-25: 0 gives animation 2; A table entry of
+  0xFF (index 3) leaves the animation as it is.
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-18'
-  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackBoost2]; ldrb r0,[r1,r0] — the state variable indexes a byte
-    table; cmp r0,#0xff; beq locret — 0xFF is a skip sentinel that leaves CurAnim untouched; strb r0,[r5,#oBattleObject_CurAnim]
-    — the only write, to the object''s animation field; table bytes 0xFF050002: index 0->2, 1->0, 2->5,
-    3->0xFF (no change); called from sub_810B8EC and sub_810B964, both battle-update routines on battlesweep
-    routes'
+  detail: 'ldrb r0,[r7,#oAIAttackVars_AttackBoost2]; ldrb r0,[r1,r0] — the state variable indexes a byte table;
+    cmp r0,#0xff; beq locret — 0xFF is a skip sentinel that leaves CurAnim untouched; strb r0,[r5,#oBattleObject_CurAnim]
+    — the only write, to the object''s animation field; table bytes 0xFF050002: index 0->2, 1->0, 2->5, 3->0xFF
+    (no change); called from sub_810B8EC and sub_810B964, both battle-update routines on battlesweep routes'
   refs:
   - bn6f/asm/asm31.s:177554
   - 0x0810B8EC sub_810B8EC
   - 0x0810B964 sub_810B964
   reproduce: python3 tools/asmcat.py 0x0810BA28
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261018-212108'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261018-212108'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_setAnimFromAttackBoost
-  result: 3 predictions held on every call that met their condition (4 different calls from 3 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 3 predictions held on every call that met their condition (4 different calls from 3 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: beastsp_r6 1; scn_battles1_virus2 1; scn_st_r11_ke 1 2
   predictions:
   - when: AIAttackVars(r7).AttackBoost2 == 1
@@ -75,10 +73,14 @@ changes:
   where: bn6f e44158ed
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: Picks the battle object''s current animation from an AI attack-state variable via a lookup
-    table, or leaves it unchanged when the state is 0xFF.'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: Picks the battle object''s current animation from an AI attack-state variable via a lookup table, or leaves
+    it unchanged when the state is 0xFF.'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_810BA28

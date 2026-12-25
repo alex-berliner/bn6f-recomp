@@ -2,47 +2,46 @@ name: aiAttack_dispatchStep_80F1056
 address: '0x080F1056'
 kind: function
 status: probable
-summary: 'Proposed name: aiAttack_dispatchStep_80F1056. Runs one step of an AI attack: it uses the byte
-  at HitElement as a byte offset into a three-entry table and calls sub_80F1074 (0), sub_80F10A0 (4) or
-  ai_attackRecoverState (8).'
+summary: 'Proposed name: aiAttack_dispatchStep_80F1056. Runs one step of an AI attack: it uses the byte at HitElement
+  as a byte offset into a three-entry table and calls sub_80F1074 (0), sub_80F10A0 (4) or ai_attackRecoverState
+  (8).'
 evidence:
 - method: assembly-reading
   date: '2026-12-11'
-  detail: It loads the hit element byte from the AI attack vars and uses it as an index into a three-entry
-    table of handler addresses. It then calls the selected handler with a standard call sequence, so it
-    is a pure dispatcher with no game logic of its own.
+  detail: It loads the hit element byte from the AI attack vars and uses it as an index into a three-entry table
+    of handler addresses. It then calls the selected handler with a standard call sequence, so it is a pure dispatcher
+    with no game logic of its own.
 - method: caller-analysis
   date: '2026-12-11'
-  detail: playerObject_update_80EA484 is the per-frame update for the player battle object and calls this
-    dispatcher. The three table entries are sub_80F1074, sub_80F10A0 and ai_attackRecoverState, which
-    are per-element attack steps.
+  detail: playerObject_update_80EA484 is the per-frame update for the player battle object and calls this dispatcher.
+    The three table entries are sub_80F1074, sub_80F10A0 and ai_attackRecoverState, which are per-element attack
+    steps.
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1056|aiAttack_dispatchHitElementTick_80F1056'
     bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: assembly-reading
   date: '2026-12-22'
-  detail: ldrb r0, [r7, HitElement]; ldr r1, [off_80F1068, r0]; bx r1. It pushes and restores r7 around
-    the call. The table holds sub_80F1074, sub_80F10A0 and ai_attackRecoverState.
+  detail: ldrb r0, [r7, HitElement]; ldr r1, [off_80F1068, r0]; bx r1. It pushes and restores r7 around the call.
+    The table holds sub_80F1074, sub_80F10A0 and ai_attackRecoverState.
   refs:
   - cport/src/game/asm31_80EBE00.c
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The code loads the HitElement byte, reads a pointer at off_80F1068 plus that value and calls
-    it. The table holds sub_80F1074, sub_80F10A0 and ai_attackRecoverState, with no bounds check.
+  detail: The code loads the HitElement byte, reads a pointer at off_80F1068 plus that value and calls it. The table
+    holds sub_80F1074, sub_80F10A0 and ai_attackRecoverState, with no bounds check.
   refs:
   - cport/src/game/asm31_80EBE00.c
   reproduce: grep -rnwE --include='*.s' --include='*.inc' 'sub_80F1056' bn6f | grep -v '// symdb:'
   result: '3 lines in 1 files: bn6f/asm/asm31.s'
 - method: caller-analysis
   date: '2026-12-22'
-  detail: The neighbour names for the first two entries end in ThenStep4 and ThenStep8, which fits the
-    value being a step offset. playerObject_update_80EA484 is described as running the current attack
-    action from a table.
+  detail: The neighbour names for the first two entries end in ThenStep4 and ThenStep8, which fits the value being
+    a step offset. playerObject_update_80EA484 is described as running the current attack action from a table.
   refs:
   - cport/src/game/asm31_80EBE00.c
 open_questions:
-- Which attack these three steps make up is not shown. The coverage list marks it as Gregar code that
-  Falzar does not run.
+- Which attack these three steps make up is not shown. The coverage list marks it as Gregar code that Falzar does
+  not run.
 sources:
 - tools/name_data.py functions --lifted 20261211-150802 (claude haiku; nothing run, lifted only, so hypothesis)
 changes:
@@ -66,7 +65,11 @@ changes:
   what: rename sub_80F1056 -> aiAttack_dispatchStep_80F1056
   where: bn6f e130869b
   tool: tools/rename_symbol.py
-details: 'Earlier reading by a model, judged not quite right: Reads the current attack''s hit element
-  and calls the matching per-element attack step handler from a jump table.'
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
+details: 'Earlier reading by a model, judged not quite right: Reads the current attack''s hit element and calls
+  the matching per-element attack step handler from a jump table.'
 previous_names:
 - sub_80F1056

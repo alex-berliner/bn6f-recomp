@@ -2,51 +2,48 @@ name: battle_objectDelayPhase
 address: '0x080BE254'
 kind: function
 status: confirmed
-summary: Battle object phase handler that makes a 30-frame pause. On its first frame it sets animation
-  0, calls battle_resetObjectPhaseCounter_80B8E58 on each of the two linked objects held at offsets 0x68
-  and 0x6C to reset them, and starts a 30-frame Timer; it counts the Timer down every frame and then advances
-  to phase 4 with PhaseInitialized cleared.
+summary: Battle object phase handler that makes a 30-frame pause. On its first frame it sets animation 0, calls
+  battle_resetObjectPhaseCounter_80B8E58 on each of the two linked objects held at offsets 0x68 and 0x6C to reset
+  them, and starts a 30-frame Timer; it counts the Timer down every frame and then advances to phase 4 with PhaseInitialized
+  cleared.
 interface: (r5 = battle object) -> void; r0 scratch
-details: 'On first entry (PhaseInitialized == 0) it sets CurAnim to 0, calls sub_80B8E58 on the pointers
-  at oBattleObject_ExtraVars+8 and +0xC (likely clearing/stopping two attached sub-structures), stores
-  0x1E (30) into Timer, and sets PhaseInitialized = 4. On subsequent frames it decrements Timer and, once
-  it hits 0, writes phase 4 into CurPhaseAndPhaseInitialized, so this state is a fixed 30-frame delay
-  before phase 4.
+details: 'On first entry (PhaseInitialized == 0) it sets CurAnim to 0, calls sub_80B8E58 on the pointers at oBattleObject_ExtraVars+8
+  and +0xC (likely clearing/stopping two attached sub-structures), stores 0x1E (30) into Timer, and sets PhaseInitialized
+  = 4. On subsequent frames it decrements Timer and, once it hits 0, writes phase 4 into CurPhaseAndPhaseInitialized,
+  so this state is a fixed 30-frame delay before phase 4.
 
 
-  The summary before the check on recorded calls (2026-12-25): battle object phase handler that resets
-  the object''s animation/state, waits 30 frames, then advances to phase 4
+  The summary before the check on recorded calls (2026-12-25): battle object phase handler that resets the object''s
+  animation/state, waits 30 frames, then advances to phase 4
 
   '
 evidence:
 - method: assembly-reading
   date: '2026-10-19'
-  detail: 'ldrb/tst on oBattleObject_PhaseInitialized gates one-time init, then strb #4 back (sub_80BE254
-    lines 2-15); mov r0,#0x1e; strh [r5,#oBattleObject_Timer] seeds the wait, and the decrement/bgt loop
-    ends by writing phase 4 to CurPhaseAndPhaseInitialized; mov r0,#0; strb [r5,#oBattleObject_CurAnim]
-    resets the current animation during init; both bl sub_80B8E58 calls pass fields ExtraVars+8 and +0xC,
-    suggesting two sibling sub-objects being reset'
+  detail: 'ldrb/tst on oBattleObject_PhaseInitialized gates one-time init, then strb #4 back (sub_80BE254 lines
+    2-15); mov r0,#0x1e; strh [r5,#oBattleObject_Timer] seeds the wait, and the decrement/bgt loop ends by writing
+    phase 4 to CurPhaseAndPhaseInitialized; mov r0,#0; strb [r5,#oBattleObject_CurAnim] resets the current animation
+    during init; both bl sub_80B8E58 calls pass fields ExtraVars+8 and +0xC, suggesting two sibling sub-objects
+    being reset'
   refs:
   - bn6f/asm/asm31.s:13521
   - 0x080B8E58 sub_80B8E58
   reproduce: python3 tools/asmcat.py 0x080BE254
-  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree;
-    run wf investigate investigate-20261019-055111'
+  result: 'proposed by hyper/glm-5.3-flash, self_score 3; cross-checked by minimax/MiniMax-M3: agree; run wf investigate
+    investigate-20261019-055111'
 - method: runtime
   date: '2026-12-25'
-  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values),
-    which failed or did not test the main point; with the assembly and half of the calls in view the model
-    corrected the text and wrote a new set, which counts on the other half only. They were run on recorded
-    calls of the original game; a second reader checked that they cover the summary, a third compared
-    the summary with the assembly.
+  detail: A model wrote predictions from the name, the summary and the interface alone (no code, no values), which
+    failed or did not test the main point; with the assembly and half of the calls in view the model corrected the
+    text and wrote a new set, which counts on the other half only. They were run on recorded calls of the original
+    game; a second reader checked that they cover the summary, a third compared the summary with the assembly.
   reproduce: python3 tools/func_claims.py check battle_objectDelayPhase
-  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or
-    scenarios); the set passes for 0 of 24 other functions
+  result: 7 predictions held on every call that met their condition (8 different calls from 2 routes or scenarios);
+    the set passes for 0 of 24 other functions
   calls: scn_co_r11_own 1 2 3 30; scn_w4b_r9_c111 1 2 3 30
   predictions:
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer > 1
-    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase,
-      BattleObject(r5).PhaseInitialized)
+    then: after(BattleObject(r5).Timer) == BattleObject(r5).Timer - 1 and unchanged(BattleObject(r5).CurPhase, BattleObject(r5).PhaseInitialized)
     round: 2
   - when: BattleObject(r5).PhaseInitialized != 0 and BattleObject(r5).Timer == 1
     then: after(BattleObject(r5).CurPhase) == 4
@@ -69,8 +66,7 @@ evidence:
     round: 2
 open_questions:
 - what sub_80B8E58 does to the ExtraVars+8/+0xC structures (reset, stop, clear?)
-- which battle object(s) use this phase and what phase 4 then does, since no callers/other handlers were
-  shown
+- which battle object(s) use this phase and what phase 4 then does, since no callers/other handlers were shown
 sources:
 - wf investigate investigate-20261019-055111
 changes:
@@ -83,10 +79,14 @@ changes:
   where: bn6f cfd1cd0b
   tool: tools/rename_symbol.py
 - date: '2026-12-25'
-  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original;
-    summary was: battle object phase handler that resets the object''s animation/state, waits 30 frames,
-    then advances to phase 4'
+  what: 'status probable -> confirmed: predictions from the summary held on recorded calls of the original; summary
+    was: battle object phase handler that resets the object''s animation/state, waits 30 frames, then advances to
+    phase 4'
   where: recomp
   tool: tools/func_claims.py promote
+- date: '2026-12-25'
+  what: doc comment (symdb block) at the definition
+  where: bn6f 0332261a
+  tool: tools/symdoc.py
 previous_names:
 - sub_80BE254
